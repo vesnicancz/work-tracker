@@ -86,7 +86,7 @@ work-tracker/
 │   ├── WorkTracker.Plugin.StreamDeck.Tests/
 │   └── WorkTracker.Tests.Common/         # Sdílené test helpery (WorkEntryBuilder, MockPluginFactory)
 ├── docs/
-├── resources/
+├── resources/                            # Ikony aplikace; SVG zdroje a generátor v icons/ (render.py)
 ├── build/macos/                          # Info.plist, entitlements, make-app-bundle.sh
 ├── packages/                             # Lokální NuGet feed (DotLuxafor .nupkg)
 ├── .github/workflows/

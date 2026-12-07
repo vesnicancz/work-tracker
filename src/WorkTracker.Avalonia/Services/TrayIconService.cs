@@ -108,6 +108,7 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		};
 
 		// Load initial icon
+		MacOSProperties.SetIsTemplateIcon(_trayIcon, AppIconProvider.IsTrayIconTemplate);
 		_trayIcon.Icon = AppIconProvider.GetTrayIcon(false);
 
 		// Click to toggle window visibility
