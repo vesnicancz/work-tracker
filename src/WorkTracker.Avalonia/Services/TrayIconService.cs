@@ -113,6 +113,11 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		// Click to toggle window visibility
 		_trayIcon.Clicked += (_, _) => ToggleMainWindow();
 
+		// A TrayIcon only gets its native icon once it is registered with the application.
+		TrayIcon.SetIcons(
+			global::Avalonia.Application.Current ?? throw new InvalidOperationException("Application not yet initialized."),
+			new TrayIcons { _trayIcon });
+
 		// Subscribe to tracking state changes
 		_worklogStateService.IsTrackingChanged += OnIsTrackingChanged;
 		SetActiveState(_worklogStateService.IsTracking);
