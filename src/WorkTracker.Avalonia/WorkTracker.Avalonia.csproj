@@ -40,6 +40,9 @@
     <EmbeddedResource Include="..\..\resources\app-ico.ico" Link="Resources\Icons\app-ico.ico" LogicalName="app-ico.ico" />
     <EmbeddedResource Include="..\..\resources\app-ico-active.ico" Link="Resources\Icons\app-ico-active.ico" LogicalName="app-ico-active.ico" />
     <EmbeddedResource Include="..\..\resources\app-ico-inactive.ico" Link="Resources\Icons\app-ico-inactive.ico" LogicalName="app-ico-inactive.ico" />
+    <!-- macOS menu bar template images, see AppIconProvider.IsTrayIconTemplate -->
+    <EmbeddedResource Include="..\..\resources\tray-active-template.png" Link="Resources\Icons\tray-active-template.png" LogicalName="tray-active-template.png" />
+    <EmbeddedResource Include="..\..\resources\tray-inactive-template.png" Link="Resources\Icons\tray-inactive-template.png" LogicalName="tray-inactive-template.png" />
     <!-- Source for the hicolor icons installed by LinuxDesktopIntegrationService -->
     <EmbeddedResource Include="..\..\resources\app-ico.png" Link="Resources\Icons\app-ico.png" LogicalName="app-ico.png" />
   </ItemGroup>

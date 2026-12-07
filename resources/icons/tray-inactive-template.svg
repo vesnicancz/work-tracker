@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <mask id="badge-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#FFFFFF"/>
+      <circle cx="46" cy="46" r="20" fill="#000000"/>
+    </mask>
+    <mask id="glyph" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#FFFFFF"/>
+      <rect x="38.5" y="37.5" width="5.5" height="17" rx="1" fill="#000000"/>
+      <rect x="48" y="37.5" width="5.5" height="17" rx="1" fill="#000000"/>
+    </mask>
+  </defs>
+  <image xlink:href="app-template.svg" width="64" height="64" mask="url(#badge-gap)"/>
+  <circle cx="46" cy="46" r="17" fill="#000000" mask="url(#glyph)"/>
+</svg>

@@ -7,6 +7,8 @@ public static class AppIconProvider
 	private const string AppIconResource = "app-ico.ico";
 	private const string TrayInactiveIconResource = "app-ico-inactive.ico";
 	private const string TrayActiveIconResource = "app-ico-active.ico";
+	private const string TrayInactiveTemplateResource = "tray-inactive-template.png";
+	private const string TrayActiveTemplateResource = "tray-active-template.png";
 
 	private static WindowIcon? _appIcon;
 	private static WindowIcon? _trayInactiveIcon;
@@ -17,14 +19,19 @@ public static class AppIconProvider
 		return _appIcon ??= LoadIcon(AppIconResource);
 	}
 
+	/// <summary>
+	/// On macOS a template image: only its shape counts, the system tints it to match the menu bar.
+	/// </summary>
+	public static bool IsTrayIconTemplate => OperatingSystem.IsMacOS();
+
 	public static WindowIcon? GetTrayIcon(bool isActive)
 	{
 		if (isActive)
 		{
-			return _trayActiveIcon ??= LoadIcon(TrayActiveIconResource);
+			return _trayActiveIcon ??= LoadIcon(IsTrayIconTemplate ? TrayActiveTemplateResource : TrayActiveIconResource);
 		}
 
-		return _trayInactiveIcon ??= LoadIcon(TrayInactiveIconResource);
+		return _trayInactiveIcon ??= LoadIcon(IsTrayIconTemplate ? TrayInactiveTemplateResource : TrayInactiveIconResource);
 	}
 
 	private static WindowIcon? LoadIcon(string resourceName)

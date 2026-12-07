@@ -77,7 +77,7 @@ fi
 chmod +x "$app_path/Contents/MacOS/$executable_name"
 
 # iconutil insists on this exact set of names inside a .iconset directory. The source icon is
-# 760x760, so only the 1024px @2x variant is an upscale; every other size is a clean downscale.
+# 1024x1024, so every size is a clean downscale.
 iconset=$(mktemp -d)/WorkTracker.iconset
 mkdir -p "$iconset"
 for size in 16 32 128 256 512; do
