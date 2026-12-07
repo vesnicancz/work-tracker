@@ -104,7 +104,15 @@
 
                 <!-- End Time -->
                 <StackPanel IsVisible="{Binding HasEndTime}" Spacing="8">
-                    <TextBlock Text="{markup:Localize EndTime}" FontSize="12" Foreground="{DynamicResource TextMuted}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{markup:Localize EndTime}" FontSize="12" Foreground="{DynamicResource TextMuted}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                    IsVisible="{Binding DurationDisplay, Converter={StaticResource NullToBoolConverter}}">
+                            <TextBlock Text="{markup:Localize Duration}" FontSize="12" Foreground="{DynamicResource TextMuted}" />
+                            <TextBlock Text="{Binding DurationDisplay}" FontSize="12" FontWeight="SemiBold"
+                                       FontFamily="{DynamicResource FontFamilyMono}" />
+                        </StackPanel>
+                    </Grid>
                     <Grid ColumnDefinitions="*,10,Auto">
                         <CalendarDatePicker Grid.Column="0"
                                             SelectedDate="{Binding EndDate}"

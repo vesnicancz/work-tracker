@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Application.Common;
 using WorkTracker.Domain.Entities;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
 
@@ -144,6 +145,11 @@ public class WorkEntryEditViewModel : ViewModelBase
 	public string? ValidationError { get => _validationError; set => SetProperty(ref _validationError, value); }
 	public DateTime StartDateTime => StartDate.Date + StartTime;
 	public DateTime? EndDateTime => EndDate.HasValue && EndTime.HasValue ? EndDate.Value.Date + EndTime.Value : null;
+
+	/// <summary>Length of the block between start and end; null while there is no end or it lies before the start.</summary>
+	public string? DurationDisplay => EndDateTime is { } end && end >= StartDateTime
+		? DurationFormatter.Format((int)(end - StartDateTime).TotalSeconds)
+		: null;
 	public Action? CloseAction { get; set; }
 	public bool DialogResult { get; set; }
 
@@ -199,6 +205,7 @@ public class WorkEntryEditViewModel : ViewModelBase
 	private void ValidateInput()
 	{
 		ValidationError = _orchestrator.Validate(TicketId, Description, HasEndTime, StartDateTime, EndDateTime);
+		OnPropertyChanged(nameof(DurationDisplay));
 		SaveCommand.NotifyCanExecuteChanged();
 	}
 

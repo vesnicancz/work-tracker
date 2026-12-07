@@ -113,6 +113,48 @@ public class WorkEntryEditViewModelTests
 	}
 
 	[Fact]
+	public void DurationDisplay_WithStartAndEnd_ShowsBlockLength()
+	{
+		var vm = CreateViewModel();
+
+		vm.InitializeForNew(
+			startTime: new DateTime(2026, 1, 10, 9, 0, 0),
+			endTime: new DateTime(2026, 1, 10, 10, 30, 0));
+
+		vm.DurationDisplay.Should().Be("1h 30m");
+	}
+
+	[Fact]
+	public void DurationDisplay_FollowsEndTimeChanges()
+	{
+		var vm = CreateViewModel();
+		vm.InitializeForNew(
+			startTime: new DateTime(2026, 1, 10, 9, 0, 0),
+			endTime: new DateTime(2026, 1, 10, 10, 30, 0));
+		var raised = false;
+		vm.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(WorkEntryEditViewModel.DurationDisplay);
+
+		vm.EndTime = new TimeSpan(9, 45, 0);
+
+		raised.Should().BeTrue();
+		vm.DurationDisplay.Should().Be("45m");
+	}
+
+	[Fact]
+	public void DurationDisplay_WithoutEndOrWithEndBeforeStart_IsNull()
+	{
+		var vm = CreateViewModel();
+		vm.InitializeForNew(startTime: new DateTime(2026, 1, 10, 9, 0, 0));
+
+		vm.DurationDisplay.Should().BeNull();
+
+		vm.HasEndTime = true;
+		vm.EndTime = new TimeSpan(8, 0, 0);
+
+		vm.DurationDisplay.Should().BeNull();
+	}
+
+	[Fact]
 	public void ValidationError_DisablesSaveCommand()
 	{
 		_orchestrator
