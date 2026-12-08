@@ -101,6 +101,9 @@
   <data name="WorkTracker" xml:space="preserve">
     <value>Work Tracker</value>
   </data>
+  <data name="ScheduledWorkUntil" xml:space="preserve">
+    <value>do {0}</value>
+  </data>
   <data name="ActiveWork" xml:space="preserve">
     <value>Aktivní práce</value>
   </data>
@@ -459,6 +462,9 @@ Popis: {1}
   </data>
   <data name="TrayTooltipActive" xml:space="preserve">
     <value>WorkTracker - Sledování aktivní</value>
+  </data>
+  <data name="TrayTooltipScheduled" xml:space="preserve">
+    <value>WorkTracker - Probíhá do {0}</value>
   </data>
   <data name="TrayShow" xml:space="preserve">
     <value>Zobrazit</value>

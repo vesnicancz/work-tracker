@@ -76,8 +76,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		// Initial sync with current service state (may already be running)
 		Pomodoro.UpdatePhase(pomodoroService.CurrentPhase);
 
-		_worklogStateService.ActiveWorkChanged += OnActiveWorkChanged;
-		_worklogStateService.IsTrackingChanged += OnIsTrackingChanged;
+		_worklogStateService.CurrentWorkChanged += OnCurrentWorkChanged;
 		_worklogStateService.WorkEntriesModified += OnWorkEntriesModified;
 
 		_timer = _timeProvider.CreateTimer(_ => _uiDispatcher.Post(OnTimerTick), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -102,7 +101,10 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 	#region Properties
 
-	public WorkEntry? ActiveWork => _worklogStateService.ActiveWork;
+	/// <summary>
+	/// The tracked work, or else the scheduled work in progress, such as a meeting.
+	/// </summary>
+	public WorkEntry? CurrentWork => _worklogStateService.CurrentWork;
 
 	public string ElapsedTime
 	{
@@ -110,7 +112,14 @@ public class MainViewModel : ViewModelBase, IDisposable
 		set => SetProperty(ref _elapsedTime, value);
 	}
 
-	public bool IsTracking => _worklogStateService.IsTracking;
+	public bool IsWorking => _worklogStateService.IsWorking;
+
+	/// <summary>
+	/// When the scheduled work in progress ends, <c>null</c> when the current work is tracked or there is none.
+	/// </summary>
+	public string? ScheduledEndDisplay => _worklogStateService.ScheduledWork?.EndTime is { } end
+		? _localization.GetFormattedString("ScheduledWorkUntil", end.ToString("HH:mm"))
+		: null;
 
 	public string WorkInput
 	{
@@ -161,8 +170,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 		set => SetProperty(ref _selectedWorkEntry, value);
 	}
 
-	public string ActiveTicketDisplay => ActiveWork?.TicketId ?? _localization["NoTicket"];
-	public string ActiveDescriptionDisplay => ActiveWork?.Description ?? _localization["NoDescription"];
+	public string ActiveTicketDisplay => CurrentWork?.TicketId ?? _localization["NoTicket"];
+	public string ActiveDescriptionDisplay => CurrentWork?.Description ?? _localization["NoDescription"];
 
 	public string TotalDayDuration
 	{
@@ -198,7 +207,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	{
 		try
 		{
-			if (IsTracking)
+			if (IsWorking)
 			{
 				StartTimer();
 			}
@@ -242,13 +251,13 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 	}
 
-	private bool CanStopWork() => IsTracking;
+	private bool CanStopWork() => IsWorking;
 
 	private async Task StopWorkAsync()
 	{
 		try
 		{
-			var result = await _worklogStateService.StopTrackingAsync(_cts.Token);
+			var result = await _worklogStateService.StopCurrentWorkAsync(_cts.Token);
 			if (result.IsFailure)
 			{
 				await _dialogService.ShowErrorAsync(_localization.LocalizeError(result));
@@ -496,10 +505,10 @@ public class MainViewModel : ViewModelBase, IDisposable
 			return;
 		}
 
-		var activeWork = ActiveWork;
-		if (activeWork != null)
+		var currentWork = CurrentWork;
+		if (currentWork != null)
 		{
-			var elapsed = _timeProvider.GetLocalNow().DateTime - activeWork.StartTime;
+			var elapsed = _timeProvider.GetLocalNow().DateTime - currentWork.StartTime;
 			ElapsedTime = $"{(int)elapsed.TotalHours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}";
 			UpdateTotalDayDuration();
 		}
@@ -516,18 +525,12 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex) { _logger.LogError(ex, "Failed to refresh work entries after modification"); }
 	}
 
-	private void OnActiveWorkChanged(object? sender, WorkEntry? activeWork)
+	private void OnCurrentWorkChanged(object? sender, WorkEntry? currentWork)
 	{
-		OnPropertyChanged(nameof(ActiveWork));
-		OnPropertyChanged(nameof(ActiveTicketDisplay));
-		OnPropertyChanged(nameof(ActiveDescriptionDisplay));
-	}
-
-	private void OnIsTrackingChanged(object? sender, bool isTracking)
-	{
-		if (isTracking && !_timerPaused)
+		if (currentWork != null && !_timerPaused)
 		{
 			StartTimer();
+			OnTimerTick();
 		}
 		else
 		{
@@ -535,7 +538,11 @@ public class MainViewModel : ViewModelBase, IDisposable
 			ElapsedTime = "00:00:00";
 		}
 
-		OnPropertyChanged(nameof(IsTracking));
+		OnPropertyChanged(nameof(CurrentWork));
+		OnPropertyChanged(nameof(ActiveTicketDisplay));
+		OnPropertyChanged(nameof(ActiveDescriptionDisplay));
+		OnPropertyChanged(nameof(ScheduledEndDisplay));
+		OnPropertyChanged(nameof(IsWorking));
 		StartWorkCommand.NotifyCanExecuteChanged();
 		StopWorkCommand.NotifyCanExecuteChanged();
 	}
@@ -557,7 +564,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	public void ResumeTimer()
 	{
 		_timerPaused = false;
-		if (IsTracking)
+		if (IsWorking)
 		{
 			StartTimer();
 			OnTimerTick();
@@ -575,8 +582,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		_cts.Cancel();
 		_cts.Dispose();
 		_timer.Dispose();
-		_worklogStateService.ActiveWorkChanged -= OnActiveWorkChanged;
-		_worklogStateService.IsTrackingChanged -= OnIsTrackingChanged;
+		_worklogStateService.CurrentWorkChanged -= OnCurrentWorkChanged;
 		_worklogStateService.WorkEntriesModified -= OnWorkEntriesModified;
 		Pomodoro.Dispose();
 		_localization.PropertyChanged -= OnLocalizationChanged;

@@ -59,7 +59,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		_timeProvider = timeProvider;
 		_logger = logger;
 
-		_worklogStateService.ActiveWorkChanged += (_, _) => RaiseStateChanged();
+		_worklogStateService.CurrentWorkChanged += (_, _) => RaiseStateChanged();
 		_worklogStateService.WorkEntriesModified += (_, _) => RaiseStateChanged();
 		_pomodoroService.PhaseChanged += (_, _) => RaiseStateChanged();
 	}
@@ -73,11 +73,11 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		var lastWorkOldest = now - lastWorkMaxAge;
 		var activeWork = _worklogStateService.ActiveWork;
 		var entries = await GetEntriesSinceAsync(lastWorkOldest < weekStart ? lastWorkOldest : weekStart, now, cancellationToken);
-		var scheduledWork = activeWork == null ? FindScheduledWork(entries, now) : null;
+		var scheduledWork = _worklogStateService.ScheduledWork;
 		var lastWork = activeWork == null ? FindLastWork(entries, lastWorkOldest, now) : null;
 		var pomodoro = _pomodoroService.GetSnapshot();
 
-		ScheduleStateChange(entries, now);
+		ScheduleStateChange(now);
 
 		return new RemoteControlState(
 			ToRemoteWorkItem(activeWork),
@@ -99,39 +99,16 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			cancellationToken);
 	}
 
-	public async Task<PluginResult> StopWorkAsync(CancellationToken cancellationToken)
-	{
-		if (_worklogStateService.ActiveWork == null)
-		{
-			var now = Now;
-			var scheduledWork = FindScheduledWork(await GetEntriesSinceAsync(now.AddDays(-1), now, cancellationToken), now);
-			if (scheduledWork != null)
-			{
-				return await EndScheduledWorkAsync(scheduledWork, cancellationToken);
-			}
-		}
-
-		return await StopTrackingAsync(cancellationToken);
-	}
-
-	private Task<PluginResult> EndScheduledWorkAsync(WorkEntry entry, CancellationToken cancellationToken)
-	{
-		return RunAsync(
-			async () => ToPluginResult(await _worklogStateService.UpdateWorkEntryAsync(entry.Id, entry.TicketId, entry.StartTime, Now, entry.Description, cancellationToken)),
-			() => _localization.GetFormattedString("RemoteWorkStopped", DescribeWork(entry.TicketId, entry.Description)),
-			cancellationToken);
-	}
-
-	private Task<PluginResult> StopTrackingAsync(CancellationToken cancellationToken)
+	public Task<PluginResult> StopWorkAsync(CancellationToken cancellationToken)
 	{
 		var stoppedWork = string.Empty;
 
 		return RunAsync(
 			async () =>
 			{
-				var activeWork = _worklogStateService.ActiveWork;
-				stoppedWork = DescribeWork(activeWork?.TicketId, activeWork?.Description);
-				return ToPluginResult(await _worklogStateService.StopTrackingAsync(cancellationToken));
+				var currentWork = _worklogStateService.CurrentWork;
+				stoppedWork = DescribeWork(currentWork?.TicketId, currentWork?.Description);
+				return ToPluginResult(await _worklogStateService.StopCurrentWorkAsync(cancellationToken));
 			},
 			() => _localization.GetFormattedString("RemoteWorkStopped", stoppedWork),
 			cancellationToken);
@@ -387,18 +364,13 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	private void RaiseStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
 
 	/// <summary>
-	/// The state changes on its own when scheduled work begins or ends and at midnight, when the time
-	/// worked today starts again, and nothing else would say so. Each read of the state sets the timer
-	/// again, the one that follows this one included.
+	/// The state changes on its own at midnight, when the time worked today starts again, and nothing
+	/// else would say so; when scheduled work begins or ends, <see cref="IWorklogStateService.CurrentWorkChanged"/>
+	/// does. Each read of the state sets the timer again, the one that follows this one included.
 	/// </summary>
-	private void ScheduleStateChange(IReadOnlyList<WorkEntry> entries, DateTime now)
+	private void ScheduleStateChange(DateTime now)
 	{
-		var next = entries
-			.Where(e => e.EndTime.HasValue)
-			.SelectMany(e => new[] { e.StartTime, e.EndTime!.Value })
-			.Where(time => time > now)
-			.Append(now.Date.AddDays(1))
-			.Min();
+		var next = now.Date.AddDays(1);
 
 		lock (_stateChangeTimerLock)
 		{
@@ -556,12 +528,9 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		return FindLastWork(await GetEntriesSinceAsync(now - maxAge, now, cancellationToken), now - maxAge, now);
 	}
 
-	/// <summary>
-	/// Reaches a day ahead for scheduled work that hasn't begun yet.
-	/// </summary>
 	private async Task<IReadOnlyList<WorkEntry>> GetEntriesSinceAsync(DateTime oldest, DateTime now, CancellationToken cancellationToken)
 	{
-		return [.. await _workEntryService.GetWorkEntriesByDateRangeAsync(oldest, now.AddDays(1), cancellationToken)];
+		return [.. await _workEntryService.GetWorkEntriesByDateRangeAsync(oldest, now, cancellationToken)];
 	}
 
 	/// <remarks>
@@ -571,11 +540,6 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	private static WorkEntry? FindLastWork(IEnumerable<WorkEntry> entries, DateTime oldest, DateTime now)
 	{
 		return entries.Where(e => e.StartTime >= oldest && e.StartTime <= now).MaxBy(e => e.StartTime);
-	}
-
-	private static WorkEntry? FindScheduledWork(IEnumerable<WorkEntry> entries, DateTime now)
-	{
-		return entries.Where(e => e.EndTime > now && e.StartTime <= now).MaxBy(e => e.StartTime);
 	}
 
 	private RemoteScheduledWork? ToRemoteScheduledWork(WorkEntry? entry)

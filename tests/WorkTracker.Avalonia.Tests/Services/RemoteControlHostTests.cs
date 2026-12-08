@@ -71,6 +71,15 @@ public sealed class RemoteControlHostTests : IDisposable
 	private static WorkEntry Scheduled(int id, DateTime start, DateTime end, string? description = "Standup") =>
 		new WorkEntryBuilder().WithId(id).WithTicketId(null).WithDescription(description).WithTimes(start, end).Build();
 
+	/// <summary>
+	/// Which entry is in progress is the state service's to tell, so it isn't derived from the entries.
+	/// </summary>
+	private void SetScheduledWork(WorkEntry? entry)
+	{
+		_worklogState.Setup(s => s.ScheduledWork).Returns(entry);
+		_worklogState.Setup(s => s.CurrentWork).Returns(entry);
+	}
+
 	private void SetRecentEntries(params WorkEntry[] entries)
 	{
 		_workEntries
@@ -137,13 +146,15 @@ public sealed class RemoteControlHostTests : IDisposable
 	{
 		await _host.GetStateAsync(MaxAge, TestToken);
 
-		_workEntries.Verify(s => s.GetWorkEntriesByDateRangeAsync(Now - MaxAge, Now.AddDays(1), It.IsAny<CancellationToken>()), Times.Once);
+		_workEntries.Verify(s => s.GetWorkEntriesByDateRangeAsync(Now - MaxAge, Now, It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	[Fact]
 	public async Task GetState_DuringScheduledWork_ReturnsItWithLocalOffset()
 	{
-		SetRecentEntries(Entry("PROJ-1", Now.AddHours(-2), "Coding"), Scheduled(5, Now.AddMinutes(-15), Now.AddMinutes(15)));
+		var meeting = Scheduled(5, Now.AddMinutes(-15), Now.AddMinutes(15));
+		SetRecentEntries(Entry("PROJ-1", Now.AddHours(-2), "Coding"), meeting);
+		SetScheduledWork(meeting);
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
@@ -152,27 +163,6 @@ public sealed class RemoteControlHostTests : IDisposable
 			"Standup",
 			new DateTimeOffset(Now.AddMinutes(-15), TimeSpan.FromHours(1)),
 			new DateTimeOffset(Now.AddMinutes(15), TimeSpan.FromHours(1))));
-	}
-
-	[Fact]
-	public async Task GetState_OutsideScheduledWork_ReturnsNone()
-	{
-		SetRecentEntries(Scheduled(5, Now.AddMinutes(-30), Now), Scheduled(6, Now.AddMinutes(30), Now.AddMinutes(60)));
-
-		var state = await _host.GetStateAsync(MaxAge, TestToken);
-
-		state.ScheduledWork.Should().BeNull();
-	}
-
-	[Fact]
-	public async Task GetState_WhileTracking_ReturnsNoScheduledWork()
-	{
-		_worklogState.Setup(s => s.ActiveWork).Returns(Entry("PROJ-1", Now.AddHours(-2), "Coding"));
-		SetRecentEntries(Scheduled(5, Now.AddMinutes(-15), Now.AddMinutes(15)));
-
-		var state = await _host.GetStateAsync(MaxAge, TestToken);
-
-		state.ScheduledWork.Should().BeNull();
 	}
 
 	[Fact]
@@ -186,25 +176,17 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
-	public async Task GetState_RaisesStateChangedWhenTheNextScheduledWorkBeginsOrEnds()
+	public async Task GetState_RaisesStateChangedAtMidnight()
 	{
-		SetRecentEntries(Scheduled(5, Now.AddMinutes(-15), Now.AddMinutes(15)), Scheduled(6, Now.AddMinutes(30), Now.AddMinutes(60)));
+		SetRecentEntries(Scheduled(5, Now.AddMinutes(-15), Now.AddMinutes(15)));
 		var raised = 0;
 		_host.StateChanged += (_, _) => raised++;
 
 		await _host.GetStateAsync(MaxAge, TestToken);
 
-		_timeProvider.Timers.Should().ContainSingle().Which.DueTime.Should().Be(TimeSpan.FromMinutes(15));
+		_timeProvider.Timers.Should().ContainSingle().Which.DueTime.Should().Be(TimeSpan.FromHours(12));
 		_timeProvider.Timers[0].Fire();
 		raised.Should().Be(1);
-	}
-
-	[Fact]
-	public async Task GetState_WithoutScheduledWork_RaisesStateChangedAtMidnight()
-	{
-		await _host.GetStateAsync(MaxAge, TestToken);
-
-		_timeProvider.Timers.Should().ContainSingle().Which.DueTime.Should().Be(TimeSpan.FromHours(12));
 	}
 
 	[Fact]
@@ -309,23 +291,22 @@ public sealed class RemoteControlHostTests : IDisposable
 	{
 		await _host.GetStateAsync(TimeSpan.FromDays(1), TestToken);
 
-		_workEntries.Verify(s => s.GetWorkEntriesByDateRangeAsync(new DateTime(2026, 11, 2), Now.AddDays(1), It.IsAny<CancellationToken>()), Times.Once);
+		_workEntries.Verify(s => s.GetWorkEntriesByDateRangeAsync(new DateTime(2026, 11, 2), Now, It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	[Fact]
-	public async Task StopWork_DuringScheduledWork_EndsItNow()
+	public async Task StopWork_DuringScheduledWork_EndsTheCurrentWork()
 	{
-		var meeting = Scheduled(5, Now.AddMinutes(-15), Now.AddMinutes(15));
-		SetRecentEntries(meeting);
+		SetScheduledWork(Scheduled(5, Now.AddMinutes(-15), Now.AddMinutes(15)));
 		_worklogState
-			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+			.Setup(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()))
+			.Callback(() => SetScheduledWork(null))
 			.ReturnsAsync(Result.Success());
 
 		var result = await _host.StopWorkAsync(TestToken);
 
 		result.IsSuccess.Should().BeTrue();
-		_worklogState.Verify(s => s.UpdateWorkEntryAsync(5, null, meeting.StartTime, Now, "Standup", It.IsAny<CancellationToken>()), Times.Once);
-		_worklogState.Verify(s => s.StopTrackingAsync(It.IsAny<CancellationToken>()), Times.Never);
+		_worklogState.Verify(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()), Times.Once);
 		VerifySuccessReported("RemoteWorkStopped: Standup");
 	}
 
@@ -360,7 +341,7 @@ public sealed class RemoteControlHostTests : IDisposable
 		var raised = 0;
 		_host.StateChanged += (_, _) => raised++;
 
-		_worklogState.Raise(s => s.ActiveWorkChanged += null, _worklogState.Object, Entry("PROJ-1", Now));
+		_worklogState.Raise(s => s.CurrentWorkChanged += null, _worklogState.Object, Entry("PROJ-1", Now));
 		_worklogState.Raise(s => s.WorkEntriesModified += null, EventArgs.Empty);
 		_pomodoro.Raise(p => p.PhaseChanged += null, _pomodoro.Object, PomodoroPhase.Work);
 
@@ -385,7 +366,7 @@ public sealed class RemoteControlHostTests : IDisposable
 	public async Task StopWork_ReportsFailureFromService()
 	{
 		_worklogState
-			.Setup(s => s.StopTrackingAsync(It.IsAny<CancellationToken>()))
+			.Setup(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()))
 			.Callback(() => _uiDispatcher.IsInside.Should().BeTrue())
 			.ReturnsAsync(Result.Failure("Nope."));
 
@@ -754,10 +735,10 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public async Task StopWork_ConfirmsWhatStopped()
 	{
-		_worklogState.Setup(s => s.ActiveWork).Returns(Entry("PROJ-1", Now.AddHours(-1), "Coding"));
+		_worklogState.Setup(s => s.CurrentWork).Returns(Entry("PROJ-1", Now.AddHours(-1), "Coding"));
 		_worklogState
-			.Setup(s => s.StopTrackingAsync(It.IsAny<CancellationToken>()))
-			.Callback(() => _worklogState.Setup(s => s.ActiveWork).Returns((WorkEntry?)null))
+			.Setup(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()))
+			.Callback(() => _worklogState.Setup(s => s.CurrentWork).Returns((WorkEntry?)null))
 			.ReturnsAsync(Result.Success());
 
 		await _host.StopWorkAsync(TestToken);

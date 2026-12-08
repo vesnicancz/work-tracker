@@ -101,6 +101,9 @@
   <data name="WorkTracker" xml:space="preserve">
     <value>Work Tracker</value>
   </data>
+  <data name="ScheduledWorkUntil" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
   <data name="ActiveWork" xml:space="preserve">
     <value>Active Work</value>
   </data>
@@ -459,6 +462,9 @@ Time: {2}</value>
   </data>
   <data name="TrayTooltipActive" xml:space="preserve">
     <value>WorkTracker - Tracking active</value>
+  </data>
+  <data name="TrayTooltipScheduled" xml:space="preserve">
+    <value>WorkTracker - In progress until {0}</value>
   </data>
   <data name="TrayShow" xml:space="preserve">
     <value>Show</value>

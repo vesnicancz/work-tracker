@@ -112,7 +112,7 @@
                 <StackPanel Spacing="10">
 
                     <!-- Active Work -->
-                    <Border Classes="card" IsVisible="{Binding IsTracking}"
+                    <Border Classes="card" IsVisible="{Binding IsWorking}"
                             Background="{DynamicResource ActiveCardBackground}"
                             BorderBrush="{DynamicResource ActiveCardBorder}">
                         <StackPanel Spacing="6">
@@ -123,12 +123,20 @@
                                            Foreground="{DynamicResource SuccessGreen}" VerticalAlignment="Center" />
                             </StackPanel>
 
-                            <TextBlock Text="{Binding ElapsedTime}"
-                                       FontSize="{DynamicResource TimerFontSize}" FontWeight="Bold"
-                                       FontFamily="{DynamicResource FontFamilyMono}"
-                                       Foreground="{DynamicResource TextBright}"
-                                       Effect="{DynamicResource TimerGlowEffect}"
-                                       HorizontalAlignment="Center" Margin="0,6" />
+                            <StackPanel Margin="0,6">
+                                <TextBlock Text="{Binding ElapsedTime}"
+                                           FontSize="{DynamicResource TimerFontSize}" FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyMono}"
+                                           Foreground="{DynamicResource TextBright}"
+                                           Effect="{DynamicResource TimerGlowEffect}"
+                                           HorizontalAlignment="Center" />
+
+                                <!-- Scheduled work, such as a meeting, has a fixed end -->
+                                <TextBlock Text="{Binding ScheduledEndDisplay}"
+                                           IsVisible="{Binding ScheduledEndDisplay, Converter={StaticResource NullToBoolConverter}}"
+                                           FontSize="12" Foreground="{DynamicResource TextMuted}"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
 
                             <StackPanel Spacing="3">
                                 <TextBlock Text="{Binding ActiveTicketDisplay}"

@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services;
+using WorkTracker.Domain.Entities;
 
 namespace WorkTracker.Avalonia.Services;
 
@@ -81,7 +82,7 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		// Stop work
 		_stopWorkItem = new NativeMenuItem(_localizationService["TrayStopWork"]);
 		_stopWorkItem.Icon = RenderMenuIcon(MaterialIconKind.Stop, Brushes.OrangeRed);
-		_stopWorkItem.IsEnabled = _worklogStateService.IsTracking;
+		_stopWorkItem.IsEnabled = _worklogStateService.IsWorking;
 		_stopWorkItem.Click += async (_, _) => await StopWorkAsync();
 		_menu.Items.Add(_stopWorkItem);
 
@@ -119,9 +120,9 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 			global::Avalonia.Application.Current ?? throw new InvalidOperationException("Application not yet initialized."),
 			new TrayIcons { _trayIcon });
 
-		// Subscribe to tracking state changes
-		_worklogStateService.IsTrackingChanged += OnIsTrackingChanged;
-		SetActiveState(_worklogStateService.IsTracking);
+		// Subscribe to work state changes
+		_worklogStateService.CurrentWorkChanged += OnCurrentWorkChanged;
+		UpdateWorkState();
 
 		_localizationService.PropertyChanged += OnLocalizationChanged;
 
@@ -195,7 +196,7 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		}
 		_disposed = true;
 
-		_worklogStateService.IsTrackingChanged -= OnIsTrackingChanged;
+		_worklogStateService.CurrentWorkChanged -= OnCurrentWorkChanged;
 		_localizationService.PropertyChanged -= OnLocalizationChanged;
 		_cts.Cancel();
 		_cts.Dispose();
@@ -251,25 +252,33 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		return _disposed ? Task.CompletedTask : _actionFeedback.ReportFailureAsync(message, _cts.Token);
 	}
 
-	private void SetActiveState(bool isActive)
+	/// <summary>
+	/// Scheduled work in progress, such as a meeting, counts as work too: it shows the same icon and
+	/// can be ended early from the menu.
+	/// </summary>
+	private void UpdateWorkState()
 	{
 		if (_trayIcon == null)
 		{
 			return;
 		}
 
-		_trayIcon.ToolTipText = isActive
-			? _localizationService["TrayTooltipActive"]
-			: _localizationService["TrayTooltip"];
+		var isWorking = _worklogStateService.IsWorking;
 
-		_trayIcon.Icon = AppIconProvider.GetTrayIcon(isActive) ?? _trayIcon.Icon;
+		_trayIcon.ToolTipText = _worklogStateService.ScheduledWork?.EndTime is { } scheduledEnd
+			? _localizationService.GetFormattedString("TrayTooltipScheduled", scheduledEnd.ToString("HH:mm"))
+			: isWorking
+				? _localizationService["TrayTooltipActive"]
+				: _localizationService["TrayTooltip"];
 
-		_stopWorkItem!.IsEnabled = isActive;
+		_trayIcon.Icon = AppIconProvider.GetTrayIcon(isWorking) ?? _trayIcon.Icon;
+
+		_stopWorkItem!.IsEnabled = isWorking;
 	}
 
-	private void OnIsTrackingChanged(object? sender, bool isTracking)
+	private void OnCurrentWorkChanged(object? sender, WorkEntry? currentWork)
 	{
-		SetActiveState(isTracking);
+		UpdateWorkState();
 	}
 
 	/// <summary>
@@ -322,14 +331,14 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		}
 
 		// Re-applies the tooltip in the new language.
-		SetActiveState(_worklogStateService.IsTracking);
+		UpdateWorkState();
 	}
 
 	private async Task StopWorkAsync()
 	{
 		try
 		{
-			var result = await _worklogStateService.StopTrackingAsync(_cts.Token);
+			var result = await _worklogStateService.StopCurrentWorkAsync(_cts.Token);
 			if (result.IsFailure)
 			{
 				_logger.LogWarning("Failed to stop work from tray: {Error}", result.Error);

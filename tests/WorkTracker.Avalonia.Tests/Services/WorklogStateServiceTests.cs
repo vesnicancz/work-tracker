@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
 using WorkTracker.Application.Common;
+using WorkTracker.Application.DTOs;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Avalonia.Services;
@@ -12,6 +13,7 @@ public class WorklogStateServiceTests : IDisposable
 {
 	private readonly Mock<IWorkEntryService> _mockWorkEntryService = new();
 	private readonly RecordingUiDispatcher _uiDispatcher = new();
+	private readonly ManualTimeProvider _timeProvider = new(new DateTime(2026, 12, 8, 10, 0, 0));
 	private readonly WorklogStateService _sut;
 
 	public WorklogStateServiceTests()
@@ -19,8 +21,11 @@ public class WorklogStateServiceTests : IDisposable
 		_sut = new WorklogStateService(
 			_mockWorkEntryService.Object,
 			_uiDispatcher,
+			_timeProvider,
 			new Mock<ILogger<WorklogStateService>>().Object);
 	}
+
+	private DateTime Now => _timeProvider.Now;
 
 	public void Dispose()
 	{
@@ -33,12 +38,76 @@ public class WorklogStateServiceTests : IDisposable
 	private static WorkEntry CreateCompletedEntry(int id = 1, string ticketId = "PROJ-1") =>
 		WorkEntry.Reconstitute(id, ticketId, DateTime.Now.AddHours(-2), DateTime.Now.AddHours(-1), "desc", false, DateTime.Now.AddHours(-2));
 
+	/// <summary>
+	/// What the database holds once the tracked work has stopped, which the state is read from again.
+	/// </summary>
+	private void SetNoActiveWork()
+	{
+		_mockWorkEntryService
+			.Setup(s => s.GetActiveWorkAsync(It.IsAny<CancellationToken>()))
+			.ReturnsAsync((WorkEntry?)null);
+	}
+
 	private async Task InitializeSut(WorkEntry? activeWork = null)
 	{
 		_mockWorkEntryService
 			.Setup(s => s.GetActiveWorkAsync(It.IsAny<CancellationToken>()))
 			.ReturnsAsync(activeWork);
 		await _sut.InitializeAsync();
+	}
+
+	/// <summary>
+	/// A clock that moves only when told to, firing the timers that fall due on the way.
+	/// </summary>
+	private sealed class ManualTimeProvider(DateTime start) : TimeProvider
+	{
+		private readonly List<ManualTimer> _timers = [];
+
+		public DateTime Now { get; private set; } = start;
+
+		public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
+		public override DateTimeOffset GetUtcNow() => new(Now, TimeSpan.Zero);
+
+		public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+		{
+			var dueAt = dueTime == Timeout.InfiniteTimeSpan ? DateTime.MaxValue : Now + dueTime;
+			var timer = new ManualTimer(() => callback(state), dueAt);
+			_timers.Add(timer);
+			return timer;
+		}
+
+		public void Advance(TimeSpan by)
+		{
+			var until = Now + by;
+			while (_timers.Where(t => !t.IsDisposed && t.DueAt <= until).MinBy(t => t.DueAt) is { } next)
+			{
+				Now = next.DueAt;
+				next.Dispose();
+				next.Fire();
+			}
+
+			Now = until;
+		}
+	}
+
+	private sealed class ManualTimer(Action callback, DateTime dueAt) : ITimer
+	{
+		public DateTime DueAt => dueAt;
+
+		public bool IsDisposed { get; private set; }
+
+		public void Fire() => callback();
+
+		public bool Change(TimeSpan dueTime, TimeSpan period) => throw new NotSupportedException();
+
+		public void Dispose() => IsDisposed = true;
+
+		public ValueTask DisposeAsync()
+		{
+			Dispose();
+			return ValueTask.CompletedTask;
+		}
 	}
 
 	private sealed class RecordingUiDispatcher : IUiDispatcher
@@ -70,6 +139,7 @@ public class WorklogStateServiceTests : IDisposable
 		await InitializeSut(active);
 		_mockWorkEntryService
 			.Setup(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.Callback(SetNoActiveWork)
 			.ReturnsAsync(Result.Success(CreateCompletedEntry()));
 
 		var raisedOnUiThread = new List<bool>();
@@ -106,6 +176,7 @@ public class WorklogStateServiceTests : IDisposable
 		await InitializeSut(CreateActiveEntry());
 		_mockWorkEntryService
 			.Setup(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.Callback(SetNoActiveWork)
 			.ReturnsAsync(Result.Success(CreateCompletedEntry()));
 		_sut.IsTrackingChanged += (_, _) => throw new InvalidOperationException("subscriber failed");
 
@@ -288,6 +359,7 @@ public class WorklogStateServiceTests : IDisposable
 		var stoppedEntry = CreateCompletedEntry();
 		_mockWorkEntryService
 			.Setup(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.Callback(SetNoActiveWork)
 			.ReturnsAsync(Result.Success(stoppedEntry));
 
 		bool? receivedIsTracking = null;
@@ -537,6 +609,192 @@ public class WorklogStateServiceTests : IDisposable
 		await _sut.NotifyWorkEntriesModifiedAsync(TestContext.Current.CancellationToken);
 
 		workEntriesModifiedFired.Should().BeTrue();
+	}
+
+	#endregion
+
+	#region Scheduled work
+
+	private static WorkEntry CreateScheduledEntry(int id, DateTime start, DateTime end) =>
+		WorkEntry.Reconstitute(id, null, start, end, "Standup", false, start);
+
+	private void SetEntries(params WorkEntry[] entries)
+	{
+		_mockWorkEntryService
+			.Setup(s => s.GetWorkEntriesByDateRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entries);
+	}
+
+	[Fact]
+	public async Task InitializeAsync_DuringScheduledWork_ExposesItAsCurrentWork()
+	{
+		var meeting = CreateScheduledEntry(5, Now.AddMinutes(-15), Now.AddMinutes(15));
+		SetEntries(meeting);
+
+		await InitializeSut();
+
+		_sut.ScheduledWork.Should().BeSameAs(meeting);
+		_sut.CurrentWork.Should().BeSameAs(meeting);
+		_sut.IsWorking.Should().BeTrue();
+		_sut.IsTracking.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task InitializeAsync_WhileTracking_HasNoScheduledWork()
+	{
+		var active = CreateActiveEntry();
+		SetEntries(CreateScheduledEntry(5, Now.AddMinutes(-15), Now.AddMinutes(15)), active);
+
+		await InitializeSut(active);
+
+		_sut.ScheduledWork.Should().BeNull();
+		_sut.CurrentWork.Should().BeSameAs(active);
+	}
+
+	[Fact]
+	public async Task InitializeAsync_OutsideScheduledWork_HasNone()
+	{
+		SetEntries(CreateScheduledEntry(5, Now.AddMinutes(-30), Now), CreateScheduledEntry(6, Now.AddMinutes(30), Now.AddMinutes(60)));
+
+		await InitializeSut();
+
+		_sut.ScheduledWork.Should().BeNull();
+		_sut.IsWorking.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task ScheduledWork_WhenItBegins_RaisesCurrentWorkChanged()
+	{
+		var meeting = CreateScheduledEntry(5, Now.AddMinutes(30), Now.AddMinutes(60));
+		SetEntries(meeting);
+		await InitializeSut();
+		var received = new List<WorkEntry?>();
+		_sut.CurrentWorkChanged += (_, work) => received.Add(work);
+		var trackingChanged = false;
+		_sut.IsTrackingChanged += (_, _) => trackingChanged = true;
+
+		_timeProvider.Advance(TimeSpan.FromMinutes(30));
+
+		received.Should().ContainSingle().Which.Should().BeSameAs(meeting);
+		_sut.IsWorking.Should().BeTrue();
+		trackingChanged.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task ScheduledWork_WhenItEnds_RaisesCurrentWorkChanged()
+	{
+		SetEntries(CreateScheduledEntry(5, Now.AddMinutes(-15), Now.AddMinutes(15)));
+		await InitializeSut();
+		var received = new List<WorkEntry?>();
+		_sut.CurrentWorkChanged += (_, work) => received.Add(work);
+
+		_timeProvider.Advance(TimeSpan.FromMinutes(15));
+
+		received.Should().ContainSingle().Which.Should().BeNull();
+		_sut.IsWorking.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task ScheduledWork_WithoutAnyToday_IsReadAgainAtMidnight()
+	{
+		SetEntries();
+		await InitializeSut();
+		_mockWorkEntryService.Invocations.Clear();
+
+		_timeProvider.Advance(TimeSpan.FromHours(14));
+
+		_mockWorkEntryService.Verify(
+			s => s.GetWorkEntriesByDateRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+			Times.Once);
+	}
+
+	[Fact]
+	public async Task ScheduledWork_AfterDispose_IsNotReadAgain()
+	{
+		SetEntries(CreateScheduledEntry(5, Now.AddMinutes(-15), Now.AddMinutes(15)));
+		await InitializeSut();
+		_mockWorkEntryService.Invocations.Clear();
+
+		_sut.Dispose();
+		_timeProvider.Advance(TimeSpan.FromMinutes(15));
+
+		_mockWorkEntryService.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public async Task StopCurrentWorkAsync_DuringScheduledWork_EndsItNow()
+	{
+		var meeting = CreateScheduledEntry(5, Now.AddMinutes(-15), Now.AddMinutes(15));
+		SetEntries(meeting);
+		await InitializeSut();
+		_mockWorkEntryService
+			.Setup(s => s.EditWorkEntryAsync(5, It.IsAny<WorkEntryChanges>(), It.IsAny<CancellationToken>()))
+			.Callback(() => SetEntries(CreateScheduledEntry(5, meeting.StartTime, Now)))
+			.ReturnsAsync(Result.Success(meeting));
+		var received = new List<WorkEntry?>();
+		_sut.CurrentWorkChanged += (_, work) => received.Add(work);
+
+		var result = await _sut.StopCurrentWorkAsync(TestContext.Current.CancellationToken);
+
+		result.IsSuccess.Should().BeTrue();
+		var endedNow = new WorkEntryChanges(EndTime: Now);
+		_mockWorkEntryService.Verify(s => s.EditWorkEntryAsync(5, endedNow, It.IsAny<CancellationToken>()), Times.Once);
+		_mockWorkEntryService.Verify(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Never);
+		received.Should().ContainSingle().Which.Should().BeNull();
+		_sut.IsWorking.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task StopCurrentWorkAsync_WhileTracking_StopsTheTracking()
+	{
+		await InitializeSut(CreateActiveEntry());
+		_mockWorkEntryService
+			.Setup(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.Callback(SetNoActiveWork)
+			.ReturnsAsync(Result.Success(CreateCompletedEntry()));
+
+		var result = await _sut.StopCurrentWorkAsync(TestContext.Current.CancellationToken);
+
+		result.IsSuccess.Should().BeTrue();
+		_mockWorkEntryService.Verify(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Once);
+		_mockWorkEntryService.Verify(s => s.EditWorkEntryAsync(It.IsAny<int>(), It.IsAny<WorkEntryChanges>(), It.IsAny<CancellationToken>()), Times.Never);
+		_sut.IsWorking.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task StopCurrentWorkAsync_WithoutWork_ChangesNothing()
+	{
+		await InitializeSut();
+		var modified = false;
+		_sut.WorkEntriesModified += (_, _) => modified = true;
+
+		var result = await _sut.StopCurrentWorkAsync(TestContext.Current.CancellationToken);
+
+		result.IsSuccess.Should().BeTrue();
+		_mockWorkEntryService.Verify(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Never);
+		_mockWorkEntryService.Verify(s => s.EditWorkEntryAsync(It.IsAny<int>(), It.IsAny<WorkEntryChanges>(), It.IsAny<CancellationToken>()), Times.Never);
+		modified.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task StopTrackingAsync_DuringScheduledWork_ShowsTheScheduledWorkAgain()
+	{
+		var active = CreateActiveEntry();
+		var meeting = CreateScheduledEntry(5, Now.AddMinutes(-15), Now.AddMinutes(15));
+		SetEntries(meeting);
+		await InitializeSut(active);
+		_mockWorkEntryService
+			.Setup(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.Callback(SetNoActiveWork)
+			.ReturnsAsync(Result.Success(CreateCompletedEntry()));
+		var received = new List<WorkEntry?>();
+		_sut.CurrentWorkChanged += (_, work) => received.Add(work);
+
+		await _sut.StopTrackingAsync(TestContext.Current.CancellationToken);
+
+		_sut.IsTracking.Should().BeFalse();
+		_sut.ScheduledWork.Should().BeSameAs(meeting);
+		received.Should().ContainSingle().Which.Should().BeSameAs(meeting);
 	}
 
 	#endregion

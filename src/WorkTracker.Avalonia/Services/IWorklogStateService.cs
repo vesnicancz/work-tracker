@@ -26,6 +26,23 @@ public interface IWorklogStateService
 	bool IsTracking { get; }
 
 	/// <summary>
+	/// The entry with a fixed start and end, such as a meeting, whose time covers this moment.
+	/// <c>null</c> while work is being tracked and when there is no such entry. Follows the clock:
+	/// <see cref="CurrentWorkChanged"/> reports when one begins or ends.
+	/// </summary>
+	WorkEntry? ScheduledWork { get; }
+
+	/// <summary>
+	/// The work going on at this moment: the tracked work, or else the scheduled work in progress.
+	/// </summary>
+	WorkEntry? CurrentWork { get; }
+
+	/// <summary>
+	/// Whether any work is going on: work is being tracked, or scheduled work is in progress.
+	/// </summary>
+	bool IsWorking { get; }
+
+	/// <summary>
 	/// Initializes the service by loading the current state from the database.
 	/// Must be called before using any other methods or properties.
 	/// </summary>
@@ -42,6 +59,13 @@ public interface IWorklogStateService
 	/// Automatically notifies about state changes.
 	/// </summary>
 	Task<Result> StopTrackingAsync(CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Ends the work going on at this moment: stops the tracked work, or ends the scheduled work in
+	/// progress now. Does nothing when no work is going on.
+	/// Automatically notifies about state changes.
+	/// </summary>
+	Task<Result> StopCurrentWorkAsync(CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Creates a new work entry with custom start/end times.
@@ -88,6 +112,11 @@ public interface IWorklogStateService
 	/// Event raised when the tracking state changes
 	/// </summary>
 	event EventHandler<bool>? IsTrackingChanged;
+
+	/// <summary>
+	/// Event raised when <see cref="CurrentWork"/> changes, also when scheduled work begins or ends
+	/// </summary>
+	event EventHandler<WorkEntry?>? CurrentWorkChanged;
 
 	/// <summary>
 	/// Event raised when work entries have been modified (created, updated, deleted).

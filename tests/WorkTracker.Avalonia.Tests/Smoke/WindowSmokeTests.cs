@@ -121,8 +121,8 @@ public class WindowSmokeTests
 	{
 		var harness = new MainViewModelHarness();
 		harness.Settings.SetupGet(s => s.Settings).Returns(new ApplicationSettings { StartMinimized = true });
-		harness.WorklogState.SetupGet(w => w.IsTracking).Returns(true);
-		harness.WorklogState.SetupGet(w => w.ActiveWork)
+		harness.WorklogState.SetupGet(w => w.IsWorking).Returns(true);
+		harness.WorklogState.SetupGet(w => w.CurrentWork)
 			.Returns(new WorkEntryBuilder().WithId(1).WithStartTime(MainViewModelHarness.LocalNow.AddHours(-1)).Build());
 
 		var window = new MainWindow();
@@ -175,8 +175,8 @@ public class WindowSmokeTests
 	public Task MainWindow_HideToTray_HidesTheWindowAndPausesTheTimer() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
-		harness.WorklogState.SetupGet(w => w.IsTracking).Returns(true);
-		harness.WorklogState.SetupGet(w => w.ActiveWork)
+		harness.WorklogState.SetupGet(w => w.IsWorking).Returns(true);
+		harness.WorklogState.SetupGet(w => w.CurrentWork)
 			.Returns(new WorkEntryBuilder().WithId(1).WithStartTime(MainViewModelHarness.LocalNow.AddHours(-1)).Build());
 		var tray = new Mock<ITrayIconService>();
 
