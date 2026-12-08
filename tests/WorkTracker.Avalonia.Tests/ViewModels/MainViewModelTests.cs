@@ -110,21 +110,21 @@ public class MainViewModelTests
 	public Task StopWork_Success_Notifies() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();
-		harness.WorklogState.SetupGet(s => s.IsTracking).Returns(true);
+		harness.WorklogState.SetupGet(s => s.IsWorking).Returns(true);
 		harness.WorklogState
-			.Setup(s => s.StopTrackingAsync(It.IsAny<CancellationToken>()))
+			.Setup(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()))
 			.ReturnsAsync(Result.Success());
 		using var vm = harness.CreateViewModel();
 
 		vm.StopWorkCommand.CanExecute(null).Should().BeTrue();
 		await vm.StopWorkCommand.ExecuteAsync(null);
 
-		harness.WorklogState.Verify(s => s.StopTrackingAsync(It.IsAny<CancellationToken>()), Times.Once);
+		harness.WorklogState.Verify(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()), Times.Once);
 		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Once);
 	});
 
 	[Fact]
-	public Task IsTrackingChanged_RaisesPropertyChangedAndUpdatesCanExecute() => UiThread.Dispatch(() =>
+	public Task CurrentWorkChanged_RaisesPropertyChangedAndUpdatesCanExecute() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
 		using var vm = harness.CreateViewModel();
@@ -133,11 +133,40 @@ public class MainViewModelTests
 
 		vm.StopWorkCommand.CanExecute(null).Should().BeFalse();
 
-		harness.WorklogState.SetupGet(s => s.IsTracking).Returns(true);
-		harness.WorklogState.Raise(s => s.IsTrackingChanged += null, harness.WorklogState.Object, true);
+		var work = new WorkEntryBuilder().WithTicketId("PROJ-1").Active().Build();
+		harness.WorklogState.SetupGet(s => s.IsWorking).Returns(true);
+		harness.WorklogState.SetupGet(s => s.CurrentWork).Returns(work);
+		harness.WorklogState.Raise(s => s.CurrentWorkChanged += null, harness.WorklogState.Object, work);
 
-		raised.Should().Contain(nameof(MainViewModel.IsTracking));
+		raised.Should().Contain([nameof(MainViewModel.IsWorking), nameof(MainViewModel.CurrentWork), nameof(MainViewModel.ActiveTicketDisplay)]);
 		vm.StopWorkCommand.CanExecute(null).Should().BeTrue();
+		vm.ActiveTicketDisplay.Should().Be("PROJ-1");
+	});
+
+	[Fact]
+	public Task ScheduledEndDisplay_DuringScheduledWork_ShowsItsEnd() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		var meeting = new WorkEntryBuilder().WithDescription("Standup").WithTimes(new DateTime(2026, 12, 8, 10, 0, 0), new DateTime(2026, 12, 8, 11, 30, 0)).Build();
+		harness.WorklogState.SetupGet(s => s.ScheduledWork).Returns(meeting);
+		harness.WorklogState.SetupGet(s => s.CurrentWork).Returns(meeting);
+		harness.Localization
+			.Setup(l => l.GetFormattedString("ScheduledWorkUntil", It.IsAny<object[]>()))
+			.Returns((string _, object[] args) => $"until {args[0]}");
+		using var vm = harness.CreateViewModel();
+
+		vm.ScheduledEndDisplay.Should().Be("until 11:30");
+		vm.ActiveDescriptionDisplay.Should().Be("Standup");
+	});
+
+	[Fact]
+	public Task ScheduledEndDisplay_WhileTracking_IsNull() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.WorklogState.SetupGet(s => s.CurrentWork).Returns(new WorkEntryBuilder().Active().Build());
+		using var vm = harness.CreateViewModel();
+
+		vm.ScheduledEndDisplay.Should().BeNull();
 	});
 
 	[Fact]

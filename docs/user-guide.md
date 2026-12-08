@@ -329,7 +329,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 
 **Levý postranní panel** (shora dolů):
 
-- **Karta Aktivní práce** (jen když běží záznam) — uběhlý čas, ticket, popis a tlačítko **ZASTAVIT PRÁCI**.
+- **Karta Aktivní práce** (jen když běží záznam nebo probíhá schůzka) — uběhlý čas, ticket, popis a tlačítko **ZASTAVIT PRÁCI**. U schůzky je pod časem i její konec („do 11:00“) a tlačítko ji ukončí teď.
 - **Karta rychlého startu** — jednořádkový textbox s placeholderem ve tvaru `PROJ-123 Práce na funkci` a tlačítko **Zahájit práci**. Stejné rozpoznání ticketu jako v CLI `start` (čas na konci se ale nerozpoznává a zůstane v popisu): pokud text začíná Jira kódem (`^([a-zA-Z0-9]+-[0-9]+)` — písmena/číslice, bez underscore), rozpozná se jako ticket; zbytek je popis. Tlačítko je aktivní, když je textbox neprázdný. Pokud už jiný záznam běží, automaticky se na začátku nového zastaví.
 - **Karta Pomodoro** (jen když je Pomodoro zapnuté v **Nastavení → Pomodoro**) — tlačítko **Spustit Pomodoro**; když běží, zbývající čas, fáze, počet pomodor a ikony **Přeskočit** a **Zastavit**.
 - **Karta Dnes** — celkový čas za den zvolený v navigaci datem (výchozí dnešek) ve formátu `HH:MM:SS`, aktualizovaný v reálném čase.
@@ -697,8 +697,8 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 
 **Vzhled tray ikony:**
 
-- Ikona má **dvě varianty** — jinou pro stav „nic neběží“ a jinou pro aktivní tracking (když běží nějaký záznam).
-- **Tooltip** (bublina po najetí myší) odpovídá stavu: buď neutrální název aplikace, nebo text oznamující, že tracking běží.
+- Ikona má **dvě varianty**: s šedým odznakem ❚❚, když nic neběží, a se zeleným odznakem ▶, když se pracuje, tedy když běží záznam nebo právě probíhá záznam s pevným časem od–do, třeba schůzka. Na macOS je ikona jednobarevná jako ostatní ikony v liště a stavy se liší tvarem odznaku.
+- **Tooltip** (bublina po najetí myší) odpovídá stavu: neutrální název aplikace, text oznamující, že tracking běží, nebo u schůzky, do kdy probíhá.
 
 **Kliknutí levým tlačítkem:**
 
@@ -709,7 +709,7 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 
 1. **Zobrazit** — vynutí zobrazení hlavního okna (ekvivalent levého kliku na skrytou ikonu).
 2. **Nový záznam práce** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu).
-3. **Zastavit práci** — ukončí aktivní záznam. Položka je **disabled**, když se právě netrackuje.
+3. **Zastavit práci** — ukončí aktivní záznam, nebo probíhající schůzku teď, třeba když skončila dřív. Položka je **disabled**, když nic neběží.
 4. *(separátor — jen pokud máš alespoň jednu oblíbenou položku)*
 5. **Oblíbené položky** — dynamicky vložené položky z **Nastavení → Oblíbené**, každá se svou ikonou podle režimu:
    - ⭐ **Zlatá hvězda** — oblíbená je nastavená jako přímá akce. Klik rovnou zahájí tracking se zadaným ticketem a popisem.

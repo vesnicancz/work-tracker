@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using WorkTracker.Application.Common;
+using WorkTracker.Application.DTOs;
 using WorkTracker.Domain.Services;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
@@ -14,19 +15,26 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 {
 	private readonly IWorkEntryService _workEntryService;
 	private readonly IUiDispatcher _uiDispatcher;
+	private readonly TimeProvider _timeProvider;
 	private readonly ILogger<WorklogStateService> _logger;
 	private readonly SemaphoreSlim _stateLock = new(1, 1);
+	private readonly Lock _refreshTimerLock = new();
 
 	private bool _isInitialized;
+	private bool _disposed;
 	private WorkEntry? _activeWork;
+	private WorkEntry? _scheduledWork;
+	private ITimer? _refreshTimer;
 
 	public WorklogStateService(
 		IWorkEntryService workEntryService,
 		IUiDispatcher uiDispatcher,
+		TimeProvider timeProvider,
 		ILogger<WorklogStateService> logger)
 	{
 		_workEntryService = workEntryService;
 		_uiDispatcher = uiDispatcher;
+		_timeProvider = timeProvider;
 		_logger = logger;
 	}
 
@@ -52,6 +60,26 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 		}
 	}
 
+	public WorkEntry? ScheduledWork
+	{
+		get
+		{
+			ThrowIfNotInitialized();
+			return _scheduledWork;
+		}
+	}
+
+	public WorkEntry? CurrentWork
+	{
+		get
+		{
+			ThrowIfNotInitialized();
+			return State.Current;
+		}
+	}
+
+	public bool IsWorking => CurrentWork != null;
+
 	#endregion Properties
 
 	#region Events
@@ -59,6 +87,8 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 	public event EventHandler<WorkEntry?>? ActiveWorkChanged;
 
 	public event EventHandler<bool>? IsTrackingChanged;
+
+	public event EventHandler<WorkEntry?>? CurrentWorkChanged;
 
 	public event EventHandler? WorkEntriesModified;
 
@@ -84,15 +114,15 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 				return;
 			}
 
-			// Load active work from database
-			_activeWork = await _workEntryService.GetActiveWorkAsync();
+			await RefreshFromDatabaseCoreAsync(CancellationToken.None);
 
 			_isInitialized = true;
 
 			_logger.LogInformation(
-				"WorklogStateService initialized. IsTracking={IsTracking}, ActiveWork={ActiveWorkId}",
+				"WorklogStateService initialized. IsTracking={IsTracking}, ActiveWork={ActiveWorkId}, ScheduledWork={ScheduledWorkId}",
 				_activeWork != null,
-				_activeWork?.Id);
+				_activeWork?.Id,
+				_scheduledWork?.Id);
 		}
 		catch (Exception ex)
 		{
@@ -123,6 +153,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			result =>
 			{
 				_activeWork = result.Value;
+				_scheduledWork = null;
 				_logger.LogDebug("Work tracking started successfully with ID {Id}", result.Value.Id);
 				return Task.CompletedTask;
 			},
@@ -134,14 +165,14 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 	{
 		ThrowIfNotInitialized();
 
-		WorkEntry? oldActiveWork = null;
+		var oldState = default(WorkState);
 		var workEntriesModified = false;
 		Result result;
 
 		await _stateLock.WaitAsync(cancellationToken);
 		try
 		{
-			oldActiveWork = _activeWork;
+			oldState = State;
 
 			if (_activeWork == null)
 			{
@@ -157,6 +188,8 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			{
 				_activeWork = null;
 				_logger.LogDebug("Work tracking stopped successfully");
+				// Scheduled work in progress shows again once nothing is tracked
+				await RefreshAfterSaveAsync();
 				workEntriesModified = true;
 			}
 			else
@@ -175,8 +208,39 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			_stateLock.Release();
 		}
 
-		await RaiseEventsAsync(oldActiveWork, workEntriesModified);
+		await RaiseEventsAsync(oldState, workEntriesModified);
 		return result;
+	}
+
+	public Task<Result> StopCurrentWorkAsync(CancellationToken cancellationToken)
+	{
+		ThrowIfNotInitialized();
+
+		if (!IsWorking)
+		{
+			_logger.LogDebug("No current work to stop");
+			return Task.FromResult(Result.Success());
+		}
+
+		return ExecuteLockedAsync(
+			async (svc, ct) =>
+			{
+				if (_activeWork != null)
+				{
+					return (Result)await svc.StopWorkAsync(cancellationToken: ct);
+				}
+
+				if (_scheduledWork is { } scheduledWork)
+				{
+					_logger.LogDebug("Ending scheduled work {Id} now", scheduledWork.Id);
+					return (Result)await svc.EditWorkEntryAsync(scheduledWork.Id, new WorkEntryChanges(EndTime: Now), ct);
+				}
+
+				return Result.Success();
+			},
+			_ => RefreshAfterSaveAsync(),
+			"StopCurrentWork",
+			cancellationToken);
 	}
 
 	public Task<Result<WorkEntry>> CreateWorkEntryAsync(
@@ -260,13 +324,13 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 
 		_logger.LogDebug("Work entries modified notification received (external)");
 
-		WorkEntry? oldActiveWork = null;
+		var oldState = default(WorkState);
 		var refreshed = false;
 
 		await _stateLock.WaitAsync(cancellationToken);
 		try
 		{
-			oldActiveWork = _activeWork;
+			oldState = State;
 
 			await RefreshFromDatabaseCoreAsync(cancellationToken);
 			refreshed = true;
@@ -281,7 +345,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			_stateLock.Release();
 		}
 
-		await RaiseEventsAsync(oldActiveWork, workEntriesModified: refreshed);
+		await RaiseEventsAsync(oldState, workEntriesModified: refreshed);
 	}
 
 	public async Task<OverlapResolutionPlan> ComputeOverlapResolutionAsync(
@@ -366,14 +430,14 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 	{
 		ThrowIfNotInitialized();
 
-		WorkEntry? oldActiveWork = null;
+		var oldState = default(WorkState);
 		var workEntriesModified = false;
 		TResult result;
 
 		await _stateLock.WaitAsync(cancellationToken);
 		try
 		{
-			oldActiveWork = _activeWork;
+			oldState = State;
 
 			result = await operation(_workEntryService, cancellationToken);
 
@@ -398,7 +462,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			_stateLock.Release();
 		}
 
-		await RaiseEventsAsync(oldActiveWork, workEntriesModified);
+		await RaiseEventsAsync(oldState, workEntriesModified);
 		return result;
 	}
 
@@ -411,10 +475,83 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 		_logger.LogDebug("Refreshing state from database");
 
 		var activeWork = await _workEntryService.GetActiveWorkAsync(cancellationToken);
+		var now = Now;
+		var entries = (await _workEntryService.GetWorkEntriesByDateRangeAsync(now.AddDays(-1), now.AddDays(1), cancellationToken)).ToList();
 
 		_activeWork = activeWork;
+		_scheduledWork = activeWork == null ? FindScheduledWork(entries, now) : null;
+		ScheduleRefresh(NextBoundary(entries, now) - now);
 
-		_logger.LogDebug("State refreshed: IsTracking={IsTracking}", _activeWork != null);
+		_logger.LogDebug(
+			"State refreshed: IsTracking={IsTracking}, ScheduledWork={ScheduledWorkId}",
+			_activeWork != null,
+			_scheduledWork?.Id);
+	}
+
+	/// <summary>
+	/// The entry with a fixed start and end whose time covers <paramref name="now"/>, such as a meeting.
+	/// </summary>
+	private static WorkEntry? FindScheduledWork(IEnumerable<WorkEntry> entries, DateTime now)
+	{
+		return entries.Where(e => e.EndTime > now && e.StartTime <= now).MaxBy(e => e.StartTime);
+	}
+
+	/// <summary>
+	/// Scheduled work begins and ends without anything being saved, so the state has to be read again
+	/// then. Midnight brings the next day's entries into the range the state is read from.
+	/// </summary>
+	private static DateTime NextBoundary(IEnumerable<WorkEntry> entries, DateTime now)
+	{
+		return entries
+			.Where(e => e.EndTime.HasValue)
+			.SelectMany(e => new[] { e.StartTime, e.EndTime!.Value })
+			.Where(time => time > now)
+			.Append(now.Date.AddDays(1))
+			.Min();
+	}
+
+	private void ScheduleRefresh(TimeSpan dueTime)
+	{
+		lock (_refreshTimerLock)
+		{
+			if (_disposed)
+			{
+				return;
+			}
+
+			_refreshTimer?.Dispose();
+			_refreshTimer = _timeProvider.CreateTimer(_ => _ = RefreshOnScheduleAsync(), null, dueTime, Timeout.InfiniteTimeSpan);
+		}
+	}
+
+	private async Task RefreshOnScheduleAsync()
+	{
+		var oldState = default(WorkState);
+		try
+		{
+			await _stateLock.WaitAsync();
+			try
+			{
+				oldState = State;
+				await RefreshFromDatabaseCoreAsync(CancellationToken.None);
+			}
+			finally
+			{
+				_stateLock.Release();
+			}
+		}
+		catch (ObjectDisposedException)
+		{
+			return;
+		}
+		catch (Exception ex)
+		{
+			_logger.LogError(ex, "Failed to refresh the state when scheduled work began or ended, trying again in a minute");
+			ScheduleRefresh(TimeSpan.FromMinutes(1));
+			return;
+		}
+
+		await RaiseEventsAsync(oldState, workEntriesModified: false);
 	}
 
 	/// <summary>
@@ -441,9 +578,9 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 	/// this service. The change is already saved by now, so a failing subscriber is only logged and
 	/// does not turn the operation into a failure.
 	/// </summary>
-	private async Task RaiseEventsAsync(WorkEntry? oldActiveWork, bool workEntriesModified)
+	private async Task RaiseEventsAsync(WorkState oldState, bool workEntriesModified)
 	{
-		if (_activeWork == oldActiveWork && !workEntriesModified)
+		if (State == oldState && !workEntriesModified)
 		{
 			return;
 		}
@@ -452,7 +589,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 		{
 			await _uiDispatcher.InvokeAsync(() =>
 			{
-				RaiseEvents(oldActiveWork, workEntriesModified);
+				RaiseEvents(oldState, workEntriesModified);
 				return Task.FromResult(true);
 			}, CancellationToken.None);
 		}
@@ -462,16 +599,23 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 		}
 	}
 
-	private void RaiseEvents(WorkEntry? oldActiveWork, bool workEntriesModified)
+	private void RaiseEvents(WorkState oldState, bool workEntriesModified)
 	{
-		if (_activeWork != oldActiveWork)
+		var state = State;
+		if (state.Active != oldState.Active)
 		{
-			_logger.LogDebug("Raising ActiveWorkChanged event: ActiveWorkId={ActiveWorkId}", _activeWork?.Id);
-			ActiveWorkChanged?.Invoke(this, _activeWork);
+			_logger.LogDebug("Raising ActiveWorkChanged event: ActiveWorkId={ActiveWorkId}", state.Active?.Id);
+			ActiveWorkChanged?.Invoke(this, state.Active);
 		}
 
-		var isTracking = _activeWork != null;
-		if (isTracking != (oldActiveWork != null))
+		if (state.Current != oldState.Current)
+		{
+			_logger.LogDebug("Raising CurrentWorkChanged event: CurrentWorkId={CurrentWorkId}", state.Current?.Id);
+			CurrentWorkChanged?.Invoke(this, state.Current);
+		}
+
+		var isTracking = state.Active != null;
+		if (isTracking != (oldState.Active != null))
 		{
 			_logger.LogDebug("Raising IsTrackingChanged event: IsTracking={IsTracking}", isTracking);
 			IsTrackingChanged?.Invoke(this, isTracking);
@@ -502,6 +646,23 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 
 	public void Dispose()
 	{
+		lock (_refreshTimerLock)
+		{
+			_disposed = true;
+			_refreshTimer?.Dispose();
+			_refreshTimer = null;
+		}
+
 		_stateLock.Dispose();
+	}
+
+	private DateTime Now => _timeProvider.GetLocalNow().DateTime;
+
+	private WorkState State => new(_activeWork, _scheduledWork);
+
+	/// <summary>The work being tracked and the scheduled work in progress, which is <c>null</c> while tracking.</summary>
+	private readonly record struct WorkState(WorkEntry? Active, WorkEntry? Scheduled)
+	{
+		public WorkEntry? Current => Active ?? Scheduled;
 	}
 }
