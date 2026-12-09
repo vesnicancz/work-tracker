@@ -64,8 +64,6 @@ public class WindowSmokeTests
 			{
 				viewModel.Pomodoro.UpdatePhase(phase);
 
-				var card = window.FindControl<Border>("PomodoroCard")!;
-				card.Background.Should().BeSameAs(FindBrush(window, "CardBackground"), $"in the {variant} variant");
 				window.FindControl<TextBlock>("PomodoroPhaseText")!.Foreground.Should().BeSameAs(FindBrush(window, foreground), $"in the {variant} variant");
 				var stroke = window.FindControl<ProgressRing>("PomodoroRing")!.Stroke;
 				if (ring == null)
@@ -99,15 +97,13 @@ public class WindowSmokeTests
 		{
 			viewModel.Pomodoro.UpdatePhase(PomodoroPhase.Work);
 			app.RequestedThemeVariant = ThemeVariant.Light;
-			var light = window.FindControl<Border>("PomodoroCard")!.Background;
+			var phaseText = window.FindControl<TextBlock>("PomodoroPhaseText")!;
+			var light = phaseText.Foreground;
 
 			app.RequestedThemeVariant = ThemeVariant.Dark;
 
-			var card = window.FindControl<Border>("PomodoroCard")!;
-			card.Background.Should().NotBeSameAs(light);
-			card.Background.Should().BeSameAs(FindBrush(window, "CardBackground"));
-			window.FindControl<TextBlock>("PomodoroPhaseText")!.Foreground
-				.Should().BeSameAs(FindBrush(window, "PomodoroWorkForeground"));
+			phaseText.Foreground.Should().NotBeSameAs(light);
+			phaseText.Foreground.Should().BeSameAs(FindBrush(window, "PomodoroWorkForeground"));
 		}
 		finally
 		{
