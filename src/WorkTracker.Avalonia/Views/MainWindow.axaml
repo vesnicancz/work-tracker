@@ -75,7 +75,7 @@
 
                                 <Button Classes="flat stop" Command="{Binding StopWorkCommand}" Margin="0,6,0,0">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <wt:Icon Symbol="stop" Filled="True" Size="14" VerticalAlignment="Center" />
+                                        <wt:Icon Symbol="stop" Filled="True" Size="10" VerticalAlignment="Center" />
                                         <TextBlock Text="{markup:Localize StopWork}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
@@ -112,7 +112,7 @@
                                     Height="{DynamicResource ControlHeight}"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <wt:Icon Symbol="play" Filled="True" Size="14" VerticalAlignment="Center" />
+                                    <wt:Icon Symbol="play" Filled="True" Size="10" VerticalAlignment="Center" />
                                     <TextBlock Text="{markup:Localize StartWork}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
@@ -168,17 +168,17 @@
                                         <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Pomodoro.IsRunning}">
                                             <Button Classes="flat icon" Command="{Binding Pomodoro.SkipPhaseCommand}"
                                                     ToolTip.Tip="{markup:Localize PomodoroSkip}">
-                                                <wt:Icon Symbol="skip-next" Filled="True" Size="16" />
+                                                <wt:Icon Symbol="skip-next" Filled="True" Size="12" />
                                             </Button>
                                             <Button Classes="flat icon" Command="{Binding Pomodoro.StopCommand}"
                                                     ToolTip.Tip="{markup:Localize PomodoroStop}">
-                                                <wt:Icon Classes="delete" Symbol="stop" Filled="True" Size="16" />
+                                                <wt:Icon Classes="delete" Symbol="stop" Filled="True" Size="10" />
                                             </Button>
                                         </StackPanel>
                                         <Button Classes="flat icon" Command="{Binding Pomodoro.StartCommand}"
                                                 IsVisible="{Binding !Pomodoro.IsRunning}"
                                                 ToolTip.Tip="{markup:Localize PomodoroStart}">
-                                            <wt:Icon Symbol="play" Filled="True" Size="16" />
+                                            <wt:Icon Symbol="play" Filled="True" Size="12" />
                                         </Button>
                                     </Panel>
                                 </Grid>
@@ -435,7 +435,7 @@
                                                 Command="{Binding #WorkEntriesList.((vm:MainViewModel)DataContext).StartWorkFromHistoryCommand}"
                                                 CommandParameter="{Binding}"
                                                 ToolTip.Tip="{markup:Localize RestartWork}">
-                                            <wt:Icon Classes="restart" Symbol="play" Filled="True" Size="14" />
+                                            <wt:Icon Classes="restart" Symbol="play" Filled="True" Size="11" />
                                         </Button>
                                         <Button Classes="flat icon"
                                                 Command="{Binding #WorkEntriesList.((vm:MainViewModel)DataContext).EditWorkEntryCommand}"
