@@ -124,4 +124,88 @@
         <Setter Property="BoxShadow" Value="0 2 10 0 #30000000" />
     </Style>
 
+    <!-- Dialog: a sheet below the top edge of the window -->
+    <Style Selector="wt|DialogHost /template/ Border#Card">
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,60,0,0" />
+        <Setter Property="BoxShadow" Value="0 24 60 0 #80000000" />
+    </Style>
+
+    <!-- Form of a dialog: one group of rows, the label left of its control -->
+    <Style Selector="StackPanel.dialogBody">
+        <Setter Property="Margin" Value="20,18,20,14" />
+        <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="Border.formGroup">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector="StackPanel.formRows">
+        <Setter Property="Spacing" Value="0" />
+    </Style>
+    <Style Selector="Border.formRow">
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FormGroupBorder}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="StackPanel.formRows > Border.formRow:nth-child(1)">
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Grid.field > TextBlock.fieldLabel">
+        <Setter Property="Grid.ColumnSpan" Value="1" />
+        <Setter Property="Width" Value="84" />
+        <Setter Property="Margin" Value="0,0,12,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.field.top > TextBlock.fieldLabel">
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,5,12,0" />
+    </Style>
+    <Style Selector="Grid.field > :is(Control).fieldControl">
+        <Setter Property="Grid.Row" Value="0" />
+        <Setter Property="Grid.Column" Value="1" />
+        <Setter Property="Grid.ColumnSpan" Value="1" />
+    </Style>
+    <Style Selector="Border.formRow TextBox">
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="TextBox.ticket">
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+    </Style>
+    <!-- Date and time: compact fields at the right edge of the row -->
+    <Style Selector="Grid.dateTime">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style Selector="Grid.dateTime > CalendarDatePicker">
+        <Setter Property="Width" Value="130" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Grid.dateTime > TextBox.time">
+        <Setter Property="Width" Value="64" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <!-- A switch without its On/Off text -->
+    <Style Selector="ToggleSwitch.bare">
+        <Setter Property="OnContent" Value="{x:Null}" />
+        <Setter Property="OffContent" Value="{x:Null}" />
+        <Setter Property="MinWidth" Value="0" />
+    </Style>
+    <Style Selector="Grid.dialogFooter">
+        <Setter Property="Margin" Value="20,0,20,18" />
+    </Style>
+    <Style Selector="Grid.dialogFooter TextBlock.fieldNote">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="Button.dialogButton">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinWidth" Value="84" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="CornerRadius" Value="15" />
+    </Style>
+
 </Styles>

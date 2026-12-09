@@ -22,6 +22,19 @@ public partial class MainWindow : Window
 		// Subscribed here rather than in OnOpened: the window is shown and hidden repeatedly
 		// (minimize to tray), and OnOpened runs on every show, which would stack handlers.
 		PropertyChanged += OnWindowPropertyChanged;
+		DialogHost.Closed += OnDialogClosed;
+	}
+
+	/// <summary>
+	/// What had the focus before a dialog is often gone when it closes (a row action shown only under
+	/// the pointer, a row replaced by the refresh after a save). The list takes it then, so its keys go on working.
+	/// </summary>
+	private void OnDialogClosed(object? sender, EventArgs e)
+	{
+		if (FocusManager?.GetFocusedElement() == null)
+		{
+			WorkEntriesList.Focus();
+		}
 	}
 
 	protected override void OnOpened(EventArgs e)
@@ -107,6 +120,9 @@ public partial class MainWindow : Window
 			HideToTray();
 			return;
 		}
+
+		// Whoever waits for an open dialog gets its answer: not saved
+		DialogHost.Close();
 
 		(DataContext as IDisposable)?.Dispose();
 		_trayIconService?.Dispose();

@@ -438,25 +438,27 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 - **Stručný přehled** — bullet seznam základních funkcí (jak začít trackovat, formát Jira kódu, k čemu jsou oblíbené, odesílání worklogů, system tray).
 - **Systém** — runtime verze (.NET), platforma (OS), UI framework.
 
-Dole jsou tlačítka **ZRUŠIT** a **ULOŽIT**. Změny se uloží až tlačítkem ULOŽIT; vzhled a jazyk se ale hned zobrazí jako náhled a Zrušit (nebo zavření okna) je vrátí.
+Dole jsou tlačítka **Zrušit** a **Uložit**. Změny se uloží až tlačítkem Uložit; vzhled a jazyk se ale hned zobrazí jako náhled a Zrušit (nebo zavření okna) je vrátí.
 
 ### Dialog vytvoření a úpravy záznamu
 
-Stejný dialog se používá pro **vytvoření nového záznamu** (tlačítko `+` v toolbaru, `Ctrl+Shift+W`) i pro **editaci existujícího** (ikona ✎ v akcích, dvojklik na řádek). V hlavičce má odpovídající titulek.
+Stejný dialog se používá pro **vytvoření nového záznamu** (tlačítko **+ Nový záznam**, `Ctrl+Shift+W`) i pro **editaci existujícího** (ikona ✎ v akcích, dvojklik na řádek, `Enter` na vybraném řádku). Titulek říká, o který případ jde.
+
+Dialog není samostatné okno: otevře se **uvnitř hlavního okna** nad ztmaveným obsahem, na Windows a Linuxu uprostřed, na macOS u horního okraje. Dokud je otevřený, zbytek okna nereaguje na myš ani na klávesnici (`Tab` obíhá jen pole dialogu); okno samotné jde dál přesouvat tažením za ztmavenou plochu. Když je hlavní okno schované (globální zkratka, tray menu, Stream Deck), nejdřív se ukáže. Druhý požadavek na dialog, dokud je jeden otevřený, jen přenese okno do popředí. Když je nad hlavním oknem otevřené jiné okno (Nastavení, Návrhy, odeslání záznamů, dotaz), dialog se neotevře a do popředí přijde to okno. Zavřeš-li aplikaci s otevřeným dialogem, rozpracovaný záznam se neuloží.
 
 **Pole formuláře** (seshora dolů):
 
-- **Ticket** — textbox bez popisku s placeholderem „ID ticketu (volitelné)“, max 50 znaků.
-- **Popis** — víceřádkový textbox s placeholderem „Popis (volitelné)“, max 500 znaků. Přijímá Enter pro nové řádky, automaticky se zalamuje.
-- **Čas zahájení** — datum (date picker) + čas (textbox `HH:mm` v monospace fontu, 80 px široký). Oba prvky vedle sebe.
-- **Nastavit čas ukončení** — checkbox. Když je **odznačený**, záznam se uloží jako **aktivní** (běžící, bez konce). Když je označený, rozbalí se pod ním:
-  - **Čas ukončení** — stejná dvojice (datum + čas) jako u začátku.
-- **Validační chyba** — červený text pod poli, průběžně při psaní: chybí ticket i popis, nebo konec není po začátku. Dokud tam je, tlačítko **ULOŽIT** nejde stisknout. Čas se zapisuje jako `9:05` nebo `09:05`, volitelně se sekundami. Cokoli jiného, například samotné `12`, se tiše ignoruje (zůstane předchozí hodnota). Překryv s jiným záznamem chyba není: po ULOŽIT se otevře dialog **Detekován překryv časů** s navrženými úpravami. Výjimkou je případ, kdy se jen ukončuje aktivní záznam, ten proběhne bez dialogu.
+- **Ticket** — max 50 znaků.
+- **Popis** — víceřádkové pole, max 500 znaků. Přijímá Enter pro nové řádky, automaticky se zalamuje.
+- **Začátek** — datum a čas vedle sebe. Na Windows a Linuxu jsou to výběry po částech (den / měsíc / rok a hodiny / minuty), na macOS pole s kalendářem a textové pole `HH:mm`.
+- **Nastavit čas ukončení** — zaškrtávátko (na macOS přepínač). Když je **vypnuté**, záznam se uloží jako **aktivní** (běžící, bez konce). Když je zapnuté, přibude:
+  - **Konec** — stejná dvojice (datum + čas) jako u začátku, a k tomu dopočtené **Trvání** (`1 h 45 min`).
+- **Validační chyba** — červený text pod poli, průběžně při psaní: chybí ticket i popis, nebo konec není po začátku. Dokud tam je, tlačítko **Uložit** nejde stisknout. Na macOS se čas zapisuje jako `9:05` nebo `09:05`, volitelně se sekundami; cokoli jiného, například samotné `12`, se tiše ignoruje (zůstane předchozí hodnota). Překryv s jiným záznamem chyba není: po uložení se otevře dialog **Detekován překryv časů** s navrženými úpravami. Výjimkou je případ, kdy se jen ukončuje aktivní záznam, ten proběhne bez dialogu.
 
-**Tlačítka dole** (v pravém dolním rohu):
+**Tlačítka dole:**
 
-- **ZRUŠIT** — zavře dialog bez uložení.
-- **ULOŽIT** (s ikonou diskety, primary) — uloží záznam a zavře dialog. Totéž udělá `Enter`, kromě víceřádkového pole a otevřeného kalendáře.
+- **Uložit** — uloží záznam a zavře dialog. Totéž udělá `Enter`, kromě víceřádkového pole a otevřeného výběru data nebo času.
+- **Zrušit** — zavře dialog bez uložení. Totéž udělá `Esc`.
 
 Validace „alespoň ticket nebo popis“ platí i tady — dialog ji hlídá průběžně („Je vyžadováno ID ticketu nebo popis“) a bez ticketu i popisu nejde uložit.
 
@@ -528,7 +530,7 @@ Pod každým polem je šedým písmem jeho popis od pluginu, pokud nějaký má.
 | `MultilineText` | víceřádkový textbox, Enter vloží nový řádek | JQL filtr |
 | `Checkbox` | zaškrtávátko, ukládá se jako `true`/`false` | `IncludeAllDayEvents` |
 
-Kontroluje se jen vyplněná hodnota (a u povinných polí, že vyplněná je); plugin může přidat vlastní pravidla, třeba regex. Když je u povoleného pluginu něco špatně, **ULOŽIT** nastavení neuloží a vlevo od tlačítek vypíše, které pole a proč. **Otestovat připojení** v tom případě vypíše tytéž chyby místo testu.
+Kontroluje se jen vyplněná hodnota (a u povinných polí, že vyplněná je); plugin může přidat vlastní pravidla, třeba regex. Když je u povoleného pluginu něco špatně, **Uložit** nastavení neuloží a vlevo od tlačítek vypíše, které pole a proč. **Otestovat připojení** v tom případě vypíše tytéž chyby místo testu.
 
 ### Secure storage
 
@@ -609,7 +611,7 @@ Kliknutím na hlavičku skupinu rozbalíš nebo sbalíš (`ToggleGroupCommand`).
 
 - `TicketId` → pole Ticket
 - `Title` → pole Popis (`Description` návrhu se nepoužije)
-- `StartTime` / `EndTime` (pokud jsou, typicky u kalendářových eventů) → pole Čas zahájení a Čas ukončení
+- `StartTime` / `EndTime` (pokud jsou, typicky u kalendářových eventů) → pole Začátek a Konec
 
 `WorkSuggestion` dále nese metadata: `Source` (název pluginu), `SourceId` (unikátní v rámci pluginu), `SourceUrl` (odkaz zpět — např. na Jira issue v browseru).
 
@@ -683,7 +685,7 @@ Luxafor integrace je dokumentovaná v [plugins/luxafor.md](plugins/luxafor.md).
 
 1. Otevři **Nastavení → Oblíbené** a klikni na **Přidat**.
 2. Zadej název (povinný), volitelně ticket a popis a potvrď formulář.
-3. Ulož celé Nastavení tlačítkem **ULOŽIT**. Teprve pak se favorite uloží a objeví se v system tray menu (i když je okno zavřené). V hlavním okně oblíbené nejsou.
+3. Ulož celé Nastavení tlačítkem **Uložit**. Teprve pak se favorite uloží a objeví se v system tray menu (i když je okno zavřené). V hlavním okně oblíbené nejsou.
 
 `FavoriteWorkItem` je uložený v `settings.json` (bez tokenů, jen metadata) a persistuje se napříč restarty.
 
@@ -789,7 +791,7 @@ Jazyk se vybírá v **Nastavení → Obecné → Jazyk**. Na výběr jsou tři m
 | **English** | Vždy anglicky, bez ohledu na nastavení OS. |
 
 **Změna se projeví okamžitě** — texty v otevřených oknech i v trayovém menu se přepnou hned,
-restart není potřeba. Pokud dialog Nastavení zavřeš tlačítkem **ZRUŠIT** (nebo křížkem), vrátí se
+restart není potřeba. Pokud dialog Nastavení zavřeš tlačítkem **Zrušit** (nebo křížkem), vrátí se
 jazyk, se kterým jsi ho otevřel.
 
 Volba se ukládá do `settings.json` jako `"Language": "system" | "cs" | "en"`. Ruční přepsání na

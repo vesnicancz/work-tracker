@@ -7,6 +7,7 @@ using Moq;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
+using WorkTracker.Avalonia.Views;
 
 namespace WorkTracker.Avalonia.Tests.Smoke;
 
@@ -88,23 +89,26 @@ public class MessageBoxOwnerSmokeTests
 	});
 
 	[Fact]
-	public Task Confirmation_FromWorkEntryDialog_IsOwnedByIt() => UiThread.Dispatch(async () =>
+	public Task Confirmation_FromWorkEntryForm_IsOwnedByTheMainWindow() => UiThread.Dispatch(async () =>
 	{
-		var dialogService = CreateDialogService();
+		var mainWindow = new MainWindow();
+		mainWindow.Show();
+		var dialogService = CreateDialogService(mainWindow);
 
-		var entryDialogClosed = dialogService.ShowNewWorkEntryDialogAsync();
-		var entryDialog = dialogService.OpenWorkEntryDialog!;
+		var formClosed = dialogService.ShowNewWorkEntryDialogAsync();
+		dialogService.OpenWorkEntryForm.Should().NotBeNull();
 
 		var answer = dialogService.ShowConfirmationAsync("message");
 
 		var messageBox = dialogService.OpenMessageBox;
 		messageBox.Should().NotBeNull();
-		messageBox!.Owner.Should().BeSameAs(entryDialog);
+		messageBox!.Owner.Should().BeSameAs(mainWindow);
 
 		messageBox.Close();
 		await answer;
 
-		entryDialog.Close();
-		await entryDialogClosed;
+		mainWindow.DialogHost.Close();
+		await formClosed;
+		mainWindow.Close();
 	});
 }

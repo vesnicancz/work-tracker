@@ -61,6 +61,15 @@
             <SolidColorBrush x:Key="RowRunningBackground" Color="#1A34C759" />
             <SolidColorBrush x:Key="ToolbarControlBackground" Color="#EBFFFFFF" />
             <SolidColorBrush x:Key="ToolbarControlBorder" Color="#14000000" />
+
+            <!-- Dialog inside the window -->
+            <SolidColorBrush x:Key="DialogSmoke" Color="#61000000" />
+            <SolidColorBrush x:Key="DialogBackground" Color="#F2F2F7" />
+            <SolidColorBrush x:Key="DialogBorder" Color="#1F000000" />
+            <SolidColorBrush x:Key="DialogFooterBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="DialogFooterBorder" Color="Transparent" />
+            <SolidColorBrush x:Key="FormGroupBackground" Color="#0A000000" />
+            <SolidColorBrush x:Key="FormGroupBorder" Color="#14000000" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -113,6 +122,15 @@
             <SolidColorBrush x:Key="RowRunningBackground" Color="#1730D158" />
             <SolidColorBrush x:Key="ToolbarControlBackground" Color="#14FFFFFF" />
             <SolidColorBrush x:Key="ToolbarControlBorder" Color="#1FFFFFFF" />
+
+            <!-- Dialog inside the window -->
+            <SolidColorBrush x:Key="DialogSmoke" Color="#61000000" />
+            <SolidColorBrush x:Key="DialogBackground" Color="#2C2C32" />
+            <SolidColorBrush x:Key="DialogBorder" Color="#1FFFFFFF" />
+            <SolidColorBrush x:Key="DialogFooterBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="DialogFooterBorder" Color="Transparent" />
+            <SolidColorBrush x:Key="FormGroupBackground" Color="#0DFFFFFF" />
+            <SolidColorBrush x:Key="FormGroupBorder" Color="#14FFFFFF" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
@@ -157,5 +175,10 @@
     <Thickness x:Key="EntryCellPadding">10,0</Thickness>
     <x:Double x:Key="EntryHeaderFontSize">11</x:Double>
     <x:Double x:Key="StatusBarHeight">30</x:Double>
+
+    <!-- Dialog inside the window -->
+    <x:Double x:Key="DialogWidth">480</x:Double>
+    <CornerRadius x:Key="DialogCornerRadius">16</CornerRadius>
+    <x:Double x:Key="DialogTitleFontSize">15</x:Double>
 
 </ResourceDictionary>
