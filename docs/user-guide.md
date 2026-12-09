@@ -392,42 +392,39 @@ Aplikace se portálu představí sama přes `org.freedesktop.host.portal.Registr
 
 ### Okno Nastavení
 
-Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Dialog má pět záložek:
+Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Má pět stránek: **Obecné**, **Oblíbené**, **Pomodoro**, **Pluginy** a **O aplikaci**. Na Windows a Linuxu je jejich seznam v navigaci vlevo a každé nastavení je karta s ikonou, popisem a ovládacím prvkem vpravo. Na macOS jsou stránky ikonami v liště nahoře, titulek okna je název otevřené stránky a nastavení jsou řádky ve skupinách. Mezi stránkami přepínáš šipkami, když je navigace v fokusu; `Tab` projde všechny prvky stránky a `Esc` okno zavře, jen ne z textového pole, kde by se ztratilo, co právě píšeš.
 
-**Obecné** — základní chování aplikace:
+**Obecné** — základní chování aplikace, na všech systémech ve čtyřech skupinách: **Okno**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
 
-- **Chování okna** — dvě volby pro to, co se stane po zavření okna: **Minimalizovat do systémové lišty** (aplikace běží dál v tray) nebo **Ukončit aplikaci** (standard close).
-- **Spouštění**:
-  - **Spustit po přihlášení** — zaregistruje aplikaci do autostartu (Windows, Linux i macOS).
-  - **Spustit minimalizovanou** — okno se při startu neobjeví, aplikace jede rovnou do tray.
-- **Oznámení** — sekce je vidět jen se zapnutým pluginem externího ovladače. **Akce z externích ovladačů** (výchozí zapnuto) potvrzuje akce spuštěné ze zařízení, jako je Stream Deck, nebo AI asistentem přes MCP. Chyby se zobrazují i při vypnutí. Viz [Notifikace](#notifikace).
-- **Aktualizace** — **Kontrolovat aktualizace** zapíná/vypíná kontrolu nové verze na GitHubu při spuštění.
-- **Vzhled**:
-  - **Režim aplikace** — **Podle systému** (výchozí, přepíná se se systémem bez restartu), **Světlý** nebo **Tmavý**.
-  - **Barva zvýraznění** — **Podle systému** (barva nastavená v operačním systému) nebo jedna z pevných barev.
+- **Při zavření okna** — rozbalovací seznam: **Schovat do oznamovací oblasti** (na macOS **Schovat do menu baru**; aplikace běží dál) nebo **Ukončit aplikaci**.
+- **Spustit po přihlášení** — zaregistruje aplikaci do autostartu (Windows, Linux i macOS).
+- **Spustit minimalizovaný** (na macOS **Spustit jen v menu baru**) — okno se při startu neobjeví, aplikace jede rovnou do oznamovací oblasti.
+- **Akce z externích ovladačů** — přepínač je vidět jen se zapnutým pluginem externího ovladače. Výchozí zapnuto; potvrzuje akce spuštěné ze zařízení, jako je Stream Deck, nebo AI asistentem přes MCP. Chyby se zobrazují i při vypnutí. Viz [Notifikace](#notifikace).
+- **Režim aplikace** — **Podle systému** (výchozí, přepíná se se systémem bez restartu), **Světlý** nebo **Tmavý**. Na macOS jako segmentový přepínač.
+- **Barva zvýraznění** — **Podle systému** (barva nastavená v operačním systému) nebo jedna z pevných barev. Na macOS jako řada barevných teček.
 - **Jazyk** — **Systém** (výchozí, podle OS), **Čeština** nebo **English**. Změna se projeví okamžitě, bez restartu. Viz [Jazyk](#jazyk).
+- **Kontrolovat aktualizace při spuštění** — zapíná/vypíná kontrolu nové verze na GitHubu.
 
 **Oblíbené** — správa oblíbených položek (viz [Oblíbené položky](#oblíbené-položky)):
 
-- Seznam existujících oblíbených s tlačítky pro odstranění a posun nahoru/dolů.
-- Formulář pro přidání/editaci s poli **Název**, **Tiket**, **Popis** a checkboxem **Zobrazit jako šablonu** — položka pak místo okamžitého spuštění otevře dialog záznamu s předvyplněnými hodnotami.
+- Seznam existujících oblíbených; nad ním tlačítka pro posun nahoru/dolů, odstranění a **Přidat**.
+- Formulář pro přidání/editaci s poli **Název**, **Tiket**, **Popis** a přepínačem **Zobrazit jako šablonu** — položka pak místo okamžitého spuštění otevře dialog záznamu s předvyplněnými hodnotami. Formulář má vlastní tlačítka **Uložit** a **Zrušit**.
 
 **Pomodoro**:
 
-- Checkbox **Povolit Pomodoro časovač** zobrazí Pomodoro kartu v hlavním okně.
-- Čtyři textová pole (aktivní jen se zapnutým Pomodorem): **Délka práce (min)**, **Krátká pauza (min)**, **Dlouhá pauza (min)** a **Pomodor před dlouhou pauzou**.
-- Checkboxy **Auto-start sledování práce** a **Auto-stop sledování při pauze** pro napojení Pomodoro fází na work entry tracking.
-- Checkbox **Systémová oznámení o změně fáze** (výchozí zapnuto) — OS notifikace při začátku práce nebo pauzy. Viz [Notifikace](#notifikace).
+- Přepínač **Povolit Pomodoro časovač** zobrazí Pomodoro kartu v hlavním okně.
+- **Intervaly** — čtyři pole (aktivní jen se zapnutým Pomodorem, hodnota se uloží po opuštění pole): **Délka práce (min)**, **Krátká pauza (min)**, **Dlouhá pauza (min)** a **Pomodor před dlouhou pauzou**.
+- **Při změně fáze** — přepínače **Auto-start sledování práce** a **Auto-stop sledování při pauze** pro napojení Pomodoro fází na sledování práce a **Systémová oznámení o změně fáze** (výchozí zapnuto) — OS notifikace při začátku práce nebo pauzy. Viz [Notifikace](#notifikace).
 
 **Pluginy**:
 
-- Dropdown s výběrem pluginu (místo seznamu). Po výběru se dole zobrazí:
-  - Verze, autor a popis pluginu.
-  - Checkbox **Povolit plugin**.
+- Každý plugin má svou kartu s názvem, popisem a přepínačem zapnutí. Kliknutím na kartu ji rozbalíš; rozbalená je vždy jen jedna. Rozbalená karta ukáže:
+  - Verzi a autora pluginu.
   - **Konfigurační formulář** — dynamicky generovaný z `PluginConfigurationField` daného pluginu. Pole typu `Password` se ukládají do secure storage.
   - **Údaje pro připojení** (u pluginů implementujících `IConnectionDetailsProvider`, např. MCP Server) — hodnoty, které zadáš v připojovaném programu, s tlačítkem pro zkopírování. Tajné hodnoty se nezobrazují, jen kopírují.
-  - Tlačítko **Otestovat připojení** (u pluginů implementujících `ITestablePlugin`) s textovým výstupem výsledku.
-- Pokud nejsou nalezené žádné pluginy, záložka zobrazí zprávu „Nejsou k dispozici žádné pluginy“.
+  - Tlačítko **Otestovat připojení** (u pluginů implementujících `ITestablePlugin`) s textovým výstupem výsledku a tlačítko **Použít**. Výsledek testu se ukáže jen na kartě, pro kterou běžel.
+- Když plugin nejde zapnout nebo uložit, důvod se vypíše pod hlavičkou karty, i když je sbalená.
+- Pokud nejsou nalezené žádné pluginy, stránka zobrazí zprávu „Nejsou k dispozici žádné pluginy“.
 
 **O aplikaci**:
 
@@ -528,7 +525,7 @@ Pod každým polem je šedým písmem jeho popis od pluginu, pokud nějaký má.
 | `Number` | textbox; musí to být číslo | `MaxResults` |
 | `Email` | textbox; musí to být e‑mailová adresa | Jira login email |
 | `MultilineText` | víceřádkový textbox, Enter vloží nový řádek | JQL filtr |
-| `Checkbox` | zaškrtávátko, ukládá se jako `true`/`false` | `IncludeAllDayEvents` |
+| `Checkbox` | přepínač, ukládá se jako `true`/`false` | `IncludeAllDayEvents` |
 
 Kontroluje se jen vyplněná hodnota (a u povinných polí, že vyplněná je); plugin může přidat vlastní pravidla, třeba regex. Zapnutí a vypnutí pluginu se projeví hned, a to s konfigurací, jak je zrovna na kartě. Upravená pole se uloží tlačítkem **Použít**; dokud to neuděláš, karta hlásí „Neuložené změny“ a zavřením okna o ně přijdeš. Když je u povoleného pluginu něco špatně, karta se neuloží a vypíše, které pole a proč; přepínač zapnutí se v tom případě vrátí zpět a vyplněná pole zůstanou. **Otestovat připojení** v tom případě vypíše tytéž chyby místo testu.
 
@@ -556,7 +553,7 @@ Pluginy, které autentizují uživatele přes Microsoft Entra ID, se přihlašuj
 - **Office 365 Calendar** — přihlášení v prohlížeči (authorization code flow s PKCE).
 - **Goran G3** — **device code flow**.
 
-1. V **Nastavení → Pluginy** vybereš plugin v rozbalovacím seznamu a klikneš na **Otestovat připojení**.
+1. V **Nastavení → Pluginy** rozbalíš kartu pluginu a klikneš na **Otestovat připojení**.
 2. Plugin zavolá `AcquireTokenInteractiveAsync`, který spustí interaktivní přihlášení.
 3. Pod tlačítkem se místo výsledku testu objeví anglická výzva:
    - Office 365 Calendar: `⏳ Complete the sign-in in your browser…` — aplikace otevře přihlašovací stránku Microsoftu ve výchozím prohlížeči. Po přihlášení prohlížeč ukáže „Sign-in complete“ a okno můžeš zavřít.
@@ -695,7 +692,7 @@ Luxafor integrace je dokumentovaná v [plugins/luxafor.md](plugins/luxafor.md).
 
 ### System tray
 
-WorkTracker je navržený jako **rezidentní aplikace v system tray** (oznamovací oblasti). Po spuštění přidá ikonu do trayové lišty a žije tam po celou dobu, dokud aplikaci explicitně neukončíš. Zavření hlavního okna aplikaci standardně neukončí — jen ji schová do tray (nastavitelné v **Nastavení → Obecné → Chování okna**). Běží vždy jen jedna instance: když aplikaci spustíš znovu, třeba zástupcem, nová instance se ukončí a běžící ukáže své okno.
+WorkTracker je navržený jako **rezidentní aplikace v system tray** (oznamovací oblasti). Po spuštění přidá ikonu do trayové lišty a žije tam po celou dobu, dokud aplikaci explicitně neukončíš. Zavření hlavního okna aplikaci standardně neukončí — jen ji schová do tray (nastavitelné v **Nastavení → Obecné → Při zavření okna**). Běží vždy jen jedna instance: když aplikaci spustíš znovu, třeba zástupcem, nová instance se ukončí a běžící ukáže své okno.
 
 Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidíš v ikoně, novou práci nebo favorite spustíš jedním klikem, a hlavní okno otvíráš jen když potřebuješ detailní přehled.
 
@@ -717,9 +714,9 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 4. *(separátor — jen pokud máš alespoň jednu oblíbenou položku)*
 5. **Oblíbené položky** — dynamicky vložené položky z **Nastavení → Oblíbené**, každá se svou ikonou podle režimu:
    - ⭐ **Zlatá hvězda** — oblíbená je nastavená jako přímá akce. Klik rovnou zahájí tracking se zadaným ticketem a popisem.
-   - ✎ **Modrá ikona úpravy** — oblíbená je nastavená jako **šablona** (checkbox „Zobrazit jako šablonu“ v nastavení). Klik otevře dialog vytvoření záznamu s předvyplněnými hodnotami, abys je mohl/a upravit, než práci spustíš.
+   - ✎ **Modrá ikona úpravy** — oblíbená je nastavená jako **šablona** (přepínač „Zobrazit jako šablonu“ v nastavení). Klik otevře dialog vytvoření záznamu s předvyplněnými hodnotami, abys je mohl/a upravit, než práci spustíš.
 6. *(separátor)*
-7. **Ukončit** — definitivně ukončí aplikaci. Jinak ji ukončí jen zavření okna, pokud máš v **Nastavení → Obecné → Chování okna** zvolené **Ukončit aplikaci**.
+7. **Ukončit** — definitivně ukončí aplikaci. Jinak ji ukončí jen zavření okna, pokud máš v **Nastavení → Obecné → Při zavření okna** zvolené **Ukončit aplikaci**.
 
 Oblíbené položky jsou přes `RefreshFavoritesMenu` synchronizované okamžitě po každé změně v Nastavení, takže menu je vždy aktuální.
 
@@ -756,7 +753,7 @@ Když spustíš akci jinde než v hlavním okně, nemusíš její výsledek vid�
 
 | Zdroj akce | Úspěch | Chyba |
 |---|---|---|
-| Stream Deck a další externí ovladače: spuštění, zastavení a navázání na práci, přidání záznamu, spuštění a zastavení Pomodora | ano, lze vypnout v **Nastavení → Obecné → Oznámení** | vždy |
+| Stream Deck a další externí ovladače: spuštění, zastavení a navázání na práci, přidání záznamu, spuštění a zastavení Pomodora | ano, lze vypnout v **Nastavení → Obecné → Akce z externích ovladačů** | vždy |
 | Stream Deck: posun začátku práce ovladačem | ne, odezva je přímo na zařízení | vždy |
 | Stream Deck: přeskočení Pomodoro fáze | oznámí ho přechod fáze | – |
 | MCP: úprava a odeslání záznamů | ano, lze vypnout tamtéž | vždy, i když se neodešle jen část |
@@ -821,7 +818,7 @@ Aplikace při každém spuštění zkontroluje GitHub Releases API, jestli není
 - Zobrazí systémovou notifikaci **Dostupná aktualizace** („Je dostupná nová verze X (aktuální: Y). Klikněte pro stažení.“). Klik na ni otevře stránku release.
 - Automatické stažení/instalace **není** implementovaná — uživatel musí balíček stáhnout a rozbalit (na macOS přetáhnout z `.dmg` do Applications) ručně. Aplikace tento krok úmyslně nedelá, aby neřešila UAC, code signing a rollback.
 
-Kontrolu lze vypnout v **Nastavení → Obecné → Aktualizace → Kontrolovat aktualizace** (výchozí zapnuto).
+Kontrolu lze vypnout v **Nastavení → Obecné → Kontrolovat aktualizace při spuštění** (výchozí zapnuto).
 
 ---
 

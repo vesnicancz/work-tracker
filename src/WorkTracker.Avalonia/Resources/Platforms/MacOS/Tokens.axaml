@@ -70,6 +70,12 @@
             <SolidColorBrush x:Key="DialogFooterBorder" Color="Transparent" />
             <SolidColorBrush x:Key="FormGroupBackground" Color="#0A000000" />
             <SolidColorBrush x:Key="FormGroupBorder" Color="#14000000" />
+
+            <!-- Settings window -->
+            <SolidColorBrush x:Key="SettingsBackground" Color="#F2F2F5" />
+            <!-- Behind the title and the tabs -->
+            <SolidColorBrush x:Key="SettingsBarBackground" Color="#F5F6F6F8" />
+            <SolidColorBrush x:Key="SwitchOffBackground" Color="#DCDCE0" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -131,6 +137,11 @@
             <SolidColorBrush x:Key="DialogFooterBorder" Color="Transparent" />
             <SolidColorBrush x:Key="FormGroupBackground" Color="#0DFFFFFF" />
             <SolidColorBrush x:Key="FormGroupBorder" Color="#14FFFFFF" />
+
+            <!-- Settings window -->
+            <SolidColorBrush x:Key="SettingsBackground" Color="#1E1E21" />
+            <SolidColorBrush x:Key="SettingsBarBackground" Color="#FA28282C" />
+            <SolidColorBrush x:Key="SwitchOffBackground" Color="#2EFFFFFF" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

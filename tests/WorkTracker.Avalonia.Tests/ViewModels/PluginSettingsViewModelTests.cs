@@ -394,4 +394,80 @@ public class PluginSettingsViewModelTests
 	}
 
 	#endregion
+
+	#region Test connection
+
+	/// <summary>
+	/// Runs posted callbacks at once, so what the view model reports through <see cref="Progress{T}"/>
+	/// arrives before the test goes on.
+	/// </summary>
+	private sealed class InlineSynchronizationContext : SynchronizationContext
+	{
+		public override void Post(SendOrPostCallback d, object? state) => d(state);
+	}
+
+	private static async Task InlineContext(Func<Task> body)
+	{
+		var original = SynchronizationContext.Current;
+		SynchronizationContext.SetSynchronizationContext(new InlineSynchronizationContext());
+		try
+		{
+			await body();
+		}
+		finally
+		{
+			SynchronizationContext.SetSynchronizationContext(original);
+		}
+	}
+
+	private static TaskCompletionSource<string> TestConnectionWaits(Harness harness, List<IProgress<string>?> progress)
+	{
+		var result = new TaskCompletionSource<string>();
+		harness.Orchestrator
+			.Setup(o => o.TestConnectionAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
+			.Callback((PluginSettingsEntry _, IProgress<string>? reporter, CancellationToken _) => progress.Add(reporter))
+			.Returns(result.Task);
+		return result;
+	}
+
+	[Fact]
+	public Task TestConnection_WhileTheSameCardIsSelected_ShowsProgressAndResult() => InlineContext(async () =>
+	{
+		var harness = new Harness(Entry("a"), Entry("b"));
+		var progress = new List<IProgress<string>?>();
+		var result = TestConnectionWaits(harness, progress);
+		var vm = harness.CreateViewModel();
+
+		var testing = vm.TestConnectionCommand.ExecuteAsync(null);
+		progress.Single()!.Report("signing in");
+
+		vm.TestConnectionResult.Should().Be("signing in");
+
+		result.SetResult("connected");
+		await testing;
+
+		vm.TestConnectionResult.Should().Be("connected");
+	});
+
+	[Fact]
+	public Task TestConnection_AfterAnotherCardIsSelected_ShowsNeitherProgressNorResult() => InlineContext(async () =>
+	{
+		var harness = new Harness(Entry("a"), Entry("b"));
+		var progress = new List<IProgress<string>?>();
+		var result = TestConnectionWaits(harness, progress);
+		var vm = harness.CreateViewModel();
+
+		var testing = vm.TestConnectionCommand.ExecuteAsync(null);
+		vm.SelectedItem = vm.Items[1];
+		progress.Single()!.Report("signing in");
+
+		vm.TestConnectionResult.Should().BeNull("the progress belongs to the card no longer shown");
+
+		result.SetResult("connected");
+		await testing;
+
+		vm.TestConnectionResult.Should().BeNull("the result belongs to the card no longer shown");
+	});
+
+	#endregion
 }

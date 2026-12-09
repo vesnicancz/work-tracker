@@ -163,23 +163,14 @@
   <data name="General" xml:space="preserve">
     <value>Obecné</value>
   </data>
-  <data name="WindowBehavior" xml:space="preserve">
-    <value>Chování okna</value>
-  </data>
   <data name="WhenClosingMainWindow" xml:space="preserve">
     <value>Při zavření hlavního okna:</value>
   </data>
   <data name="MinimizeToTray" xml:space="preserve">
-    <value>Minimalizovat do systémové lišty</value>
-  </data>
-  <data name="MinimizeToTrayDesc" xml:space="preserve">
-    <value>Aplikace bude pokračovat v běhu na pozadí</value>
+    <value>Schovat do oznamovací oblasti</value>
   </data>
   <data name="ExitApplication" xml:space="preserve">
     <value>Ukončit aplikaci</value>
-  </data>
-  <data name="ExitApplicationDesc" xml:space="preserve">
-    <value>Aplikace bude zcela ukončena</value>
   </data>
   <data name="Startup" xml:space="preserve">
     <value>Spouštění</value>
@@ -188,24 +179,18 @@
     <value>Spustit po přihlášení</value>
   </data>
   <data name="StartWithWindowsDesc" xml:space="preserve">
-    <value>Automaticky spustit WorkTracker po přihlášení do systému</value>
+    <value>WorkTracker se spustí se systémem</value>
   </data>
   <data name="StartMinimized" xml:space="preserve">
-    <value>Spustit minimalizovanou</value>
+    <value>Spustit minimalizovaný</value>
   </data>
   <data name="StartMinimizedDesc" xml:space="preserve">
-    <value>Aplikace se spustí minimalizovaná v systémové liště</value>
+    <value>Jen ikona v oznamovací oblasti, bez okna</value>
   </data>
 
   <!-- Aktualizace -->
-  <data name="Updates" xml:space="preserve">
-    <value>Aktualizace</value>
-  </data>
-  <data name="CheckForUpdates" xml:space="preserve">
-    <value>Kontrolovat aktualizace</value>
-  </data>
   <data name="CheckForUpdatesDesc" xml:space="preserve">
-    <value>Při spuštění automaticky zkontrolovat novou verzi na GitHubu</value>
+    <value>Při spuštění se podívá na novou verzi na GitHubu</value>
   </data>
   <data name="UpdateAvailableTitle" xml:space="preserve">
     <value>Dostupná aktualizace</value>
@@ -395,9 +380,6 @@ Popis: {1}
   <data name="PluginConfiguration" xml:space="preserve">
     <value>Konfigurace pluginů</value>
   </data>
-  <data name="SelectPlugin" xml:space="preserve">
-    <value>Vyberte plugin pro nastavení jeho konfigurace</value>
-  </data>
   <data name="PluginName" xml:space="preserve">
     <value>Název</value>
   </data>
@@ -406,9 +388,6 @@ Popis: {1}
   </data>
   <data name="PluginAuthor" xml:space="preserve">
     <value>Autor</value>
-  </data>
-  <data name="PluginDescription" xml:space="preserve">
-    <value>Popis</value>
   </data>
   <data name="PluginConnection" xml:space="preserve">
     <value>Údaje pro připojení</value>
@@ -433,9 +412,6 @@ Popis: {1}
   </data>
   <data name="NoPluginsAvailable" xml:space="preserve">
     <value>Nejsou k dispozici žádné pluginy</value>
-  </data>
-  <data name="Configuration" xml:space="preserve">
-    <value>Konfigurace</value>
   </data>
 
   <!-- Tray Menu -->
@@ -595,7 +571,7 @@ Popis: {1}
     <value>Systém</value>
   </data>
   <data name="LanguageDesc" xml:space="preserve">
-    <value>Změna se projeví okamžitě — restart není potřeba.</value>
+    <value>Projeví se hned, bez restartu</value>
   </data>
 
   <!-- Nastavení: O aplikaci -->
@@ -773,9 +749,6 @@ Váš výkaz práce také ne.</value>
   </data>
 
   <!-- Notifications -->
-  <data name="Notifications" xml:space="preserve">
-    <value>Oznámení</value>
-  </data>
   <data name="ShowRemoteControlNotifications" xml:space="preserve">
     <value>Akce z externích ovladačů</value>
   </data>
@@ -918,5 +891,50 @@ Váš výkaz práce také ne.</value>
 
   <data name="WorkEntryDialogNote" xml:space="preserve">
     <value>Změna se uloží do databáze, worklog se neodešle.</value>
+  </data>
+  <data name="SwitchOn" xml:space="preserve">
+    <value>Zapnuto</value>
+  </data>
+  <data name="SwitchOff" xml:space="preserve">
+    <value>Vypnuto</value>
+  </data>
+  <data name="SettingsWindowGroup" xml:space="preserve">
+    <value>Okno</value>
+  </data>
+  <data name="SettingsLanguageAndUpdates" xml:space="preserve">
+    <value>Jazyk a aktualizace</value>
+  </data>
+  <data name="CloseWindowAction" xml:space="preserve">
+    <value>Při zavření okna</value>
+  </data>
+  <data name="CloseWindowActionDesc" xml:space="preserve">
+    <value>Co se stane po kliknutí na ×</value>
+  </data>
+  <data name="MinimizeToMenuBar" xml:space="preserve">
+    <value>Schovat do menu baru</value>
+  </data>
+  <data name="StartInMenuBar" xml:space="preserve">
+    <value>Spustit jen v menu baru</value>
+  </data>
+  <data name="CheckForUpdatesOnStartup" xml:space="preserve">
+    <value>Kontrolovat aktualizace při spuštění</value>
+  </data>
+  <data name="AppearanceModeDesc" xml:space="preserve">
+    <value>Světlý, tmavý, nebo podle systému</value>
+  </data>
+  <data name="AccentColorDesc" xml:space="preserve">
+    <value>Barva tlačítek, přepínačů a výběru</value>
+  </data>
+  <data name="FavoritesItems" xml:space="preserve">
+    <value>Položky</value>
+  </data>
+  <data name="FavoritesEmpty" xml:space="preserve">
+    <value>Zatím žádné oblíbené položky.</value>
+  </data>
+  <data name="PomodoroIntervals" xml:space="preserve">
+    <value>Intervaly</value>
+  </data>
+  <data name="PomodoroPhaseChange" xml:space="preserve">
+    <value>Při změně fáze</value>
   </data>
 </root>

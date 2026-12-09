@@ -200,28 +200,40 @@ public class PluginSettingsViewModel : ViewModelBase
 
 	private async Task TestConnectionAsync()
 	{
-		if (SelectedItem == null)
+		if (SelectedItem is not { } plugin)
 		{
 			return;
 		}
 
-		var pluginId = SelectedItem.Plugin.Metadata.Id;
+		var pluginId = plugin.Plugin.Metadata.Id;
 		IsTestingConnection = true;
 		TestConnectionResult = null;
 
 		try
 		{
-			var progress = new Progress<string>(message => TestConnectionResult = message);
-			TestConnectionResult = await _orchestrator.TestConnectionAsync(SelectedItem.ToEntry(), progress, CancellationToken.None);
+			var progress = new Progress<string>(message => ShowTestConnectionResult(plugin, message));
+			ShowTestConnectionResult(plugin, await _orchestrator.TestConnectionAsync(plugin.ToEntry(), progress, CancellationToken.None));
 		}
 		catch (Exception ex)
 		{
-			TestConnectionResult = $"✗ Error: {ex.Message}";
+			ShowTestConnectionResult(plugin, $"✗ Error: {ex.Message}");
 			_logger.LogError(ex, "Error testing connection for {PluginId}", pluginId);
 		}
 		finally
 		{
 			IsTestingConnection = false;
+		}
+	}
+
+	/// <summary>
+	/// The result is shown on the selected card, so a test of a plugin that is no longer selected
+	/// shows nothing.
+	/// </summary>
+	private void ShowTestConnectionResult(PluginViewModel plugin, string? result)
+	{
+		if (plugin == SelectedItem)
+		{
+			TestConnectionResult = result;
 		}
 	}
 }

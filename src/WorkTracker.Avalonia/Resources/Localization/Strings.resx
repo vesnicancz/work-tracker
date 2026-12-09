@@ -163,23 +163,14 @@
   <data name="General" xml:space="preserve">
     <value>General</value>
   </data>
-  <data name="WindowBehavior" xml:space="preserve">
-    <value>Window Behavior</value>
-  </data>
   <data name="WhenClosingMainWindow" xml:space="preserve">
     <value>When closing the main window:</value>
   </data>
   <data name="MinimizeToTray" xml:space="preserve">
-    <value>Minimize to system tray</value>
-  </data>
-  <data name="MinimizeToTrayDesc" xml:space="preserve">
-    <value>The application will continue running in the background</value>
+    <value>Hide in the notification area</value>
   </data>
   <data name="ExitApplication" xml:space="preserve">
     <value>Exit application</value>
-  </data>
-  <data name="ExitApplicationDesc" xml:space="preserve">
-    <value>The application will close completely</value>
   </data>
   <data name="Startup" xml:space="preserve">
     <value>Startup</value>
@@ -188,24 +179,18 @@
     <value>Start on login</value>
   </data>
   <data name="StartWithWindowsDesc" xml:space="preserve">
-    <value>Automatically start WorkTracker when you log in</value>
+    <value>WorkTracker starts with the system</value>
   </data>
   <data name="StartMinimized" xml:space="preserve">
     <value>Start minimized</value>
   </data>
   <data name="StartMinimizedDesc" xml:space="preserve">
-    <value>Application will start minimized to system tray</value>
+    <value>Only the icon in the notification area, no window</value>
   </data>
 
   <!-- Updates -->
-  <data name="Updates" xml:space="preserve">
-    <value>Updates</value>
-  </data>
-  <data name="CheckForUpdates" xml:space="preserve">
-    <value>Check for updates</value>
-  </data>
   <data name="CheckForUpdatesDesc" xml:space="preserve">
-    <value>Automatically check GitHub for newer versions on startup</value>
+    <value>Looks for a new version on GitHub at startup</value>
   </data>
   <data name="UpdateAvailableTitle" xml:space="preserve">
     <value>Update Available</value>
@@ -395,9 +380,6 @@ Time: {2}</value>
   <data name="PluginConfiguration" xml:space="preserve">
     <value>Plugin Configuration</value>
   </data>
-  <data name="SelectPlugin" xml:space="preserve">
-    <value>Select a plugin to configure its settings</value>
-  </data>
   <data name="PluginName" xml:space="preserve">
     <value>Name</value>
   </data>
@@ -406,9 +388,6 @@ Time: {2}</value>
   </data>
   <data name="PluginAuthor" xml:space="preserve">
     <value>Author</value>
-  </data>
-  <data name="PluginDescription" xml:space="preserve">
-    <value>Description</value>
   </data>
   <data name="PluginConnection" xml:space="preserve">
     <value>Connection details</value>
@@ -433,9 +412,6 @@ Time: {2}</value>
   </data>
   <data name="NoPluginsAvailable" xml:space="preserve">
     <value>No plugins available</value>
-  </data>
-  <data name="Configuration" xml:space="preserve">
-    <value>Configuration</value>
   </data>
 
   <!-- Tray Menu -->
@@ -595,7 +571,7 @@ Time: {2}</value>
     <value>System</value>
   </data>
   <data name="LanguageDesc" xml:space="preserve">
-    <value>Applies immediately — no restart needed.</value>
+    <value>Applies right away, no restart</value>
   </data>
 
   <!-- Settings: About -->
@@ -773,9 +749,6 @@ Neither is your timesheet.</value>
   </data>
 
   <!-- Notifications -->
-  <data name="Notifications" xml:space="preserve">
-    <value>Notifications</value>
-  </data>
   <data name="ShowRemoteControlNotifications" xml:space="preserve">
     <value>Actions from external controllers</value>
   </data>
@@ -918,5 +891,50 @@ Neither is your timesheet.</value>
 
   <data name="WorkEntryDialogNote" xml:space="preserve">
     <value>The change is saved to the database, no worklog is submitted.</value>
+  </data>
+  <data name="SwitchOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="SwitchOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="SettingsWindowGroup" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="SettingsLanguageAndUpdates" xml:space="preserve">
+    <value>Language and updates</value>
+  </data>
+  <data name="CloseWindowAction" xml:space="preserve">
+    <value>When the window is closed</value>
+  </data>
+  <data name="CloseWindowActionDesc" xml:space="preserve">
+    <value>What happens when you click ×</value>
+  </data>
+  <data name="MinimizeToMenuBar" xml:space="preserve">
+    <value>Hide in the menu bar</value>
+  </data>
+  <data name="StartInMenuBar" xml:space="preserve">
+    <value>Start in the menu bar only</value>
+  </data>
+  <data name="CheckForUpdatesOnStartup" xml:space="preserve">
+    <value>Check for updates at startup</value>
+  </data>
+  <data name="AppearanceModeDesc" xml:space="preserve">
+    <value>Light, dark, or as the system</value>
+  </data>
+  <data name="AccentColorDesc" xml:space="preserve">
+    <value>Color of buttons, switches and selection</value>
+  </data>
+  <data name="FavoritesItems" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="FavoritesEmpty" xml:space="preserve">
+    <value>No favorites yet.</value>
+  </data>
+  <data name="PomodoroIntervals" xml:space="preserve">
+    <value>Intervals</value>
+  </data>
+  <data name="PomodoroPhaseChange" xml:space="preserve">
+    <value>When a phase changes</value>
   </data>
 </root>
