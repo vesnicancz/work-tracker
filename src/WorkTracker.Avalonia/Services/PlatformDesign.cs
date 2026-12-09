@@ -1,4 +1,6 @@
+using Avalonia.Controls;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 
 namespace WorkTracker.Avalonia.Services;
 
@@ -38,6 +40,15 @@ public static class PlatformDesign
 		if (Current == DesignPlatform.Linux)
 		{
 			AddStyles(app, "Linux");
+		}
+
+		if (Current == DesignPlatform.MacOS)
+		{
+			// Subpixel rendering goes through the system's font smoothing there, which thickens every
+			// stroke: text looks a weight heavier, and the thin lines of the icon font with it.
+			// A style can't set this, so every window and popup gets it as it loads.
+			Control.LoadedEvent.AddClassHandler<TopLevel>((topLevel, _) =>
+				TextOptions.SetTextRenderingMode(topLevel, TextRenderingMode.Antialias));
 		}
 	}
 
