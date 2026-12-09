@@ -143,7 +143,7 @@ Pluginy samy nejsou spustitelné. Build:
 dotnet build plugins/WorkTracker.Plugin.Atlassian
 ```
 
-Pro lokální testování v Avalonia nic dalšího není potřeba: Development konfigurace (`appsettings.Development.json`, `Plugins:Directories`) načítá všech šest pluginů (CLI čtyři, bez Stream Decku a MCP) přímo z jejich `plugins/*/bin/Debug/net10.0`. Nový plugin tam stačí přidat do seznamu. `dotnet publish` pluginu do `bin/Debug/net10.0/plugins/` má smysl, jen když chceš vyzkoušet rozložení jako po instalaci.
+Pro lokální testování v Avalonia nic dalšího není potřeba: Development konfigurace (`appsettings.Development.json`, `Plugins:Directories`) načítá všech šest pluginů (CLI čtyři, bez Stream Decku a MCP) přímo z jejich `plugins/*/bin/Debug/net10.0`. Debug build aplikace (i CLI) sestaví tyhle pluginy s sebou, takže stačí spustit startup projekt z IDE a není potřeba sestavovat celé řešení. Nový plugin přidej do seznamu v `appsettings.Development.json` a mezi Debug reference v `.csproj` aplikace (`ReferenceOutputAssembly="false"`; určují jen pořadí buildu, do výstupu aplikace se z pluginu nic nekopíruje). `dotnet publish` pluginu do `bin/Debug/net10.0/plugins/` má smysl, jen když chceš vyzkoušet rozložení jako po instalaci.
 
 ---
 

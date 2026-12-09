@@ -30,6 +30,18 @@
     <ProjectReference Include="..\WorkTracker.Infrastructure\WorkTracker.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- The plugins appsettings.Development.json loads from their own bin/Debug. Nothing of theirs is
+       referenced or copied here; the references only make a build of this project build them too,
+       so a run from an IDE that builds just the startup project still finds them. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.Atlassian\WorkTracker.Plugin.Atlassian.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.GoranG3\WorkTracker.Plugin.GoranG3.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.Luxafor\WorkTracker.Plugin.Luxafor.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.Mcp\WorkTracker.Plugin.Mcp.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.Office365Calendar\WorkTracker.Plugin.Office365Calendar.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.StreamDeck\WorkTracker.Plugin.StreamDeck.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="WorkTracker.Avalonia.Tests" />
   </ItemGroup>

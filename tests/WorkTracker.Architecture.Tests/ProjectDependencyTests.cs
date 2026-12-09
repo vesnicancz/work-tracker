@@ -59,10 +59,15 @@ public class ProjectDependencyTests
 
 	private static string ProjectName(string path) => Path.GetFileNameWithoutExtension(path.Replace('\\', '/'));
 
+	/// <summary>
+	/// A reference with <c>ReferenceOutputAssembly="false"</c> only orders the build: nothing of the
+	/// other project can be used in code, so it is not a dependency in the sense checked here.
+	/// </summary>
 	private static IEnumerable<string> ItemsOf(string projectPath, string itemName)
 	{
 		return XDocument.Load(Path.Combine(RepositoryRoot, projectPath))
 			.Descendants(itemName)
+			.Where(item => !string.Equals(item.Attribute("ReferenceOutputAssembly")?.Value, "false", StringComparison.OrdinalIgnoreCase))
 			.Select(item => item.Attribute("Include")!.Value);
 	}
 
