@@ -66,12 +66,9 @@ public sealed class DialogService : IDialogService
 			return false;
 		}
 
-		// A modal window over the main one (settings, suggestions, a question) keeps the main window
-		// disabled, so a form opened there now could be neither seen nor used
-		if (mainWindow.OwnedWindows.FirstOrDefault(window => window.IsVisible) is { } modal)
+		// A form opened under a modal window could be neither seen nor used
+		if (ActivateOpenModal())
 		{
-			_logger.LogDebug("Work entry dialog requested while another window is open, activating that one");
-			modal.Activate();
 			return false;
 		}
 
@@ -113,8 +110,30 @@ public sealed class DialogService : IDialogService
 		return viewModel.DialogResult;
 	}
 
+	/// <summary>
+	/// A modal window over the main one (settings, suggestions, a question) keeps the main window
+	/// disabled, and whoever asks for another dialog from outside it (the tray, a hotkey, a remote
+	/// control) gets the open one instead.
+	/// </summary>
+	private bool ActivateOpenModal()
+	{
+		if (_mainWindowAccessor.MainWindow?.OwnedWindows.FirstOrDefault(window => window.IsVisible) is not { } modal)
+		{
+			return false;
+		}
+
+		_logger.LogDebug("A dialog was requested while another window is open, activating that one");
+		modal.Activate();
+		return true;
+	}
+
 	public async Task ShowSubmitWorklogDialogAsync(DateTime? date = null, bool isWeek = false)
 	{
+		if (ActivateOpenModal())
+		{
+			return;
+		}
+
 		using var scope = _scopeFactory.CreateScope();
 		var viewModel = scope.ServiceProvider.GetRequiredService<SubmitWorklogViewModel>();
 		await viewModel.InitializeAsync(date, isWeek);
@@ -174,6 +193,11 @@ public sealed class DialogService : IDialogService
 
 	public async Task ShowSettingsDialogAsync()
 	{
+		if (ActivateOpenModal())
+		{
+			return;
+		}
+
 		using var scope = _scopeFactory.CreateScope();
 		var viewModel = scope.ServiceProvider.GetRequiredService<SettingsViewModel>();
 

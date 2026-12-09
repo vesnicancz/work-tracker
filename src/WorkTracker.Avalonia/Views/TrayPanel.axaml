@@ -1,0 +1,205 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wt="using:WorkTracker.Avalonia.Controls"
+             xmlns:markup="using:WorkTracker.Avalonia.Markup"
+             xmlns:models="using:WorkTracker.Avalonia.Models"
+             xmlns:views="using:WorkTracker.Avalonia.Views"
+             xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+             x:Class="WorkTracker.Avalonia.Views.TrayPanel"
+             x:DataType="vm:MainViewModel"
+             Classes="trayPanel">
+
+    <!-- The content of the flyout of the notification area. Its window is the host's: the panel
+         only asks for the actions that need the main window. -->
+    <!-- The footer stays in place; what is above it scrolls where the screen is too short for it -->
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Classes="trayBody">
+
+                <!-- Running work -->
+                <Border x:Name="RunningCard" Classes="card trayCard" IsVisible="{Binding IsWorking}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Classes="runningDot" />
+                                <TextBlock Classes="runningSince" Text="{Binding RunningSinceDisplay}" />
+                            </StackPanel>
+                            <TextBlock Classes="trayClock num" Text="{Binding ElapsedTime}" />
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock Grid.Column="0" Classes="ticket primary" Text="{Binding CurrentWork.TicketId}"
+                                           IsVisible="{Binding CurrentWork.TicketId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding ActiveDescriptionDisplay}"
+                                           FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="flat stop trayStop" Command="{Binding StopWorkCommand}"
+                                ToolTip.Tip="{markup:Localize StopWork}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <wt:Icon Symbol="stop" Filled="True" Size="10" VerticalAlignment="Center" />
+                                <TextBlock Text="{markup:Localize Stop}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Nothing running: the time worked today -->
+                <Border x:Name="IdleCard" Classes="card trayCard" IsVisible="{Binding !IsWorking}">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="secondary" Text="{markup:Localize NothingRunning}" FontSize="12" FontWeight="SemiBold" />
+                        <TextBlock Classes="trayClock num" Text="{Binding TodayTotalDisplay}" />
+                        <TextBlock Classes="secondary" Text="{markup:Localize TodayTotal}" FontSize="12" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Quick start -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBox x:Name="WorkInput" Grid.Column="0" Classes="workInput trayInput"
+                             Text="{Binding WorkInput, Mode=TwoWay}"
+                             PlaceholderText="{markup:Localize WorkInputHint}"
+                             MaxLength="200">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding StartWorkCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Grid.Column="1" Classes="accent trayStart" Command="{Binding StartWorkCommand}"
+                            ToolTip.Tip="{markup:Localize StartWork}">
+                        <wt:Icon Symbol="play" Filled="True" Size="10" />
+                    </Button>
+                </Grid>
+
+                <!-- Favorites: a star starts the work, a pencil opens the form filled in -->
+                <StackPanel Classes="traySection" IsVisible="{Binding HasFavorites}">
+                    <TextBlock Classes="traySectionLabel" Text="{markup:Localize Favorites}" />
+                    <ItemsControl ItemsSource="{Binding Favorites}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:FavoriteWorkItem">
+                                <Button Classes="flat trayRow"
+                                        Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).StartFavoriteCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Panel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <wt:Icon Classes="favoriteStar" Symbol="star" Filled="True" Size="16"
+                                                     IsVisible="{Binding !ShowAsTemplate}" />
+                                            <wt:Icon Classes="favoriteTemplate" Symbol="edit" Size="16"
+                                                     IsVisible="{Binding ShowAsTemplate}" />
+                                        </Panel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" Classes="mono secondary" Text="{Binding TicketId}"
+                                                   FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Continue: the work finished lately, started again with a click -->
+                <StackPanel Classes="traySection" IsVisible="{Binding HasRecentWork}">
+                    <TextBlock Classes="traySectionLabel" Text="{markup:Localize ContinueWork}" />
+                    <ItemsControl x:Name="RecentWorkList" ItemsSource="{Binding RecentWork}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WorkEntryRowViewModel">
+                                <Button Classes="flat trayRow"
+                                        Command="{Binding #RecentWorkList.((vm:MainViewModel)DataContext).StartWorkFromHistoryCommand}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="{markup:Localize RestartWork}">
+                                    <Grid ColumnDefinitions="Auto,Auto,*">
+                                        <wt:Icon Grid.Column="0" Classes="trayRestart" Symbol="play" Filled="True" Size="10"
+                                                 Margin="2,0,14,0" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="ticket"
+                                                   Classes.primary="{Binding IsPrimaryProject}"
+                                                   Classes.second="{Binding IsSecondaryProject}"
+                                                   Text="{Binding TicketId}" IsVisible="{Binding HasTicket}"
+                                                   Margin="0,0,12,0" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Description}"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Pomodoro -->
+                <Border x:Name="PomodoroRow" Classes="trayPomodoro" IsVisible="{Binding Pomodoro.IsEnabled}"
+                        Classes.pomodoroWork="{Binding Pomodoro.IsWork}"
+                        Classes.pomodoroShortBreak="{Binding Pomodoro.IsShortBreak}"
+                        Classes.pomodoroLongBreak="{Binding Pomodoro.IsLongBreak}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <wt:ProgressRing Grid.Column="0" Classes="pomodoro" Width="30" Height="30" Thickness="3"
+                                         Value="{Binding Pomodoro.Progress}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{markup:Localize Pomodoro}" FontWeight="SemiBold" />
+                                <TextBlock Text=" · " FontWeight="SemiBold" IsVisible="{Binding Pomodoro.IsRunning}" />
+                                <TextBlock Classes="pomodoroAccent" Text="{Binding Pomodoro.PhaseDisplay}" FontWeight="SemiBold"
+                                           IsVisible="{Binding Pomodoro.IsRunning}" />
+                            </StackPanel>
+                            <TextBlock Classes="secondary num" FontSize="12" IsVisible="{Binding Pomodoro.IsRunning}">
+                                <Run Text="{Binding Pomodoro.RemainingDisplay, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Pomodoro.Count, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Classes="secondary" Text="{markup:Localize PomodoroStart}" FontSize="12"
+                                       IsVisible="{Binding !Pomodoro.IsRunning}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Panel Grid.Column="2" VerticalAlignment="Center">
+                            <Button Classes="flat toolbar trayIconButton" Command="{Binding Pomodoro.SkipPhaseCommand}"
+                                    IsVisible="{Binding Pomodoro.IsRunning}"
+                                    ToolTip.Tip="{markup:Localize PomodoroSkip}">
+                                <wt:Icon Symbol="skip-next" Filled="True" Size="10" />
+                            </Button>
+                            <Button Classes="flat toolbar trayIconButton" Command="{Binding Pomodoro.StartCommand}"
+                                    IsVisible="{Binding !Pomodoro.IsRunning}"
+                                    ToolTip.Tip="{markup:Localize PomodoroStart}">
+                                <wt:Icon Symbol="play" Filled="True" Size="10" />
+                            </Button>
+                        </Panel>
+                    </Grid>
+                </Border>
+        
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Actions that need the main window -->
+        <Border Grid.Row="1" Classes="trayFooter">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Grid.Column="0" Classes="flat toolbar" Padding="12,0"
+                        Tag="{x:Static views:TrayPanelAction.NewEntry}" Click="OnActionClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <wt:Icon Symbol="plus" Size="14" VerticalAlignment="Center" />
+                        <TextBlock Text="{markup:Localize NewEntry}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                    <Button Classes="flat trayAction" Tag="{x:Static views:TrayPanelAction.OpenMainWindow}" Click="OnActionClick"
+                            ToolTip.Tip="{markup:Localize OpenWorkTracker}">
+                        <wt:Icon Symbol="window" Size="16" />
+                    </Button>
+                    <Button Classes="flat trayAction" Tag="{x:Static views:TrayPanelAction.SubmitWorklogs}" Click="OnActionClick"
+                            ToolTip.Tip="{markup:Localize SubmitWorklogs}">
+                        <wt:Icon Symbol="cloud-upload" Size="16" />
+                    </Button>
+                    <Button Classes="flat trayAction" Tag="{x:Static views:TrayPanelAction.Settings}" Click="OnActionClick"
+                            ToolTip.Tip="{markup:Localize Settings}">
+                        <wt:Icon Symbol="settings" Size="16" />
+                    </Button>
+                    <Button Classes="flat trayAction" Tag="{x:Static views:TrayPanelAction.Quit}" Click="OnActionClick"
+                            ToolTip.Tip="{markup:Localize QuitWorkTracker}">
+                        <wt:Icon Symbol="power" Size="16" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

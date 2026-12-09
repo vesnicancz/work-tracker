@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:markup="using:WorkTracker.Avalonia.Markup"
+        xmlns:views="using:WorkTracker.Avalonia.Views"
+        x:Class="WorkTracker.Avalonia.Views.TrayFlyoutWindow"
+        Classes="trayFlyout"
+        Title="{markup:Localize WorkTracker}"
+        Width="360"
+        SizeToContent="Height"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        WindowDecorations="None"
+        ExtendClientAreaToDecorationsHint="False"
+        TransparencyLevelHint="AcrylicBlur"
+        Background="{DynamicResource FlyoutTint}"
+        TransparencyBackgroundFallback="{DynamicResource FlyoutBackground}"
+        Win32Properties.WindowCornerPreference="Round">
+
+    <!-- On Windows only: the left click on the icon in the notification area opens it. The system
+         rounds the corners and draws the border. The acrylic follows the system's light or dark
+         mode, so the tint over it is the application's. -->
+    <views:TrayPanel x:Name="TrayContent" />
+</Window>

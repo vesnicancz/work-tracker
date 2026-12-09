@@ -682,7 +682,7 @@ Luxafor integrace je dokumentovaná v [plugins/luxafor.md](plugins/luxafor.md).
 
 1. Otevři **Nastavení → Oblíbené** a klikni na **Přidat**.
 2. Zadej název (povinný), volitelně ticket a popis a potvrď formulář.
-3. Potvrzením formuláře se favorite uloží a objeví se v system tray menu (i když je okno zavřené). V hlavním okně oblíbené nejsou.
+3. Potvrzením formuláře se favorite uloží a objeví se v levém panelu hlavního okna, v system tray menu (i když je okno zavřené) a na Windows ve flyoutu z oznamovací oblasti.
 
 `FavoriteWorkItem` je uložený v `settings.json` (bez tokenů, jen metadata) a persistuje se napříč restarty.
 
@@ -701,7 +701,18 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 - Ikona má **dvě varianty**: s šedým odznakem ❚❚, když nic neběží, a se zeleným odznakem ▶, když se pracuje, tedy když běží záznam nebo právě probíhá záznam s pevným časem od–do, třeba schůzka. Na macOS je ikona jednobarevná jako ostatní ikony v liště a stavy se liší tvarem odznaku.
 - **Tooltip** (bublina po najetí myší) odpovídá stavu: neutrální název aplikace, text oznamující, že tracking běží, nebo u schůzky, do kdy probíhá.
 
-**Kliknutí levým tlačítkem:**
+**Kliknutí levým tlačítkem na Windows** otevře **flyout**: panel nad pravým koncem hlavního panelu (u hlavního panelu nahoře nebo na boku u jeho konce s ikonami) na obrazovce, kde je myš. Zavře ho druhý klik na ikonu, `Esc` nebo klik kamkoli mimo něj. Shora dolů obsahuje:
+
+1. **Kartu běžící práce** — „Běží od“, ubíhající čas, ticket s popisem a červené tlačítko **Zastavit**. Když nic neběží, karta ukáže „Nic neběží“ a kolik jsi dnes celkem odpracoval/a.
+2. **Rychlý start** — pole stejné jako *Nová práce* v hlavním okně; `Enter` nebo tlačítko ▶ vedle něj práci spustí. Po otevření flyoutu je kurzor rovnou v něm.
+3. **Oblíbené** — hvězda práci rovnou spustí, tužka (šablona) otevře dialog nového záznamu v hlavním okně.
+4. **Pokračovat** — až tři naposledy dokončené práce za posledních 7 dní, každá s jiným ticketem a popisem a jiná než ta, která právě běží. Klik ji spustí znovu.
+5. **Pomodoro** (jen když je zapnuté) — fáze, zbývající čas a počet pomodor; tlačítko fázi přeskočí, nebo Pomodoro spustí.
+6. **Spodní lišta** — **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat záznamy práce**, **Nastavení** a **Ukončit WorkTracker**.
+
+Spuštění a zastavení práce, oblíbené s hvězdou, *Pokračovat* a Pomodoro nechají flyout otevřený a ten se hned aktualizuje. Akce, které potřebují hlavní okno (nový záznam, šablona, odeslání, nastavení, otevření), flyout zavřou a hlavní okno ukážou. Sekce, ve kterých nic není, se nezobrazují. Klávesou `Tab` projdeš všechny ovládací prvky.
+
+**Kliknutí levým tlačítkem na Linuxu a macOS:**
 
 - Když je hlavní okno viditelné → schová ho do tray.
 - Když je hlavní okno skryté nebo minimalizované → zobrazí ho v normálním stavu a aktivuje.
@@ -760,6 +771,7 @@ Když spustíš akci jinde než v hlavním okně, nemusíš její výsledek vid�
 | Plugin externího ovladače, který se nepodařilo spustit, třeba kvůli obsazenému portu | – | vždy |
 | Tray menu: zastavení práce a oblíbená položka | ne, změna je vidět na ikoně | vždy |
 | Tray menu: **Nový záznam práce** a šablony | ne, otevře se dialog | vždy |
+| Flyout z oznamovací oblasti (Windows): spuštění, zastavení, oblíbená položka, *Pokračovat* | ne, změna je vidět ve flyoutu | vždy, chybovým oknem |
 | Globální zkratka a dialog nového záznamu ze Stream Decku | ne, otevře se dialog | jen v logu |
 
 Když je hlavní okno viditelné a aktivní, ukáže se in‑app toast, jinak OS notifikace. Nová OS notifikace o akci nahradí předchozí, takže se při rychlém mačkání nehromadí.

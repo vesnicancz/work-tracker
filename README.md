@@ -34,7 +34,7 @@ The core of the application is extended through plugins, loaded into isolated `A
 - Detection and resolution of overlapping time intervals (Unit of Work transactions)
 - Pomodoro timer with OS notifications and an optional indication on a Luxafor LED
 - Favorites as templates for a quick start
-- System tray icon with click-to-toggle window and a quick menu
+- System tray icon with a quick menu; a click opens a flyout with the running work, quick start, favorites and recent work on Windows, and toggles the window elsewhere
 - Automatic update check
 - Localization (Czech, English)
 

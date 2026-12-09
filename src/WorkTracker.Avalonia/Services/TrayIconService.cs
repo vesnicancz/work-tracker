@@ -10,6 +10,7 @@ using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services;
+using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Domain.Entities;
 
 namespace WorkTracker.Avalonia.Services;
@@ -26,7 +27,9 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 	private readonly ILocalizationService _localizationService;
 	private readonly IActionFeedbackService _actionFeedback;
 	private readonly IMainWindowAccessor _mainWindowAccessor;
+	private readonly MainViewModel _viewModel;
 	private TrayIcon? _trayIcon;
+	private TrayFlyoutWindow? _flyout;
 	private NativeMenu? _menu;
 	private bool _isInitialized;
 	private bool _disposed;
@@ -46,8 +49,10 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		ILocalizationService localizationService,
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
+		MainViewModel viewModel,
 		ILogger<TrayIconService> logger)
 	{
+		_viewModel = viewModel;
 		_actionFeedback = actionFeedback;
 		_mainWindowAccessor = mainWindowAccessor;
 		_dialogService = dialogService;
@@ -111,8 +116,8 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		MacOSProperties.SetIsTemplateIcon(_trayIcon, AppIconProvider.IsTrayIconTemplate);
 		_trayIcon.Icon = AppIconProvider.GetTrayIcon(false);
 
-		// Click to toggle window visibility
-		_trayIcon.Clicked += (_, _) => ToggleMainWindow();
+		// The left click opens the flyout on Windows; elsewhere it shows or hides the window
+		_trayIcon.Clicked += (_, _) => OnTrayIconClicked();
 
 		// A TrayIcon only gets its native icon once it is registered with the application.
 		TrayIcon.SetIcons(
@@ -199,9 +204,62 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		_localizationService.PropertyChanged -= OnLocalizationChanged;
 		_cts.Cancel();
 		_cts.Dispose();
+		_flyout?.Close();
+		_flyout = null;
 		_trayIcon?.Dispose();
 		_trayIcon = null;
 		_isInitialized = false;
+	}
+
+	/// <summary>
+	/// Whether the left click on the icon opens the flyout rather than showing or hiding the main window.
+	/// </summary>
+	internal static bool OpensFlyout(DesignPlatform platform) => platform == DesignPlatform.Windows;
+
+	private void OnTrayIconClicked()
+	{
+		if (!OpensFlyout(PlatformDesign.Current))
+		{
+			ToggleMainWindow();
+			return;
+		}
+
+		if (_flyout == null)
+		{
+			_flyout = new TrayFlyoutWindow { DataContext = _viewModel };
+			_flyout.TrayContent.ActionRequested += OnFlyoutActionRequested;
+		}
+
+		_flyout.Toggle();
+	}
+
+	/// <summary>
+	/// The flyout makes way for the main window, which has to be on screen before a dialog can open over it.
+	/// </summary>
+	private void OnFlyoutActionRequested(object? sender, TrayPanelAction action)
+	{
+		_flyout?.Dismiss();
+
+		switch (action)
+		{
+			case TrayPanelAction.OpenMainWindow:
+				_mainWindowAccessor.BringForward();
+				break;
+			case TrayPanelAction.NewEntry:
+				_ = OpenNewWorkEntryAsync();
+				break;
+			case TrayPanelAction.SubmitWorklogs:
+				_mainWindowAccessor.BringForward();
+				_viewModel.SubmitWorklogCommand.Execute(null);
+				break;
+			case TrayPanelAction.Settings:
+				_mainWindowAccessor.BringForward();
+				_viewModel.OpenSettingsCommand.Execute(null);
+				break;
+			case TrayPanelAction.Quit:
+				_mainWindowAccessor.RequestShutdown();
+				break;
+		}
 	}
 
 	private void ToggleMainWindow()

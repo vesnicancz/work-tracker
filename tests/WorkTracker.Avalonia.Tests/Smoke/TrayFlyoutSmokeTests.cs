@@ -1,0 +1,215 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using FluentAssertions;
+using Moq;
+using WorkTracker.Application.Common;
+using WorkTracker.Avalonia.Models;
+using WorkTracker.Avalonia.Services;
+using WorkTracker.Avalonia.Tests.ViewModels;
+using WorkTracker.Avalonia.ViewModels;
+using WorkTracker.Avalonia.Views;
+using WorkTracker.Domain.Entities;
+using WorkTracker.Tests.Common.Builders;
+
+namespace WorkTracker.Avalonia.Tests.Smoke;
+
+/// <summary>
+/// The flyout of the notification area over a real main view model, in the window that hosts it on Windows.
+/// </summary>
+public class TrayFlyoutSmokeTests
+{
+	private static DateTime LocalNow => MainViewModelHarness.LocalNow;
+
+	private static WorkEntry Finished(int id, string ticket, string description, double hoursAgo) =>
+		new WorkEntryBuilder().WithId(id).WithTicketId(ticket).WithDescription(description)
+			.WithTimes(LocalNow.AddHours(-hoursAgo - 1), LocalNow.AddHours(-hoursAgo)).Build();
+
+	private static (TrayFlyoutWindow Window, TrayPanel Panel) Open(MainViewModel viewModel)
+	{
+		var window = new TrayFlyoutWindow { DataContext = viewModel };
+		window.Open();
+		Dispatcher.UIThread.RunJobs();
+		return (window, window.GetVisualDescendants().OfType<TrayPanel>().Single());
+	}
+
+	private static bool IsShown(TrayPanel panel, string name) => panel.FindControl<Control>(name)!.IsEffectivelyVisible;
+
+	[Fact]
+	public Task Flyout_WithWorkRunning_ShowsTheRunningWorkAndTheListsThatHaveItems() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(Finished(1, "DEMO-151", "Prototype", 1));
+		harness.AppSettings.FavoriteWorkItems = [new FavoriteWorkItem { Name = "Daily standup", Description = "Daily standup" }];
+		var work = new WorkEntryBuilder().WithId(2).WithTicketId("DEMO-148").WithDescription("Merge request")
+			.WithStartTime(LocalNow.AddMinutes(-42)).Active().Build();
+		harness.WorklogState.SetupGet(s => s.IsWorking).Returns(true);
+		harness.WorklogState.SetupGet(s => s.CurrentWork).Returns(work);
+		using var viewModel = harness.CreateViewModel();
+
+		var (window, panel) = Open(viewModel);
+		try
+		{
+			window.IsVisible.Should().BeTrue();
+			IsShown(panel, "RunningCard").Should().BeTrue();
+			IsShown(panel, "IdleCard").Should().BeFalse();
+			panel.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)
+				.Should().Contain(["DEMO-148", "Merge request", "0:42:00", "Daily standup", "Prototype"]);
+			IsShown(panel, "PomodoroRow").Should().BeFalse("Pomodoro is not enabled");
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task Flyout_WithNothingRunning_ShowsTodaysTotalAndHidesTheEmptyLists() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.AppSettings.Pomodoro = new PomodoroSettings { Enabled = true };
+		using var viewModel = harness.CreateViewModel();
+
+		var (window, panel) = Open(viewModel);
+		try
+		{
+			IsShown(panel, "RunningCard").Should().BeFalse();
+			IsShown(panel, "IdleCard").Should().BeTrue();
+			IsShown(panel, "RecentWorkList").Should().BeFalse();
+			panel.GetVisualDescendants().OfType<ItemsControl>().Where(list => list.IsEffectivelyVisible)
+				.Should().BeEmpty("there are neither favorites nor finished work");
+			IsShown(panel, "PomodoroRow").Should().BeTrue();
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task Open_PutsTheFocusInTheQuickStartField_AndEnterStartsTheWork() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.WorklogState
+			.Setup(s => s.StartTrackingAsync("PROJ-1", "Something", It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success(new WorkEntryBuilder().Active().Build()));
+		using var viewModel = harness.CreateViewModel();
+
+		var (window, panel) = Open(viewModel);
+		try
+		{
+			var input = panel.FindControl<TextBox>("WorkInput")!;
+			window.FocusManager!.GetFocusedElement().Should().BeSameAs(input);
+
+			window.KeyTextInput("PROJ-1 Something");
+			window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+			Dispatcher.UIThread.RunJobs();
+
+			harness.WorklogState.Verify(s => s.StartTrackingAsync("PROJ-1", "Something", It.IsAny<CancellationToken>()), Times.Once);
+			window.IsVisible.Should().BeTrue("starting work keeps the flyout open");
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task Flyout_WithMoreFavoritesThanTheScreenHolds_StaysOnTheScreenWithItsFooter() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.AppSettings.FavoriteWorkItems = Enumerable.Range(1, 80)
+			.Select(i => new FavoriteWorkItem { Name = $"Favorite {i}", Description = $"Favorite {i}" })
+			.ToList();
+		using var viewModel = harness.CreateViewModel();
+
+		var (window, panel) = Open(viewModel);
+		try
+		{
+			var screen = window.Screens.ScreenFromWindow(window)!;
+			window.Bounds.Height.Should().BeLessThanOrEqualTo(screen.WorkingArea.Height / screen.Scaling);
+
+			var footer = panel.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("trayFooter"));
+			var footerBottom = footer.TranslatePoint(new Point(0, footer.Bounds.Height), window)!.Value.Y;
+			footerBottom.Should().BeLessThanOrEqualTo(window.Bounds.Height);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task Escape_ClosesTheFlyout() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var viewModel = harness.CreateViewModel();
+
+		var (window, _) = Open(viewModel);
+		try
+		{
+			window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
+			window.IsVisible.Should().BeFalse();
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task Toggle_ClosesAnOpenFlyout() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var viewModel = harness.CreateViewModel();
+
+		var (window, _) = Open(viewModel);
+		try
+		{
+			window.Toggle();
+
+			window.IsVisible.Should().BeFalse();
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task FooterButton_AsksTheHostForItsAction() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var viewModel = harness.CreateViewModel();
+		var (window, panel) = Open(viewModel);
+		var requested = new List<TrayPanelAction>();
+		panel.ActionRequested += (_, action) => requested.Add(action);
+
+		try
+		{
+			foreach (var button in panel.GetVisualDescendants().OfType<Button>().Where(b => b.Tag is TrayPanelAction))
+			{
+				button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+			}
+
+			requested.Should().BeEquivalentTo(Enum.GetValues<TrayPanelAction>());
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Theory]
+	[InlineData(DesignPlatform.Windows, true)]
+	[InlineData(DesignPlatform.MacOS, false)]
+	[InlineData(DesignPlatform.Linux, false)]
+	public void TrayIconClick_OpensTheFlyoutOnlyOnWindows(DesignPlatform platform, bool opensFlyout)
+	{
+		TrayIconService.OpensFlyout(platform).Should().Be(opensFlyout);
+	}
+}

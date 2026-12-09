@@ -937,4 +937,25 @@ Váš výkaz práce také ne.</value>
   <data name="PomodoroPhaseChange" xml:space="preserve">
     <value>Při změně fáze</value>
   </data>
+  <data name="NothingRunning" xml:space="preserve">
+    <value>Nic neběží</value>
+  </data>
+  <data name="TodayTotal" xml:space="preserve">
+    <value>Dnes celkem</value>
+  </data>
+  <data name="ContinueWork" xml:space="preserve">
+    <value>Pokračovat</value>
+  </data>
+  <data name="OpenWorkTracker" xml:space="preserve">
+    <value>Otevřít WorkTracker</value>
+  </data>
+  <data name="QuitWorkTracker" xml:space="preserve">
+    <value>Ukončit WorkTracker</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Zastavit</value>
+  </data>
+  <data name="PomodoroRemaining" xml:space="preserve">
+    <value>zbývá {0}</value>
+  </data>
 </root>

@@ -45,6 +45,9 @@ internal sealed class MainViewModelHarness
 		WorkEntryService
 			.Setup(s => s.GetWorkEntriesByDateAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(() => Entries);
+		WorkEntryService
+			.Setup(s => s.GetWorkEntriesByDateRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(() => Entries);
 	}
 
 	public MainViewModel CreateViewModel()
