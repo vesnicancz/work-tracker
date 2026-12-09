@@ -266,7 +266,7 @@ public class MainViewModelTests
 		harness.Dialogs
 			.Setup(d => d.ShowSettingsDialogAsync())
 			.Callback(() => raised.Clear())
-			.Returns(Task.FromResult(true));
+			.Returns(Task.CompletedTask);
 		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
 		await ((IAsyncRelayCommand)vm.OpenSettingsCommand).ExecuteAsync(null);

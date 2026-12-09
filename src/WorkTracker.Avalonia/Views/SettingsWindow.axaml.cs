@@ -6,7 +6,6 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Material.Icons;
 using Material.Icons.Avalonia;
-using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Plugin.Abstractions;
 
 namespace WorkTracker.Avalonia.Views;
@@ -16,24 +15,6 @@ public partial class SettingsWindow : Window
 	public SettingsWindow()
 	{
 		InitializeComponent();
-
-		DataContextChanged += (_, _) =>
-		{
-			if (DataContext is SettingsViewModel vm)
-			{
-				vm.CloseAction = () => Close(vm.DialogResult);
-			}
-		};
-
-		// The system's close button closes the window without a result, so Cancel() is not the only way out -
-		// undo the live previews (language, appearance and accent color) here to cover every dismissal path.
-		Closed += (_, _) =>
-		{
-			if (DataContext is SettingsViewModel { DialogResult: false } vm)
-			{
-				vm.RevertPreview();
-			}
-		};
 	}
 
 	private async void OnCopyConnectionDetailClick(object? sender, RoutedEventArgs e)

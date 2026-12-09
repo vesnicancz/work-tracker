@@ -122,7 +122,7 @@ public class SubmitWorklogViewModelTests
 
 		harness.SettingsModel.LastSubmissionProviderId.Should().BeNull();
 		harness.Settings.Verify(
-			s => s.SaveSettingsAsync(It.IsAny<ApplicationSettings>(), It.IsAny<CancellationToken>()), Times.Never);
+			s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
@@ -169,7 +169,7 @@ public class SubmitWorklogViewModelTests
 		vm.SelectedMode.Should().Be(WorklogSubmissionMode.Timed);
 		vm.IsTimedMode.Should().BeTrue();
 		harness.Settings.Verify(
-			s => s.SaveSettingsAsync(It.IsAny<ApplicationSettings>(), It.IsAny<CancellationToken>()), Times.Never);
+			s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
@@ -239,7 +239,7 @@ public class SubmitWorklogViewModelTests
 		harness.SettingsModel.LastSubmissionProviderId.Should().Be("goran");
 		harness.SettingsModel.SubmissionModeByProvider["goran"].Should().Be(WorklogSubmissionMode.Timed);
 		harness.Settings.Verify(
-			s => s.SaveSettingsAsync(harness.SettingsModel, It.IsAny<CancellationToken>()), Times.Once);
+			s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	[Fact]
@@ -257,7 +257,7 @@ public class SubmitWorklogViewModelTests
 		harness.SettingsModel.LastSubmissionProviderId.Should().Be("goran");
 		harness.SettingsModel.SubmissionModeByProvider["goran"].Should().Be(WorklogSubmissionMode.Aggregated);
 		harness.Settings.Verify(
-			s => s.SaveSettingsAsync(harness.SettingsModel, It.IsAny<CancellationToken>()), Times.Once);
+			s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	[Fact]

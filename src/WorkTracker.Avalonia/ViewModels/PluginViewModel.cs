@@ -12,6 +12,8 @@ public class PluginViewModel : ObservableObject
 {
 	private bool _isEnabled;
 	private IReadOnlyList<PluginConnectionDetail> _connectionDetails = [];
+	private PluginSettingsEntry? _applied;
+	private string? _applyError;
 
 	public IPluginDescriptor Plugin { get; }
 	public Dictionary<string, string> Configuration { get; } = new();
@@ -54,6 +56,51 @@ public class PluginViewModel : ObservableObject
 		RefreshConnectionDetails();
 	}
 
+	/// <summary>
+	/// Called by a field after its value changed.
+	/// </summary>
+	public void OnConfigurationEdited()
+	{
+		RefreshConnectionDetails();
+		OnPropertyChanged(nameof(HasPendingChanges));
+	}
+
+	/// <summary>
+	/// Records what is stored and running: the state loaded, or the one just applied.
+	/// </summary>
+	public void MarkApplied(PluginSettingsEntry entry)
+	{
+		_applied = entry;
+		ApplyError = null;
+		OnPropertyChanged(nameof(HasPendingChanges));
+	}
+
+	/// <summary>
+	/// The card differs from what is stored. Leaving the window drops the difference.
+	/// </summary>
+	public bool HasPendingChanges =>
+		_applied is null
+		|| _applied.IsEnabled != IsEnabled
+		|| _applied.Configuration.Count != Configuration.Count
+		|| _applied.Configuration.Any(pair => !Configuration.TryGetValue(pair.Key, out var value) || value != pair.Value);
+
+	/// <summary>
+	/// Why the last attempt to apply the card was refused or failed.
+	/// </summary>
+	public string? ApplyError
+	{
+		get => _applyError;
+		set
+		{
+			if (SetProperty(ref _applyError, value))
+			{
+				OnPropertyChanged(nameof(HasApplyError));
+			}
+		}
+	}
+
+	public bool HasApplyError => !string.IsNullOrEmpty(_applyError);
+
 	public void RefreshConnectionDetails()
 	{
 		if (Plugin is IConnectionDetailsProvider provider)
@@ -93,6 +140,12 @@ public class PluginViewModel : ObservableObject
 	public bool IsEnabled
 	{
 		get => _isEnabled;
-		set => SetProperty(ref _isEnabled, value);
+		set
+		{
+			if (SetProperty(ref _isEnabled, value))
+			{
+				OnPropertyChanged(nameof(HasPendingChanges));
+			}
+		}
 	}
 }

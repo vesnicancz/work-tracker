@@ -21,15 +21,54 @@ public class SettingsViewModelTests
 		public Mock<IAppearanceService> Appearance { get; } = new();
 		public ApplicationSettings SettingsModel { get; } = new();
 
+		/// <summary>
+		/// The changes handed to <see cref="ISettingsOrchestrator.UpdateSettingsAsync"/>, in order.
+		/// </summary>
+		public List<Action<ApplicationSettings>> Changes { get; } = new();
+
 		public Harness()
 		{
 			Settings.SetupGet(s => s.Settings).Returns(SettingsModel);
 			Orchestrator.Setup(o => o.LoadPlugins()).Returns([]);
-			Orchestrator.Setup(o => o.ValidatePluginConfigurationsAsync(It.IsAny<IEnumerable<PluginSettingsEntry>>(), It.IsAny<CancellationToken>()))
+			Orchestrator
+				.Setup(o => o.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+				.Callback((Action<ApplicationSettings> change, CancellationToken _) => Changes.Add(change))
+				.Returns(Task.CompletedTask);
+			Orchestrator
+				.Setup(o => o.SetAutostartAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+				.Returns(Task.CompletedTask);
+			Orchestrator
+				.Setup(o => o.ApplyPluginAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<CancellationToken>()))
 				.ReturnsAsync([]);
 			Localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
 			Localization.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
 				.Returns((string key, object[] args) => $"{key}: {string.Join(", ", args)}");
+		}
+
+		/// <summary>
+		/// What the one change made so far does to settings that start out at their defaults.
+		/// </summary>
+		public ApplicationSettings TheStoredChange()
+		{
+			var change = Changes.Should().ContainSingle().Subject;
+			var stored = new ApplicationSettings();
+			change(stored);
+			return stored;
+		}
+
+		/// <summary>
+		/// Makes the saves fail or succeed in turn; the ones after the last entry succeed. The changes
+		/// are still recorded in <see cref="Changes"/>.
+		/// </summary>
+		public void SavesFail(params bool[] failures)
+		{
+			var calls = 0;
+			Orchestrator
+				.Setup(o => o.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+				.Callback((Action<ApplicationSettings> change, CancellationToken _) => Changes.Add(change))
+				.Returns(() => calls < failures.Length && failures[calls++]
+					? Task.FromException(new InvalidOperationException("keyring unavailable"))
+					: Task.CompletedTask);
 		}
 
 		public SettingsViewModel CreateViewModel()
@@ -102,23 +141,29 @@ public class SettingsViewModelTests
 	}
 
 	[Fact]
-	public async Task Save_WithFeatureTurnedOff_KeepsItsNotificationSettings()
+	public void PomodoroChange_WithNotificationsTurnedOff_StoresThemAsTurnedOff()
 	{
 		var harness = new Harness();
-		harness.SettingsModel.ShowRemoteControlNotifications = false;
 		harness.SettingsModel.Pomodoro.Enabled = false;
 		harness.SettingsModel.Pomodoro.ShowSystemNotifications = false;
-		SettingsSaveRequest? saved = null;
-		harness.Orchestrator
-			.Setup(o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()))
-			.Callback((SettingsSaveRequest request, CancellationToken _) => saved = request)
-			.Returns(Task.CompletedTask);
 		var vm = harness.CreateViewModel();
 
-		await vm.SaveCommand.ExecuteAsync(null);
+		vm.Pomodoro.Enabled = true;
 
-		saved!.ShowRemoteControlNotifications.Should().BeFalse();
-		saved.Pomodoro.ShowSystemNotifications.Should().BeFalse();
+		var stored = harness.TheStoredChange();
+		stored.Pomodoro.Enabled.Should().BeTrue();
+		stored.Pomodoro.ShowSystemNotifications.Should().BeFalse();
+	}
+
+	[Fact]
+	public void ShowRemoteControlNotifications_Changed_IsStored()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.ShowRemoteControlNotifications = false;
+
+		harness.TheStoredChange().ShowRemoteControlNotifications.Should().BeFalse();
 	}
 
 	#endregion Notification settings
@@ -170,36 +215,14 @@ public class SettingsViewModelTests
 	}
 
 	[Fact]
-	public async Task Save_PassesSelectedLanguage()
+	public void SelectedLanguage_Changed_IsStored()
 	{
 		var harness = new Harness();
-		SettingsSaveRequest? captured = null;
-		harness.Orchestrator
-			.Setup(o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()))
-			.Callback((SettingsSaveRequest request, CancellationToken _) => captured = request)
-			.Returns(Task.CompletedTask);
 		var vm = harness.CreateViewModel();
-		vm.CloseAction = () => { };
 
 		vm.Appearance.SelectedLanguage = vm.Appearance.AvailableLanguages.First(o => o.Code == "en");
-		await vm.SaveCommand.ExecuteAsync(null);
 
-		captured!.Language.Should().Be("en");
-	}
-
-	[Fact]
-	public void Cancel_AfterLanguageSwitch_RestoresOriginalLanguage()
-	{
-		var harness = new Harness();
-		harness.SettingsModel.Language = "cs";
-		var vm = harness.CreateViewModel();
-		vm.CloseAction = () => { };
-
-		vm.Appearance.SelectedLanguage = vm.Appearance.AvailableLanguages.First(o => o.Code == "en");
-		vm.CancelCommand.Execute(null);
-
-		vm.Appearance.SelectedLanguage.Code.Should().Be("cs");
-		harness.Localization.Verify(l => l.ApplyLanguage("cs"), Times.Once);
+		harness.TheStoredChange().Language.Should().Be("en");
 	}
 
 	[Fact]
@@ -211,17 +234,6 @@ public class SettingsViewModelTests
 		vm.Appearance.SelectedLanguage = vm.Appearance.AvailableLanguages.First(o => o.Code == "en");
 
 		monitor.Should().RaisePropertyChangeFor(x => x.AppVersionDisplay);
-	}
-
-	[Fact]
-	public void RevertPreview_WhenLanguageUnchanged_DoesNotReapply()
-	{
-		var harness = new Harness();
-		var vm = harness.CreateViewModel();
-
-		vm.RevertPreview();
-
-		harness.Localization.Verify(l => l.ApplyLanguage(It.IsAny<string>()), Times.Never);
 	}
 
 	#endregion
@@ -251,93 +263,25 @@ public class SettingsViewModelTests
 	}
 
 	[Fact]
-	public void Cancel_AfterModeSwitch_RestoresOriginalMode()
+	public void SelectedMode_Changed_IsStored()
 	{
 		var harness = new Harness();
-		harness.SettingsModel.Appearance = AppearanceMode.Light;
 		var vm = harness.CreateViewModel();
 
 		vm.Appearance.SelectedMode = vm.Appearance.AvailableModes.Single(o => o.Value == AppearanceMode.Dark);
-		harness.Appearance.Invocations.Clear();
 
-		vm.CancelCommand.Execute(null);
-
-		vm.Appearance.SelectedMode.Value.Should().Be(AppearanceMode.Light);
-		harness.Appearance.Verify(a => a.Apply(AppearanceMode.Light, AccentColorCatalog.System), Times.Once);
+		harness.TheStoredChange().Appearance.Should().Be(AppearanceMode.Dark);
 	}
 
 	[Fact]
-	public void Cancel_AfterModeAndAccentSwitch_RestoresBothInOneApply()
-	{
-		var harness = new Harness();
-		harness.SettingsModel.Appearance = AppearanceMode.Light;
-		harness.SettingsModel.AccentColor = "Green";
-		var vm = harness.CreateViewModel();
-
-		vm.Appearance.SelectedMode = vm.Appearance.AvailableModes.Single(o => o.Value == AppearanceMode.Dark);
-		vm.Appearance.SelectedAccentColor = vm.Appearance.AvailableAccentColors.Single(o => o.Value == "Pink");
-		harness.Appearance.Invocations.Clear();
-
-		vm.CancelCommand.Execute(null);
-
-		vm.Appearance.SelectedMode.Value.Should().Be(AppearanceMode.Light);
-		vm.Appearance.SelectedAccentColor.Value.Should().Be("Green");
-
-		// One repaint on the way back, not one per restored field.
-		harness.Appearance.Verify(a => a.Apply(AppearanceMode.Light, "Green"), Times.Once);
-		harness.Appearance.VerifyNoOtherCalls();
-	}
-
-	[Fact]
-	public void RevertPreview_WhenAppearanceUnchanged_DoesNotReapply()
+	public void SelectedAccentColor_Changed_IsStored()
 	{
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
-		harness.Appearance.Invocations.Clear();
 
-		vm.RevertPreview();
-
-		harness.Appearance.VerifyNoOtherCalls();
-	}
-
-	[Fact]
-	public void RevertPreview_CalledTwice_AppliesRevertOnce()
-	{
-		// Cancel reverts, then the window's Closed handler reverts again on the way out.
-		var harness = new Harness();
-		harness.SettingsModel.Appearance = AppearanceMode.Light;
-		var vm = harness.CreateViewModel();
-		vm.Appearance.SelectedMode = vm.Appearance.AvailableModes.Single(o => o.Value == AppearanceMode.Dark);
-		harness.Appearance.Invocations.Clear();
-
-		vm.RevertPreview();
-		vm.RevertPreview();
-
-		harness.Appearance.Verify(a => a.Apply(AppearanceMode.Light, AccentColorCatalog.System), Times.Once);
-	}
-
-	[Fact]
-	public async Task Save_AfterAppearanceSwitch_KeepsPreviewedAppearance()
-	{
-		var harness = new Harness();
-		harness.SettingsModel.Appearance = AppearanceMode.Light;
-		SettingsSaveRequest? captured = null;
-		harness.Orchestrator
-			.Setup(o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()))
-			.Callback((SettingsSaveRequest request, CancellationToken _) => captured = request)
-			.Returns(Task.CompletedTask);
-		var vm = harness.CreateViewModel();
-
-		vm.Appearance.SelectedMode = vm.Appearance.AvailableModes.Single(o => o.Value == AppearanceMode.Dark);
 		vm.Appearance.SelectedAccentColor = vm.Appearance.AvailableAccentColors.Single(o => o.Value == "Orange");
-		harness.Appearance.Invocations.Clear();
 
-		await vm.SaveCommand.ExecuteAsync(null);
-
-		captured!.Appearance.Should().Be(AppearanceMode.Dark);
-		captured.AccentColor.Should().Be("Orange");
-		// Saving keeps the preview, so there is nothing to revert.
-		harness.Appearance.VerifyNoOtherCalls();
+		harness.TheStoredChange().AccentColor.Should().Be("Orange");
 	}
 
 	#endregion
@@ -371,49 +315,90 @@ public class SettingsViewModelTests
 	}
 
 	[Fact]
-	public async Task Save_PassesCurrentValuesToOrchestratorAndCloses()
+	public void CloseWindowBehavior_Changed_IsStored()
 	{
 		var harness = new Harness();
-		SettingsSaveRequest? captured = null;
-		harness.Orchestrator
-			.Setup(o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()))
-			.Callback((SettingsSaveRequest request, CancellationToken _) => captured = request)
-			.Returns(Task.CompletedTask);
 		var vm = harness.CreateViewModel();
-		var closed = false;
-		vm.CloseAction = () => closed = true;
 
 		vm.IsExitApplication = true;
-		vm.StartMinimized = true;
-		vm.Pomodoro.Enabled = true;
-		vm.Pomodoro.WorkMinutes = 45;
 
-		await vm.SaveCommand.ExecuteAsync(null);
-
-		captured.Should().NotBeNull();
-		captured!.CloseWindowBehavior.Should().Be(CloseWindowBehavior.ExitApplication);
-		captured.StartMinimized.Should().BeTrue();
-		captured.Pomodoro.Enabled.Should().BeTrue();
-		captured.Pomodoro.WorkMinutes.Should().Be(45);
-		vm.DialogResult.Should().BeTrue();
-		closed.Should().BeTrue();
+		harness.TheStoredChange().CloseWindowBehavior.Should().Be(CloseWindowBehavior.ExitApplication);
 	}
 
 	[Fact]
-	public async Task Save_OrchestratorFails_KeepsDialogOpen()
+	public void StartMinimized_Changed_IsStored()
 	{
 		var harness = new Harness();
-		harness.Orchestrator
-			.Setup(o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()))
-			.ThrowsAsync(new InvalidOperationException("disk full"));
 		var vm = harness.CreateViewModel();
-		var closed = false;
-		vm.CloseAction = () => closed = true;
 
-		await vm.SaveCommand.ExecuteAsync(null);
+		vm.StartMinimized = true;
 
-		vm.DialogResult.Should().BeFalse();
-		closed.Should().BeFalse();
+		harness.TheStoredChange().StartMinimized.Should().BeTrue();
+	}
+
+	[Fact]
+	public void CheckForUpdates_Changed_IsStored()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.CheckForUpdates = false;
+
+		harness.TheStoredChange().CheckForUpdates.Should().BeFalse();
+	}
+
+	[Fact]
+	public void Setting_ToItsCurrentValue_StoresNothing()
+	{
+		var harness = new Harness();
+		harness.SettingsModel.StartMinimized = true;
+		var vm = harness.CreateViewModel();
+
+		vm.StartMinimized = true;
+		vm.IsMinimizeToTray = true;
+
+		harness.Changes.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void PomodoroSetting_Changed_StoresAllPomodoroSettings()
+	{
+		var harness = new Harness();
+		harness.SettingsModel.Pomodoro.ShortBreakMinutes = 7;
+		var vm = harness.CreateViewModel();
+
+		vm.Pomodoro.WorkMinutes = 45;
+
+		var stored = harness.TheStoredChange();
+		stored.Pomodoro.WorkMinutes.Should().Be(45);
+		stored.Pomodoro.ShortBreakMinutes.Should().Be(7);
+	}
+
+	[Fact]
+	public void StartWithWindows_Changed_GoesThroughTheAutostartCall()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.StartWithWindows = true;
+
+		harness.Orchestrator.Verify(o => o.SetAutostartAsync(true, It.IsAny<CancellationToken>()), Times.Once);
+		harness.Changes.Should().BeEmpty("the autostart call stores the value itself");
+	}
+
+	[Fact]
+	public void ChangingOneSetting_StoresOnlyThatSetting()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.StartMinimized = true;
+
+		var stored = new ApplicationSettings { CheckForUpdates = false, Language = "cs" };
+		harness.Changes.Single()(stored);
+		stored.CheckForUpdates.Should().BeFalse();
+		stored.Language.Should().Be("cs");
+		stored.StartMinimized.Should().BeTrue();
 	}
 
 	[Fact]
@@ -508,7 +493,7 @@ public class SettingsViewModelTests
 	}
 
 	[Fact]
-	public void EditingFavorite_DoesNotTouchStoredSettingsUntilSaved()
+	public void SavingAnEditedFavorite_IsStoredAsAChangeAndLeavesTheSettingsInUseAlone()
 	{
 		var harness = new Harness();
 		harness.SettingsModel.FavoriteWorkItems.Add(Favorite("Old name"));
@@ -519,8 +504,9 @@ public class SettingsViewModelTests
 		vm.Favorites.SaveCommand.Execute(null);
 
 		vm.Favorites.Items[0].Name.Should().Be("New name");
+		harness.TheStoredChange().FavoriteWorkItems.Should().ContainSingle().Which.Name.Should().Be("New name");
 		harness.SettingsModel.FavoriteWorkItems[0].Name.Should()
-			.Be("Old name", "the dialog edits a copy, so Cancel leaves the stored favorite alone");
+			.Be("Old name", "the favorite reaches the settings only through the saved change, on a copy");
 	}
 
 	[Fact]
@@ -558,27 +544,6 @@ public class SettingsViewModelTests
 	}
 
 	[Fact]
-	public async Task Save_SendsWhatTheUserLeftOnThePlugin()
-	{
-		var harness = new Harness();
-		harness.Orchestrator.Setup(o => o.LoadPlugins()).Returns([Plugin<IStatusIndicatorPlugin>(isEnabled: false)]);
-		SettingsSaveRequest? saved = null;
-		harness.Orchestrator
-			.Setup(o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()))
-			.Callback((SettingsSaveRequest request, CancellationToken _) => saved = request)
-			.Returns(Task.CompletedTask);
-		var vm = harness.CreateViewModel();
-
-		vm.Plugins.Items[0].IsEnabled = true;
-		vm.Plugins.Items[0].Configuration["Color"] = "Red";
-		await vm.SaveCommand.ExecuteAsync(null);
-
-		var entry = saved!.Plugins.Should().ContainSingle().Subject;
-		entry.IsEnabled.Should().BeTrue();
-		entry.Configuration.Should().Contain("Color", "Red");
-	}
-
-	[Fact]
 	public async Task TestConnection_TestsWhatIsInTheFormAndShowsTheResult()
 	{
 		var harness = new Harness();
@@ -600,61 +565,213 @@ public class SettingsViewModelTests
 
 	#endregion
 
+	#region Favorites
+
+	[Fact]
+	public void FavoritesChange_ReplacesTheStoredListWithCopies()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.Favorites.AddCommand.Execute(null);
+		vm.Favorites.EditingName = "Daily standup";
+		vm.Favorites.EditingTicket = "PROJ-1";
+		vm.Favorites.SaveCommand.Execute(null);
+
+		var stored = harness.TheStoredChange();
+		var item = stored.FavoriteWorkItems.Should().ContainSingle().Subject;
+		item.Name.Should().Be("Daily standup");
+		item.TicketId.Should().Be("PROJ-1");
+		item.Should().NotBeSameAs(vm.Favorites.Items[0]);
+	}
+
+	[Fact]
+	public void RemovingTheLastFavorite_StoresAnEmptyList()
+	{
+		var harness = new Harness();
+		harness.SettingsModel.FavoriteWorkItems.Add(Favorite("Only"));
+		var vm = harness.CreateViewModel();
+		vm.Favorites.SelectedItem = vm.Favorites.Items[0];
+
+		vm.Favorites.RemoveCommand.Execute(null);
+
+		var stored = new ApplicationSettings { FavoriteWorkItems = [Favorite("Only")] };
+		harness.Changes.Single()(stored);
+		stored.FavoriteWorkItems.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void SelectingOrCancellingAFavorite_StoresNothing()
+	{
+		var harness = new Harness();
+		harness.SettingsModel.FavoriteWorkItems.Add(Favorite("First"));
+		var vm = harness.CreateViewModel();
+
+		vm.Favorites.SelectedItem = vm.Favorites.Items[0];
+		vm.Favorites.AddCommand.Execute(null);
+		vm.Favorites.CancelEditCommand.Execute(null);
+
+		harness.Changes.Should().BeEmpty();
+	}
+
+	#endregion
+
 	#region Saving
 
 	[Fact]
-	public async Task Save_WhenItFails_ReportsWhyAndLeavesTheDialogOpen()
+	public void WhenStoringFails_ReportsWhy()
 	{
 		var harness = new Harness();
 		harness.Orchestrator
-			.Setup(o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()))
+			.Setup(o => o.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
 			.ThrowsAsync(new InvalidOperationException("No credential store has been selected."));
-		var closed = false;
 		var vm = harness.CreateViewModel();
-		vm.CloseAction = () => closed = true;
 
-		await vm.SaveCommand.ExecuteAsync(null);
+		vm.StartMinimized = true;
 
-		closed.Should().BeFalse("a failed save has nothing to close the dialog over");
 		vm.HasSaveError.Should().BeTrue();
-		vm.SaveError.Should().Contain("No credential store has been selected.");
+		vm.SaveError.Should().Contain("SettingsSaveFailed").And.Contain("No credential store has been selected.");
 	}
 
 	[Fact]
-	public async Task Save_WithInvalidPluginConfiguration_ShowsTheErrorsAndDoesNotSave()
+	public void WhenStoringTheAutostartFails_ReportsWhy()
 	{
 		var harness = new Harness();
 		harness.Orchestrator
-			.Setup(o => o.ValidatePluginConfigurationsAsync(It.IsAny<IEnumerable<PluginSettingsEntry>>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(["Luxafor: Bad colour"]);
-		var closed = false;
+			.Setup(o => o.SetAutostartAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new InvalidOperationException("registry locked"));
 		var vm = harness.CreateViewModel();
-		vm.CloseAction = () => closed = true;
 
-		await vm.SaveCommand.ExecuteAsync(null);
+		vm.StartWithWindows = true;
 
-		closed.Should().BeFalse();
-		vm.SaveError.Should().Contain("PluginConfigurationInvalid").And.Contain("Luxafor: Bad colour");
-		harness.Orchestrator.Verify(
-			o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+		vm.SaveError.Should().Contain("registry locked");
 	}
 
 	[Fact]
-	public async Task Save_AfterAFailedAttempt_ClearsTheMessageWhenItSucceeds()
+	public void WhenStoringTheAutostartFails_TheSwitchGoesBackAndItIsNotRetried()
 	{
 		var harness = new Harness();
 		harness.Orchestrator
-			.SetupSequence(o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()))
+			.Setup(o => o.SetAutostartAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new InvalidOperationException("registry locked"));
+		var vm = harness.CreateViewModel();
+		var changed = new List<string?>();
+		vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+		vm.StartWithWindows = true;
+
+		vm.StartWithWindows.Should().BeFalse();
+		changed.Should().Contain(nameof(SettingsViewModel.StartWithWindows));
+		vm.SaveError.Should().Contain("registry locked");
+
+		vm.StartMinimized = true;
+
+		harness.Orchestrator.Verify(o => o.SetAutostartAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
+		harness.Changes.Should().ContainSingle();
+	}
+
+	[Fact]
+	public void AfterAFailedSave_TheNextChangeIsSentTogetherWithTheFailedOne()
+	{
+		var harness = new Harness();
+		harness.SavesFail(true);
+		var vm = harness.CreateViewModel();
+
+		vm.StartMinimized = true;
+		vm.CheckForUpdates = false;
+
+		harness.Changes.Should().HaveCount(2);
+		var sent = new ApplicationSettings { StartMinimized = false, CheckForUpdates = true };
+		harness.Changes[1](sent);
+		sent.StartMinimized.Should().BeTrue("the failed change goes again");
+		sent.CheckForUpdates.Should().BeFalse();
+		vm.HasSaveError.Should().BeFalse("everything shown is stored now");
+	}
+
+	[Fact]
+	public void AfterASuccessfulRetry_TheFailedChangeIsNotSentAgain()
+	{
+		var harness = new Harness();
+		harness.SavesFail(true);
+		var vm = harness.CreateViewModel();
+		vm.StartMinimized = true;
+		vm.CheckForUpdates = false;
+
+		vm.ShowRemoteControlNotifications = false;
+
+		harness.Changes.Should().HaveCount(3);
+		var sent = new ApplicationSettings { StartMinimized = false, CheckForUpdates = true, ShowRemoteControlNotifications = true };
+		harness.Changes[2](sent);
+		sent.ShowRemoteControlNotifications.Should().BeFalse();
+		sent.StartMinimized.Should().BeFalse();
+		sent.CheckForUpdates.Should().BeTrue();
+	}
+
+	[Fact]
+	public void WhileTheFailedChangeStillFails_TheMessageStaysAndEveryChangeKeepsComingBack()
+	{
+		var harness = new Harness();
+		harness.SavesFail(true, true);
+		var vm = harness.CreateViewModel();
+
+		vm.StartMinimized = true;
+		vm.CheckForUpdates = false;
+
+		vm.HasSaveError.Should().BeTrue();
+		var second = new ApplicationSettings { StartMinimized = false, CheckForUpdates = true };
+		harness.Changes[1](second);
+		second.StartMinimized.Should().BeTrue();
+		second.CheckForUpdates.Should().BeFalse();
+
+		vm.ShowRemoteControlNotifications = false;
+
+		var third = new ApplicationSettings { StartMinimized = false, CheckForUpdates = true, ShowRemoteControlNotifications = true };
+		harness.Changes[2](third);
+		third.StartMinimized.Should().BeTrue();
+		third.CheckForUpdates.Should().BeFalse();
+		third.ShowRemoteControlNotifications.Should().BeFalse();
+		vm.HasSaveError.Should().BeFalse("the third save went through");
+	}
+
+	[Fact]
+	public void AfterAFailedSave_TheNextSuccessfulOneClearsTheMessage()
+	{
+		var harness = new Harness();
+		harness.Orchestrator
+			.SetupSequence(o => o.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
 			.ThrowsAsync(new InvalidOperationException("keyring unavailable"))
 			.Returns(Task.CompletedTask);
 		var vm = harness.CreateViewModel();
-		vm.CloseAction = () => { };
+		using var monitor = vm.Monitor();
 
-		await vm.SaveCommand.ExecuteAsync(null);
-		await vm.SaveCommand.ExecuteAsync(null);
+		vm.StartMinimized = true;
+		vm.HasSaveError.Should().BeTrue();
+
+		vm.CheckForUpdates = false;
 
 		vm.HasSaveError.Should().BeFalse();
 		vm.SaveError.Should().BeNull();
+		monitor.Should().RaisePropertyChangeFor(x => x.HasSaveError);
+	}
+
+	[Fact]
+	public void WhileASaveIsRunning_TheMessageOfTheLastOneStays()
+	{
+		var harness = new Harness();
+		var pending = new TaskCompletionSource();
+		harness.Orchestrator
+			.SetupSequence(o => o.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new InvalidOperationException("keyring unavailable"))
+			.Returns(pending.Task);
+		var vm = harness.CreateViewModel();
+		vm.StartMinimized = true;
+
+		vm.CheckForUpdates = false;
+
+		vm.HasSaveError.Should().BeTrue("the second save has not succeeded yet");
+
+		pending.SetResult();
+		vm.HasSaveError.Should().BeFalse();
 	}
 
 	#endregion

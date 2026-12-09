@@ -319,23 +319,23 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	/// </summary>
 	private void PersistSelection(string? providerId, WorklogSubmissionMode mode)
 	{
-		var settings = _settingsService.Settings;
-		settings.LastSubmissionMode = mode;
-
-		if (!string.IsNullOrEmpty(providerId))
+		_ = PersistSettingsAsync(settings =>
 		{
-			settings.LastSubmissionProviderId = providerId;
-			settings.SubmissionModeByProvider[providerId] = mode;
-		}
+			settings.LastSubmissionMode = mode;
 
-		_ = PersistSettingsAsync(settings);
+			if (!string.IsNullOrEmpty(providerId))
+			{
+				settings.LastSubmissionProviderId = providerId;
+				settings.SubmissionModeByProvider[providerId] = mode;
+			}
+		});
 	}
 
-	private async Task PersistSettingsAsync(ApplicationSettings settings)
+	private async Task PersistSettingsAsync(Action<ApplicationSettings> change)
 	{
 		try
 		{
-			await _settingsService.SaveSettingsAsync(settings);
+			await _settingsService.UpdateSettingsAsync(change, CancellationToken.None);
 		}
 		catch (Exception ex)
 		{

@@ -110,6 +110,11 @@ public class FavoritesSettingsViewModel : ViewModelBase
 
 	public bool IsEditFormVisible => SelectedItem != null || IsAdding;
 
+	/// <summary>
+	/// Raised when the list itself changed: an item saved, removed or moved.
+	/// </summary>
+	public event EventHandler? Changed;
+
 	public IRelayCommand AddCommand { get; }
 	public IRelayCommand SaveCommand { get; }
 	public ICommand CancelEditCommand { get; }
@@ -125,6 +130,11 @@ public class FavoritesSettingsViewModel : ViewModelBase
 		Description = source.Description,
 		ShowAsTemplate = source.ShowAsTemplate
 	};
+
+	/// <summary>
+	/// Copies of the items, so that editing one here later does not reach into what was stored.
+	/// </summary>
+	public List<FavoriteWorkItem> ToSettings() => Items.Select(CopyOf).ToList();
 
 	private void Add()
 	{
@@ -161,6 +171,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 		}
 
 		IsAdding = false;
+		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
 	private void CancelEdit()
@@ -194,6 +205,8 @@ public class FavoritesSettingsViewModel : ViewModelBase
 			SelectedItem = null;
 			ClearEditingFields();
 		}
+
+		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
 	private void LoadEditingFields(FavoriteWorkItem item)
@@ -229,6 +242,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 			SelectedItem = item;
 			MoveUpCommand.NotifyCanExecuteChanged();
 			MoveDownCommand.NotifyCanExecuteChanged();
+			Changed?.Invoke(this, EventArgs.Empty);
 		}
 	}
 
@@ -249,6 +263,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 			SelectedItem = item;
 			MoveUpCommand.NotifyCanExecuteChanged();
 			MoveDownCommand.NotifyCanExecuteChanged();
+			Changed?.Invoke(this, EventArgs.Empty);
 		}
 	}
 }

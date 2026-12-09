@@ -34,6 +34,17 @@ public class SettingsOrchestratorTests
 		_mockTrayIconService = new Mock<ITrayIconService>();
 
 		_mockSettingsService.Setup(s => s.Settings).Returns(new ApplicationSettings());
+
+		// Like the real service, an update runs the change and hands back the result; the tests that
+		// replace Settings are served too, because the change is made on whatever Settings is then.
+		_mockSettingsService
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.Returns((Action<ApplicationSettings> change, CancellationToken _) =>
+			{
+				var current = _mockSettingsService.Object.Settings;
+				change(current);
+				return Task.FromResult(current);
+			});
 		_mockConfigurationSource
 			.Setup(s => s.Resolve(It.IsAny<IReadOnlyDictionary<string, Dictionary<string, string>>>()))
 			.Returns((IReadOnlyDictionary<string, Dictionary<string, string>> user) => user.ToDictionary());
@@ -152,248 +163,376 @@ public class SettingsOrchestratorTests
 
 	#endregion LoadPlugins
 
-	#region SaveSettingsAsync
+	#region UpdateSettingsAsync
 
 	[Fact]
-	public async Task SaveSettingsAsync_SavesAndAppliesAllSettings()
+	public async Task UpdateSettingsAsync_MakesTheChangeOnTheStoredSettings()
 	{
-		var entry = Entry(MockPluginFactory.CreatePlugin("tempo", "Tempo").Object, isEnabled: true, ("key", "value"));
+		var settings = new ApplicationSettings();
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
 
-		var request = new SettingsSaveRequest
-		{
-			CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray,
-			StartWithWindows = true,
-			StartMinimized = false,
-			Appearance = AppearanceMode.Dark,
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = [entry]
-		};
+		await _orchestrator.UpdateSettingsAsync(stored => stored.StartMinimized = true, TestContext.Current.CancellationToken);
 
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
-
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(It.Is<ApplicationSettings>(a =>
-			a.CloseWindowBehavior == CloseWindowBehavior.MinimizeToTray &&
-			a.StartWithWindows == true &&
-			a.Appearance == AppearanceMode.Dark), It.IsAny<CancellationToken>()), Times.Once);
-		_mockPluginManager.Verify(p => p.SetEnabledPlugins(It.IsAny<IEnumerable<string>>()), Times.Once);
-		_mockPluginManager.Verify(p => p.InitializePluginsAsync(It.IsAny<Dictionary<string, Dictionary<string, string>>>(), It.IsAny<CancellationToken>()), Times.Once);
-		_mockAutostartManager.Verify(a => a.SetAutostart(true), Times.Once);
-		_mockTrayIconService.Verify(t => t.RefreshFavoritesMenu(), Times.Once);
-		_mockNotificationService.Verify(n => n.ShowError(It.IsAny<string>()), Times.Never);
+		settings.StartMinimized.Should().BeTrue();
+		_mockSettingsService.Verify(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_DropsCachedSuggestions()
+	public async Task UpdateSettingsAsync_FavoritesReplaced_RefreshesTheTrayMenu()
 	{
-		await _orchestrator.SaveSettingsAsync(new SettingsSaveRequest
-		{
-			CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray,
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		}, TestContext.Current.CancellationToken);
+		await _orchestrator.UpdateSettingsAsync(
+			stored => stored.FavoriteWorkItems = [new FavoriteWorkItem { Name = "Standup" }],
+			TestContext.Current.CancellationToken);
 
-		_mockSuggestionCache.Verify(c => c.Invalidate(), Times.Once);
-	}
-
-	[Fact]
-	public async Task SaveSettingsAsync_PluginCouldNotStart_TellsTheUserAndFinishesSaving()
-	{
-		_mockPluginManager
-			.Setup(m => m.InitializePluginsAsync(It.IsAny<Dictionary<string, Dictionary<string, string>>?>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync([new PluginMetadata { Id = "tempo", Name = "Tempo", Version = new Version(1, 0), Author = "Test" }]);
-
-		await _orchestrator.SaveSettingsAsync(new SettingsSaveRequest
-		{
-			CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray,
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		}, TestContext.Current.CancellationToken);
-
-		_mockNotificationService.Verify(n => n.ShowError(It.Is<string>(m => m.Contains("PluginInitializationFailed") && m.Contains("Tempo"))), Times.Once);
 		_mockTrayIconService.Verify(t => t.RefreshFavoritesMenu(), Times.Once);
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_SavesNotificationSettings()
+	public async Task UpdateSettingsAsync_OtherChange_LeavesTheTrayMenuAlone()
 	{
-		_mockSettingsService.Setup(s => s.Settings).Returns(new ApplicationSettings());
+		await _orchestrator.UpdateSettingsAsync(stored => stored.StartMinimized = true, TestContext.Current.CancellationToken);
 
-		var request = new SettingsSaveRequest
-		{
-			ShowRemoteControlNotifications = false,
-			Pomodoro = new PomodoroSettings { ShowSystemNotifications = false }
-		};
-
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
-
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(It.Is<ApplicationSettings>(a =>
-			!a.ShowRemoteControlNotifications &&
-			!a.Pomodoro.ShowSystemNotifications), It.IsAny<CancellationToken>()), Times.Once);
+		_mockTrayIconService.Verify(t => t.RefreshFavoritesMenu(), Times.Never);
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_NullAppearanceAndAccentColor_PreservesExisting()
+	public async Task UpdateSettingsAsync_SavingFails_DoesNotRefreshTheTrayMenu()
 	{
-		var existingSettings = new ApplicationSettings { Appearance = AppearanceMode.Light, AccentColor = "Green" };
-		_mockSettingsService.Setup(s => s.Settings).Returns(existingSettings);
+		_mockSettingsService
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new IOException("disk full"));
 
-		var request = new SettingsSaveRequest
-		{
-			Appearance = null,
-			AccentColor = null,
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		};
+		var act = () => _orchestrator.UpdateSettingsAsync(
+			stored => stored.FavoriteWorkItems = [new FavoriteWorkItem { Name = "Standup" }],
+			TestContext.Current.CancellationToken);
 
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
-
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(
-			It.Is<ApplicationSettings>(a => a.Appearance == AppearanceMode.Light && a.AccentColor == "Green"),
-			It.IsAny<CancellationToken>()), Times.Once);
+		await act.Should().ThrowAsync<IOException>();
+		_mockTrayIconService.Verify(t => t.RefreshFavoritesMenu(), Times.Never);
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_PersistsAppearanceAndAccentColor()
+	public async Task UpdateSettingsAsync_KeepsValidAppearanceAccentColorAndLanguage()
 	{
-		var request = new SettingsSaveRequest
-		{
-			Appearance = AppearanceMode.Light,
-			AccentColor = "Orange",
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		};
+		var settings = new ApplicationSettings();
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
 
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
+		await _orchestrator.UpdateSettingsAsync(
+			stored =>
+			{
+				stored.Appearance = AppearanceMode.Light;
+				stored.AccentColor = "Orange";
+				stored.Language = "cs";
+			},
+			TestContext.Current.CancellationToken);
 
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(It.Is<ApplicationSettings>(a =>
-			a.Appearance == AppearanceMode.Light &&
-			a.AccentColor == "Orange"), It.IsAny<CancellationToken>()), Times.Once);
+		settings.Appearance.Should().Be(AppearanceMode.Light);
+		settings.AccentColor.Should().Be("Orange");
+		settings.Language.Should().Be("cs");
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_UnknownAppearanceAndAccentColor_FallBackToSystem()
+	public async Task UpdateSettingsAsync_UnknownAppearanceAccentColorAndLanguage_FallBackToSystem()
 	{
-		var request = new SettingsSaveRequest
-		{
-			Appearance = "Sepia",
-			AccentColor = "Chartreuse",
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		};
+		var settings = new ApplicationSettings();
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
 
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
+		await _orchestrator.UpdateSettingsAsync(
+			stored =>
+			{
+				stored.Appearance = "Sepia";
+				stored.AccentColor = "Chartreuse";
+				stored.Language = "klingon";
+			},
+			TestContext.Current.CancellationToken);
 
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(It.Is<ApplicationSettings>(a =>
-			a.Appearance == AppearanceMode.System &&
-			a.AccentColor == AccentColorCatalog.System), It.IsAny<CancellationToken>()), Times.Once);
+		settings.Appearance.Should().Be(AppearanceMode.System);
+		settings.AccentColor.Should().Be(AccentColorCatalog.System);
+		settings.Language.Should().Be(LanguageCatalog.SystemLanguage);
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_PersistsLanguage()
+	public async Task UpdateSettingsAsync_UnrelatedChange_KeepsTheStoredAppearanceAccentColorAndLanguage()
 	{
-		var request = new SettingsSaveRequest
-		{
-			Language = "cs",
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		};
+		var settings = new ApplicationSettings { Appearance = AppearanceMode.Light, AccentColor = "Green", Language = "en" };
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
 
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
+		await _orchestrator.UpdateSettingsAsync(stored => stored.StartMinimized = true, TestContext.Current.CancellationToken);
 
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(
-			It.Is<ApplicationSettings>(a => a.Language == "cs"), It.IsAny<CancellationToken>()), Times.Once);
+		settings.Appearance.Should().Be(AppearanceMode.Light);
+		settings.AccentColor.Should().Be("Green");
+		settings.Language.Should().Be("en");
 	}
 
-	/// <summary>
-	/// SaveSettingsAsync rebuilds ApplicationSettings from scratch, so anything missing from the
-	/// request is silently dropped. Guards the language against that.
-	/// </summary>
-	[Fact]
-	public async Task SaveSettingsAsync_NullLanguage_PreservesExisting()
+	#endregion UpdateSettingsAsync
+
+	#region SetAutostartAsync
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task SetAutostartAsync_StoresTheValueAndTellsTheAutostartManager(bool enabled)
 	{
-		_mockSettingsService.Setup(s => s.Settings).Returns(new ApplicationSettings { Language = "en" });
+		var settings = new ApplicationSettings { StartWithWindows = !enabled };
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
 
-		var request = new SettingsSaveRequest
-		{
-			Language = null,
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		};
+		await _orchestrator.SetAutostartAsync(enabled, TestContext.Current.CancellationToken);
 
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
-
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(
-			It.Is<ApplicationSettings>(a => a.Language == "en"), It.IsAny<CancellationToken>()), Times.Once);
+		settings.StartWithWindows.Should().Be(enabled);
+		_mockAutostartManager.Verify(a => a.SetAutostart(enabled), Times.Once);
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_UnknownLanguage_NormalizesToSystem()
+	public async Task SetAutostartAsync_SavingFails_DoesNotTouchTheSystem()
 	{
-		var request = new SettingsSaveRequest
-		{
-			Language = "klingon",
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		};
+		_mockSettingsService
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new IOException("disk full"));
 
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
+		var act = () => _orchestrator.SetAutostartAsync(true, TestContext.Current.CancellationToken);
 
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(
-			It.Is<ApplicationSettings>(a => a.Language == LanguageCatalog.SystemLanguage),
-			It.IsAny<CancellationToken>()), Times.Once);
+		await act.Should().ThrowAsync<IOException>();
+		_mockAutostartManager.Verify(a => a.SetAutostart(It.IsAny<bool>()), Times.Never);
+	}
+
+	#endregion SetAutostartAsync
+
+	#region ApplyPluginAsync
+
+	[Fact]
+	public async Task ApplyPluginAsync_InvalidEnabledPlugin_ReturnsTheErrorsAndSavesNothing()
+	{
+		var plugin = MockPluginFactory.CreatePlugin("luxafor", "Luxafor");
+		plugin.Setup(p => p.ValidateConfigurationAsync(It.IsAny<IDictionary<string, string>>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginValidationResult.Failure("Bad colour", "Bad timeout"));
+
+		var errors = await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true), TestContext.Current.CancellationToken);
+
+		errors.Should().Equal("Bad colour", "Bad timeout");
+		_mockSettingsService.Verify(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Never);
+		_mockSecureStorage.Verify(s => s.Protect(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		_mockSecureStorage.Verify(s => s.Remove(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		_mockPluginManager.Verify(p => p.SetEnabledPlugins(It.IsAny<IEnumerable<string>>()), Times.Never);
+		_mockPluginManager.Verify(p => p.InitializePluginsAsync(It.IsAny<Dictionary<string, Dictionary<string, string>>?>(), It.IsAny<CancellationToken>()), Times.Never);
+		_mockSuggestionCache.Verify(c => c.Invalidate(), Times.Never);
+		_mockRemoteControlCoordinator.Verify(c => c.SyncAsync(It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_ProtectsPasswordFields()
+	public async Task ApplyPluginAsync_ValidatesTheConfigurationBeingApplied()
 	{
+		var plugin = MockPluginFactory.CreatePlugin("luxafor", "Luxafor");
+
+		await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true, ("Color", "Red")), TestContext.Current.CancellationToken);
+
+		plugin.Verify(p => p.ValidateConfigurationAsync(
+			It.Is<IDictionary<string, string>>(c => c["Color"] == "Red"), It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_DisabledPluginWithInvalidConfiguration_IsSavedWithoutValidation()
+	{
+		var settings = new ApplicationSettings();
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
+		var plugin = MockPluginFactory.CreatePlugin("luxafor", "Luxafor");
+		plugin.Setup(p => p.ValidateConfigurationAsync(It.IsAny<IDictionary<string, string>>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginValidationResult.Failure("Bad colour"));
+
+		var errors = await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: false, ("Color", "half-filled")), TestContext.Current.CancellationToken);
+
+		errors.Should().BeEmpty();
+		plugin.Verify(p => p.ValidateConfigurationAsync(It.IsAny<IDictionary<string, string>>(), It.IsAny<CancellationToken>()), Times.Never);
+		settings.EnabledPlugins["luxafor"].Should().BeFalse();
+		settings.PluginConfigurations["luxafor"].Should().Contain("Color", "half-filled");
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_StoresTheEnabledStateAndTheConfiguration()
+	{
+		var settings = new ApplicationSettings();
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
+		var plugin = MockPluginFactory.CreatePlugin("tempo", "Tempo");
+
+		var errors = await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true, ("ApiUrl", "https://api.tempo.io")), TestContext.Current.CancellationToken);
+
+		errors.Should().BeEmpty();
+		settings.EnabledPlugins["tempo"].Should().BeTrue();
+		settings.PluginConfigurations["tempo"].Should().Equal(new Dictionary<string, string> { ["ApiUrl"] = "https://api.tempo.io" });
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_ReplacesTheStoredConfigurationOfThePlugin()
+	{
+		var settings = new ApplicationSettings();
+		settings.PluginConfigurations["tempo"] = new() { ["ApiUrl"] = "https://old", ["Gone"] = "x" };
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
+		var plugin = MockPluginFactory.CreatePlugin("tempo", "Tempo");
+
+		await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true, ("ApiUrl", "https://new")), TestContext.Current.CancellationToken);
+
+		settings.PluginConfigurations["tempo"].Should().Equal(new Dictionary<string, string> { ["ApiUrl"] = "https://new" });
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_ProtectsPasswordFields()
+	{
+		var settings = new ApplicationSettings();
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
 		var plugin = CreateMockPluginWithPasswordField("tempo", "Tempo", "ApiToken");
-		_mockPluginManager.Setup(p => p.LoadedPlugins)
-			.Returns(new Dictionary<string, IPluginDescriptor> { ["tempo"] = plugin.Object });
-
-		var entry = Entry(plugin.Object, isEnabled: true, ("ApiToken", "secret-value"));
-
 		_mockSecureStorage
 			.Setup(s => s.Protect("secret-value", "tempo", "ApiToken"))
 			.Returns("CS:tempo:ApiToken");
 
-		var request = new SettingsSaveRequest
-		{
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = [entry]
-		};
-
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
+		await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true, ("ApiToken", "secret-value")), TestContext.Current.CancellationToken);
 
 		_mockSecureStorage.Verify(s => s.Protect("secret-value", "tempo", "ApiToken"), Times.Once);
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(
-			It.Is<ApplicationSettings>(a =>
-				a.PluginConfigurations["tempo"]["ApiToken"] == "CS:tempo:ApiToken"),
-			It.IsAny<CancellationToken>()), Times.Once);
+		settings.PluginConfigurations["tempo"]["ApiToken"].Should().Be("CS:tempo:ApiToken");
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_RemovesCredentialWhenPasswordCleared()
+	public async Task ApplyPluginAsync_ClearedPassword_RemovesTheCredential()
 	{
+		var settings = new ApplicationSettings();
+		settings.PluginConfigurations["tempo"] = new() { ["ApiToken"] = "CS:tempo:ApiToken" };
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
 		var plugin = CreateMockPluginWithPasswordField("tempo", "Tempo", "ApiToken");
-		_mockPluginManager.Setup(p => p.LoadedPlugins)
-			.Returns(new Dictionary<string, IPluginDescriptor> { ["tempo"] = plugin.Object });
 
-		// ApiToken not set — simulates cleared password
-		var entry = Entry(plugin.Object, isEnabled: true);
-
-		var request = new SettingsSaveRequest
-		{
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = [entry]
-		};
-
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
+		await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true), TestContext.Current.CancellationToken);
 
 		_mockSecureStorage.Verify(s => s.Remove("tempo", "ApiToken"), Times.Once);
 		_mockSecureStorage.Verify(s => s.Protect(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		settings.PluginConfigurations["tempo"].Should().NotContainKey("ApiToken");
 	}
 
-	#endregion SaveSettingsAsync
+	[Fact]
+	public async Task ApplyPluginAsync_LeavesTheOtherPluginsAlone()
+	{
+		var settings = new ApplicationSettings();
+		settings.PluginConfigurations["other"] = new() { ["ApiToken"] = "CS:other:ApiToken", ["Url"] = "https://other" };
+		settings.EnabledPlugins["other"] = true;
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
+		var other = CreateMockPluginWithPasswordField("other", "Other", "ApiToken");
+		var tempo = CreateMockPluginWithPasswordField("tempo", "Tempo", "ApiToken");
+		_mockPluginManager.Setup(p => p.LoadedPlugins)
+			.Returns(new Dictionary<string, IPluginDescriptor> { ["other"] = other.Object, ["tempo"] = tempo.Object });
+
+		await _orchestrator.ApplyPluginAsync(Entry(tempo.Object, isEnabled: true, ("ApiToken", "secret")), TestContext.Current.CancellationToken);
+
+		settings.PluginConfigurations["other"].Should().Equal(new Dictionary<string, string> { ["ApiToken"] = "CS:other:ApiToken", ["Url"] = "https://other" });
+		settings.EnabledPlugins["other"].Should().BeTrue();
+		_mockSecureStorage.Verify(s => s.Protect(It.IsAny<string>(), "other", It.IsAny<string>()), Times.Never);
+		_mockSecureStorage.Verify(s => s.Remove("other", It.IsAny<string>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_EnablesThePluginAmongThoseAlreadyStoredAsEnabled()
+	{
+		var settings = new ApplicationSettings();
+		settings.EnabledPlugins["running"] = true;
+		settings.EnabledPlugins["off"] = false;
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
+		List<string>? enabled = null;
+		_mockPluginManager
+			.Setup(p => p.SetEnabledPlugins(It.IsAny<IEnumerable<string>>()))
+			.Callback((IEnumerable<string> ids) => enabled = ids.ToList());
+		var plugin = MockPluginFactory.CreatePlugin("tempo", "Tempo");
+
+		await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true), TestContext.Current.CancellationToken);
+
+		enabled.Should().BeEquivalentTo("running", "tempo");
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_DisablingThePlugin_TakesItOutOfTheEnabledSet()
+	{
+		var settings = new ApplicationSettings();
+		settings.EnabledPlugins["running"] = true;
+		settings.EnabledPlugins["tempo"] = true;
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
+		List<string>? enabled = null;
+		_mockPluginManager
+			.Setup(p => p.SetEnabledPlugins(It.IsAny<IEnumerable<string>>()))
+			.Callback((IEnumerable<string> ids) => enabled = ids.ToList());
+		var plugin = MockPluginFactory.CreatePlugin("tempo", "Tempo");
+
+		await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: false), TestContext.Current.CancellationToken);
+
+		enabled.Should().BeEquivalentTo("running");
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_StartsThePluginsFromTheResolvedConfiguration()
+	{
+		var settings = new ApplicationSettings();
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
+		var resolved = new Dictionary<string, Dictionary<string, string>> { ["tempo"] = new() { ["ApiUrl"] = "https://resolved" } };
+		_mockConfigurationSource
+			.Setup(s => s.Resolve(It.IsAny<IReadOnlyDictionary<string, Dictionary<string, string>>>()))
+			.Returns(resolved);
+		var plugin = MockPluginFactory.CreatePlugin("tempo", "Tempo");
+
+		await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true, ("ApiUrl", "https://api.tempo.io")), TestContext.Current.CancellationToken);
+
+		_mockConfigurationSource.Verify(s => s.Resolve(It.Is<IReadOnlyDictionary<string, Dictionary<string, string>>>(
+			c => c["tempo"]["ApiUrl"] == "https://api.tempo.io")), Times.Once);
+		_mockPluginManager.Verify(p => p.InitializePluginsAsync(resolved, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_InitializesOnlyAfterTheEnabledSetIsKnown()
+	{
+		var steps = new List<string>();
+		_mockPluginManager
+			.Setup(p => p.SetEnabledPlugins(It.IsAny<IEnumerable<string>>()))
+			.Callback(() => steps.Add("enabled"));
+		_mockPluginManager
+			.Setup(p => p.InitializePluginsAsync(It.IsAny<Dictionary<string, Dictionary<string, string>>?>(), It.IsAny<CancellationToken>()))
+			.Callback(() => steps.Add("initialized"))
+			.ReturnsAsync([]);
+		_mockSuggestionCache.Setup(c => c.Invalidate()).Callback(() => steps.Add("cache invalidated"));
+		_mockRemoteControlCoordinator
+			.Setup(c => c.SyncAsync(It.IsAny<CancellationToken>()))
+			.Callback(() => steps.Add("remote control synced"))
+			.Returns(Task.CompletedTask);
+		var plugin = MockPluginFactory.CreatePlugin("tempo", "Tempo");
+
+		await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true), TestContext.Current.CancellationToken);
+
+		steps.Should().Equal("enabled", "initialized", "cache invalidated", "remote control synced");
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_PluginCouldNotStart_TellsTheUserAndStillFinishes()
+	{
+		_mockPluginManager
+			.Setup(m => m.InitializePluginsAsync(It.IsAny<Dictionary<string, Dictionary<string, string>>?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync([new PluginMetadata { Id = "tempo", Name = "Tempo", Version = new Version(1, 0), Author = "Test" }]);
+		var plugin = MockPluginFactory.CreatePlugin("tempo", "Tempo");
+
+		var errors = await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true), TestContext.Current.CancellationToken);
+
+		errors.Should().BeEmpty();
+		_mockNotificationService.Verify(n => n.ShowError(It.Is<string>(m => m.Contains("PluginInitializationFailed") && m.Contains("Tempo"))), Times.Once);
+		_mockSuggestionCache.Verify(c => c.Invalidate(), Times.Once);
+		_mockRemoteControlCoordinator.Verify(c => c.SyncAsync(It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_SavingFails_DoesNotRestartAnything()
+	{
+		_mockSettingsService
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new IOException("disk full"));
+		var plugin = MockPluginFactory.CreatePlugin("tempo", "Tempo");
+
+		var act = () => _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true), TestContext.Current.CancellationToken);
+
+		await act.Should().ThrowAsync<IOException>();
+		_mockPluginManager.Verify(p => p.InitializePluginsAsync(It.IsAny<Dictionary<string, Dictionary<string, string>>?>(), It.IsAny<CancellationToken>()), Times.Never);
+		_mockSuggestionCache.Verify(c => c.Invalidate(), Times.Never);
+		_mockRemoteControlCoordinator.Verify(c => c.SyncAsync(It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	#endregion ApplyPluginAsync
 
 	#region TestConnectionAsync
 
@@ -578,46 +717,85 @@ public class SettingsOrchestratorTests
 
 	#endregion TestConnectionAsync
 
-	#region ValidatePluginConfigurationsAsync
+	#region With the real SettingsService
 
+	/// <summary>
+	/// The plugins start from the plain token, the file holds only the placeholder, and applying a
+	/// second plugin neither exposes the first one's token on disk nor hides it from the plugins.
+	/// </summary>
 	[Fact]
-	public async Task ValidatePluginConfigurationsAsync_AllValid_ReturnsEmpty()
+	public async Task ApplyPluginAsync_OnTheRealSettingsService_KeepsSecretsPlainInMemoryAndProtectedOnDisk()
 	{
-		var vm = Entry(MockPluginFactory.CreatePlugin("tempo", "Tempo").Object, isEnabled: true);
+		var directory = Path.Combine(Path.GetTempPath(), $"WorkTracker_Test_{Guid.NewGuid():N}");
+		try
+		{
+			var placeholders = new Dictionary<string, string>();
+			var secureStorage = new Mock<ISecureStorage>();
+			secureStorage
+				.Setup(s => s.Protect(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+				.Returns((string value, string pluginId, string key) =>
+				{
+					var placeholder = $"CS:{pluginId}:{key}";
+					placeholders[placeholder] = value;
+					return placeholder;
+				});
+			secureStorage
+				.Setup(s => s.Unprotect(It.IsAny<string>()))
+				.Returns((string value) => placeholders.GetValueOrDefault(value, value));
 
-		var errors = await _orchestrator.ValidatePluginConfigurationsAsync([vm], TestContext.Current.CancellationToken);
+			using var settingsService = new SettingsService(new Mock<ILogger<SettingsService>>().Object, secureStorage.Object, directory);
 
-		errors.Should().BeEmpty();
+			var received = new List<Dictionary<string, Dictionary<string, string>>>();
+			_mockPluginManager
+				.Setup(m => m.InitializePluginsAsync(It.IsAny<Dictionary<string, Dictionary<string, string>>?>(), It.IsAny<CancellationToken>()))
+				.Callback((Dictionary<string, Dictionary<string, string>>? configurations, CancellationToken _) =>
+					received.Add(configurations!.ToDictionary(pair => pair.Key, pair => new Dictionary<string, string>(pair.Value))))
+				.ReturnsAsync([]);
+
+			var orchestrator = new SettingsOrchestrator(
+				settingsService,
+				_mockPluginManager.Object,
+				secureStorage.Object,
+				_mockConfigurationSource.Object,
+				_mockAutostartManager.Object,
+				_mockTrayIconService.Object,
+				_mockRemoteControlCoordinator.Object,
+				_mockSuggestionCache.Object,
+				_mockNotificationService.Object,
+				_mockLocalization.Object,
+				new Mock<ILogger<SettingsOrchestrator>>().Object);
+			var settingsPath = Path.Combine(directory, "settings.json");
+			var tempo = CreateMockPluginWithPasswordField("tempo", "Tempo", "ApiToken");
+			var other = CreateMockPluginWithPasswordField("other", "Other", "ApiToken");
+
+			await orchestrator.ApplyPluginAsync(Entry(tempo.Object, isEnabled: true, ("ApiToken", "tempo-secret")), TestContext.Current.CancellationToken);
+
+			received.Should().ContainSingle().Which["tempo"]["ApiToken"].Should().Be("tempo-secret");
+			var onDisk = await File.ReadAllTextAsync(settingsPath, TestContext.Current.CancellationToken);
+			onDisk.Should().Contain("CS:tempo:ApiToken").And.NotContain("tempo-secret");
+			settingsService.Settings.PluginConfigurations["tempo"]["ApiToken"].Should().Be("tempo-secret");
+
+			await orchestrator.ApplyPluginAsync(Entry(other.Object, isEnabled: true, ("ApiToken", "other-secret")), TestContext.Current.CancellationToken);
+
+			received.Should().HaveCount(2);
+			received[1]["tempo"]["ApiToken"].Should().Be("tempo-secret");
+			received[1]["other"]["ApiToken"].Should().Be("other-secret");
+			onDisk = await File.ReadAllTextAsync(settingsPath, TestContext.Current.CancellationToken);
+			onDisk.Should().Contain("CS:tempo:ApiToken").And.Contain("CS:other:ApiToken")
+				.And.NotContain("tempo-secret").And.NotContain("other-secret");
+			settingsService.Settings.PluginConfigurations["tempo"]["ApiToken"].Should().Be("tempo-secret");
+		}
+		finally
+		{
+			if (Directory.Exists(directory))
+			{
+				Directory.Delete(directory, recursive: true);
+			}
+		}
 	}
 
-	[Fact]
-	public async Task ValidatePluginConfigurationsAsync_EnabledPluginInvalid_PrefixesErrorsWithPluginName()
-	{
-		var plugin = MockPluginFactory.CreatePlugin("luxafor", "Luxafor");
-		plugin.Setup(p => p.ValidateConfigurationAsync(It.IsAny<IDictionary<string, string>>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginValidationResult.Failure("Bad colour", "Bad timeout"));
-		var vm = Entry(plugin.Object, isEnabled: true);
+	#endregion With the real SettingsService
 
-		var errors = await _orchestrator.ValidatePluginConfigurationsAsync([vm], TestContext.Current.CancellationToken);
-
-		errors.Should().Equal("Luxafor: Bad colour", "Luxafor: Bad timeout");
-	}
-
-	[Fact]
-	public async Task ValidatePluginConfigurationsAsync_DisabledPlugin_IsNotValidated()
-	{
-		var plugin = MockPluginFactory.CreatePlugin("luxafor", "Luxafor");
-		plugin.Setup(p => p.ValidateConfigurationAsync(It.IsAny<IDictionary<string, string>>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginValidationResult.Failure("Bad colour"));
-		var vm = Entry(plugin.Object, isEnabled: false);
-
-		var errors = await _orchestrator.ValidatePluginConfigurationsAsync([vm], TestContext.Current.CancellationToken);
-
-		errors.Should().BeEmpty();
-		plugin.Verify(p => p.ValidateConfigurationAsync(It.IsAny<IDictionary<string, string>>(), It.IsAny<CancellationToken>()), Times.Never);
-	}
-
-	#endregion ValidatePluginConfigurationsAsync
 
 	private static Mock<IPlugin> CreateMockPluginWithPasswordField(string id, string name, string passwordFieldKey)
 	{

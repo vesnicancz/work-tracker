@@ -172,7 +172,7 @@ public sealed class DialogService : IDialogService
 		return dialog.Result;
 	}
 
-	public async Task<bool> ShowSettingsDialogAsync()
+	public async Task ShowSettingsDialogAsync()
 	{
 		using var scope = _scopeFactory.CreateScope();
 		var viewModel = scope.ServiceProvider.GetRequiredService<SettingsViewModel>();
@@ -181,10 +181,12 @@ public sealed class DialogService : IDialogService
 		var mainWindow = _mainWindowAccessor.MainWindow;
 		if (mainWindow != null)
 		{
-			var result = await dialog.ShowDialog<bool?>(mainWindow);
-			return result == true;
+			await dialog.ShowDialog(mainWindow);
+
+			// A plugin switched on just before closing may still be starting, and the caller looks
+			// at the running plugins next.
+			await viewModel.Plugins.WhenAppliedAsync();
 		}
-		return false;
 	}
 
 	public async Task<WorkSuggestionViewModel?> ShowSuggestionsDialogAsync(DateTime selectedDate)

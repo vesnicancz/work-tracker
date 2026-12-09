@@ -1,16 +1,33 @@
+using WorkTracker.Avalonia.Models;
+
 namespace WorkTracker.Avalonia.Orchestrators;
 
+/// <summary>
+/// What the Settings window does to the application. There is no Save for the whole window: a change
+/// is stored and takes effect when it is made, a plugin's when the user applies it.
+/// </summary>
 public interface ISettingsOrchestrator
 {
 	List<PluginSettingsEntry> LoadPlugins();
 
 	/// <summary>
-	/// Checks the configuration of every enabled plugin and returns one line per problem, prefixed
-	/// with the plugin's name. Empty when everything is valid.
+	/// Makes <paramref name="change"/> on the stored settings, saves them and carries out what follows
+	/// from it (the favorites in the tray menu). Calls are applied one after another.
 	/// </summary>
-	Task<IReadOnlyList<string>> ValidatePluginConfigurationsAsync(IEnumerable<PluginSettingsEntry> plugins, CancellationToken cancellationToken);
+	Task UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken);
 
-	Task SaveSettingsAsync(SettingsSaveRequest request, CancellationToken cancellationToken);
+	/// <summary>
+	/// Stores whether the application starts with the system and registers or unregisters it there.
+	/// Not a plain setting: what the window shows is the system's state, which can differ from the stored one.
+	/// </summary>
+	Task SetAutostartAsync(bool enabled, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Saves whether one plugin is enabled and its configuration, and starts, restarts or stops it.
+	/// An enabled plugin is validated first.
+	/// </summary>
+	/// <returns>One line per problem in the configuration; nothing was saved then. Empty on success.</returns>
+	Task<IReadOnlyList<string>> ApplyPluginAsync(PluginSettingsEntry plugin, CancellationToken cancellationToken);
 
 	Task<string> TestConnectionAsync(PluginSettingsEntry plugin, IProgress<string>? progress, CancellationToken cancellationToken);
 }

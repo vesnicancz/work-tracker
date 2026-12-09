@@ -33,12 +33,21 @@ public sealed class SubmitWorklogViewModelHarness
 
 	public Mock<IWorklogSubmissionOrchestrator> Orchestrator { get; } = new();
 	public Mock<ISettingsService> Settings { get; } = new();
-	public ApplicationSettings SettingsModel { get; } = new();
+	public ApplicationSettings SettingsModel { get; private set; } = new();
 	public List<WorklogDto> Worklogs { get; } = new();
 
 	public SubmitWorklogViewModelHarness()
 	{
-		Settings.SetupGet(s => s.Settings).Returns(SettingsModel);
+		Settings.SetupGet(s => s.Settings).Returns(() => SettingsModel);
+		Settings
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.Returns((Action<ApplicationSettings> change, CancellationToken _) =>
+			{
+				var updated = SettingsModel.Clone();
+				change(updated);
+				SettingsModel = updated;
+				return Task.FromResult(updated);
+			});
 		Orchestrator.Setup(o => o.LoadAvailableProviders())
 			.Returns([TimedOnlyProvider, BothModesProvider]);
 		Orchestrator
