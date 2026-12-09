@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -69,11 +70,28 @@ public class DialogHost : ContentControl
 
 	private void OnWindowGotFocus(object? sender, FocusChangedEventArgs e)
 	{
-		if (Content is Control content && e.Source is Visual source && !content.IsVisualAncestorOf(source) && source != content)
+		if (Content is Control content && e.Source is Visual source && !IsInside(content, source))
 		{
 			// Not from inside the focus change that raised this; it still runs before the next key
 			Dispatcher.UIThread.Post(FocusContent);
 		}
+	}
+
+	/// <summary>
+	/// Whether <paramref name="source"/> is in the dialog or in a popup one of its controls opened.
+	/// A popup sits in a window or a layer of its own, and belongs to its control only as a logical child.
+	/// </summary>
+	private static bool IsInside(Control content, Visual source)
+	{
+		for (Visual? visual = source; visual != null; visual = visual is PopupRoot or OverlayPopupHost ? ((StyledElement)visual).Parent as Visual : visual.GetVisualParent())
+		{
+			if (visual == content)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>
