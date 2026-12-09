@@ -33,8 +33,8 @@
 
     <!-- Material Symbols Outlined glyph: TextBlock-based icon using ligature text.
          Usage: <TextBlock Classes="symbol" Text="schedule" FontSize="20" Foreground="..." />
-         FontWeight maps to the variable font's `wght` axis. Light gives the thin line of the
-         system icons on Windows 11 and macOS. -->
+         The font file is the Light instance, the thin line of the system icons on Windows 11
+         and macOS; FontWeight says so, so that no bold is synthesized. -->
     <Style Selector="TextBlock.symbol">
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyIcon}" />
         <Setter Property="FontWeight" Value="Light" />
