@@ -295,8 +295,18 @@
     </Style>
 
     <Style Selector="StackPanel.settingsPage">
-        <Setter Property="Margin" Value="24,8,24,20" />
+        <Setter Property="Margin" Value="24,16,24,20" />
         <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="TextBlock.settingDescription">
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="StackPanel > TextBlock.settingDescription">
+        <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+    <!-- A note that stands for a missing group lines up with the group titles -->
+    <Style Selector="StackPanel.settingsPage > TextBlock.settingDescription">
+        <Setter Property="Margin" Value="12,0,0,0" />
     </Style>
     <Style Selector="StackPanel.settingsPage > TextBlock.sectionLabel, StackPanel.settingsPage > :is(Panel).groupHeader">
         <Setter Property="Margin" Value="12,10,0,0" />
@@ -480,6 +490,7 @@
     </Style>
     <Style Selector="Border.formRow.detail">
         <Setter Property="BorderBrush" Value="{DynamicResource FormGroupBorder}" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="12,9" />
     </Style>
     <Style Selector="Border.detail Grid.field > TextBlock.fieldLabel">
