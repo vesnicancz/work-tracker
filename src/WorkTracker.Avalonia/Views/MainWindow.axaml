@@ -314,8 +314,8 @@
                                             <wt:Icon Symbol="calendar" Size="16" />
                                             <Button.Flyout>
                                                 <Flyout Placement="BottomEdgeAlignedRight">
-                                                    <Calendar SelectedDate="{Binding SelectedDate}"
-                                                              IsWeekNumberVisible="True"
+                                                    <Calendar IsWeekNumberVisible="True"
+                                                              Loaded="OnCalendarLoaded"
                                                               SelectedDatesChanged="OnCalendarDatePicked" />
                                                 </Flyout>
                                             </Button.Flyout>
