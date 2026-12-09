@@ -32,4 +32,27 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
+    <!-- Parts of a shared view that only another platform shows -->
+    <Style Selector=":is(Control).macOnly">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- ===== Main window ===== -->
+    <Style Selector="Grid.sidebar">
+        <Setter Property="Margin" Value="{DynamicResource SidebarPadding}" />
+    </Style>
+    <!-- "Running since" as a pill -->
+    <Style Selector="Border.runningBadge">
+        <Setter Property="Background" Value="{DynamicResource SuccessTint}" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="ListBoxItem:selected Border.selectionMark">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Border.toast">
+        <Setter Property="BoxShadow" Value="0 4 12 0 #30000000" />
+    </Style>
+
 </Styles>

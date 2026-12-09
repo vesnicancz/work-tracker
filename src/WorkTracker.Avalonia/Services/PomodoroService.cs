@@ -70,6 +70,7 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 			return new PomodoroSnapshot(
 				_cycle.Phase,
 				_cycle.TimeRemaining,
+				_cycle.PhaseDuration,
 				_cycle.CompletedPomodoros,
 				_cycle.Settings.PomodorosBeforeLongBreak,
 				_cycle.IsRunning);

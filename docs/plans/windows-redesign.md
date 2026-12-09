@@ -162,4 +162,8 @@ Společné pro oba plány, každý bod je samostatný PR:
 
 ## Zjištění
 
-*(doplní implementace po F0)*
+- **Rozšířená klientská oblast (Windows):** Avalonia 12 si do ní kreslí vlastní titulek (`WindowDrawnDecorations`) s názvem, neprůhledným pozadím a tlačítky. Styl pro Windows z něj nechává jen minimalizovat a zavřít. Šablona nastavuje viditelnost názvu a pozadí lišty jako lokální hodnoty, takže je styl přebije jen přes průhlednost a přes zdroj `TitleBarBackgroundBrush`.
+- **Tažení okna:** na Windows stačí `WindowDecorationProperties.ElementRole="TitleBar"`; macOS podle něj okno netáhne, takže `WindowTitleBar` a `WindowDragArea` volají `BeginMoveDrag` samy.
+- **Material Symbols:** Avalonia nenastavuje osy proměnného fontu, ikony se kreslily ve výchozím řezu 400 bez ohledu na `FontWeight`. Přibalený soubor je proto statická instance (wght 300, FILL 0, GRAD 0, opsz 24) vyrobená přes `fontTools.varLib.instancer`; má 1,4 MB místo 10,5 MB.
+- **Šablony s `PART_ContentPresenter`:** stavové styly Fluent tématu hledají prezentér podle tohoto jména a přebarví ho i ve vlastní šabloně. `Button.flat` a řádky seznamu záznamů proto prezentér pojmenovávají jinak.
+- **Seznam záznamů:** `ListBox` místo `DataGrid`. Řádek se zaoblením, značkou výběru, akcemi jen pod myší a střídavým pozadím na macOS se v `DataGrid` stylovat nedá bez zásahů do jeho šablon.

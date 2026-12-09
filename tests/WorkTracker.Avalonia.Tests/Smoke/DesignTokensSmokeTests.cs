@@ -17,7 +17,7 @@ public partial class DesignTokensSmokeTests
 	[GeneratedRegex(@"\{DynamicResource\s+(\w+)\s*\}")]
 	private static partial Regex DynamicResourceUse();
 
-	// Code that binds a resource by key, such as the toasts
+	// Code that binds a resource by a key written in place
 	[GeneratedRegex(@"DynamicResourceExtension\(""(\w+)""\)")]
 	private static partial Regex DynamicResourceUseInCode();
 
@@ -107,7 +107,7 @@ public partial class DesignTokensSmokeTests
 			.Where(use => !LocallyDefinedKeys.Contains(use.Key))
 			.Distinct()
 			.ToList();
-		used.Should().Contain(use => use.File.EndsWith(".axaml")).And.Contain(use => use.File.EndsWith(".cs"));
+		used.Should().Contain(use => use.File.EndsWith(".axaml"));
 
 		var app = global::Avalonia.Application.Current!;
 		var unresolved = new List<string>();

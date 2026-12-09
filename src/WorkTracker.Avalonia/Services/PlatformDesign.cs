@@ -28,13 +28,22 @@ public static class PlatformDesign
 
 	public static void Load(global::Avalonia.Application app)
 	{
-		// Linux has no look of its own: it takes the Windows tokens. Its window frame is its own,
-		// though, so it does not take the Windows styles.
-		var tokenFolder = Current == DesignPlatform.MacOS ? "MacOS" : "Windows";
-		var tokens = new Uri($"{PlatformsPath}{tokenFolder}/Tokens.axaml");
+		// Linux has no look of its own: it takes the Windows tokens and styles, and then its own
+		// styles, which only change the window frame.
+		var look = Current == DesignPlatform.MacOS ? "MacOS" : "Windows";
+		var tokens = new Uri($"{PlatformsPath}{look}/Tokens.axaml");
 		app.Resources.MergedDictionaries.Add(new ResourceInclude(tokens) { Source = tokens });
 
-		var styles = new Uri($"{PlatformsPath}{Current}/Styles.axaml");
+		AddStyles(app, look);
+		if (Current == DesignPlatform.Linux)
+		{
+			AddStyles(app, "Linux");
+		}
+	}
+
+	private static void AddStyles(global::Avalonia.Application app, string folder)
+	{
+		var styles = new Uri($"{PlatformsPath}{folder}/Styles.axaml");
 		app.Styles.Add(new StyleInclude(styles) { Source = styles });
 	}
 }

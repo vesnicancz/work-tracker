@@ -41,6 +41,8 @@ public sealed class SettingsService : ISettingsService, IDisposable
 
 	public ApplicationSettings Settings => _settings;
 
+	public event EventHandler? SettingsChanged;
+
 	private ApplicationSettings LoadSettings()
 	{
 		try
@@ -131,6 +133,8 @@ public sealed class SettingsService : ISettingsService, IDisposable
 		{
 			_writeLock.Release();
 		}
+
+		SettingsChanged?.Invoke(this, EventArgs.Empty);
 	}
 
 	/// <summary>

@@ -2,11 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wt="using:WorkTracker.Avalonia.Controls">
 
-    <!-- Kill the reserved space for sort icon in DataGrid column headers -->
-    <Styles.Resources>
-        <x:Double x:Key="DataGridSortIconMinWidth">0</x:Double>
-    </Styles.Resources>
-
     <!-- Window: base foreground and font. The frame and the background are the platform's:
          see Resources/Platforms. -->
     <Style Selector="Window">
@@ -16,8 +11,10 @@
     </Style>
 
     <!-- Title strip: a background, even a transparent one, is what makes it hit-testable and so
-         draggable. Set here rather than on the control, where a platform style could not replace it. -->
+         draggable. Set here rather than on the control, where a style could not replace it; the
+         same goes for the height, which the main window changes. -->
     <Style Selector="wt|WindowTitleBar">
+        <Setter Property="Height" Value="{DynamicResource TitleBarHeight}" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
@@ -62,67 +59,14 @@
     <Style Selector="TextBlock.pomodoroAccent">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
-    <Style Selector="wt|Icon.pomodoroAccent">
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-    </Style>
     <Style Selector="Border.pomodoroWork TextBlock.pomodoroAccent">
-        <Setter Property="Foreground" Value="{DynamicResource PomodoroWorkForeground}" />
-    </Style>
-    <Style Selector="Border.pomodoroWork wt|Icon.pomodoroAccent">
         <Setter Property="Foreground" Value="{DynamicResource PomodoroWorkForeground}" />
     </Style>
     <Style Selector="Border.pomodoroShortBreak TextBlock.pomodoroAccent">
         <Setter Property="Foreground" Value="{DynamicResource PomodoroBreakForeground}" />
     </Style>
-    <Style Selector="Border.pomodoroShortBreak wt|Icon.pomodoroAccent">
-        <Setter Property="Foreground" Value="{DynamicResource PomodoroBreakForeground}" />
-    </Style>
     <Style Selector="Border.pomodoroLongBreak TextBlock.pomodoroAccent">
         <Setter Property="Foreground" Value="{DynamicResource PomodoroLongBreakForeground}" />
-    </Style>
-    <Style Selector="Border.pomodoroLongBreak wt|Icon.pomodoroAccent">
-        <Setter Property="Foreground" Value="{DynamicResource PomodoroLongBreakForeground}" />
-    </Style>
-
-    <!-- DataGrid: row and header metrics, state colors -->
-    <Style Selector="DataGrid">
-        <Setter Property="SelectionMode" Value="Single" />
-    </Style>
-    <Style Selector="DataGridRow">
-        <Setter Property="MinHeight" Value="{DynamicResource DataGridRowMinHeight}" />
-        <Setter Property="FontSize" Value="{DynamicResource DataGridRowFontSize}" />
-    </Style>
-    <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
-        <Setter Property="Fill" Value="{DynamicResource RowHoverBackground}" />
-    </Style>
-    <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
-        <Setter Property="Fill" Value="{DynamicResource RowSelectedBackground}" />
-    </Style>
-
-    <!-- Column headers: transparent, bottom border only -->
-    <Style Selector="DataGridColumnHeader">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-        <Setter Property="FontSize" Value="{DynamicResource DataGridHeaderFontSize}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="MinHeight" Value="30" />
-        <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="SeparatorBrush" Value="Transparent" />
-        <Setter Property="Padding" Value="10,8" />
-    </Style>
-
-    <!-- Cells: remove default padding so our template cells own padding -->
-    <Style Selector="DataGridCell">
-        <Setter Property="Padding" Value="0" />
-    </Style>
-
-    <!-- Hide cell focus rectangle -->
-    <Style Selector="DataGridCell:focus /template/ Grid#FocusVisual">
-        <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <Style Selector="DataGridCell:current /template/ Grid#FocusVisual">
-        <Setter Property="IsVisible" Value="False" />
     </Style>
 
     <!-- CalendarDatePicker -->
@@ -222,6 +166,265 @@
     <Style Selector="Separator">
         <Setter Property="Background" Value="{DynamicResource SeparatorColor}" />
         <Setter Property="Height" Value="1" />
+    </Style>
+
+    <!-- ===== Text ===== -->
+    <Style Selector="TextBlock.secondary">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <!-- Digits of one width, so times and durations line up and a running clock does not jitter -->
+    <Style Selector="TextBlock.num">
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
+    </Style>
+    <Style Selector="TextBlock.sectionLabel">
+        <Setter Property="FontSize" Value="{DynamicResource SectionLabelFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.pageTitle">
+        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyDisplay}" />
+        <Setter Property="FontSize" Value="{DynamicResource PageTitleFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.pageSubtitle">
+        <Setter Property="FontSize" Value="{DynamicResource PageSubtitleFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.timer">
+        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyDisplay}" />
+        <Setter Property="FontSize" Value="{DynamicResource TimerFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Ticket: colored for the two projects with the most time that day, as in the day overview -->
+    <Style Selector="TextBlock.ticket">
+        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.ticket.primary">
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+    </Style>
+    <Style Selector="TextBlock.ticket.second">
+        <Setter Property="Foreground" Value="{DynamicResource AccentSecondaryText}" />
+    </Style>
+
+    <!-- ===== Main window layout =====
+         The title bar lies across the window and the content layer under it. A platform whose
+         sidebar runs the full height (macOS) moves them with its own styles. -->
+    <Style Selector="wt|WindowTitleBar.main">
+        <Setter Property="Height" Value="{DynamicResource MainTitleBarHeight}" />
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="Border.contentLayer.main">
+        <Setter Property="Grid.Row" Value="1" />
+    </Style>
+
+    <!-- ===== Buttons with a template of their own =====
+         The Fluent button paints its states inside its template; these take them from the button's
+         own properties, so a class below sets one background per state. The presenter is not named
+         PART_ContentPresenter on purpose: the Fluent state styles find it by that name. -->
+    <Style Selector="Button.flat">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="Presenter"
+                                  Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="{TemplateBinding BorderThickness}"
+                                  CornerRadius="{TemplateBinding CornerRadius}"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  Padding="{TemplateBinding Padding}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.flat:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+    </Style>
+    <Style Selector="Button.flat:pressed">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+    </Style>
+    <Style Selector="Button.flat:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+
+    <!-- A row of the sidebar: a favorite, Submit worklogs, Settings -->
+    <Style Selector="Button.flat.nav">
+        <Setter Property="Height" Value="{DynamicResource NavItemHeight}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.flat.nav.favorite">
+        <Setter Property="Height" Value="{DynamicResource FavoriteItemHeight}" />
+    </Style>
+
+    <!-- A bordered button of the header -->
+    <Style Selector="Button.flat.toolbar">
+        <Setter Property="Height" Value="{DynamicResource ControlHeight}" />
+        <Setter Property="MinWidth" Value="{DynamicResource ControlHeight}" />
+        <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.flat.toolbar:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+    </Style>
+
+    <!-- An icon alone: header actions, row actions, Pomodoro -->
+    <Style Selector="Button.flat.icon">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="28" />
+    </Style>
+
+    <Style Selector="Button.flat.stop">
+        <Setter Property="Height" Value="{DynamicResource ControlHeight}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="{DynamicResource StopButtonBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource StopButtonForeground}" />
+    </Style>
+    <Style Selector="Button.flat.stop:pointerover">
+        <Setter Property="Background" Value="{DynamicResource StopButtonBackground}" />
+        <Setter Property="Opacity" Value="0.9" />
+    </Style>
+    <Style Selector="Button.flat.stop:pressed">
+        <Setter Property="Background" Value="{DynamicResource StopButtonBackground}" />
+        <Setter Property="Opacity" Value="0.8" />
+    </Style>
+
+    <!-- ===== Sidebar ===== -->
+    <Style Selector="TextBox.workInput">
+        <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    </Style>
+    <Style Selector="Border.runningBadge TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessText}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Ellipse.runningDot">
+        <Setter Property="Width" Value="7" />
+        <Setter Property="Height" Value="7" />
+        <Setter Property="Fill" Value="{DynamicResource SuccessFill}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="wt|Icon.favoriteStar">
+        <Setter Property="Foreground" Value="{DynamicResource FavoriteStar}" />
+    </Style>
+    <Style Selector="wt|Icon.favoriteTemplate">
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+    </Style>
+
+    <!-- Pomodoro: the ring in the fill of the current phase -->
+    <Style Selector="wt|ProgressRing.pomodoro">
+        <Setter Property="TrackBrush" Value="{DynamicResource TimelineTrack}" />
+    </Style>
+    <Style Selector="Border.pomodoroWork wt|ProgressRing.pomodoro">
+        <Setter Property="Stroke" Value="{DynamicResource PomodoroWorkFill}" />
+    </Style>
+    <Style Selector="Border.pomodoroShortBreak wt|ProgressRing.pomodoro">
+        <Setter Property="Stroke" Value="{DynamicResource SuccessFill}" />
+    </Style>
+    <Style Selector="Border.pomodoroLongBreak wt|ProgressRing.pomodoro">
+        <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <!-- ===== Entries list ===== -->
+    <Style Selector="ListBox.entries">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.entries ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="{DynamicResource EntryRowCornerRadius}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border BorderBrush="{DynamicResource RowSeparator}" BorderThickness="0,0,0,1">
+                    <Border Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter Name="Presenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.entries ListBoxItem:nth-child(2n)">
+        <Setter Property="Background" Value="{DynamicResource RowAlternateBackground}" />
+    </Style>
+    <Style Selector="ListBox.entries ListBoxItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+    </Style>
+    <Style Selector="ListBox.entries ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+    </Style>
+    <Style Selector="Grid.entryRow">
+        <Setter Property="Height" Value="{DynamicResource EntryRowHeight}" />
+        <Setter Property="TextElement.FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+    <Style Selector="Grid.entryRow > TextBlock, Grid.entryRow > Panel > TextBlock, Grid.entryHeader > TextBlock">
+        <Setter Property="Margin" Value="{DynamicResource EntryCellPadding}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.entryRow.running">
+        <Setter Property="Background" Value="{DynamicResource RowRunningBackground}" />
+    </Style>
+    <Style Selector="Grid.entryRow.running TextBlock.description">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Grid.entryRow.running TextBlock.duration">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource SuccessText}" />
+    </Style>
+    <Style Selector="Grid.entryHeader > TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource EntryHeaderFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <!-- The actions of a row show under the pointer and on the selected row -->
+    <Style Selector="StackPanel.rowActions">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover StackPanel.rowActions, ListBoxItem:selected StackPanel.rowActions">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="wt|Icon.restart">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessText}" />
+    </Style>
+    <Style Selector="wt|Icon.delete">
+        <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
+    </Style>
+    <!-- The mark of the selected row, where the platform has one -->
+    <Style Selector="Border.selectionMark">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Toasts -->
+    <Style Selector="Border.toast">
+        <Setter Property="Background" Value="{DynamicResource ToastBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        <Setter Property="Padding" Value="14,10" />
     </Style>
 
 </Styles>

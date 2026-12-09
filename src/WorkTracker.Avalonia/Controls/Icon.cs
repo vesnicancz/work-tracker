@@ -119,12 +119,9 @@ public class Icon : ContentControl
 	private static readonly Dictionary<string, (MaterialIconKind Mdi, string Symbol)> Registry = new(StringComparer.OrdinalIgnoreCase)
 	{
 		["app"]              = (MaterialIconKind.ClockTimeFourOutline, "schedule"),
-		["active-dot"]       = (MaterialIconKind.CircleMedium, "fiber_manual_record"),
 		["play"]             = (MaterialIconKind.Play, "play_arrow"),
 		["stop"]             = (MaterialIconKind.Stop, "stop"),
 		["skip-next"]        = (MaterialIconKind.SkipNext, "skip_next"),
-		["pomodoro"]         = (MaterialIconKind.TimerSandComplete, "hourglass_top"),
-		["timer"]            = (MaterialIconKind.TimerOutline, "timer"),
 		["cloud-upload"]     = (MaterialIconKind.CloudUploadOutline, "cloud_upload"),
 		["settings"]         = (MaterialIconKind.CogOutline, "settings"),
 		["refresh"]          = (MaterialIconKind.Refresh, "refresh"),
@@ -132,7 +129,9 @@ public class Icon : ContentControl
 		["plus"]             = (MaterialIconKind.Plus, "add"),
 		["chevron-left"]     = (MaterialIconKind.ChevronLeft, "chevron_left"),
 		["chevron-right"]    = (MaterialIconKind.ChevronRight, "chevron_right"),
-		["today"]            = (MaterialIconKind.CalendarToday, "today"),
+		["calendar"]         = (MaterialIconKind.CalendarBlankOutline, "calendar_today"),
+		["star"]             = (MaterialIconKind.Star, "star"),
+		["return"]           = (MaterialIconKind.KeyboardReturn, "keyboard_return"),
 		["edit"]             = (MaterialIconKind.Pencil, "edit"),
 		["delete"]           = (MaterialIconKind.Delete, "delete")
 	};

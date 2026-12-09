@@ -19,4 +19,109 @@
         <Setter Property="Background" Value="{DynamicResource SidebarBackground}" />
     </Style>
 
+    <!-- Parts of a shared view that only another platform shows -->
+    <Style Selector=":is(Control).winOnly">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- ===== Main window =====
+         The sidebar runs the full height with the traffic lights in it, and the content beside it
+         starts at the top of the window with a toolbar the window can be moved by. -->
+    <Style Selector="Window.main">
+        <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="{DynamicResource MainTitleBarHeight}" />
+    </Style>
+    <Style Selector="wt|WindowTitleBar.main">
+        <Setter Property="Grid.ColumnSpan" Value="1" />
+        <!-- The sidebar's own tint is behind it -->
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="wt|WindowTitleBar.main > StackPanel">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.contentLayer.main">
+        <Setter Property="Grid.Row" Value="0" />
+        <Setter Property="Grid.RowSpan" Value="2" />
+    </Style>
+    <Style Selector="wt|WindowDragArea">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Grid.sidebar">
+        <Setter Property="Margin" Value="{DynamicResource SidebarPadding}" />
+    </Style>
+    <!-- Room for the Enter glyph at the end of the field -->
+    <Style Selector="TextBox.workInput">
+        <Setter Property="Padding" Value="10,5,32,5" />
+    </Style>
+    <Style Selector="TextBlock.sectionLabel">
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Margin" Value="6,0,0,0" />
+    </Style>
+    <!-- Pomodoro lies on the sidebar itself, and the day overview on a plain tinted surface -->
+    <Style Selector="Border.card.pomodoro">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="6" />
+    </Style>
+    <Style Selector="Border.card.pomodoro Button.flat.icon">
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+    </Style>
+    <Style Selector="Border.card.overview">
+        <Setter Property="Background" Value="{DynamicResource RowAlternateBackground}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <!-- Toolbar: groups of actions in capsules, and a round button for the main one -->
+    <Style Selector="Border.capsule">
+        <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="15" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="3,0" />
+    </Style>
+    <Style Selector="Border.capsule Button.flat">
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector="Button.flat.round">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="CornerRadius" Value="15" />
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="Button.flat.round:pointerover, Button.flat.round:pressed">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="Opacity" Value="0.9" />
+    </Style>
+
+    <!-- Entries: the selected row takes the accent and everything on it its foreground -->
+    <Style Selector="ListBox.entries ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="ListBox.entries ListBoxItem:selected TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="ListBox.entries ListBoxItem:selected wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="ListBox.entries ListBoxItem:selected Grid.entryRow.running">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.statusBar">
+        <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+
+    <!-- Toasts as pills -->
+    <Style Selector="Border.toast">
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="BoxShadow" Value="0 2 10 0 #30000000" />
+    </Style>
+
 </Styles>

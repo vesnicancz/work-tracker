@@ -329,32 +329,34 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 
 **Levý postranní panel** (shora dolů):
 
-- **Karta Aktivní práce** (jen když běží záznam nebo probíhá schůzka) — uběhlý čas, ticket, popis a tlačítko **ZASTAVIT PRÁCI**. U schůzky je pod časem i její konec („do 11:00“) a tlačítko ji ukončí teď.
-- **Karta rychlého startu** — jednořádkový textbox s placeholderem ve tvaru `PROJ-123 Práce na funkci` a tlačítko **Zahájit práci**. Stejné rozpoznání ticketu jako v CLI `start` (čas na konci se ale nerozpoznává a zůstane v popisu): pokud text začíná Jira kódem (`^([a-zA-Z0-9]+-[0-9]+)` — písmena/číslice, bez underscore), rozpozná se jako ticket; zbytek je popis. Tlačítko je aktivní, když je textbox neprázdný. Pokud už jiný záznam běží, automaticky se na začátku nového zastaví.
-- **Karta Pomodoro** (jen když je Pomodoro zapnuté v **Nastavení → Pomodoro**) — tlačítko **Spustit Pomodoro**; když běží, zbývající čas, fáze, počet pomodor a ikony **Přeskočit** a **Zastavit**.
-- **Karta Dnes** — celkový čas za den zvolený v navigaci datem (výchozí dnešek) ve formátu `HH:MM:SS`, aktualizovaný v reálném čase.
-- **Spodní sekce** (oddělená linkou):
+- **Karta běžící práce** (jen když běží záznam nebo probíhá schůzka) — odznak „Běží od 16:30“, uběhlý čas (`H:MM:SS`), ticket, popis a tlačítko **Zastavit práci**. U schůzky je pod časem i její konec („do 11:00“) a tlačítko ji ukončí teď.
+- **Nová práce** — jednořádkové pole s nápovědou `PROJ-123 Na čem pracuješ?` a na Windows a Linuxu tlačítko **Zahájit práci**; na macOS práci spustí Enter. Stejné rozpoznání ticketu jako v CLI `start` (čas na konci se ale nerozpoznává a zůstane v popisu): pokud text začíná Jira kódem (`^([a-zA-Z0-9]+-[0-9]+)` — písmena/číslice, bez underscore), rozpozná se jako ticket; zbytek je popis. Pokud už jiný záznam běží, automaticky se na začátku nového zastaví.
+- **Pomodoro** (jen když je zapnuté v **Nastavení → Pomodoro**) — kroužek s průběhem fáze. V klidu tlačítko ▶ **Spustit Pomodoro**; když běží, fáze, zbývající čas, počet pomodor a ikony **Přeskočit** a **Zastavit**.
+- **Oblíbené** (jen když nějaké máš v **Nastavení → Oblíbené**) — klik na položku s hvězdou hned spustí práci, klik na šablonu (ikona tužky) otevře dialog nového záznamu s předvyplněnými hodnotami. Stejné položky nabízí i menu ikony v oznamovací oblasti.
+- **Spodní sekce**:
   - **Odeslat záznamy práce** — otevře dialog s náhledem worklogu a výběrem pluginu pro odeslání.
   - **Nastavení** — otevře Settings okno.
 
 **Pravá plocha — Záznamy práce:**
 
-- **Navigace datem** (horní lišta): `<` předchozí den, **date picker** s aktuálně zobrazeným datem, **kalendářová ikona** (skok na dnešek), `>` následující den. Vpravo od navigace je titulek **Záznamy práce**.
-- **Ikony vpravo nahoře**:
+- **Záhlaví**: titulek **Záznamy práce** a pod ním zvolený den slovy („Středa 9. prosince 2026“). Vpravo navigace datem a akce:
+  - `‹` předchozí den, `›` následující den, **Dnes** skočí na dnešek. Datum vybereš na Windows a Linuxu v poli mezi šipkami, na macOS v kalendáři, který otevře ikona kalendáře.
   - ↻ **Obnovit** — znovu načte záznamy za zvolený den.
   - 💡 **Návrhy** (žárovka; vidět jen se zapnutým pluginem návrhů) — otevře dialog Work Suggestions (viz [Work Suggestions](#work-suggestions)).
-  - `+` **Přidat nový záznam** — otevře dialog pro ruční vytvoření záznamu s plnými poli (ticket, popis, začátek, konec).
-- **Datagrid** se sloupci:
-  - **Ticket** — Jira kód záznamu (nebo prázdné)
+  - **+ Nový záznam** — otevře dialog pro ruční vytvoření záznamu s plnými poli (ticket, popis, začátek, konec).
+- **Přehled dne**: celkový čas za zvolený den, součty podle projektu (prefix ticketu před pomlčkou, např. `DEMO`; záznamy bez ticketu zvlášť) a časová osa. Osa ukazuje 8–18 h a rozšíří se na celé hodiny, když záznamy začínají dřív nebo končí později. Každý záznam je na ní blok v barvě svého projektu, běžící záznam je zelený a u dneška svislá čára značí aktuální čas. Barvu zvýraznění má projekt s nejvíc časem za den, druhý je fialový, další berou barvy z pevné palety.
+- **Seznam záznamů** se sloupci:
+  - **Ticket** — Jira kód záznamu (bez ticketu `—`), u dvou projektů s nejvíc časem v barvě z přehledu dne
   - **Popis**
-  - **Začátek** — čas startu (`HH:mm`)
-  - **Konec** — čas ukončení (`HH:mm`, u aktivního záznamu `-`)
-  - **Trvání** — délka záznamu
-  - **Stav** — indikátor aktivní / dokončený
-  - Poslední úzký sloupec bez nadpisu s tlačítky akcí nad každým řádkem:
-    - ▶ **Restartovat práci na tomto ticketu** — zahájí nový záznam se stejným ticketem a popisem (rychlý restart z historie). U aktivního záznamu se toto tlačítko nezobrazuje.
+  - **Začátek** — čas startu (`H:mm`)
+  - **Konec** — čas ukončení (`H:mm`, u běžícího záznamu „běží“)
+  - **Trvání** — `30 min`, `1 h 45 min`; u běžícího záznamu běžící čas `H:MM:SS`
+  - Akce na řádku pod myší a na vybraném řádku:
+    - ▶ **Restartovat práci na tomto ticketu** — zahájí nový záznam se stejným ticketem a popisem (rychlý restart z historie). U běžícího záznamu se toto tlačítko nezobrazuje.
     - ✎ **Upravit** — otevře dialog editace záznamu.
     - 🗑 **Smazat** — po potvrzení v dialogu **Potvrdit smazání** záznam odstraní.
+  - Běžící záznam poznáš podle zelené tečky u ticketu a tučného popisu.
+- **Spodní řádek**: počet záznamů („8 záznamů · 1 běží“) a celkový čas za den.
 
 Dvojklik na řádek otevře dialog editace záznamu.
 

@@ -2,15 +2,28 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wt="using:WorkTracker.Avalonia.Controls">
 
-    <!-- Linux shares the Windows tokens. The desktop environment draws the whole frame, title bar
-         included, and the window is opaque: neither is reliable across compositors otherwise. -->
+    <!-- Linux takes the Windows look, tokens and styles; these come after and change the window
+         frame. The desktop environment draws all of it, title bar included, and the window is
+         opaque: neither an extended client area nor a translucent backdrop is reliable across
+         compositors. -->
     <Style Selector="Window">
         <Setter Property="WindowDecorations" Value="Full" />
+        <Setter Property="ExtendClientAreaToDecorationsHint" Value="False" />
+        <Setter Property="TransparencyLevelHint" Value="None" />
         <Setter Property="Background" Value="{DynamicResource WindowBackground}" />
     </Style>
 
     <Style Selector="wt|WindowTitleBar">
         <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- With no title strip of ours above them, the sidebar needs its own top margin and the
+         content layer no rounded corner under the desktop's title bar. -->
+    <Style Selector="Grid.sidebar">
+        <Setter Property="Margin" Value="16,12,12,12" />
+    </Style>
+    <Style Selector="Border.contentLayer.main">
+        <Setter Property="CornerRadius" Value="0" />
     </Style>
 
 </Styles>
