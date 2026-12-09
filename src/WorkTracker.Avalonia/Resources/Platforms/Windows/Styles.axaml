@@ -1,0 +1,35 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Styles.Resources>
+        <!-- Background of the title bar Avalonia draws; see the WindowDrawnDecorations styles below -->
+        <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="Transparent" />
+    </Styles.Resources>
+
+    <!-- Native frame with the client area extended under the title bar, on a Mica backdrop.
+         Where Mica is not available (Windows 10) the window gets the opaque fallback. -->
+    <Style Selector="Window">
+        <Setter Property="WindowDecorations" Value="Full" />
+        <Setter Property="ExtendClientAreaToDecorationsHint" Value="True" />
+        <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="{DynamicResource TitleBarHeight}" />
+        <Setter Property="TransparencyLevelHint" Value="Mica" />
+        <Setter Property="TransparencyBackgroundFallback" Value="{DynamicResource WindowBackground}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- With the client area extended, Avalonia draws the title bar itself. Only its caption
+         buttons are wanted: the title is WindowTitleBar's, the backdrop shows through, and the
+         windows neither maximize nor go full screen. The template sets the title's visibility and
+         the bar's background as local values, which a style setter cannot override; hence the
+         opacity and the resource. -->
+    <Style Selector="WindowDrawnDecorations /template/ Panel#PART_TitleTextPanel">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="WindowDrawnDecorations /template/ Button#PART_FullScreenButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="WindowDrawnDecorations /template/ Button#PART_MaximizeButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+</Styles>

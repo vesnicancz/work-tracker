@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
         xmlns:markup="using:WorkTracker.Avalonia.Markup"
         xmlns:converters="using:WorkTracker.Avalonia.Converters"
         xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
@@ -16,60 +17,20 @@
         CanResize="False"
         ShowInTaskbar="False"
         CanMinimize="False"
-        CanMaximize="False"
-        WindowDecorations="{OnPlatform None, macOS=Full}"
-        ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
-        ExtendClientAreaTitleBarHeightHint="28"
-        TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        CanMaximize="False">
 
     <Window.Resources>
         <converters:NullToBoolConverter x:Key="NullToBoolConverter" />
         <converters:TimeSpanToStringConverter x:Key="TimeSpanToStringConverter" />
     </Window.Resources>
 
-    <Border CornerRadius="{DynamicResource WindowCornerRadius}"
-            Background="{DynamicResource DialogBackground}"
-            BorderBrush="{DynamicResource SeparatorColor}"
-            BorderThickness="{DynamicResource WindowFrameBorderThickness}"
-            BoxShadow="{DynamicResource DialogBoxShadow}"
-            ClipToBounds="True"
-            Margin="{DynamicResource WindowOuterMargin}"
-            x:Name="DialogBorder">
+    <Grid RowDefinitions="Auto,*">
 
-        <Grid RowDefinitions="Auto,*">
+        <wt:WindowTitleBar Grid.Row="0" Title="{Binding DialogTitle}" />
 
-            <!-- Dialog titlebar (visible in Dark/Light, hidden in Purple) -->
-            <Border Grid.Row="0" x:Name="DialogTitleBar"
-                    Background="{DynamicResource TitleBarBackground}"
-                    BorderBrush="{DynamicResource SeparatorColor}"
-                    BorderThickness="{DynamicResource TitleBarBorderThickness}"
-                    CornerRadius="{DynamicResource WindowTopCornerRadius}"
-                    Height="{OnPlatform 36, macOS=28}"
-                    IsVisible="{DynamicResource ShowDialogTitleBar}">
-                <Panel>
-                    <TextBlock Text="{Binding DialogTitle}" FontSize="12"
-                               Foreground="{DynamicResource AppTitleForeground}"
-                               HorizontalAlignment="{DynamicResource TitleBarAlignment}"
-                               VerticalAlignment="Center"
-                               Margin="{OnPlatform '12,0,12,0', macOS='80,1,12,0'}" />
-                    <Button x:Name="CloseButton"
-                            IsVisible="{OnPlatform True, macOS=False}"
-                            Width="36" Height="28" Padding="0"
-                            Background="Transparent" BorderThickness="0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center" Margin="0,0,6,0"
-                            ToolTip.Tip="{markup:Localize Close}">
-                        <material:MaterialIcon Kind="Close"
-                                              Width="{DynamicResource WindowControlIconSize}"
-                                              Height="{DynamicResource WindowControlIconSize}"
-                                              Foreground="{DynamicResource WindowControlForeground}" />
-                    </Button>
-                </Panel>
-            </Border>
-
+        <Border Grid.Row="1" Classes="contentLayer full">
             <!-- Content -->
-            <StackPanel Grid.Row="1" Margin="20" Spacing="12">
+            <StackPanel Margin="20" Spacing="12">
 
                 <!-- Ticket ID -->
                 <TextBox Text="{Binding TicketId, Mode=TwoWay}"
@@ -86,7 +47,7 @@
                          MaxHeight="90" />
 
                 <!-- Start Time -->
-                <TextBlock Text="{markup:Localize StartTime}" FontSize="12" Foreground="{DynamicResource TextMuted}" />
+                <TextBlock Text="{markup:Localize StartTime}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
                 <Grid ColumnDefinitions="*,10,Auto">
                     <CalendarDatePicker Grid.Column="0"
                                         SelectedDate="{Binding StartDate}"
@@ -105,11 +66,11 @@
                 <!-- End Time -->
                 <StackPanel IsVisible="{Binding HasEndTime}" Spacing="8">
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{markup:Localize EndTime}" FontSize="12" Foreground="{DynamicResource TextMuted}" />
+                        <TextBlock Grid.Column="0" Text="{markup:Localize EndTime}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
                         <!-- One TextBlock so the label and the monospace value share a baseline -->
                         <TextBlock Grid.Column="1" FontSize="12"
                                    IsVisible="{Binding DurationDisplay, Converter={StaticResource NullToBoolConverter}}">
-                            <Run Text="{markup:Localize Duration}" Foreground="{DynamicResource TextMuted}" />
+                            <Run Text="{markup:Localize Duration}" Foreground="{DynamicResource TextSecondary}" />
                             <Run Text=" " />
                             <Run Text="{Binding DurationDisplay}" FontWeight="SemiBold"
                                  FontFamily="{DynamicResource FontFamilyMono}" />
@@ -130,7 +91,7 @@
                 <!-- Validation error -->
                 <TextBlock Text="{Binding ValidationError}"
                            IsVisible="{Binding ValidationError, Converter={StaticResource NullToBoolConverter}}"
-                           Foreground="{DynamicResource DangerRed}"
+                           Foreground="{DynamicResource DangerText}"
                            FontSize="12"
                            TextWrapping="Wrap" />
 
@@ -139,9 +100,7 @@
                     <Button Grid.Column="1"
                             Content="{markup:Localize Cancel}"
                             Command="{Binding CancelCommand}"
-                            Padding="20,8"
-                            Background="{DynamicResource ButtonSecondaryBg}"
-                            Foreground="{DynamicResource ButtonSecondaryFg}" />
+                            Padding="20,8" />
                     <Button Grid.Column="3"
                             Command="{Binding SaveCommand}"
                             Padding="20,8"
@@ -154,6 +113,7 @@
                 </Grid>
 
             </StackPanel>
-        </Grid>
-    </Border>
+        </Border>
+
+    </Grid>
 </Window>

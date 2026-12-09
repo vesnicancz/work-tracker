@@ -1,0 +1,98 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        Design tokens of the macOS look, taken from the macOS system colors.
+        Same keys as the Windows token file; see the notes there.
+    -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- Surfaces -->
+            <SolidColorBrush x:Key="WindowBackground" Color="#ECECF2" />
+            <!-- Translucent: the window's blurred backdrop shows through the sidebar -->
+            <SolidColorBrush x:Key="SidebarBackground" Color="#B3ECECF2" />
+            <SolidColorBrush x:Key="AppBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ContentLayerBorder" Color="#17000000" />
+            <SolidColorBrush x:Key="CardBackground" Color="#CCFFFFFF" />
+            <SolidColorBrush x:Key="CardBorder" Color="#0F000000" />
+            <SolidColorBrush x:Key="InputBackground" Color="#D9FFFFFF" />
+            <SolidColorBrush x:Key="InputBorder" Color="#1F000000" />
+            <SolidColorBrush x:Key="SeparatorColor" Color="#17000000" />
+            <SolidColorBrush x:Key="ToastBackground" Color="#F6F6F6" />
+            <SolidColorBrush x:Key="RowHoverBackground" Color="#0F000000" />
+            <SolidColorBrush x:Key="RowSelectedBackground" Color="#24007AFF" />
+
+            <!-- Text -->
+            <SolidColorBrush x:Key="TextPrimary" Color="#1D1D1F" />
+            <SolidColorBrush x:Key="TextSecondary" Color="#6E6E73" />
+
+            <!-- Status -->
+            <SolidColorBrush x:Key="SuccessText" Color="#1F7A35" />
+            <SolidColorBrush x:Key="DangerRed" Color="#FF3B30" />
+            <SolidColorBrush x:Key="DangerText" Color="#C70013" />
+            <SolidColorBrush x:Key="DangerTint" Color="#1FFF3B30" />
+            <SolidColorBrush x:Key="WarningText" Color="#8A5A00" />
+            <SolidColorBrush x:Key="WarningTint" Color="#33FFCC00" />
+            <SolidColorBrush x:Key="InfoText" Color="#0062C4" />
+
+            <!-- Pomodoro phases -->
+            <SolidColorBrush x:Key="PomodoroWorkForeground" Color="#B83000" />
+            <SolidColorBrush x:Key="PomodoroBreakForeground" Color="#1F7A35" />
+            <SolidColorBrush x:Key="PomodoroLongBreakForeground" Color="#0062C4" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="WindowBackground" Color="#28282E" />
+            <SolidColorBrush x:Key="SidebarBackground" Color="#A328282E" />
+            <SolidColorBrush x:Key="AppBackground" Color="#1E1E21" />
+            <SolidColorBrush x:Key="ContentLayerBorder" Color="#17FFFFFF" />
+            <SolidColorBrush x:Key="CardBackground" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="CardBorder" Color="#1AFFFFFF" />
+            <SolidColorBrush x:Key="InputBackground" Color="#40000000" />
+            <SolidColorBrush x:Key="InputBorder" Color="#24FFFFFF" />
+            <SolidColorBrush x:Key="SeparatorColor" Color="#17FFFFFF" />
+            <SolidColorBrush x:Key="ToastBackground" Color="#2C2C2E" />
+            <SolidColorBrush x:Key="RowHoverBackground" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="RowSelectedBackground" Color="#330A84FF" />
+
+            <SolidColorBrush x:Key="TextPrimary" Color="#F5F5F7" />
+            <SolidColorBrush x:Key="TextSecondary" Color="#A1A1A6" />
+
+            <SolidColorBrush x:Key="SuccessText" Color="#4BE07A" />
+            <SolidColorBrush x:Key="DangerRed" Color="#FF453A" />
+            <SolidColorBrush x:Key="DangerText" Color="#FF7B72" />
+            <SolidColorBrush x:Key="DangerTint" Color="#2EFF453A" />
+            <SolidColorBrush x:Key="WarningText" Color="#FFD60A" />
+            <SolidColorBrush x:Key="WarningTint" Color="#33FFD60A" />
+            <SolidColorBrush x:Key="InfoText" Color="#5AAAFF" />
+
+            <SolidColorBrush x:Key="PomodoroWorkForeground" Color="#FFB340" />
+            <SolidColorBrush x:Key="PomodoroBreakForeground" Color="#4BE07A" />
+            <SolidColorBrush x:Key="PomodoroLongBreakForeground" Color="#5AAAFF" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- Typography: $Default is the system font (San Francisco), which must not be bundled -->
+    <FontFamily x:Key="FontFamilyBody">$Default</FontFamily>
+    <FontFamily x:Key="FontFamilyMono">SF Mono, Menlo, avares://WorkTracker.Avalonia/Resources/Fonts/JetBrainsMono-Regular.ttf#JetBrains Mono, monospace</FontFamily>
+    <FontFamily x:Key="FontFamilyIcon">avares://WorkTracker.Avalonia/Resources/Fonts/MaterialSymbolsOutlined.ttf#Material Symbols Outlined</FontFamily>
+    <x:Double x:Key="FontSizeBody">13</x:Double>
+    <x:Double x:Key="TimerFontSize">36</x:Double>
+
+    <!-- Geometry -->
+    <x:Double x:Key="TitleBarHeight">28</x:Double>
+    <!-- Leaves room for the traffic lights -->
+    <Thickness x:Key="TitleBarContentMargin">80,0,0,0</Thickness>
+    <CornerRadius x:Key="ContentLayerCornerRadius">0</CornerRadius>
+    <Thickness x:Key="ContentLayerBorderThickness">1,0,0,0</Thickness>
+    <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+    <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
+    <Thickness x:Key="CardPadding">14</Thickness>
+
+    <!-- DataGrid -->
+    <x:Double x:Key="DataGridRowMinHeight">30</x:Double>
+    <x:Double x:Key="DataGridRowFontSize">13</x:Double>
+    <x:Double x:Key="DataGridHeaderFontSize">11</x:Double>
+    <Thickness x:Key="DataGridCellPadding">10,4</Thickness>
+
+</ResourceDictionary>

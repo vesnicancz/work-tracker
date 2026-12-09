@@ -18,10 +18,6 @@ public partial class MainWindow : Window
 	{
 		InitializeComponent();
 
-		MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
-		CloseButton.Click += (_, _) => Close();
-		TitleBar.PointerPressed += OnTitleBarPointerPressed;
-
 		Closing += OnWindowClosing;
 		// Subscribed here rather than in OnOpened: the window is shown and hidden repeatedly
 		// (minimize to tray), and OnOpened runs on every show, which would stack handlers.
@@ -123,14 +119,6 @@ public partial class MainWindow : Window
 		if (e.CloseReason == WindowCloseReason.WindowClosing)
 		{
 			Dispatcher.UIThread.Post(new MainWindowAccessor().RequestShutdown);
-		}
-	}
-
-	private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
-	{
-		if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-		{
-			BeginMoveDrag(e);
 		}
 	}
 

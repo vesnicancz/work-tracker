@@ -1,0 +1,22 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls">
+
+    <!-- Native frame with the traffic lights over the client area, on the system's blurred
+         backdrop (vibrancy). Only translucent surfaces, such as the sidebar, let it show. -->
+    <Style Selector="Window">
+        <Setter Property="WindowDecorations" Value="Full" />
+        <Setter Property="ExtendClientAreaToDecorationsHint" Value="True" />
+        <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="{DynamicResource TitleBarHeight}" />
+        <Setter Property="TransparencyLevelHint" Value="AcrylicBlur" />
+        <Setter Property="TransparencyBackgroundFallback" Value="{DynamicResource WindowBackground}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- Without a tint the title strip would show the raw backdrop, which is light gray even in
+         the dark variant. -->
+    <Style Selector="wt|WindowTitleBar">
+        <Setter Property="Background" Value="{DynamicResource SidebarBackground}" />
+    </Style>
+
+</Styles>

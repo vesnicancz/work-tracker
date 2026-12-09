@@ -1,0 +1,84 @@
+using Avalonia.Media;
+using Avalonia.Styling;
+using FluentAssertions;
+using WorkTracker.Avalonia.Models;
+using WorkTracker.Avalonia.Services;
+
+namespace WorkTracker.Avalonia.Tests.Services;
+
+public class AppearanceServiceTests
+{
+	[Theory]
+	[InlineData(AppearanceMode.Light, "Light")]
+	[InlineData(AppearanceMode.Dark, "Dark")]
+	[InlineData(AppearanceMode.System, "Default")]
+	[InlineData("no such mode", "Default")]
+	public Task Apply_RequestsTheVariantOfTheMode(string mode, string expectedVariant) => InRestoredApp((app, sut) =>
+	{
+		sut.Apply(mode, AccentColorCatalog.System);
+
+		app.RequestedThemeVariant!.Key.Should().Be(expectedVariant);
+	});
+
+	[Theory]
+	[InlineData(AppearanceMode.Light)]
+	[InlineData(AppearanceMode.Dark)]
+	public Task Apply_NamedAccent_GivesAccentTextReadableOnTheContentBackground(string mode) => InRestoredApp((app, sut) =>
+	{
+		sut.Apply(mode, "Orange");
+
+		var surface = Brush(app, "AppBackground");
+		AccentPalette.Contrast(Brush(app, "AccentText"), surface).Should().BeGreaterThanOrEqualTo(4.5);
+		AccentPalette.Contrast(Brush(app, "AccentForeground"), Brush(app, "Accent")).Should().BeGreaterThanOrEqualTo(2.2);
+	});
+
+	[Fact]
+	public Task Apply_AnotherAccent_ChangesTheAccentBrushesAndTheFluentAccent() => InRestoredApp((app, sut) =>
+	{
+		sut.Apply(AppearanceMode.Light, "Orange");
+		var orange = Brush(app, "Accent");
+
+		sut.Apply(AppearanceMode.Light, "Green");
+
+		Brush(app, "Accent").Should().NotBe(orange);
+		app.TryGetResource("SystemAccentColor", app.ActualThemeVariant, out var fluentAccent).Should().BeTrue();
+		// Fluent shifts the shade per variant itself, so it gets the picked color as it is
+		fluentAccent.Should().Be(Color.FromUInt32(0xFF000000 | AccentColorCatalog.FindRgb("Green")!.Value));
+	});
+
+	/// <summary>
+	/// The accent is derived for one variant, so a switch of the variant alone has to derive it again.
+	/// </summary>
+	[Fact]
+	public Task VariantChange_RederivesTheAccentForTheNewVariant() => InRestoredApp((app, sut) =>
+	{
+		sut.Apply(AppearanceMode.Light, "Graphite");
+
+		app.RequestedThemeVariant = ThemeVariant.Dark;
+
+		AccentPalette.Contrast(Brush(app, "AccentText"), Brush(app, "AppBackground")).Should().BeGreaterThanOrEqualTo(4.5);
+	});
+
+	private static Color Brush(global::Avalonia.Application app, string key)
+	{
+		app.TryGetResource(key, app.ActualThemeVariant, out var value).Should().BeTrue($"{key} should be defined");
+		return value.Should().BeAssignableTo<ISolidColorBrush>().Subject.Color;
+	}
+
+	// The application is shared by every UI test, so it gets back the appearance it had.
+	private static Task InRestoredApp(Action<global::Avalonia.Application, AppearanceService> body) => UiThread.Dispatch(() =>
+	{
+		var app = global::Avalonia.Application.Current!;
+		var variant = app.RequestedThemeVariant;
+		var sut = new AppearanceService(app);
+		try
+		{
+			body(app, sut);
+		}
+		finally
+		{
+			sut.Apply(AppearanceMode.System, AccentColorCatalog.System);
+			app.RequestedThemeVariant = variant;
+		}
+	});
+}

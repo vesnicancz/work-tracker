@@ -4,41 +4,35 @@ using WorkTracker.Avalonia.Services;
 namespace WorkTracker.Avalonia.ViewModels;
 
 /// <summary>
-/// Theme and language in the Settings window. Both apply as soon as they are picked, and
-/// <see cref="RevertPreview"/> puts them back when the dialog is dismissed.
+/// Appearance mode, accent color and language in the Settings window. All apply as soon as they are
+/// picked, and <see cref="RevertPreview"/> puts them back when the dialog is dismissed.
 /// </summary>
 public class AppearanceSettingsViewModel : ViewModelBase
 {
 	private readonly ILocalizationService _localization;
-	private readonly IThemeService _themeService;
-	private string _selectedTheme;
-	private bool _followSystemTheme;
-	private string _selectedLightTheme;
-	private string _selectedDarkTheme;
+	private readonly IAppearanceService _appearanceService;
+	private AppearanceOptionViewModel _selectedMode;
+	private AppearanceOptionViewModel _selectedAccentColor;
 	private LanguageOptionViewModel _selectedLanguage;
 
 	// Snapshot of everything previewed live, taken before the user can touch anything, so every
 	// dismissal path can put the application back exactly where it found it.
 	private readonly string _initialLanguage;
-	private readonly bool _initialFollowSystemTheme;
-	private readonly string _initialTheme;
-	private readonly string _initialLightTheme;
-	private readonly string _initialDarkTheme;
+	private readonly string _initialMode;
+	private readonly string _initialAccentColor;
 
-	public AppearanceSettingsViewModel(ApplicationSettings settings, ILocalizationService localization, IThemeService themeService)
+	public AppearanceSettingsViewModel(ApplicationSettings settings, ILocalizationService localization, IAppearanceService appearanceService)
 	{
 		_localization = localization;
-		_themeService = themeService;
+		_appearanceService = appearanceService;
 
-		_selectedTheme = settings.Theme ?? ApplicationSettings.DefaultTheme;
-		_followSystemTheme = settings.FollowSystemTheme;
-		_selectedLightTheme = ResolveLightTheme(settings.LightTheme);
-		_selectedDarkTheme = ResolveDarkTheme(settings.DarkTheme);
+		_initialMode = AppearanceMode.Normalize(settings.Appearance);
+		AvailableModes = [.. AppearanceMode.All.Select(mode => new AppearanceOptionViewModel(mode, "AppearanceMode" + mode, localization))];
+		_selectedMode = AvailableModes.First(option => option.Value == _initialMode);
 
-		_initialFollowSystemTheme = _followSystemTheme;
-		_initialTheme = _selectedTheme;
-		_initialLightTheme = _selectedLightTheme;
-		_initialDarkTheme = _selectedDarkTheme;
+		_initialAccentColor = AccentColorCatalog.Normalize(settings.AccentColor);
+		AvailableAccentColors = [.. AccentColorCatalog.AllNames.Select(name => new AppearanceOptionViewModel(name, "AccentColor" + name, localization))];
+		_selectedAccentColor = AvailableAccentColors.First(option => option.Value == _initialAccentColor);
 
 		_initialLanguage = LanguageCatalog.Normalize(settings.Language);
 		AvailableLanguages =
@@ -49,59 +43,30 @@ public class AppearanceSettingsViewModel : ViewModelBase
 		_selectedLanguage = AvailableLanguages.First(option => option.Code == _initialLanguage);
 	}
 
-	public string[] AvailableThemes { get; } = ThemeCatalog.AllThemes;
+	public IReadOnlyList<AppearanceOptionViewModel> AvailableModes { get; }
 
-	public string[] AvailableLightThemes { get; } = ThemeCatalog.LightThemesSorted;
-
-	public string[] AvailableDarkThemes { get; } = ThemeCatalog.DarkThemesSorted;
-
-	public string SelectedTheme
+	public AppearanceOptionViewModel SelectedMode
 	{
-		get => _selectedTheme;
+		get => _selectedMode;
 		set
 		{
-			if (SetProperty(ref _selectedTheme, value))
+			if (value is not null && SetProperty(ref _selectedMode, value))
 			{
-				ApplyThemePreview();
+				ApplyAppearancePreview();
 			}
 		}
 	}
 
-	public bool FollowSystemTheme
+	public IReadOnlyList<AppearanceOptionViewModel> AvailableAccentColors { get; }
+
+	public AppearanceOptionViewModel SelectedAccentColor
 	{
-		get => _followSystemTheme;
+		get => _selectedAccentColor;
 		set
 		{
-			if (SetProperty(ref _followSystemTheme, value))
+			if (value is not null && SetProperty(ref _selectedAccentColor, value))
 			{
-				OnPropertyChanged(nameof(IsSingleThemeMode));
-				ApplyThemePreview();
-			}
-		}
-	}
-
-	public bool IsSingleThemeMode => !_followSystemTheme;
-
-	public string SelectedLightTheme
-	{
-		get => _selectedLightTheme;
-		set
-		{
-			if (SetProperty(ref _selectedLightTheme, value))
-			{
-				ApplyThemePreview();
-			}
-		}
-	}
-
-	public string SelectedDarkTheme
-	{
-		get => _selectedDarkTheme;
-		set
-		{
-			if (SetProperty(ref _selectedDarkTheme, value))
-			{
-				ApplyThemePreview();
+				ApplyAppearancePreview();
 			}
 		}
 	}
@@ -121,7 +86,7 @@ public class AppearanceSettingsViewModel : ViewModelBase
 	}
 
 	/// <summary>
-	/// Switches the UI language immediately, mirroring the theme live preview. Persisted only on
+	/// Switches the UI language immediately, mirroring the appearance live preview. Persisted only on
 	/// Save; <see cref="RevertPreview"/> undoes it when the dialog is dismissed.
 	/// </summary>
 	private void ApplyLanguagePreview(string languageCode)
@@ -135,17 +100,22 @@ public class AppearanceSettingsViewModel : ViewModelBase
 			option.RefreshDisplayName();
 		}
 
+		foreach (var option in AvailableModes.Concat(AvailableAccentColors))
+		{
+			option.RefreshDisplayName();
+		}
+
 		OnPropertyChanged(string.Empty);
 	}
 
 	/// <summary>
-	/// Undoes every live preview the dialog applied - language and theme alike - restoring the
+	/// Undoes every live preview the dialog applied - language and appearance alike - restoring the
 	/// state it opened with. Safe to call twice; each revert is a no-op when nothing changed.
 	/// </summary>
 	public void RevertPreview()
 	{
 		RevertLanguagePreview();
-		RevertThemePreview();
+		RevertAppearancePreview();
 	}
 
 	private void RevertLanguagePreview()
@@ -157,36 +127,24 @@ public class AppearanceSettingsViewModel : ViewModelBase
 	}
 
 	/// <summary>
-	/// Restores all four theme fields at once, then applies them in a single pass - going through
-	/// the public setters instead would repaint the app up to four times on the way back.
+	/// Restores both appearance fields at once, then applies them in a single pass - going through
+	/// the public setters instead would repaint the app twice on the way back.
 	/// </summary>
-	private void RevertThemePreview()
+	private void RevertAppearancePreview()
 	{
-		if (_followSystemTheme == _initialFollowSystemTheme
-			&& _selectedTheme == _initialTheme
-			&& _selectedLightTheme == _initialLightTheme
-			&& _selectedDarkTheme == _initialDarkTheme)
+		if (_selectedMode.Value == _initialMode && _selectedAccentColor.Value == _initialAccentColor)
 		{
 			return;
 		}
 
-		SetProperty(ref _followSystemTheme, _initialFollowSystemTheme, nameof(FollowSystemTheme));
-		SetProperty(ref _selectedTheme, _initialTheme, nameof(SelectedTheme));
-		SetProperty(ref _selectedLightTheme, _initialLightTheme, nameof(SelectedLightTheme));
-		SetProperty(ref _selectedDarkTheme, _initialDarkTheme, nameof(SelectedDarkTheme));
-		OnPropertyChanged(nameof(IsSingleThemeMode));
+		SetProperty(ref _selectedMode, AvailableModes.First(option => option.Value == _initialMode), nameof(SelectedMode));
+		SetProperty(ref _selectedAccentColor, AvailableAccentColors.First(option => option.Value == _initialAccentColor), nameof(SelectedAccentColor));
 
-		ApplyThemePreview();
+		ApplyAppearancePreview();
 	}
 
-	private void ApplyThemePreview()
+	private void ApplyAppearancePreview()
 	{
-		_themeService.ApplyThemeMode(_followSystemTheme, _selectedTheme, _selectedLightTheme, _selectedDarkTheme);
+		_appearanceService.Apply(_selectedMode.Value, _selectedAccentColor.Value);
 	}
-
-	private static string ResolveLightTheme(string? saved)
-		=> !string.IsNullOrEmpty(saved) && ThemeCatalog.IsLight(saved) ? saved : ThemeCatalog.DefaultLightTheme;
-
-	private static string ResolveDarkTheme(string? saved)
-		=> !string.IsNullOrEmpty(saved) && !ThemeCatalog.IsLight(saved) ? saved : ThemeCatalog.DefaultDarkTheme;
 }

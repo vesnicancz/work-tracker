@@ -23,7 +23,8 @@ public sealed class EarlySettingsTests : IDisposable
 	{
 		var settings = EarlySettings.Read(_path);
 
-		settings.Theme.Should().Be(ApplicationSettings.DefaultTheme);
+		settings.Appearance.Should().Be(AppearanceMode.System);
+		settings.AccentColor.Should().Be(AccentColorCatalog.System);
 		settings.StartMinimized.Should().BeFalse();
 		settings.Language.Should().Be(LanguageCatalog.SystemLanguage);
 	}
@@ -31,23 +32,36 @@ public sealed class EarlySettingsTests : IDisposable
 	[Fact]
 	public void BrokenFile_GivesDefaults()
 	{
-		ReadFrom("{ not json").Theme.Should().Be(ApplicationSettings.DefaultTheme);
+		ReadFrom("{ not json").Appearance.Should().Be(AppearanceMode.System);
 	}
 
 	[Fact]
 	public void ReadsWhatIsThere()
 	{
-		var settings = ReadFrom("""{"Theme":"Abyss","FollowSystemTheme":true,"LightTheme":"Coral","DarkTheme":"Eclipse","StartMinimized":true,"Language":"cs"}""");
+		var settings = ReadFrom("""{"Appearance":"Dark","AccentColor":"Purple","StartMinimized":true,"Language":"cs"}""");
 
-		settings.Should().Be(new EarlySettings("Abyss", true, "Coral", "Eclipse", true, "cs"));
+		settings.Should().Be(new EarlySettings(AppearanceMode.Dark, "Purple", true, "cs"));
 	}
 
 	[Fact]
-	public void LanguageOfTheWrongType_KeepsTheTheme()
+	public void UnknownAccentColor_FallsBackToSystem()
 	{
-		var settings = ReadFrom("""{"Theme":"Abyss","Language":5}""");
+		ReadFrom("""{"AccentColor":"Chartreuse"}""").AccentColor.Should().Be(AccentColorCatalog.System);
+	}
 
-		settings.Theme.Should().Be("Abyss");
+	[Fact]
+	public void OldFileWithATheme_ReadsItsBrightness()
+	{
+		ReadFrom("""{"Theme":"Abyss","StartMinimized":true}""").Appearance.Should().Be(AppearanceMode.Dark);
+		ReadFrom("""{"Theme":"Sandstone"}""").Appearance.Should().Be(AppearanceMode.Light);
+	}
+
+	[Fact]
+	public void LanguageOfTheWrongType_KeepsTheAppearance()
+	{
+		var settings = ReadFrom("""{"Appearance":"Dark","Language":5}""");
+
+		settings.Appearance.Should().Be(AppearanceMode.Dark);
 		settings.Language.Should().Be(LanguageCatalog.SystemLanguage);
 	}
 }

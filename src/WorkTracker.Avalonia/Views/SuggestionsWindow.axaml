@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
         xmlns:markup="using:WorkTracker.Avalonia.Markup"
         xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
         x:Class="WorkTracker.Avalonia.Views.SuggestionsWindow"
@@ -15,12 +16,7 @@
         CanResize="False"
         ShowInTaskbar="False"
         CanMinimize="False"
-        CanMaximize="False"
-        WindowDecorations="{OnPlatform None, macOS=Full}"
-        ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
-        ExtendClientAreaTitleBarHeightHint="28"
-        TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        CanMaximize="False">
 
     <Window.Resources>
         <x:Double x:Key="ItemsScrollMaxHeight">300</x:Double>
@@ -29,7 +25,7 @@
     <Window.Styles>
         <Style Selector="Button.suggestionItem">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource TextBright}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
         <Style Selector="Button.suggestionItem.past">
@@ -51,55 +47,21 @@
         </Style>
     </Window.Styles>
 
-    <Panel Margin="{DynamicResource WindowOuterMargin}">
-    <Border x:Name="DialogBorder"
-            CornerRadius="{DynamicResource WindowCornerRadius}"
-            Background="{DynamicResource DialogBackground}"
-            BorderBrush="{DynamicResource SeparatorColor}"
-            BorderThickness="{DynamicResource WindowFrameBorderThickness}"
-            BoxShadow="{DynamicResource DialogBoxShadow}"
-            ClipToBounds="True">
+    <Grid RowDefinitions="Auto,*">
 
+        <wt:WindowTitleBar Grid.Row="0" x:Name="TitleBar" Title="{markup:Localize Suggestions}" />
+
+        <Border Grid.Row="1" Classes="contentLayer full">
         <Grid RowDefinitions="Auto,Auto,*">
 
-            <!-- Titlebar. Unlike the other dialogs this one ignores ShowDialogTitleBar: it has no
-                 footer, so these are its only Close and Refresh buttons and its only drag handle. -->
-            <Border Grid.Row="0" x:Name="DialogTitleBar"
-                    Background="{DynamicResource TitleBarBackground}"
-                    BorderBrush="{DynamicResource SeparatorColor}"
-                    BorderThickness="{DynamicResource TitleBarBorderThickness}"
-                    CornerRadius="{DynamicResource WindowTopCornerRadius}"
-                    Height="{OnPlatform 36, macOS=28}">
-                <Panel>
-                    <TextBlock Text="{markup:Localize Suggestions}" FontSize="12"
-                               Foreground="{DynamicResource AppTitleForeground}"
-                               HorizontalAlignment="{DynamicResource TitleBarAlignment}"
-                               VerticalAlignment="Center"
-                               Margin="{OnPlatform '12,0,12,0', macOS='80,1,12,0'}" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                                VerticalAlignment="Center" Margin="0,0,6,0" Spacing="0">
-                        <Button Command="{Binding RefreshCommand}"
-                                Width="36" Height="28" Padding="0"
-                                Background="Transparent" BorderThickness="0"
-                                ToolTip.Tip="{markup:Localize Refresh}">
-                            <material:MaterialIcon Kind="Refresh"
-                                                  Width="{DynamicResource WindowControlIconSize}"
-                                                  Height="{DynamicResource WindowControlIconSize}"
-                                                  Foreground="{DynamicResource WindowControlForeground}" />
-                        </Button>
-                        <Button x:Name="CloseButton"
-                                IsVisible="{OnPlatform True, macOS=False}"
-                                Width="36" Height="28" Padding="0"
-                                Background="Transparent" BorderThickness="0"
-                                ToolTip.Tip="{markup:Localize Close}">
-                            <material:MaterialIcon Kind="Close"
-                                                  Width="{DynamicResource WindowControlIconSize}"
-                                                  Height="{DynamicResource WindowControlIconSize}"
-                                                  Foreground="{DynamicResource WindowControlForeground}" />
-                        </Button>
-                    </StackPanel>
-                </Panel>
-            </Border>
+            <!-- Refresh: the window has no footer, and the title bar belongs to the system's caption buttons -->
+            <Button Grid.Row="0" x:Name="RefreshButton" Command="{Binding RefreshCommand}"
+                    Classes="ghost" Padding="6"
+                    HorizontalAlignment="Right" Margin="0,4,12,0"
+                    ToolTip.Tip="{markup:Localize Refresh}">
+                <material:MaterialIcon Kind="Refresh" Width="18" Height="18"
+                                       Foreground="{DynamicResource TextSecondary}" />
+            </Button>
 
             <!-- Loading -->
             <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2"
@@ -125,26 +87,26 @@
                                         Padding="0" Cursor="Hand">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <TextBlock Width="12" FontSize="10"
-                                                   Foreground="{DynamicResource TextMuted}"
+                                                   Foreground="{DynamicResource TextSecondary}"
                                                    VerticalAlignment="Center"
                                                    Text="▼" IsVisible="{Binding IsExpanded}" />
                                         <TextBlock Width="12" FontSize="10"
-                                                   Foreground="{DynamicResource TextMuted}"
+                                                   Foreground="{DynamicResource TextSecondary}"
                                                    VerticalAlignment="Center"
                                                    Text="▶" IsVisible="{Binding !IsExpanded}" />
                                         <material:MaterialIcon Width="18" Height="18"
-                                            Foreground="{DynamicResource AccentBlue}"
+                                            Foreground="{DynamicResource AccentText}"
                                             VerticalAlignment="Center"
                                             Kind="{Binding IconHint, FallbackValue=LightbulbOutline, TargetNullValue=LightbulbOutline}" />
                                         <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextBright}"
+                                                   Foreground="{DynamicResource TextPrimary}"
                                                    VerticalAlignment="Center" />
                                         <Border Background="{DynamicResource InputBackground}"
                                                 CornerRadius="8" Padding="6,2"
                                                 VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Count}"
                                                        FontSize="11" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource TextMuted}" />
+                                                       Foreground="{DynamicResource TextSecondary}" />
                                         </Border>
                                         <ProgressBar IsIndeterminate="True"
                                                      Width="50" Height="2"
@@ -158,10 +120,10 @@
                                             IsVisible="{Binding IsExpanded}">
 
                                     <!-- Error -->
-                                    <Border Background="#20FF4444" CornerRadius="4" Padding="8,6"
+                                    <Border Background="{DynamicResource DangerTint}" CornerRadius="4" Padding="8,6"
                                             IsVisible="{Binding HasError}">
                                         <TextBlock Text="{Binding Error}"
-                                                   Foreground="{DynamicResource DangerRed}"
+                                                   Foreground="{DynamicResource DangerText}"
                                                    FontSize="12" TextWrapping="Wrap" />
                                     </Border>
 
@@ -173,7 +135,7 @@
                                     <!-- Empty state -->
                                     <TextBlock Text="{markup:Localize NoSuggestions}"
                                                FontSize="12"
-                                               Foreground="{DynamicResource TextMuted}"
+                                               Foreground="{DynamicResource TextSecondary}"
                                                HorizontalAlignment="Center"
                                                Margin="0,8"
                                                IsVisible="{Binding IsEmpty}" />
@@ -202,7 +164,7 @@
                                                                        Margin="0,0,10,0"
                                                                        FontSize="12"
                                                                        FontFamily="{DynamicResource FontFamilyMono}"
-                                                                       Foreground="{DynamicResource TextMuted}"
+                                                                       Foreground="{DynamicResource TextSecondary}"
                                                                        IsVisible="{Binding HasTimeSlot}" />
                                                             <!-- Ticket badge (Jira) -->
                                                             <TextBlock Grid.Column="0"
@@ -211,13 +173,13 @@
                                                                        Margin="0,0,10,0"
                                                                        FontSize="12"
                                                                        FontWeight="SemiBold"
-                                                                       Foreground="{DynamicResource AccentBlue}"
+                                                                       Foreground="{DynamicResource AccentText}"
                                                                        IsVisible="{Binding IsBadgeAccent}" />
                                                             <TextBlock Grid.Column="1"
                                                                        Text="{Binding Title}"
                                                                        FontSize="12"
                                                                        TextTrimming="CharacterEllipsis"
-                                                                       Foreground="{DynamicResource TextBright}"
+                                                                       Foreground="{DynamicResource TextPrimary}"
                                                                        VerticalAlignment="Center" />
                                                         </Grid>
                                                     </Button>
@@ -233,6 +195,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </Grid>
-    </Border>
-    </Panel>
+        </Border>
+
+    </Grid>
 </Window>

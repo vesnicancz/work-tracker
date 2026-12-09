@@ -13,22 +13,8 @@ public partial class WorkEntryEditDialog : Window
 	{
 		InitializeComponent();
 
-		// Close button (visible when titlebar is shown)
-		CloseButton.Click += (_, _) => Close(false);
-
 		// Global Enter key handler — confirm dialog unless focus is in a multiline TextBox or open popup
 		KeyDown += OnKeyDown;
-
-		// Drag: titlebar when visible, whole border otherwise
-		DialogTitleBar.PointerPressed += OnDragPointerPressed;
-		DialogBorder.PointerPressed += (_, e) =>
-		{
-			// Only drag from border if titlebar is hidden (Purple theme)
-			if (!DialogTitleBar.IsVisible)
-			{
-				OnDragPointerPressed(null, e);
-			}
-		};
 
 		DataContextChanged += (_, _) =>
 		{
@@ -69,14 +55,6 @@ public partial class WorkEntryEditDialog : Window
 			{
 				System.Diagnostics.Debug.WriteLine($"Failed to execute save command: {ex}");
 			}
-		}
-	}
-
-	private void OnDragPointerPressed(object? sender, PointerPressedEventArgs e)
-	{
-		if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-		{
-			BeginMoveDrag(e);
 		}
 	}
 }

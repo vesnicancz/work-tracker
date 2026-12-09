@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
         xmlns:markup="using:WorkTracker.Avalonia.Markup"
         xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
         xmlns:converters="using:WorkTracker.Avalonia.Converters"
@@ -19,62 +20,15 @@
         ShowInTaskbar="False"
         CanResize="True"
         CanMinimize="False"
-        CanMaximize="False"
-        WindowDecorations="{OnPlatform None, macOS=Full}"
-        ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
-        ExtendClientAreaTitleBarHeightHint="28"
-        TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        CanMaximize="False">
 
-    <Window.Styles>
-        <Style Selector="Button.secondaryAction">
-            <Setter Property="Background" Value="{DynamicResource ButtonSecondaryBg}" />
-            <Setter Property="Foreground" Value="{DynamicResource ButtonSecondaryFg}" />
-        </Style>
-    </Window.Styles>
+    <Grid RowDefinitions="Auto,*">
 
-    <Border CornerRadius="{DynamicResource WindowCornerRadius}"
-            Background="{DynamicResource DialogBackground}"
-            BorderBrush="{DynamicResource SeparatorColor}"
-            BorderThickness="{DynamicResource WindowFrameBorderThickness}"
-            BoxShadow="{DynamicResource DialogBoxShadow}"
-            ClipToBounds="True"
-            Margin="{DynamicResource WindowOuterMargin}"
-            x:Name="DialogBorder">
+        <wt:WindowTitleBar Grid.Row="0" Title="{Binding DialogTitle}" />
 
-        <Grid RowDefinitions="Auto,*">
-
-            <!-- Dialog titlebar -->
-            <Border Grid.Row="0" x:Name="DialogTitleBar"
-                    Background="{DynamicResource TitleBarBackground}"
-                    BorderBrush="{DynamicResource SeparatorColor}"
-                    BorderThickness="{DynamicResource TitleBarBorderThickness}"
-                    CornerRadius="{DynamicResource WindowTopCornerRadius}"
-                    Height="{OnPlatform 36, macOS=28}"
-                    IsVisible="{DynamicResource ShowDialogTitleBar}">
-                <Panel>
-                    <TextBlock Text="{Binding DialogTitle}" FontSize="12"
-                               Foreground="{DynamicResource AppTitleForeground}"
-                               HorizontalAlignment="{DynamicResource TitleBarAlignment}"
-                               VerticalAlignment="Center"
-                               Margin="{OnPlatform '12,0,12,0', macOS='80,1,12,0'}" />
-                    <Button x:Name="CloseButton"
-                            IsVisible="{OnPlatform True, macOS=False}"
-                            Width="36" Height="28" Padding="0"
-                            Background="Transparent" BorderThickness="0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center" Margin="0,0,6,0"
-                            ToolTip.Tip="{markup:Localize Close}">
-                        <material:MaterialIcon Kind="Close"
-                                              Width="{DynamicResource WindowControlIconSize}"
-                                              Height="{DynamicResource WindowControlIconSize}"
-                                              Foreground="{DynamicResource WindowControlForeground}" />
-                    </Button>
-                </Panel>
-            </Border>
-
+        <Border Grid.Row="1" Classes="contentLayer full">
             <!-- Content -->
-            <Grid Grid.Row="1" Margin="20" RowDefinitions="Auto,*,Auto,Auto">
+            <Grid Margin="20" RowDefinitions="Auto,*,Auto,Auto">
 
                 <!-- Options row -->
                 <Grid Grid.Row="0" ColumnDefinitions="Auto,16,Auto,16,Auto,*,Auto" Margin="0,0,0,12">
@@ -88,7 +42,7 @@
                               VerticalAlignment="Center" />
                     <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <TextBlock Text="{markup:Localize SubmissionMode}"
-                                   FontSize="12" Foreground="{DynamicResource TextMuted}"
+                                   FontSize="12" Foreground="{DynamicResource TextSecondary}"
                                    VerticalAlignment="Center" />
                         <RadioButton x:Name="TimedModeRadio"
                                      GroupName="SubmissionModeGroup"
@@ -128,7 +82,7 @@
                                     VerticalAlignment="Center" Spacing="10">
                             <ProgressBar IsIndeterminate="True" Width="180" Height="3" />
                             <TextBlock Text="{markup:Localize LoadingPreview}" HorizontalAlignment="Center"
-                                       Foreground="{DynamicResource TextMuted}" FontSize="12" />
+                                       Foreground="{DynamicResource TextSecondary}" FontSize="12" />
                         </StackPanel>
 
                         <!-- Column header -->
@@ -139,22 +93,22 @@
                                     PointerPressed="SelectionHeader_PointerPressed">
                                 <material:MaterialIcon Kind="CheckboxMultipleMarked"
                                                        Width="14" Height="14"
-                                                       Foreground="{DynamicResource TextMuted}"
+                                                       Foreground="{DynamicResource TextSecondary}"
                                                        HorizontalAlignment="Center"
                                                        VerticalAlignment="Center" />
                             </Border>
                             <TextBlock Grid.Column="1" Text="{markup:Localize Ticket}" FontSize="11"
-                                       Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
                             <TextBlock Grid.Column="2" Text="{markup:Localize Description}" FontSize="11"
-                                       Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
                             <TextBlock Grid.Column="3" Text="{markup:Localize Start}" FontSize="11"
                                        IsVisible="{Binding !IsAggregatedMode}"
-                                       Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
                             <TextBlock Grid.Column="4" Text="{markup:Localize End}" FontSize="11"
                                        IsVisible="{Binding !IsAggregatedMode}"
-                                       Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
                             <TextBlock Grid.Column="5" Text="{markup:Localize Duration}" FontSize="11"
-                                       Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right"
+                                       Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right"
                                        VerticalAlignment="Center" />
                         </Grid>
 
@@ -169,7 +123,7 @@
                                             <StackPanel IsVisible="{Binding IsDateHeader}" Margin="4,10,4,2">
                                                 <TextBlock Text="{Binding DateDisplay}"
                                                            FontWeight="SemiBold" FontSize="12"
-                                                           Foreground="{DynamicResource AccentBlue}" Margin="0,0,0,4" />
+                                                           Foreground="{DynamicResource AccentText}" Margin="0,0,0,4" />
                                                 <Separator />
                                             </StackPanel>
 
@@ -186,8 +140,8 @@
                                                         <Setter Property="BorderThickness" Value="0" />
                                                     </Style>
                                                     <Style Selector="Border#WorkEntryRowBorder.error">
-                                                        <Setter Property="Background" Value="#20FF4444" />
-                                                        <Setter Property="BorderBrush" Value="#60FF4444" />
+                                                        <Setter Property="Background" Value="{DynamicResource DangerTint}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerText}" />
                                                         <Setter Property="BorderThickness" Value="1" />
                                                     </Style>
                                                 </Border.Styles>
@@ -236,7 +190,7 @@
                                                                IsVisible="{Binding !IsAggregated}"
                                                                FontSize="12" FontWeight="Medium"
                                                                FontFamily="{DynamicResource FontFamilyMono}"
-                                                               Foreground="{DynamicResource TextMuted}"
+                                                               Foreground="{DynamicResource TextSecondary}"
                                                                HorizontalAlignment="Right"
                                                                VerticalAlignment="Center"
                                                                Margin="4,0,0,0" />
@@ -264,16 +218,16 @@
                       Margin="0,10,0,0">
                     <TextBlock Grid.Column="0"
                                Text="{Binding StatusMessage}"
-                               FontSize="12" Foreground="{DynamicResource TextMuted}"
+                               FontSize="12" Foreground="{DynamicResource TextSecondary}"
                                TextWrapping="Wrap" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                 VerticalAlignment="Center">
-                        <TextBlock Text="{markup:Localize TotalTime}" FontSize="12" Foreground="{DynamicResource TextMuted}"
+                        <TextBlock Text="{markup:Localize TotalTime}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
                                    VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TotalTimeDisplay}"
                                    FontSize="16" FontWeight="Bold"
                                    FontFamily="{DynamicResource FontFamilyMono}"
-                                   Foreground="{DynamicResource TextBright}" VerticalAlignment="Center" />
+                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Grid>
 
@@ -285,7 +239,7 @@
                             Background="Transparent" BorderThickness="0"
                             ToolTip.Tip="{markup:Localize RestoreOriginalValues}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <material:MaterialIcon Kind="Undo" Width="16" Height="16" Foreground="{DynamicResource TextMuted}" />
+                            <material:MaterialIcon Kind="Undo" Width="16" Height="16" Foreground="{DynamicResource TextSecondary}" />
                             <TextBlock Text="{markup:Localize Reset}" Foreground="{DynamicResource TextSecondary}" />
                         </StackPanel>
                     </Button>
@@ -293,16 +247,13 @@
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right" Spacing="8">
                         <Button Command="{Binding CancelCommand}"
-                                Content="{markup:Localize Close}" Padding="20,8"
-                                Background="{DynamicResource ButtonSecondaryBg}"
-                                Foreground="{DynamicResource ButtonSecondaryFg}" />
+                                Content="{markup:Localize Close}" Padding="20,8" />
 
                         <Button x:Name="SendButton"
                                 Command="{Binding SendCommand}"
                                 ToolTip.Tip="{Binding SubmitToolTip}"
                                 Padding="20,8"
-                                Classes.accent="{Binding !HasFailedItems}"
-                                Classes.secondaryAction="{Binding HasFailedItems}">
+                                Classes.accent="{Binding !HasFailedItems}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <material:MaterialIcon Kind="CloudUpload" Width="16" Height="16"
                                                       IsVisible="{Binding !IsSending}" />
@@ -334,6 +285,7 @@
 
             </Grid>
 
-        </Grid>
-    </Border>
+        </Border>
+
+    </Grid>
 </Window>

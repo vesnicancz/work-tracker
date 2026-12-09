@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Input;
 
 namespace WorkTracker.Avalonia.Views;
 
@@ -19,18 +18,7 @@ public partial class MessageBoxWindow : Window
 		InitializeComponent();
 
 		Title = title;
-		DialogTitleText.Text = title;
 		MessageText.Text = message;
-
-		CloseButton.Click += (_, _) => Close(false);
-		DialogTitleBar.PointerPressed += OnDragPointerPressed;
-		DialogBorder.PointerPressed += (_, e) =>
-		{
-			if (!DialogTitleBar.IsVisible)
-			{
-				OnDragPointerPressed(null, e);
-			}
-		};
 
 		OkPanel.IsVisible = buttons == MessageBoxButtons.Ok;
 		YesNoPanel.IsVisible = buttons == MessageBoxButtons.YesNo;
@@ -41,13 +29,5 @@ public partial class MessageBoxWindow : Window
 		NoButton.Click += (_, _) => { Result = false; Close(false); };
 		RetryButton.Click += (_, _) => { Result = true; Close(true); };
 		CloseAppButton.Click += (_, _) => { Result = false; Close(false); };
-	}
-
-	private void OnDragPointerPressed(object? sender, PointerPressedEventArgs e)
-	{
-		if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-		{
-			BeginMoveDrag(e);
-		}
 	}
 }

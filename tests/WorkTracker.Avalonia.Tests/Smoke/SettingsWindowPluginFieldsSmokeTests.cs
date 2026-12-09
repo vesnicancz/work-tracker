@@ -47,7 +47,7 @@ public class SettingsWindowPluginFieldsSmokeTests
 			NullLogger<SettingsViewModel>.Instance,
 			new Mock<IAutostartManager>().Object,
 			localization,
-			new Mock<IThemeService>().Object);
+			new Mock<IAppearanceService>().Object);
 	}
 
 	[Fact]

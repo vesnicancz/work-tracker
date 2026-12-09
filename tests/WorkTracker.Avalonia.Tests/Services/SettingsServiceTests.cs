@@ -54,7 +54,7 @@ public class SettingsServiceTests : IDisposable
 		var sut = CreateSut();
 
 		sut.Settings.Should().NotBeNull();
-		sut.Settings.Theme.Should().Be(ApplicationSettings.DefaultTheme);
+		sut.Settings.Appearance.Should().Be(AppearanceMode.System);
 		sut.Settings.StartMinimized.Should().BeFalse();
 		sut.Settings.StartWithWindows.Should().BeFalse();
 	}
@@ -64,7 +64,7 @@ public class SettingsServiceTests : IDisposable
 	{
 		var settings = new ApplicationSettings
 		{
-			Theme = "Dark",
+			Appearance = AppearanceMode.Dark,
 			StartMinimized = true,
 			StartWithWindows = true
 		};
@@ -72,7 +72,7 @@ public class SettingsServiceTests : IDisposable
 
 		var sut = CreateSut();
 
-		sut.Settings.Theme.Should().Be("Dark");
+		sut.Settings.Appearance.Should().Be(AppearanceMode.Dark);
 		sut.Settings.StartMinimized.Should().BeTrue();
 		sut.Settings.StartWithWindows.Should().BeTrue();
 	}
@@ -88,7 +88,7 @@ public class SettingsServiceTests : IDisposable
 		var sut = CreateSut();
 
 		sut.Settings.Should().NotBeNull();
-		sut.Settings.Theme.Should().Be(ApplicationSettings.DefaultTheme);
+		sut.Settings.Appearance.Should().Be(AppearanceMode.System);
 	}
 
 	#endregion
@@ -102,7 +102,7 @@ public class SettingsServiceTests : IDisposable
 
 		var settings = new ApplicationSettings
 		{
-			Theme = "Custom Theme",
+			AccentColor = "Purple",
 			StartMinimized = true,
 			StartWithWindows = true
 		};
@@ -111,7 +111,7 @@ public class SettingsServiceTests : IDisposable
 
 		// Create a new instance to reload from file
 		var sut2 = CreateSut();
-		sut2.Settings.Theme.Should().Be("Custom Theme");
+		sut2.Settings.AccentColor.Should().Be("Purple");
 		sut2.Settings.StartMinimized.Should().BeTrue();
 	}
 
@@ -144,12 +144,12 @@ public class SettingsServiceTests : IDisposable
 	{
 		var sut = CreateSut();
 
-		var settings = new ApplicationSettings { Theme = "Async Theme" };
+		var settings = new ApplicationSettings { AccentColor = "Pink" };
 
 		await sut.SaveSettingsAsync(settings, TestContext.Current.CancellationToken);
 
 		var loaded = CreateSut().Settings;
-		loaded.Theme.Should().Be("Async Theme");
+		loaded.AccentColor.Should().Be("Pink");
 	}
 
 	#endregion
@@ -171,10 +171,10 @@ public class SettingsServiceTests : IDisposable
 	{
 		var sut = CreateSut();
 
-		var newSettings = new ApplicationSettings { Theme = "Updated" };
+		var newSettings = new ApplicationSettings { AccentColor = "Red" };
 		await sut.SaveSettingsAsync(newSettings, TestContext.Current.CancellationToken);
 
-		sut.Settings.Theme.Should().Be("Updated");
+		sut.Settings.AccentColor.Should().Be("Red");
 	}
 
 	#endregion
@@ -210,7 +210,7 @@ public class SettingsServiceTests : IDisposable
 	public void LoadSettings_NullPluginConfigurations_DoesNotThrow()
 	{
 		// Settings with null PluginConfigurations (not serialized)
-		WriteRawSettingsFile("""{"Theme": "Dark"}""");
+		WriteRawSettingsFile("""{"Appearance": "Dark"}""");
 
 		var act = () => CreateSut();
 		act.Should().NotThrow();
@@ -245,11 +245,53 @@ public class SettingsServiceTests : IDisposable
 	[Fact]
 	public void Constructor_UnknownLanguage_KeepsRemainingSettings()
 	{
-		WriteRawSettingsFile("""{"Theme": "Dark", "Language": "klingon"}""");
+		WriteRawSettingsFile("""{"Appearance": "Dark", "Language": "klingon"}""");
 
 		var sut = CreateSut();
 
-		sut.Settings.Theme.Should().Be("Dark");
+		sut.Settings.Appearance.Should().Be(AppearanceMode.Dark);
+	}
+
+	#endregion
+
+	#region Appearance
+
+	[Fact]
+	public void Constructor_FileFromBeforeTheAppearanceMode_ReadsTheBrightnessOfItsTheme()
+	{
+		WriteRawSettingsFile("""{"Theme": "Abyss"}""");
+
+		CreateSut().Settings.Appearance.Should().Be(AppearanceMode.Dark);
+	}
+
+	[Fact]
+	public void Constructor_FileFromBeforeTheAppearanceMode_KeepsALightTheme()
+	{
+		WriteRawSettingsFile("""{"Theme": "Light"}""");
+
+		CreateSut().Settings.Appearance.Should().Be(AppearanceMode.Light);
+	}
+
+	[Fact]
+	public void Constructor_FileFromBeforeTheAppearanceMode_FollowingTheSystem_ReadsSystem()
+	{
+		WriteRawSettingsFile("""{"Theme": "Abyss", "FollowSystemTheme": true}""");
+
+		CreateSut().Settings.Appearance.Should().Be(AppearanceMode.System);
+	}
+
+	[Fact]
+	public async Task SaveSettings_WritesAppearanceAndNoLongerTheTheme()
+	{
+		WriteRawSettingsFile("""{"Theme": "Abyss"}""");
+		var sut = CreateSut();
+
+		await sut.SaveSettingsAsync(sut.Settings, TestContext.Current.CancellationToken);
+
+		var json = await File.ReadAllTextAsync(Path.Combine(_settingsDir, "settings.json"), TestContext.Current.CancellationToken);
+		json.Should().Contain("\"Appearance\": \"Dark\"");
+		json.Should().NotContain("\"Theme\"");
+		json.Should().NotContain("FollowSystemTheme");
 	}
 
 	#endregion
@@ -421,13 +463,13 @@ public class SettingsServiceTests : IDisposable
 		var sut = CreateSut();
 
 		var saved = sut.Settings.Clone();
-		saved.Theme = "Dark";
+		saved.Appearance = AppearanceMode.Dark;
 		await sut.SaveSettingsAsync(saved, TestContext.Current.CancellationToken);
 
 		var backupPath = Path.Combine(_settingsDir, "settings.json.bak");
 		File.Exists(backupPath).Should().BeTrue();
 		JsonSerializer.Deserialize<ApplicationSettings>(await File.ReadAllTextAsync(backupPath, TestContext.Current.CancellationToken))!
-			.Theme.Should().NotBe("Dark");
+			.Appearance.Should().NotBe(AppearanceMode.Dark);
 		File.Exists(Path.Combine(_settingsDir, "settings.json.tmp")).Should().BeFalse();
 	}
 

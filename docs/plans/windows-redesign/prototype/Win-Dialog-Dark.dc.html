@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>WorkTracker – Windows, úprava záznamu, tmavý</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1280px;height:840px;position:relative;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI',Inter,system-ui,sans-serif">
+  <dc-import name="Win-Main" dark="{{ true }}" hint-size="1280px,840px"></dc-import>
+
+  <!-- smoke layer over the window -->
+  <div aria-hidden="true" style="position:absolute;left:90px;top:36px;width:1100px;height:720px;border-radius:8px;background:rgba(0,0,0,.42)"></div>
+
+  <!-- ContentDialog -->
+  <form role="dialog" aria-label="Upravit záznam" style="position:absolute;left:400px;top:142px;width:480px;margin:0;border-radius:8px;overflow:hidden;background:#2b2b2b;outline:1px solid rgba(255,255,255,.08);outline-offset:-1px;box-shadow:0 32px 64px rgba(0,0,0,.56),0 2px 21px rgba(0,0,0,.45);color:#ffffff;display:flex;flex-direction:column">
+    <div style="padding:24px 24px 20px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0 0 4px;font-family:'Segoe UI Variable Display','Segoe UI',Inter,sans-serif;font-size:20px;line-height:28px;font-weight:600">Upravit záznam</h2>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="wtk" style="font-size:14px">Ticket</label>
+        <input id="wtk" value="DEMO-142" style="height:32px;box-sizing:border-box;border-radius:4px;border:1px solid rgba(255,255,255,.08);border-bottom:2px solid #60cdff;background:#1f1f1f;color:#ffffff;padding:0 11px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:13px;font-weight:600;outline:none">
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="wds" style="font-size:14px">Popis</label>
+        <textarea id="wds" rows="2" style="box-sizing:border-box;border-radius:4px;border:1px solid rgba(255,255,255,.08);border-bottom-color:rgba(255,255,255,.55);background:rgba(255,255,255,.06);color:#ffffff;padding:6px 11px;font-family:inherit;font-size:14px;line-height:20px;resize:none;outline:none">Implementace validace formuláře – povinná pole a chybové stavy</textarea>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:14px">Začátek</span>
+        <div style="display:flex;gap:8px">
+          <button type="button" aria-label="Datum začátku" style="flex:1;height:32px;border:1px solid rgba(255,255,255,.08);border-radius:4px;background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-size:14px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))">
+            <span style="border-right:1px solid rgba(255,255,255,.08);line-height:30px">9</span><span style="border-right:1px solid rgba(255,255,255,.08);line-height:30px">prosinec</span><span style="line-height:30px">2026</span>
+          </button>
+          <button type="button" aria-label="Čas začátku" style="width:120px;height:32px;border:1px solid rgba(255,255,255,.08);border-radius:4px;background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-size:14px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+            <span style="border-right:1px solid rgba(255,255,255,.08);line-height:30px">09</span><span style="line-height:30px">00</span>
+          </button>
+        </div>
+      </div>
+
+      <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:2px">
+        <span aria-hidden="true" style="width:20px;height:20px;border-radius:4px;background:#60cdff;display:flex;align-items:center;justify-content:center">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
+        </span>
+        <input type="checkbox" checked style="position:absolute;opacity:0;width:1px;height:1px">
+        Nastavit čas ukončení
+      </label>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:14px">Konec</span>
+        <div style="display:flex;gap:8px">
+          <button type="button" aria-label="Datum konce" style="flex:1;height:32px;border:1px solid rgba(255,255,255,.08);border-radius:4px;background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-size:14px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))">
+            <span style="border-right:1px solid rgba(255,255,255,.08);line-height:30px">9</span><span style="border-right:1px solid rgba(255,255,255,.08);line-height:30px">prosinec</span><span style="line-height:30px">2026</span>
+          </button>
+          <button type="button" aria-label="Čas konce" style="width:120px;height:32px;border:1px solid rgba(255,255,255,.08);border-radius:4px;background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-size:14px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+            <span style="border-right:1px solid rgba(255,255,255,.08);line-height:30px">10</span><span style="line-height:30px">45</span>
+          </button>
+        </div>
+        <span style="font-size:12px;color:#c5c5c5">Trvání 1 h 45 min</span>
+      </div>
+    </div>
+
+    <div style="background:#202020;border-top:1px solid rgba(255,255,255,.06);padding:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+      <button type="submit" style="height:32px;border:0;border-radius:4px;background:#60cdff;color:#000;font-family:inherit;font-size:14px">Uložit</button>
+      <button type="button" style="height:32px;border:1px solid rgba(255,255,255,.08);border-radius:4px;background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-size:14px">Zrušit</button>
+    </div>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":840}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

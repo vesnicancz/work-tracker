@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>WorkTracker – Windows, Nastavení</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1000px;height:720px;position:relative;overflow:hidden;background:var(--wall);font-family:'Segoe UI Variable Text','Segoe UI',Inter,system-ui,sans-serif;{{vars}}">
+  <div aria-hidden="true" style="position:absolute;left:100px;top:260px;width:700px;height:420px;border-radius:50%;background:var(--blob1);filter:blur(110px)"></div>
+  <div aria-hidden="true" style="position:absolute;right:-120px;top:-100px;width:460px;height:420px;border-radius:50%;background:var(--blob2);filter:blur(110px)"></div>
+
+  <div style="position:absolute;left:90px;top:30px;width:820px;height:660px;border-radius:8px;overflow:hidden;background:var(--mica);box-shadow:var(--winsh);outline:1px solid var(--winb);outline-offset:-1px;color:var(--text);display:flex;flex-direction:column">
+    <div style="height:48px;flex:none;display:flex;align-items:flex-start">
+      <div style="height:48px;display:flex;align-items:center;gap:12px;padding-left:16px;flex:1">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg>
+        <span style="font-size:12px">Nastavení</span>
+      </div>
+      <button aria-label="Zavřít" style="width:46px;height:32px;border:0;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1"/></svg>
+      </button>
+    </div>
+
+    <div style="flex:1;min-height:0;display:flex">
+      <nav aria-label="Sekce nastavení" style="width:220px;flex:none;padding:4px 8px 0 8px;display:flex;flex-direction:column;gap:3px;font-size:14px">
+        <a href="#" aria-current="page" style="position:relative;display:flex;align-items:center;gap:14px;height:36px;padding:0 14px;border-radius:4px;background:var(--sel);color:var(--text);text-decoration:none">
+          <span aria-hidden="true" style="position:absolute;left:0;top:10px;width:3px;height:16px;border-radius:2px;background:var(--accent)"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          Obecné
+        </a>
+        <a href="#" style="display:flex;align-items:center;gap:14px;height:36px;padding:0 14px;border-radius:4px;color:var(--text);text-decoration:none">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+          Oblíbené
+        </a>
+        <a href="#" style="display:flex;align-items:center;gap:14px;height:36px;padding:0 14px;border-radius:4px;color:var(--text);text-decoration:none">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg>
+          Pomodoro
+        </a>
+        <a href="#" style="display:flex;align-items:center;gap:14px;height:36px;padding:0 14px;border-radius:4px;color:var(--text);text-decoration:none">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v3a2 2 0 1 0 4 0h2v6h-3a2 2 0 1 0 0 4h3v5H3V3h6"/></svg>
+          Pluginy
+        </a>
+        <a href="#" style="display:flex;align-items:center;gap:14px;height:36px;padding:0 14px;border-radius:4px;color:var(--text);text-decoration:none">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+          O aplikaci
+        </a>
+      </nav>
+
+      <main style="flex:1;min-width:0;background:var(--layer);border-top:1px solid var(--layerb);border-left:1px solid var(--layerb);border-radius:8px 0 0 0;padding:20px 28px 16px;display:flex;flex-direction:column;gap:4px;font-size:14px">
+        <h1 style="margin:0 0 10px;font-family:'Segoe UI Variable Display','Segoe UI',Inter,sans-serif;font-size:28px;line-height:36px;font-weight:600">Obecné</h1>
+
+        <h2 style="margin:0;padding:0 0 4px;font-size:14px;font-weight:600">Chování</h2>
+        <div style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 16px;border-radius:6px;background:var(--card);border:1px solid var(--cardb)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M15 6.5h3"/></svg>
+          <div style="flex:1;display:flex;flex-direction:column"><span>Při zavření okna</span><span style="font-size:12px;color:var(--sec)">Co se stane po kliknutí na ×</span></div>
+          <button type="button" style="height:32px;min-width:200px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);font-family:inherit;font-size:14px;padding:0 10px 0 11px;display:flex;align-items:center;justify-content:space-between;gap:10px">Schovat do oznamovací oblasti<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 16px;border-radius:6px;background:var(--card);border:1px solid var(--cardb)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+          <div style="flex:1;display:flex;flex-direction:column"><span>Spustit po přihlášení</span><span style="font-size:12px;color:var(--sec)">WorkTracker se spustí se systémem Windows</span></div>
+          <span style="font-size:14px">Zapnuto</span>
+          <button type="button" role="switch" aria-checked="true" aria-label="Spustit po přihlášení" style="width:40px;height:20px;border:0;border-radius:10px;background:var(--accent);padding:0 4px;display:flex;align-items:center;justify-content:flex-end"><span aria-hidden="true" style="width:12px;height:12px;border-radius:6px;background:var(--accentFg)"></span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 16px;border-radius:6px;background:var(--card);border:1px solid var(--cardb)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 14h8"/></svg>
+          <div style="flex:1;display:flex;flex-direction:column"><span>Spustit minimalizovaný</span><span style="font-size:12px;color:var(--sec)">Jen ikona v oznamovací oblasti, bez okna</span></div>
+          <span style="font-size:14px">Vypnuto</span>
+          <button type="button" role="switch" aria-checked="false" aria-label="Spustit minimalizovaný" style="width:40px;height:20px;box-sizing:border-box;border:1px solid var(--toggleOff);border-radius:10px;background:transparent;padding:0 4px;display:flex;align-items:center;justify-content:flex-start"><span aria-hidden="true" style="width:10px;height:10px;border-radius:5px;background:var(--toggleOff)"></span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 16px;border-radius:6px;background:var(--card);border:1px solid var(--cardb)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>
+          <div style="flex:1;display:flex;flex-direction:column"><span>Kontrolovat aktualizace</span><span style="font-size:12px;color:var(--sec)">Při spuštění se podívá na novou verzi na GitHubu</span></div>
+          <span style="font-size:14px">Zapnuto</span>
+          <button type="button" role="switch" aria-checked="true" aria-label="Kontrolovat aktualizace" style="width:40px;height:20px;border:0;border-radius:10px;background:var(--accent);padding:0 4px;display:flex;align-items:center;justify-content:flex-end"><span aria-hidden="true" style="width:12px;height:12px;border-radius:6px;background:var(--accentFg)"></span></button>
+        </div>
+
+        <h2 style="margin:0;padding:14px 0 4px;font-size:14px;font-weight:600">Vzhled a jazyk</h2>
+        <div style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 16px;border-radius:6px;background:var(--card);border:1px solid var(--cardb)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <div style="flex:1;display:flex;flex-direction:column"><span>Režim aplikace</span><span style="font-size:12px;color:var(--sec)">Světlý, tmavý, nebo podle Windows</span></div>
+          <button type="button" style="height:32px;min-width:200px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);font-family:inherit;font-size:14px;padding:0 10px 0 11px;display:flex;align-items:center;justify-content:space-between;gap:10px">Podle systému<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 16px;border-radius:6px;background:var(--card);border:1px solid var(--cardb)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.3-1.3-1.6-1.3-2.8 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>
+          <div style="flex:1;display:flex;flex-direction:column"><span>Barva zvýraznění</span><span style="font-size:12px;color:var(--sec)">Převezme barvu nastavenou ve Windows</span></div>
+          <button type="button" style="height:32px;min-width:200px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);font-family:inherit;font-size:14px;padding:0 10px 0 11px;display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="width:14px;height:14px;border-radius:3px;background:var(--accent)"></span>Podle Windows</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 16px;border-radius:6px;background:var(--card);border:1px solid var(--cardb)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h8M8 3v2M10 5c0 4-3 7-6 8M6 9c1 2 3 4 6 4"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg>
+          <div style="flex:1;display:flex;flex-direction:column"><span>Jazyk</span><span style="font-size:12px;color:var(--sec)">Projeví se hned, bez restartu</span></div>
+          <button type="button" style="height:32px;min-width:200px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);font-family:inherit;font-size:14px;padding:0 10px 0 11px;display:flex;align-items:center;justify-content:space-between;gap:10px">Podle systému<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1000,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = !!(this.props.dark ?? false);
+    const L = {
+      wall: 'linear-gradient(165deg,#c9dcf5 0%,#e6edf8 45%,#cfe3f1 100%)', blob1: 'rgba(60,130,240,.35)', blob2: 'rgba(120,200,255,.45)',
+      mica: '#eef1f6', layer: '#f9f9fb', layerb: 'rgba(0,0,0,.06)', winb: 'rgba(0,0,0,.12)', winsh: '0 32px 64px rgba(0,0,0,.22),0 2px 21px rgba(0,0,0,.18)',
+      card: 'rgba(255,255,255,.72)', cardb: 'rgba(0,0,0,.06)', text: '#1a1a1a', sec: '#5e5e5e', sel: 'rgba(0,0,0,.05)',
+      ctrl: 'rgba(255,255,255,.75)', ctrlb: 'rgba(0,0,0,.08)', accent: '#005fb8', accentFg: '#ffffff', toggleOff: 'rgba(0,0,0,.6)'
+    };
+    const D = {
+      wall: 'linear-gradient(165deg,#0d1a33 0%,#14294a 50%,#0a1424 100%)', blob1: 'rgba(40,110,230,.40)', blob2: 'rgba(60,160,230,.30)',
+      mica: '#1d2129', layer: '#272a31', layerb: 'rgba(0,0,0,.25)', winb: 'rgba(255,255,255,.10)', winsh: '0 32px 64px rgba(0,0,0,.56),0 2px 21px rgba(0,0,0,.45)',
+      card: 'rgba(255,255,255,.05)', cardb: 'rgba(255,255,255,.07)', text: '#ffffff', sec: '#c5c5c5', sel: 'rgba(255,255,255,.07)',
+      ctrl: 'rgba(255,255,255,.06)', ctrlb: 'rgba(255,255,255,.08)', accent: '#60cdff', accentFg: '#000000', toggleOff: 'rgba(255,255,255,.75)'
+    };
+    const t = dark ? D : L;
+    return { vars: Object.keys(t).map(k => '--' + k + ':' + t[k]).join(';') };
+  }
+}
+</script>
+</body>
+</html>

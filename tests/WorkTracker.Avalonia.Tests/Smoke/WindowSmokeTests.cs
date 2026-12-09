@@ -23,39 +23,64 @@ public class WindowSmokeTests
 		window.Close();
 	});
 
-	[Theory]
-	[InlineData(PomodoroPhase.Work, "PomodoroWorkCardBackground", "PomodoroWorkCardBorder", "PomodoroWorkForeground")]
-	[InlineData(PomodoroPhase.ShortBreak, "PomodoroBreakCardBackground", "PomodoroBreakCardBorder", "PomodoroBreakForeground")]
-	[InlineData(PomodoroPhase.LongBreak, "PomodoroLongBreakCardBackground", "PomodoroLongBreakCardBorder", "PomodoroLongBreakForeground")]
-	[InlineData(PomodoroPhase.Idle, "CardBackground", "CardBorder", "TextBright")]
-	public Task PomodoroCard_ShowsTheColorsOfThePhase(PomodoroPhase phase, string background, string border, string foreground) => UiThread.Dispatch(() =>
+	/// <summary>
+	/// Runs <paramref name="body"/> once per theme variant and puts the application back on the
+	/// variant it had, so one test cannot leak its variant into the next.
+	/// </summary>
+	private static void InEveryVariant(Action<ThemeVariant> body)
 	{
-		ThemeManager.SwitchTheme("Dark");
-		var harness = new MainViewModelHarness();
-		var window = new MainWindow();
-		using var viewModel = harness.CreateViewModel();
-		window.Initialize(viewModel, new Mock<ITrayIconService>().Object, harness.Settings.Object);
-		window.Show();
-
+		var app = global::Avalonia.Application.Current!;
+		var original = app.RequestedThemeVariant;
 		try
 		{
-			viewModel.Pomodoro.UpdatePhase(phase);
-
-			var card = window.FindControl<Border>("PomodoroCard")!;
-			card.Background.Should().BeSameAs(FindBrush(window, background));
-			card.BorderBrush.Should().BeSameAs(FindBrush(window, border));
-			window.FindControl<TextBlock>("PomodoroTimeText")!.Foreground.Should().BeSameAs(FindBrush(window, foreground));
-			window.FindControl<Icon>("PomodoroIcon")!.Foreground.Should().BeSameAs(FindBrush(window, foreground));
+			foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+			{
+				app.RequestedThemeVariant = variant;
+				body(variant);
+			}
 		}
 		finally
 		{
-			window.Close();
+			app.RequestedThemeVariant = original;
 		}
+	}
+
+	[Theory]
+	[InlineData(PomodoroPhase.Work, "PomodoroWorkForeground")]
+	[InlineData(PomodoroPhase.ShortBreak, "PomodoroBreakForeground")]
+	[InlineData(PomodoroPhase.LongBreak, "PomodoroLongBreakForeground")]
+	[InlineData(PomodoroPhase.Idle, "TextPrimary")]
+	public Task PomodoroCard_AccentsTheTimerInTheColorOfThePhase(PomodoroPhase phase, string foreground) => UiThread.Dispatch(() =>
+	{
+		InEveryVariant(variant =>
+		{
+			var harness = new MainViewModelHarness();
+			var window = new MainWindow();
+			using var viewModel = harness.CreateViewModel();
+			window.Initialize(viewModel, new Mock<ITrayIconService>().Object, harness.Settings.Object);
+			window.Show();
+
+			try
+			{
+				viewModel.Pomodoro.UpdatePhase(phase);
+
+				var card = window.FindControl<Border>("PomodoroCard")!;
+				card.Background.Should().BeSameAs(FindBrush(window, "CardBackground"), $"in the {variant} variant");
+				window.FindControl<TextBlock>("PomodoroTimeText")!.Foreground.Should().BeSameAs(FindBrush(window, foreground), $"in the {variant} variant");
+				window.FindControl<Icon>("PomodoroIcon")!.Foreground.Should().BeSameAs(FindBrush(window, foreground), $"in the {variant} variant");
+			}
+			finally
+			{
+				window.Close();
+			}
+		});
 	});
 
 	[Fact]
-	public Task PomodoroCard_ThemeSwitch_FollowsTheNewTheme() => UiThread.Dispatch(() =>
+	public Task PomodoroCard_VariantSwitch_FollowsTheNewVariant() => UiThread.Dispatch(() =>
 	{
+		var app = global::Avalonia.Application.Current!;
+		var original = app.RequestedThemeVariant;
 		var harness = new MainViewModelHarness();
 		var window = new MainWindow();
 		using var viewModel = harness.CreateViewModel();
@@ -65,18 +90,21 @@ public class WindowSmokeTests
 		try
 		{
 			viewModel.Pomodoro.UpdatePhase(PomodoroPhase.Work);
-			ThemeManager.SwitchTheme("Abyss");
-			var abyss = window.FindControl<Border>("PomodoroCard")!.Background;
+			app.RequestedThemeVariant = ThemeVariant.Light;
+			var light = window.FindControl<Border>("PomodoroCard")!.Background;
 
-			ThemeManager.SwitchTheme("Dark");
+			app.RequestedThemeVariant = ThemeVariant.Dark;
 
 			var card = window.FindControl<Border>("PomodoroCard")!;
-			card.Background.Should().NotBeSameAs(abyss);
-			card.Background.Should().BeSameAs(FindBrush(window, "PomodoroWorkCardBackground"));
+			card.Background.Should().NotBeSameAs(light);
+			card.Background.Should().BeSameAs(FindBrush(window, "CardBackground"));
+			window.FindControl<TextBlock>("PomodoroTimeText")!.Foreground
+				.Should().BeSameAs(FindBrush(window, "PomodoroWorkForeground"));
 		}
 		finally
 		{
 			window.Close();
+			app.RequestedThemeVariant = original;
 		}
 	});
 
@@ -273,48 +301,48 @@ public class WindowSmokeTests
 	});
 
 	/// <summary>
-	/// The suggestions window has no footer, so its title bar holds the only Close and Refresh buttons
-	/// and the only drag handle. A theme that hides dialog title bars must not take those away.
+	/// The suggestions window has no footer, so its Refresh button is the only way to reload. It sits
+	/// in the content, because the title bar belongs to the system's caption buttons, and has to stay
+	/// reachable in every variant and on every platform look.
 	/// </summary>
 	[Fact]
-	public Task SuggestionsWindow_TitleBarIsVisibleInEveryTheme() => UiThread.Dispatch(() =>
+	public Task SuggestionsWindow_RefreshButtonIsVisibleInEveryVariant() => UiThread.Dispatch(() =>
 	{
-		try
+		InEveryVariant(variant =>
 		{
-			foreach (var themeName in ThemeCatalog.AllThemes)
+			var window = new SuggestionsWindow();
+			window.Show();
+
+			try
 			{
-				ThemeManager.SwitchTheme(themeName);
+				window.FindControl<Button>("RefreshButton")!.IsEffectivelyVisible
+					.Should().BeTrue($"the {variant} variant must leave the window refreshable");
+			}
+			finally
+			{
+				window.Close();
+			}
+		});
+	});
 
-				var window = new SuggestionsWindow();
+	[Fact]
+	public Task Dialogs_OpenInEveryVariant() => UiThread.Dispatch(() =>
+	{
+		InEveryVariant(variant =>
+		{
+			foreach (var window in new Window[] { new MessageBoxWindow("Title", "Message"), new SuggestionsWindow() })
+			{
 				window.Show();
-
 				try
 				{
-					window.FindControl<Border>("DialogTitleBar")!.IsEffectivelyVisible
-						.Should().BeTrue($"theme '{themeName}' must leave the window closable");
+					window.IsVisible.Should().BeTrue($"{window.GetType().Name} in the {variant} variant");
+					window.ActualThemeVariant.Should().Be(variant);
 				}
 				finally
 				{
 					window.Close();
 				}
 			}
-		}
-		finally
-		{
-			ThemeManager.SwitchTheme(ApplicationSettings.DefaultTheme);
-		}
-	});
-
-	[Fact]
-	public Task SwitchTheme_AllCatalogThemes_LoadAndSetMatchingVariant() => UiThread.Dispatch(() =>
-	{
-		foreach (var themeName in ThemeCatalog.AllThemes)
-		{
-			ThemeManager.SwitchTheme(themeName);
-
-			var app = global::Avalonia.Application.Current!;
-			var expected = ThemeCatalog.IsLight(themeName) ? ThemeVariant.Light : ThemeVariant.Dark;
-			app.RequestedThemeVariant.Should().Be(expected, $"theme '{themeName}' should apply its variant");
-		}
+		});
 	});
 }

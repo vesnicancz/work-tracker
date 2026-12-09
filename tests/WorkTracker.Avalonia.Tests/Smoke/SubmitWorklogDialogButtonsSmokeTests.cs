@@ -37,7 +37,6 @@ public class SubmitWorklogDialogButtonsSmokeTests
 	{
 		retry.IsVisible.Should().BeFalse();
 		send.Classes.Should().Contain("accent");
-		send.Classes.Should().NotContain("secondaryAction");
 		viewModel.SubmitLabel.Should().Be("Submit");
 		viewModel.SubmitToolTip.Should().BeNull();
 	}
@@ -46,7 +45,6 @@ public class SubmitWorklogDialogButtonsSmokeTests
 	{
 		retry.IsVisible.Should().BeTrue();
 		send.Classes.Should().NotContain("accent");
-		send.Classes.Should().Contain("secondaryAction");
 	}
 
 	[Fact]
