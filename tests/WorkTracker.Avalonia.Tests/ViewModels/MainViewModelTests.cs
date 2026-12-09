@@ -469,4 +469,70 @@ public class MainViewModelTests
 
 		vm.Favorites.Should().BeEmpty();
 	});
+
+	[Fact]
+	public Task RefreshRecentWorkAsync_ShowsTheWorkFinishedInTheLastDaysAndTodaysTotal() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTicketId("CORE-91").WithDescription("Fix").WithTimes(LocalNow.AddDays(-2).AddHours(-2), LocalNow.AddDays(-2).AddHours(-1)).Build());
+		harness.Entries.Add(new WorkEntryBuilder().WithId(2).WithTicketId("DEMO-151").WithDescription("Prototype").WithTimes(LocalNow.AddHours(-3), LocalNow.AddHours(-1)).Build());
+		harness.Entries.Add(new WorkEntryBuilder().WithId(3).WithTicketId("DEMO-148").WithDescription("Merge request").WithTimes(LocalNow.AddHours(-4), LocalNow.AddHours(-3)).Build());
+		UseFormattedStrings(harness);
+		using var vm = harness.CreateViewModel();
+
+		await vm.RefreshRecentWorkAsync();
+
+		harness.WorkEntryService.Verify(
+			s => s.GetWorkEntriesByDateRangeAsync(LocalNow.Date.AddDays(-6), LocalNow.Date, It.IsAny<CancellationToken>()), Times.Once);
+		vm.RecentWork.Select(row => row.Entry.Id).Should().Equal(2, 3, 1);
+		vm.HasRecentWork.Should().BeTrue();
+		vm.TodayTotalDisplay.Should().Be("DurationHoursMinutes:3|0");
+	});
+
+	/// <summary>
+	/// Like the entries list, the tickets of the two leading projects are colored, here the two
+	/// worked on most recently.
+	/// </summary>
+	[Fact]
+	public Task RefreshRecentWorkAsync_RanksTheProjectsByHowRecentlyTheyWereWorkedOn() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTicketId("DEMO-1").WithTimes(LocalNow.AddHours(-2), LocalNow.AddHours(-1)).Build());
+		harness.Entries.Add(new WorkEntryBuilder().WithId(2).WithTicketId("CORE-1").WithTimes(LocalNow.AddHours(-3), LocalNow.AddHours(-2)).Build());
+		harness.Entries.Add(new WorkEntryBuilder().WithId(3).WithDescription("No ticket").WithTimes(LocalNow.AddHours(-4), LocalNow.AddHours(-3)).Build());
+		using var vm = harness.CreateViewModel();
+
+		await vm.RefreshRecentWorkAsync();
+
+		vm.RecentWork.Select(row => (row.IsPrimaryProject, row.IsSecondaryProject)).Should().Equal((true, false), (false, true), (false, false));
+	});
+
+	[Fact]
+	public Task CurrentWorkChanged_RefreshesTheRecentWorkWithoutTheWorkNowRunning() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTicketId("DEMO-1").WithDescription("Review").WithTimes(LocalNow.AddHours(-2), LocalNow.AddHours(-1)).Build());
+		harness.Entries.Add(new WorkEntryBuilder().WithId(2).WithTicketId("CORE-1").WithDescription("Fix").WithTimes(LocalNow.AddHours(-3), LocalNow.AddHours(-2)).Build());
+		using var vm = harness.CreateViewModel();
+		var work = new WorkEntryBuilder().WithId(3).WithTicketId("DEMO-1").WithDescription("Review").WithStartTime(LocalNow).Active().Build();
+		harness.Entries.Add(work);
+		harness.WorklogState.SetupGet(s => s.IsWorking).Returns(true);
+		harness.WorklogState.SetupGet(s => s.CurrentWork).Returns(work);
+
+		harness.WorklogState.Raise(s => s.CurrentWorkChanged += null, harness.WorklogState.Object, work);
+
+		vm.RecentWork.Select(row => row.Entry.Id).Should().Equal(2);
+	});
+
+	[Fact]
+	public Task RefreshRecentWorkAsync_WithNothingFinished_HasNoRecentWork() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		using var vm = harness.CreateViewModel();
+
+		await vm.RefreshRecentWorkAsync();
+
+		vm.RecentWork.Should().BeEmpty();
+		vm.HasRecentWork.Should().BeFalse();
+	});
 }

@@ -55,8 +55,19 @@ public class PomodoroViewModel : ObservableObject, IDisposable
 	public string TimeRemaining
 	{
 		get => _timeRemaining;
-		set => SetProperty(ref _timeRemaining, value);
+		set
+		{
+			if (SetProperty(ref _timeRemaining, value))
+			{
+				OnPropertyChanged(nameof(RemainingDisplay));
+			}
+		}
 	}
+
+	/// <summary>
+	/// The time left in the current phase as a phrase, such as "zbývá 14:07".
+	/// </summary>
+	public string RemainingDisplay => _localization.GetFormattedString("PomodoroRemaining", TimeRemaining);
 
 	public string PhaseDisplay
 	{

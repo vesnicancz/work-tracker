@@ -937,4 +937,25 @@ Neither is your timesheet.</value>
   <data name="PomodoroPhaseChange" xml:space="preserve">
     <value>When a phase changes</value>
   </data>
+  <data name="NothingRunning" xml:space="preserve">
+    <value>Nothing running</value>
+  </data>
+  <data name="TodayTotal" xml:space="preserve">
+    <value>Today in total</value>
+  </data>
+  <data name="ContinueWork" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="OpenWorkTracker" xml:space="preserve">
+    <value>Open WorkTracker</value>
+  </data>
+  <data name="QuitWorkTracker" xml:space="preserve">
+    <value>Quit WorkTracker</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="PomodoroRemaining" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
 </root>

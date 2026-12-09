@@ -48,6 +48,9 @@ public class MainViewModel : ViewModelBase, IDisposable
 	private WorkEntryRowViewModel? _selectedWorkEntry;
 	private DayOverview _overview = DayOverview.Empty;
 	private IReadOnlyList<FavoriteWorkItem> _favorites;
+	private IReadOnlyList<WorkEntryRowViewModel> _recentWork = [];
+	private string _todayTotalDisplay = string.Empty;
+	private int _recentWorkVersion;
 
 	public MainViewModel(
 		IWorkEntryService workEntryService,
@@ -288,6 +291,33 @@ public class MainViewModel : ViewModelBase, IDisposable
 	}
 
 	public bool HasFavorites => Favorites.Count > 0;
+
+	/// <summary>
+	/// The work finished lately that can be started again, see <see cref="RecentWorkFilter"/>. Filled by
+	/// <see cref="RefreshRecentWorkAsync"/>, and again whenever the current work changes.
+	/// </summary>
+	public IReadOnlyList<WorkEntryRowViewModel> RecentWork
+	{
+		get => _recentWork;
+		private set
+		{
+			if (SetProperty(ref _recentWork, value))
+			{
+				OnPropertyChanged(nameof(HasRecentWork));
+			}
+		}
+	}
+
+	public bool HasRecentWork => RecentWork.Count > 0;
+
+	/// <summary>
+	/// The time worked today, whichever day the main window shows. Refreshed with <see cref="RecentWork"/>.
+	/// </summary>
+	public string TodayTotalDisplay
+	{
+		get => _todayTotalDisplay;
+		private set => SetProperty(ref _todayTotalDisplay, value);
+	}
 
 	public PomodoroViewModel Pomodoro { get; }
 
@@ -580,6 +610,50 @@ public class MainViewModel : ViewModelBase, IDisposable
 	}
 
 	/// <summary>
+	/// Reloads <see cref="RecentWork"/> and <see cref="TodayTotalDisplay"/> from the entries of the
+	/// last <see cref="RecentWorkFilter.Days"/> days. A ticket is colored by how recently its project
+	/// was worked on, as the entries list colors the projects by their time.
+	/// </summary>
+	public async Task RefreshRecentWorkAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		var version = ++_recentWorkVersion;
+		try
+		{
+			var now = _timeProvider.GetLocalNow().DateTime;
+			var today = now.Date;
+			var entries = (await _workEntryService.GetWorkEntriesByDateRangeAsync(today.AddDays(1 - RecentWorkFilter.Days), today, _cts.Token)).ToList();
+			if (version != _recentWorkVersion)
+			{
+				// A later refresh is on the way
+				return;
+			}
+
+			var recent = RecentWorkFilter.Select(entries, CurrentWork, now);
+			var projects = recent
+				.Select(entry => DayOverview.ProjectOf(entry.TicketId))
+				.OfType<string>()
+				.Distinct(StringComparer.Ordinal)
+				.ToList();
+			RecentWork = recent
+				.Select(entry => new WorkEntryRowViewModel(entry, DayOverview.ProjectOf(entry.TicketId) is { } project ? projects.IndexOf(project) : -1, _localization, now))
+				.ToList();
+
+			var total = DayOverview.Build(entries.Where(entry => entry.StartTime.Date == today), today, now).Total;
+			TodayTotalDisplay = DurationFormatter.FormatLong(total, _localization);
+		}
+		catch (OperationCanceledException) { /* ViewModel is being disposed */ }
+		catch (Exception ex)
+		{
+			_logger.LogError(ex, "Failed to load the recent work");
+		}
+	}
+
+	/// <summary>
 	/// Brings the running clocks and the overview up to <paramref name="now"/>.
 	/// </summary>
 	private void UpdateRunningRows(DateTime now)
@@ -739,6 +813,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 		OnPropertyChanged(nameof(IsWorking));
 		StartWorkCommand.NotifyCanExecuteChanged();
 		StopWorkCommand.NotifyCanExecuteChanged();
+
+		_ = RefreshRecentWorkAsync();
 	}
 
 	/// <summary>

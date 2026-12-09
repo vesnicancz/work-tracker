@@ -76,6 +76,11 @@
             <!-- Behind the title and the tabs -->
             <SolidColorBrush x:Key="SettingsBarBackground" Color="#F5F6F6F8" />
             <SolidColorBrush x:Key="SwitchOffBackground" Color="#DCDCE0" />
+
+            <!-- Flyout of the notification area: the tint over the blur, and the background where the system has none -->
+            <SolidColorBrush x:Key="FlyoutTint" Color="#DBECECF2" />
+            <SolidColorBrush x:Key="FlyoutBackground" Color="#ECECF2" />
+            <SolidColorBrush x:Key="FlyoutFooterBackground" Color="#08000000" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -142,6 +147,11 @@
             <SolidColorBrush x:Key="SettingsBackground" Color="#1E1E21" />
             <SolidColorBrush x:Key="SettingsBarBackground" Color="#FA28282C" />
             <SolidColorBrush x:Key="SwitchOffBackground" Color="#2EFFFFFF" />
+
+            <!-- Flyout of the notification area: the tint over the blur, and the background where the system has none -->
+            <SolidColorBrush x:Key="FlyoutTint" Color="#DB28282E" />
+            <SolidColorBrush x:Key="FlyoutBackground" Color="#28282E" />
+            <SolidColorBrush x:Key="FlyoutFooterBackground" Color="#2E000000" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
