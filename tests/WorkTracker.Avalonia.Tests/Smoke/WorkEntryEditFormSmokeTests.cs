@@ -83,6 +83,59 @@ public class WorkEntryEditFormSmokeTests
 	});
 
 	[Fact]
+	public Task Escape_WithAnOpenCalendar_ClosesTheCalendarFirst() => UiThread.Dispatch(() =>
+	{
+		var (window, form, viewModel, _) = ShowForm();
+		var closed = false;
+		viewModel.CloseAction = () => closed = true;
+
+		try
+		{
+			// The calendar picker is in the form on every platform, only hidden where the look uses another one
+			var picker = form.GetVisualDescendants().OfType<CalendarDatePicker>().First();
+			form.FindControl<TextBox>("DescriptionBox")!.Focus();
+			picker.IsDropDownOpen = true;
+
+			window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
+			picker.IsDropDownOpen.Should().BeFalse();
+			closed.Should().BeFalse();
+
+			window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
+			closed.Should().BeTrue();
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task Enter_WithAnOpenCalendar_ClosesTheCalendarWithoutSaving() => UiThread.Dispatch(() =>
+	{
+		var (window, form, _, orchestrator) = ShowForm();
+
+		try
+		{
+			var picker = form.GetVisualDescendants().OfType<CalendarDatePicker>().First();
+			form.GetVisualDescendants().OfType<TextBox>().First(box => !box.AcceptsReturn).Focus();
+			picker.IsDropDownOpen = true;
+
+			window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+
+			picker.IsDropDownOpen.Should().BeFalse();
+			orchestrator.Verify(
+				o => o.SaveNewAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+				Times.Never);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
 	public Task Enter_SavesOutsideTheDescription_AndIsANewLineInIt() => UiThread.Dispatch(() =>
 	{
 		var (window, form, _, orchestrator) = ShowForm();
