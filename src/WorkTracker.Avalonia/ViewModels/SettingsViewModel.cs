@@ -76,30 +76,6 @@ public class SettingsViewModel : ViewModelBase
 		}
 	}
 
-	public bool IsMinimizeToTray
-	{
-		get => CloseWindowBehavior == CloseWindowBehavior.MinimizeToTray;
-		set
-		{
-			if (value)
-			{
-				CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
-			}
-		}
-	}
-
-	public bool IsExitApplication
-	{
-		get => CloseWindowBehavior == CloseWindowBehavior.ExitApplication;
-		set
-		{
-			if (value)
-			{
-				CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
-			}
-		}
-	}
-
 	public bool StartWithWindows
 	{
 		get => _startWithWindows;

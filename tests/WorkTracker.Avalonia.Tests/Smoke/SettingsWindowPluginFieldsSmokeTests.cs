@@ -22,8 +22,6 @@ namespace WorkTracker.Avalonia.Tests.Smoke;
 [Collection("LocalizationTests")]
 public class SettingsWindowPluginFieldsSmokeTests
 {
-	private const int PluginsTabIndex = 3;
-
 	private static SettingsViewModel CreateViewModel(ILocalizationService localization)
 	{
 		var plugin = MockPluginFactory.CreatePlugin("test.plugin", "Test Plugin",
@@ -63,7 +61,9 @@ public class SettingsWindowPluginFieldsSmokeTests
 
 		try
 		{
-			window.GetVisualDescendants().OfType<TabControl>().Single().SelectedIndex = PluginsTabIndex;
+			window.FindControl<ListBoxItem>("NavPlugins")!.IsSelected = true;
+			window.UpdateLayout();
+			window.GetVisualDescendants().OfType<Expander>().Single().IsExpanded = true;
 			window.UpdateLayout();
 
 			var boxes = window.GetVisualDescendants().OfType<TextBox>()

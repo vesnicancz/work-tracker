@@ -17,12 +17,15 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
-    <!-- With no title strip of ours above them, the sidebar needs its own top margin and the
+    <!-- With no title strip of ours above them, the sidebars need their own top margin and the
          content layer no rounded corner under the desktop's title bar. -->
     <Style Selector="Grid.sidebar">
         <Setter Property="Margin" Value="16,12,12,12" />
     </Style>
-    <Style Selector="Border.contentLayer.main">
+    <Style Selector="ListBox.settingsNav">
+        <Setter Property="Padding" Value="8,12,8,0" />
+    </Style>
+    <Style Selector="Border.contentLayer.main, Border.contentLayer.settings">
         <Setter Property="CornerRadius" Value="0" />
     </Style>
 

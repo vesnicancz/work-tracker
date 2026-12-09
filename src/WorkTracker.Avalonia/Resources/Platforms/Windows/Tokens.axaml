@@ -72,6 +72,12 @@
             <SolidColorBrush x:Key="DialogFooterBorder" Color="#14000000" />
             <SolidColorBrush x:Key="FormGroupBackground" Color="Transparent" />
             <SolidColorBrush x:Key="FormGroupBorder" Color="Transparent" />
+
+            <!-- Settings window -->
+            <SolidColorBrush x:Key="SettingsBackground" Color="#F9F9FB" />
+            <!-- Unused here: the navigation lies on the backdrop, and the Fluent theme paints the switch -->
+            <SolidColorBrush x:Key="SettingsBarBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="SwitchOffBackground" Color="Transparent" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -133,6 +139,11 @@
             <SolidColorBrush x:Key="DialogFooterBorder" Color="#0FFFFFFF" />
             <SolidColorBrush x:Key="FormGroupBackground" Color="Transparent" />
             <SolidColorBrush x:Key="FormGroupBorder" Color="Transparent" />
+
+            <!-- Settings window -->
+            <SolidColorBrush x:Key="SettingsBackground" Color="#272A31" />
+            <SolidColorBrush x:Key="SettingsBarBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="SwitchOffBackground" Color="Transparent" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

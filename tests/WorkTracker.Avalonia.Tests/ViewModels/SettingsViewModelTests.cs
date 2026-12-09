@@ -303,7 +303,6 @@ public class SettingsViewModelTests
 		var vm = harness.CreateViewModel();
 
 		vm.CloseWindowBehavior.Should().Be(CloseWindowBehavior.ExitApplication);
-		vm.IsExitApplication.Should().BeTrue();
 		vm.StartMinimized.Should().BeTrue();
 		vm.CheckForUpdates.Should().BeFalse();
 		vm.ShowRemoteControlNotifications.Should().BeFalse();
@@ -320,7 +319,7 @@ public class SettingsViewModelTests
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
 
-		vm.IsExitApplication = true;
+		vm.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
 
 		harness.TheStoredChange().CloseWindowBehavior.Should().Be(CloseWindowBehavior.ExitApplication);
 	}
@@ -355,7 +354,7 @@ public class SettingsViewModelTests
 		var vm = harness.CreateViewModel();
 
 		vm.StartMinimized = true;
-		vm.IsMinimizeToTray = true;
+		vm.CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
 
 		harness.Changes.Should().BeEmpty();
 	}
