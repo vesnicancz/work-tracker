@@ -189,9 +189,6 @@
   </data>
 
   <!-- Updates -->
-  <data name="CheckForUpdates" xml:space="preserve">
-    <value>Check for updates</value>
-  </data>
   <data name="CheckForUpdatesDesc" xml:space="preserve">
     <value>Looks for a new version on GitHub at startup</value>
   </data>
@@ -901,14 +898,8 @@ Neither is your timesheet.</value>
   <data name="SwitchOff" xml:space="preserve">
     <value>Off</value>
   </data>
-  <data name="SettingsBehavior" xml:space="preserve">
-    <value>Behavior</value>
-  </data>
   <data name="SettingsWindowGroup" xml:space="preserve">
     <value>Window</value>
-  </data>
-  <data name="SettingsAppearanceAndLanguage" xml:space="preserve">
-    <value>Appearance and language</value>
   </data>
   <data name="SettingsLanguageAndUpdates" xml:space="preserve">
     <value>Language and updates</value>

@@ -189,9 +189,6 @@
   </data>
 
   <!-- Aktualizace -->
-  <data name="CheckForUpdates" xml:space="preserve">
-    <value>Kontrolovat aktualizace</value>
-  </data>
   <data name="CheckForUpdatesDesc" xml:space="preserve">
     <value>Při spuštění se podívá na novou verzi na GitHubu</value>
   </data>
@@ -901,14 +898,8 @@ Váš výkaz práce také ne.</value>
   <data name="SwitchOff" xml:space="preserve">
     <value>Vypnuto</value>
   </data>
-  <data name="SettingsBehavior" xml:space="preserve">
-    <value>Chování</value>
-  </data>
   <data name="SettingsWindowGroup" xml:space="preserve">
     <value>Okno</value>
-  </data>
-  <data name="SettingsAppearanceAndLanguage" xml:space="preserve">
-    <value>Vzhled a jazyk</value>
   </data>
   <data name="SettingsLanguageAndUpdates" xml:space="preserve">
     <value>Jazyk a aktualizace</value>

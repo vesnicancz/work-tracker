@@ -394,16 +394,16 @@ Aplikace se portálu představí sama přes `org.freedesktop.host.portal.Registr
 
 Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Má pět stránek: **Obecné**, **Oblíbené**, **Pomodoro**, **Pluginy** a **O aplikaci**. Na Windows a Linuxu je jejich seznam v navigaci vlevo a každé nastavení je karta s ikonou, popisem a ovládacím prvkem vpravo. Na macOS jsou stránky ikonami v liště nahoře, titulek okna je název otevřené stránky a nastavení jsou řádky ve skupinách. Mezi stránkami přepínáš šipkami, když je navigace v fokusu; `Tab` projde všechny prvky stránky a `Esc` okno zavře, jen ne z textového pole, kde by se ztratilo, co právě píšeš.
 
-**Obecné** — základní chování aplikace:
+**Obecné** — základní chování aplikace, na všech systémech ve čtyřech skupinách: **Okno**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
 
 - **Při zavření okna** — rozbalovací seznam: **Schovat do oznamovací oblasti** (na macOS **Schovat do menu baru**; aplikace běží dál) nebo **Ukončit aplikaci**.
 - **Spustit po přihlášení** — zaregistruje aplikaci do autostartu (Windows, Linux i macOS).
 - **Spustit minimalizovaný** (na macOS **Spustit jen v menu baru**) — okno se při startu neobjeví, aplikace jede rovnou do oznamovací oblasti.
 - **Akce z externích ovladačů** — přepínač je vidět jen se zapnutým pluginem externího ovladače. Výchozí zapnuto; potvrzuje akce spuštěné ze zařízení, jako je Stream Deck, nebo AI asistentem přes MCP. Chyby se zobrazují i při vypnutí. Viz [Notifikace](#notifikace).
-- **Kontrolovat aktualizace** — zapíná/vypíná kontrolu nové verze na GitHubu při spuštění.
 - **Režim aplikace** — **Podle systému** (výchozí, přepíná se se systémem bez restartu), **Světlý** nebo **Tmavý**. Na macOS jako segmentový přepínač.
 - **Barva zvýraznění** — **Podle systému** (barva nastavená v operačním systému) nebo jedna z pevných barev. Na macOS jako řada barevných teček.
 - **Jazyk** — **Systém** (výchozí, podle OS), **Čeština** nebo **English**. Změna se projeví okamžitě, bez restartu. Viz [Jazyk](#jazyk).
+- **Kontrolovat aktualizace při spuštění** — zapíná/vypíná kontrolu nové verze na GitHubu.
 
 **Oblíbené** — správa oblíbených položek (viz [Oblíbené položky](#oblíbené-položky)):
 
@@ -818,7 +818,7 @@ Aplikace při každém spuštění zkontroluje GitHub Releases API, jestli není
 - Zobrazí systémovou notifikaci **Dostupná aktualizace** („Je dostupná nová verze X (aktuální: Y). Klikněte pro stažení.“). Klik na ni otevře stránku release.
 - Automatické stažení/instalace **není** implementovaná — uživatel musí balíček stáhnout a rozbalit (na macOS přetáhnout z `.dmg` do Applications) ručně. Aplikace tento krok úmyslně nedelá, aby neřešila UAC, code signing a rollback.
 
-Kontrolu lze vypnout v **Nastavení → Obecné → Aktualizace → Kontrolovat aktualizace** (výchozí zapnuto).
+Kontrolu lze vypnout v **Nastavení → Obecné → Kontrolovat aktualizace při spuštění** (výchozí zapnuto).
 
 ---
 
