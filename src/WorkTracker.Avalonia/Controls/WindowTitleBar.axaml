@@ -3,7 +3,6 @@
              xmlns:wt="using:WorkTracker.Avalonia.Controls"
              x:Class="WorkTracker.Avalonia.Controls.WindowTitleBar"
              Height="{DynamicResource TitleBarHeight}"
-             Background="Transparent"
              WindowDecorationProperties.ElementRole="TitleBar">
     <StackPanel Orientation="Horizontal" Spacing="10"
                 Margin="{DynamicResource TitleBarContentMargin}"

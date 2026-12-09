@@ -15,6 +15,12 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     </Style>
 
+    <!-- Title strip: a background, even a transparent one, is what makes it hit-testable and so
+         draggable. Set here rather than on the control, where a platform style could not replace it. -->
+    <Style Selector="wt|WindowTitleBar">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
     <!-- The layer the content of a window sits on, above the window's backdrop -->
     <Style Selector="Border.contentLayer">
         <Setter Property="Background" Value="{DynamicResource AppBackground}" />

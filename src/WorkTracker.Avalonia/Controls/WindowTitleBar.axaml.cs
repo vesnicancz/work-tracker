@@ -1,12 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace WorkTracker.Avalonia.Controls;
 
 /// <summary>
 /// The strip at the top of a window whose client area extends under the native title bar: the
-/// window's title, and the place to grab the window by (its element role makes the system treat
-/// it as the title bar). The caption buttons are the system's own.
+/// window's title, and the place to grab the window by. The caption buttons are the system's own.
 /// Where the desktop environment draws the title bar itself (Linux), the platform styles hide it.
 /// </summary>
 public partial class WindowTitleBar : UserControl
@@ -35,5 +35,19 @@ public partial class WindowTitleBar : UserControl
 	{
 		get => GetValue(ShowIconProperty);
 		set => SetValue(ShowIconProperty, value);
+	}
+
+	/// <summary>
+	/// On Windows the element role in the XAML makes the system treat the strip as the title bar, and
+	/// the press never gets here. macOS does not honor the role for dragging, so the move starts here.
+	/// </summary>
+	protected override void OnPointerPressed(PointerPressedEventArgs e)
+	{
+		base.OnPointerPressed(e);
+
+		if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && TopLevel.GetTopLevel(this) is Window window)
+		{
+			window.BeginMoveDrag(e);
+		}
 	}
 }
