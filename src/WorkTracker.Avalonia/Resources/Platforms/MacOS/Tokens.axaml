@@ -146,7 +146,10 @@
     </ResourceDictionary.ThemeDictionaries>
 
     <!-- Typography: $Default is the system font (San Francisco), which must not be bundled -->
-    <FontFamily x:Key="FontFamilyBody">$Default</FontFamily>
+    <!-- The system font by the name the system gives it. The framework's own default here is
+         Helvetica, which has no Medium or SemiBold, so those came out bold. Inter stands in
+         where the system name does not resolve. -->
+    <FontFamily x:Key="FontFamilyBody">.AppleSystemUIFont, fonts:Inter#Inter, $Default</FontFamily>
     <FontFamily x:Key="FontFamilyMono">SF Mono, Menlo, avares://WorkTracker.Avalonia/Resources/Fonts/JetBrainsMono-Regular.ttf#JetBrains Mono, monospace</FontFamily>
     <FontFamily x:Key="FontFamilyIcon">avares://WorkTracker.Avalonia/Resources/Fonts/MaterialSymbolsOutlined.ttf#Material Symbols Outlined</FontFamily>
     <x:Double x:Key="FontSizeBody">13</x:Double>
@@ -163,7 +166,7 @@
     <Thickness x:Key="CardPadding">14</Thickness>
 
     <!-- Main window -->
-    <FontFamily x:Key="FontFamilyDisplay">$Default</FontFamily>
+    <FontFamily x:Key="FontFamilyDisplay">.AppleSystemUIFont, fonts:Inter#Inter, $Default</FontFamily>
     <x:Double x:Key="MainTitleBarHeight">52</x:Double>
     <x:Double x:Key="SidebarWidth">264</x:Double>
     <Thickness x:Key="SidebarPadding">12,0,12,10</Thickness>
