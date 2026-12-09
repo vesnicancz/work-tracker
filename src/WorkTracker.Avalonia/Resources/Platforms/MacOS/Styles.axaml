@@ -70,6 +70,10 @@
         <Setter Property="CornerRadius" Value="13" />
         <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
     </Style>
+    <!-- Stop is as quiet as the button beside it -->
+    <Style Selector="Border.card.pomodoro wt|Icon.delete">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
     <Style Selector="Border.card.overview">
         <Setter Property="Background" Value="{DynamicResource RowAlternateBackground}" />
         <Setter Property="BorderThickness" Value="0" />
