@@ -419,6 +419,12 @@ Popis: {1}
   <data name="TestConnection" xml:space="preserve">
     <value>Otestovat připojení</value>
   </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Použít</value>
+  </data>
+  <data name="UnappliedChanges" xml:space="preserve">
+    <value>Neuložené změny</value>
+  </data>
   <data name="EnablePlugin" xml:space="preserve">
     <value>Povolit plugin</value>
   </data>

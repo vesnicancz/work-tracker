@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using WorkTracker.Avalonia.Models;
 
 namespace WorkTracker.Avalonia.Services;
 
@@ -36,22 +35,20 @@ internal sealed class SuggestionsViewState : ISuggestionsViewState
 		get => _settingsService.Settings.LastExpandedSuggestionPluginId;
 		set
 		{
-			var settings = _settingsService.Settings;
-			if (settings.LastExpandedSuggestionPluginId == value)
+			if (_settingsService.Settings.LastExpandedSuggestionPluginId == value)
 			{
 				return;
 			}
 
-			settings.LastExpandedSuggestionPluginId = value;
-			_ = PersistAsync(settings);
+			_ = PersistAsync(value);
 		}
 	}
 
-	private async Task PersistAsync(ApplicationSettings settings)
+	private async Task PersistAsync(string? pluginId)
 	{
 		try
 		{
-			await _settingsService.SaveSettingsAsync(settings);
+			await _settingsService.UpdateSettingsAsync(settings => settings.LastExpandedSuggestionPluginId = pluginId, CancellationToken.None);
 		}
 		catch (Exception ex)
 		{

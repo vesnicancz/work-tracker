@@ -20,8 +20,12 @@ public class SuggestionsViewStateTests
 	{
 		_settingsService.Setup(s => s.Settings).Returns(_settings);
 		_settingsService
-			.Setup(s => s.SaveSettingsAsync(It.IsAny<ApplicationSettings>(), It.IsAny<CancellationToken>()))
-			.Returns(Task.CompletedTask);
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.Returns((Action<ApplicationSettings> change, CancellationToken _) =>
+			{
+				change(_settings);
+				return Task.FromResult(_settings);
+			});
 		_sut = new SuggestionsViewState(_settingsService.Object, NullLogger<SuggestionsViewState>.Instance);
 	}
 
@@ -46,7 +50,7 @@ public class SuggestionsViewStateTests
 
 		_settings.LastExpandedSuggestionPluginId.Should().Be("o365-calendar");
 		_settingsService.Verify(
-			s => s.SaveSettingsAsync(_settings, It.IsAny<CancellationToken>()),
+			s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()),
 			Times.Once);
 	}
 
@@ -57,7 +61,7 @@ public class SuggestionsViewStateTests
 		_sut.LastExpandedPluginId = "o365-calendar";
 
 		_settingsService.Verify(
-			s => s.SaveSettingsAsync(It.IsAny<ApplicationSettings>(), It.IsAny<CancellationToken>()),
+			s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()),
 			Times.Once);
 	}
 
@@ -65,12 +69,12 @@ public class SuggestionsViewStateTests
 	public void AFailedSave_DoesNotEscapeToTheCaller()
 	{
 		_settingsService
-			.Setup(s => s.SaveSettingsAsync(It.IsAny<ApplicationSettings>(), It.IsAny<CancellationToken>()))
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
 			.ThrowsAsync(new IOException("settings file is locked"));
 
 		var expanding = () => _sut.LastExpandedPluginId = "o365-calendar";
 
 		expanding.Should().NotThrow();
-		_sut.LastExpandedPluginId.Should().Be("o365-calendar");
+		_sut.LastExpandedPluginId.Should().BeNull("a save that failed leaves the stored value as it was");
 	}
 }

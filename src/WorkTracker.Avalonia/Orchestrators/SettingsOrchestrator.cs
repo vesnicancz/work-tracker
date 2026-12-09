@@ -62,80 +62,79 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 			.ToList();
 	}
 
-	public async Task<IReadOnlyList<string>> ValidatePluginConfigurationsAsync(IEnumerable<PluginSettingsEntry> plugins, CancellationToken cancellationToken)
+	public async Task UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken)
 	{
-		// Only enabled plugins: a disabled one is never initialized, so a half-filled configuration
-		// left on it must not block saving everything else.
-		var errors = new List<string>();
-		foreach (var plugin in plugins.Where(p => p.IsEnabled))
-		{
-			var result = await plugin.Plugin.ValidateConfigurationAsync(new Dictionary<string, string>(plugin.Configuration), cancellationToken);
-			if (!result.IsValid)
+		var favoritesReplaced = false;
+
+		await _settingsService.UpdateSettingsAsync(
+			stored =>
 			{
-				errors.AddRange(result.Errors.Select(error => $"{plugin.Plugin.Metadata.Name}: {error}"));
+				var favorites = stored.FavoriteWorkItems;
+				change(stored);
+				favoritesReplaced = !ReferenceEquals(favorites, stored.FavoriteWorkItems);
+				stored.Appearance = AppearanceMode.Normalize(stored.Appearance);
+				stored.AccentColor = AccentColorCatalog.Normalize(stored.AccentColor);
+				// Normalize on the way in so only a valid code is ever written back to disk.
+				stored.Language = LanguageCatalog.Normalize(stored.Language);
+			},
+			cancellationToken);
+
+		if (favoritesReplaced)
+		{
+			_trayIconService.RefreshFavoritesMenu();
+		}
+	}
+
+	public async Task SetAutostartAsync(bool enabled, CancellationToken cancellationToken)
+	{
+		await UpdateSettingsAsync(settings => settings.StartWithWindows = enabled, cancellationToken);
+		_autostartManager.SetAutostart(enabled);
+	}
+
+	public async Task<IReadOnlyList<string>> ApplyPluginAsync(PluginSettingsEntry plugin, CancellationToken cancellationToken)
+	{
+		var pluginId = plugin.Plugin.Metadata.Id;
+
+		// Only an enabled plugin: a disabled one is never initialized, so a half-filled
+		// configuration can be kept on it.
+		if (plugin.IsEnabled)
+		{
+			var validation = await plugin.Plugin.ValidateConfigurationAsync(new Dictionary<string, string>(plugin.Configuration), cancellationToken);
+			if (!validation.IsValid)
+			{
+				return validation.Errors.ToList();
 			}
 		}
 
-		return errors;
-	}
+		// The other plugins come along from the stored settings, decrypted; SettingsService puts the
+		// protected form back for every value that did not change.
+		await _settingsService.UpdateSettingsAsync(
+			stored =>
+			{
+				var configuration = new Dictionary<string, string>(plugin.Configuration);
+				ProtectSensitiveFields(plugin.Plugin, configuration);
+				stored.PluginConfigurations[pluginId] = configuration;
+				stored.EnabledPlugins[pluginId] = plugin.IsEnabled;
+			},
+			cancellationToken);
 
-	public async Task SaveSettingsAsync(SettingsSaveRequest request, CancellationToken cancellationToken)
-	{
-		// Start from a copy of what is stored rather than from a blank ApplicationSettings: the
-		// dialog does not own every setting (LastSubmissionMode is written by the Submit dialog),
-		// and anything it does not send back has to survive the save instead of resetting.
-		var settings = _settingsService.Settings.Clone();
+		// The settings as they are now, not as this call saved them: when two plugins are applied at
+		// once, whichever gets here last must not start the plugins from the older of the two saves.
+		var settings = _settingsService.Settings;
+		_pluginManager.SetEnabledPlugins(settings.EnabledPlugins.Where(pair => pair.Value).Select(pair => pair.Key));
 
-		settings.CloseWindowBehavior = request.CloseWindowBehavior;
-		settings.StartWithWindows = request.StartWithWindows;
-		settings.StartMinimized = request.StartMinimized;
-		settings.CheckForUpdates = request.CheckForUpdates;
-		settings.ShowRemoteControlNotifications = request.ShowRemoteControlNotifications;
-		settings.Appearance = AppearanceMode.Normalize(request.Appearance ?? settings.Appearance);
-		settings.AccentColor = AccentColorCatalog.Normalize(request.AccentColor ?? settings.AccentColor);
-		// Normalize on the way in so only a valid code is ever written back to disk.
-		settings.Language = LanguageCatalog.Normalize(request.Language ?? settings.Language);
-		// Rebuilt from the request rather than merged into the clone, because the values there are
-		// the decrypted ones and would go back to disk in the clear. That only covers the plugins
-		// this instance loaded; SettingsService restores the entries of the ones it did not, still
-		// protected, so a run that found no plugins cannot wipe their configuration.
-		settings.PluginConfigurations = new Dictionary<string, Dictionary<string, string>>();
-		settings.EnabledPlugins = new Dictionary<string, bool>();
-		settings.FavoriteWorkItems = request.FavoriteWorkItems;
-		settings.Pomodoro = request.Pomodoro;
-
-		// Save plugin configurations and enabled state, encrypting sensitive values
-		foreach (var plugin in request.Plugins)
-		{
-			var config = new Dictionary<string, string>(plugin.Configuration);
-			ProtectSensitiveFields(plugin.Plugin, config);
-			settings.PluginConfigurations[plugin.Plugin.Metadata.Id] = config;
-			settings.EnabledPlugins[plugin.Plugin.Metadata.Id] = plugin.IsEnabled;
-		}
-
-		await _settingsService.SaveSettingsAsync(settings, cancellationToken);
-
-		// Update enabled plugins in PluginManager
-		var enabledPluginIds = request.Plugins.Where(p => p.IsEnabled).Select(p => p.Plugin.Metadata.Id);
-		_pluginManager.SetEnabledPlugins(enabledPluginIds);
-
-		// Re-initialize plugins whose configuration changed
-		var failedPlugins = await _pluginManager.InitializePluginsAsync(settings.PluginConfigurations, cancellationToken);
+		// Starts or restarts this plugin; the others keep their configuration and are left alone
+		var failedPlugins = await _pluginManager.InitializePluginsAsync(_configurationSource.Resolve(settings.PluginConfigurations), cancellationToken);
 		_notificationService.ReportPluginFailures(_localization, failedPlugins);
 
-		// What is cached came from the plugins as they were before this save
+		// What is cached came from the plugins as they were before
 		_suggestionCache.Invalidate();
 
-		// Connect remote control plugins that were just enabled, disconnect those just disabled
+		// Connect a remote control plugin that was just enabled, disconnect one just disabled
 		await _remoteControlCoordinator.SyncAsync(cancellationToken);
 
-		// Apply autostart setting
-		_autostartManager.SetAutostart(request.StartWithWindows);
-
-		// Refresh tray menu favorites
-		_trayIconService.RefreshFavoritesMenu();
-
-		_logger.LogInformation("Settings saved successfully");
+		_logger.LogInformation("Settings of plugin {PluginId} applied", pluginId);
+		return [];
 	}
 
 	public async Task<string> TestConnectionAsync(PluginSettingsEntry plugin, IProgress<string>? progress, CancellationToken cancellationToken)

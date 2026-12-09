@@ -419,6 +419,12 @@ Time: {2}</value>
   <data name="TestConnection" xml:space="preserve">
     <value>Test Connection</value>
   </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="UnappliedChanges" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
   <data name="EnablePlugin" xml:space="preserve">
     <value>Enable Plugin</value>
   </data>

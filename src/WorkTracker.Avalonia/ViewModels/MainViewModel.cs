@@ -540,7 +540,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		try
 		{
 			await _dialogService.ShowSettingsDialogAsync();
-			// Not on SettingsChanged: the plugins are only started again after the settings are saved
+			// Not on SettingsChanged: a plugin is started or stopped only after its settings are saved
 			OnPropertyChanged(nameof(HasSuggestionPlugins));
 		}
 		catch (Exception ex)

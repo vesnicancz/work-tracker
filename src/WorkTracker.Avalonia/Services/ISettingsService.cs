@@ -8,9 +8,11 @@ namespace WorkTracker.Avalonia.Services;
 public interface ISettingsService
 {
 	/// <summary>
-	/// Save settings to storage asynchronously
+	/// Makes <paramref name="change"/> on a copy of the current settings and saves it. Updates run one
+	/// after another, each on the result of the one before.
 	/// </summary>
-	Task SaveSettingsAsync(ApplicationSettings settings, CancellationToken cancellationToken = default);
+	/// <returns>The settings as saved, now the current ones</returns>
+	Task<ApplicationSettings> UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Get current settings

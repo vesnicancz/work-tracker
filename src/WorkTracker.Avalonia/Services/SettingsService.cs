@@ -107,11 +107,17 @@ public sealed class SettingsService : ISettingsService, IDisposable
 		}
 	}
 
-	public async Task SaveSettingsAsync(ApplicationSettings settings, CancellationToken cancellationToken = default)
+	public async Task<ApplicationSettings> UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken)
 	{
+		ApplicationSettings settings;
+
 		await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
 		try
 		{
+			// The copy is taken under the write lock, so two updates can't both start from the same
+			// settings and lose the first one's change. A failed save leaves the settings in use as they were.
+			settings = _settings.Clone();
+			change(settings);
 			RestorePluginStateNobodySpokeFor(settings);
 
 			var fileSettings = CreateFileSettings(settings);
@@ -135,6 +141,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
 		}
 
 		SettingsChanged?.Invoke(this, EventArgs.Empty);
+		return settings;
 	}
 
 	/// <summary>

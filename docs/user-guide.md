@@ -438,7 +438,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 - **Stručný přehled** — bullet seznam základních funkcí (jak začít trackovat, formát Jira kódu, k čemu jsou oblíbené, odesílání worklogů, system tray).
 - **Systém** — runtime verze (.NET), platforma (OS), UI framework.
 
-Dole jsou tlačítka **Zrušit** a **Uložit**. Změny se uloží až tlačítkem Uložit; vzhled a jazyk se ale hned zobrazí jako náhled a Zrušit (nebo zavření okna) je vrátí.
+Okno nemá tlačítka Uložit a Zrušit: každá změna se uloží a projeví hned, jak ji uděláš, a okno pak stačí zavřít. Výjimkou jsou pole konfigurace pluginu, ta se uloží až tlačítkem **Použít** na jeho kartě (viz [Konfigurace pluginů](#konfigurace-pluginů)). Když se změnu uložit nepodaří, okno dole vypíše proč.
 
 ### Dialog vytvoření a úpravy záznamu
 
@@ -530,7 +530,7 @@ Pod každým polem je šedým písmem jeho popis od pluginu, pokud nějaký má.
 | `MultilineText` | víceřádkový textbox, Enter vloží nový řádek | JQL filtr |
 | `Checkbox` | zaškrtávátko, ukládá se jako `true`/`false` | `IncludeAllDayEvents` |
 
-Kontroluje se jen vyplněná hodnota (a u povinných polí, že vyplněná je); plugin může přidat vlastní pravidla, třeba regex. Když je u povoleného pluginu něco špatně, **Uložit** nastavení neuloží a vlevo od tlačítek vypíše, které pole a proč. **Otestovat připojení** v tom případě vypíše tytéž chyby místo testu.
+Kontroluje se jen vyplněná hodnota (a u povinných polí, že vyplněná je); plugin může přidat vlastní pravidla, třeba regex. Zapnutí a vypnutí pluginu se projeví hned, a to s konfigurací, jak je zrovna na kartě. Upravená pole se uloží tlačítkem **Použít**; dokud to neuděláš, karta hlásí „Neuložené změny“ a zavřením okna o ně přijdeš. Když je u povoleného pluginu něco špatně, karta se neuloží a vypíše, které pole a proč; přepínač zapnutí se v tom případě vrátí zpět a vyplněná pole zůstanou. **Otestovat připojení** v tom případě vypíše tytéž chyby místo testu.
 
 ### Secure storage
 
@@ -685,7 +685,7 @@ Luxafor integrace je dokumentovaná v [plugins/luxafor.md](plugins/luxafor.md).
 
 1. Otevři **Nastavení → Oblíbené** a klikni na **Přidat**.
 2. Zadej název (povinný), volitelně ticket a popis a potvrď formulář.
-3. Ulož celé Nastavení tlačítkem **Uložit**. Teprve pak se favorite uloží a objeví se v system tray menu (i když je okno zavřené). V hlavním okně oblíbené nejsou.
+3. Potvrzením formuláře se favorite uloží a objeví se v system tray menu (i když je okno zavřené). V hlavním okně oblíbené nejsou.
 
 `FavoriteWorkItem` je uložený v `settings.json` (bez tokenů, jen metadata) a persistuje se napříč restarty.
 
@@ -791,8 +791,7 @@ Jazyk se vybírá v **Nastavení → Obecné → Jazyk**. Na výběr jsou tři m
 | **English** | Vždy anglicky, bez ohledu na nastavení OS. |
 
 **Změna se projeví okamžitě** — texty v otevřených oknech i v trayovém menu se přepnou hned,
-restart není potřeba. Pokud dialog Nastavení zavřeš tlačítkem **Zrušit** (nebo křížkem), vrátí se
-jazyk, se kterým jsi ho otevřel.
+restart není potřeba.
 
 Volba se ukládá do `settings.json` jako `"Language": "system" | "cs" | "en"`. Ruční přepsání na
 neznámou hodnotu nevadí — aplikace spadne zpět na systémový jazyk a ostatní nastavení zůstanou

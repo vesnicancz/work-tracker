@@ -313,22 +313,22 @@
                                 <StackPanel IsEnabled="{Binding Pomodoro.Enabled}">
                                     <StackPanel Margin="0,0,0,8" Spacing="3">
                                         <TextBlock Text="{markup:Localize PomodoroWorkMinutes}" FontSize="12" FontWeight="Medium" />
-                                        <TextBox Text="{Binding Pomodoro.WorkMinutes}" FontSize="12" />
+                                        <TextBox Text="{Binding Pomodoro.WorkMinutes, UpdateSourceTrigger=LostFocus}" FontSize="12" />
                                     </StackPanel>
 
                                     <StackPanel Margin="0,0,0,8" Spacing="3">
                                         <TextBlock Text="{markup:Localize PomodoroShortBreakMinutes}" FontSize="12" FontWeight="Medium" />
-                                        <TextBox Text="{Binding Pomodoro.ShortBreakMinutes}" FontSize="12" />
+                                        <TextBox Text="{Binding Pomodoro.ShortBreakMinutes, UpdateSourceTrigger=LostFocus}" FontSize="12" />
                                     </StackPanel>
 
                                     <StackPanel Margin="0,0,0,8" Spacing="3">
                                         <TextBlock Text="{markup:Localize PomodoroLongBreakMinutes}" FontSize="12" FontWeight="Medium" />
-                                        <TextBox Text="{Binding Pomodoro.LongBreakMinutes}" FontSize="12" />
+                                        <TextBox Text="{Binding Pomodoro.LongBreakMinutes, UpdateSourceTrigger=LostFocus}" FontSize="12" />
                                     </StackPanel>
 
                                     <StackPanel Margin="0,0,0,8" Spacing="3">
                                         <TextBlock Text="{markup:Localize PomodorosBeforeLongBreak}" FontSize="12" FontWeight="Medium" />
-                                        <TextBox Text="{Binding Pomodoro.PomodorosBeforeLongBreak}" FontSize="12" />
+                                        <TextBox Text="{Binding Pomodoro.PomodorosBeforeLongBreak, UpdateSourceTrigger=LostFocus}" FontSize="12" />
                                     </StackPanel>
 
                                     <Separator Margin="0,16" />
@@ -509,6 +509,22 @@
                                             <TextBlock Text="{Binding Plugins.TestConnectionResult}"
                                                        FontSize="12" TextWrapping="Wrap" />
 
+                                            <!-- Fields are stored by Apply; the switch above applies the card at once -->
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <Button Content="{markup:Localize Apply}"
+                                                        Command="{Binding Plugins.ApplyCommand}"
+                                                        Padding="16,6" Classes="accent" />
+                                                <TextBlock Text="{markup:Localize UnappliedChanges}"
+                                                           IsVisible="{Binding Plugins.SelectedItem.HasPendingChanges}"
+                                                           Foreground="{DynamicResource TextSecondary}"
+                                                           FontSize="12" VerticalAlignment="Center" />
+                                            </StackPanel>
+
+                                            <TextBlock Text="{Binding Plugins.SelectedItem.ApplyError}"
+                                                       IsVisible="{Binding Plugins.SelectedItem.HasApplyError}"
+                                                       Foreground="{DynamicResource DangerText}"
+                                                       FontSize="12" TextWrapping="Wrap" />
+
                                         </StackPanel>
                                     </Border>
 
@@ -617,27 +633,13 @@
                 <!-- Bottom bar -->
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="20,0,20,14">
 
-                    <!-- Why the save did not go through; the dialog stays open when it fails -->
+                    <!-- Why a change could not be stored -->
                     <TextBlock Grid.Column="0"
                                Text="{Binding SaveError}"
                                IsVisible="{Binding HasSaveError}"
                                Foreground="{DynamicResource DangerText}"
                                FontSize="12" TextWrapping="Wrap"
                                VerticalAlignment="Center" Margin="0,0,12,0" />
-
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                        <Button Content="{markup:Localize Cancel}"
-                                Command="{Binding CancelCommand}"
-                                Padding="20,8" />
-                        <Button Command="{Binding SaveCommand}"
-                                Padding="20,8"
-                                Classes="accent">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <material:MaterialIcon Kind="ContentSave" Width="16" Height="16" />
-                                <TextBlock Text="{markup:Localize Save}" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
 
                 </Grid>
 

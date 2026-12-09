@@ -54,10 +54,9 @@ public interface IDialogService
 	Task ShowInformationAsync(string message, string title = "Information");
 
 	/// <summary>
-	/// Shows the settings dialog
+	/// Shows the settings dialog and completes when it is closed. Its changes are stored as they are made.
 	/// </summary>
-	/// <returns>True if settings were saved, false if cancelled</returns>
-	Task<bool> ShowSettingsDialogAsync();
+	Task ShowSettingsDialogAsync();
 
 	/// <summary>
 	/// Shows the suggestions dialog with work suggestions grouped by plugin
