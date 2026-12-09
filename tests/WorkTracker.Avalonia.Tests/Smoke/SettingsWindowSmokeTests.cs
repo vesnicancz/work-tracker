@@ -136,7 +136,9 @@ public class SettingsWindowSmokeTests
 		var general = window.FindControl<ListBoxItem>("NavGeneral")!;
 		general.Focus(NavigationMethod.Tab);
 
-		window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+		// The navigation is a column on Windows and Linux and a row of tabs on macOS
+		var (key, physicalKey) = OperatingSystem.IsMacOS() ? (Key.Right, PhysicalKey.ArrowRight) : (Key.Down, PhysicalKey.ArrowDown);
+		window.KeyPress(key, RawInputModifiers.None, physicalKey, null);
 
 		window.FindControl<ListBoxItem>("NavFavorites")!.IsSelected.Should().BeTrue();
 	});
