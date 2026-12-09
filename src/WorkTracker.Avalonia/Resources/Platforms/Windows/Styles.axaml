@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls">
 
     <Styles.Resources>
         <!-- Background of the title bar Avalonia draws; see the WindowDrawnDecorations styles below -->
@@ -53,6 +54,11 @@
     </Style>
     <Style Selector="Border.toast">
         <Setter Property="BoxShadow" Value="0 4 12 0 #30000000" />
+    </Style>
+
+    <!-- Dialog: a card in the middle of the window -->
+    <Style Selector="wt|DialogHost /template/ Border#Card">
+        <Setter Property="BoxShadow" Value="0 32 64 0 #8F000000, 0 2 21 0 #8C000000" />
     </Style>
 
 </Styles>

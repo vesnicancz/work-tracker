@@ -471,6 +471,9 @@
             </Border>
         </Grid>
 
+        <!-- Dialogs shown inside the window, over everything but the toasts -->
+        <wt:DialogHost x:Name="DialogHost" />
+
         <!-- Notification overlay -->
         <StackPanel x:Name="NotificationHost"
                     VerticalAlignment="Bottom"

@@ -429,4 +429,115 @@
         <Setter Property="Padding" Value="14,10" />
     </Style>
 
+    <!-- ===== Dialog inside the window ===== -->
+    <!-- The dimmed layer is a drag area, so the window can still be moved while a dialog is open -->
+    <Style Selector="wt|DialogHost">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel>
+                    <wt:WindowDragArea Background="{DynamicResource DialogSmoke}" />
+                    <!-- Two borders: the outer one casts the shadow, the inner one clips the content to the corners -->
+                    <Border Name="Card"
+                            Width="{DynamicResource DialogWidth}"
+                            CornerRadius="{DynamicResource DialogCornerRadius}"
+                            Background="{DynamicResource DialogBackground}"
+                            BorderBrush="{DynamicResource DialogBorder}"
+                            BorderThickness="1">
+                        <Border CornerRadius="{DynamicResource DialogCornerRadius}" ClipToBounds="True">
+                            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" />
+                        </Border>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="wt|DialogHost /template/ Border#Card">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Form of a dialog: the label above its control, one field under another -->
+    <Style Selector="StackPanel.dialogBody">
+        <Setter Property="Margin" Value="24,24,24,20" />
+        <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.dialogTitle">
+        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyDisplay}" />
+        <Setter Property="FontSize" Value="{DynamicResource DialogTitleFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.dialogNote">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Border.formGroup">
+        <Setter Property="Background" Value="{DynamicResource FormGroupBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FormGroupBorder}" />
+    </Style>
+    <Style Selector="StackPanel.formRows">
+        <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="Grid.field > TextBlock.fieldLabel">
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Grid.field > :is(Control).fieldControl">
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="Border.formRow TextBox, Border.formRow DatePicker, Border.formRow TimePicker">
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    </Style>
+    <Style Selector="Border.formRow TextBox">
+        <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
+    </Style>
+    <!-- The Fluent theme paints these states on the border inside the template -->
+    <Style Selector="Border.formRow TextBox:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+    </Style>
+    <Style Selector="Border.formRow TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="TextBox.ticket">
+        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.fieldNote">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+    <Style Selector="TextBlock.validationError">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- Date and time side by side: the date takes what is left, the time has a fixed width -->
+    <Style Selector="Grid.dateTime > DatePicker">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Grid.dateTime > TimePicker">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Width" Value="120" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+    </Style>
+    <Style Selector="Border.dialogFooter">
+        <Setter Property="Background" Value="{DynamicResource DialogFooterBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DialogFooterBorder}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="24" />
+    </Style>
+    <Style Selector="Button.dialogButton">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Height" Value="{DynamicResource ControlHeight}" />
+    </Style>
+
 </Styles>

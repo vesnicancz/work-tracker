@@ -70,10 +70,10 @@
     <value>Settings</value>
   </data>
   <data name="Save" xml:space="preserve">
-    <value>SAVE</value>
+    <value>Save</value>
   </data>
   <data name="Cancel" xml:space="preserve">
-    <value>CANCEL</value>
+    <value>Cancel</value>
   </data>
   <data name="Edit" xml:space="preserve">
     <value>Edit</value>
@@ -221,15 +221,6 @@
   <data name="EditWorkEntry" xml:space="preserve">
     <value>Edit Work Entry</value>
   </data>
-  <data name="TicketIdOptional" xml:space="preserve">
-    <value>Ticket ID (optional)</value>
-  </data>
-  <data name="DescriptionOptional" xml:space="preserve">
-    <value>Description (optional)</value>
-  </data>
-  <data name="StartTime" xml:space="preserve">
-    <value>Start Time</value>
-  </data>
   <data name="Date" xml:space="preserve">
     <value>Date</value>
   </data>
@@ -238,9 +229,6 @@
   </data>
   <data name="SetEndTime" xml:space="preserve">
     <value>Set end time</value>
-  </data>
-  <data name="EndTime" xml:space="preserve">
-    <value>End Time</value>
   </data>
 
   <!-- Submit Worklog Dialog -->
@@ -922,4 +910,7 @@ Neither is your timesheet.</value>
     <value>today</value>
   </data>
 
+  <data name="WorkEntryDialogNote" xml:space="preserve">
+    <value>The change is saved to the database, no worklog is submitted.</value>
+  </data>
 </root>

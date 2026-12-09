@@ -70,10 +70,10 @@
     <value>Nastavení</value>
   </data>
   <data name="Save" xml:space="preserve">
-    <value>ULOŽIT</value>
+    <value>Uložit</value>
   </data>
   <data name="Cancel" xml:space="preserve">
-    <value>ZRUŠIT</value>
+    <value>Zrušit</value>
   </data>
   <data name="Edit" xml:space="preserve">
     <value>Upravit</value>
@@ -221,15 +221,6 @@
   <data name="EditWorkEntry" xml:space="preserve">
     <value>Upravit záznam práce</value>
   </data>
-  <data name="TicketIdOptional" xml:space="preserve">
-    <value>ID ticketu (volitelné)</value>
-  </data>
-  <data name="DescriptionOptional" xml:space="preserve">
-    <value>Popis (volitelné)</value>
-  </data>
-  <data name="StartTime" xml:space="preserve">
-    <value>Čas zahájení</value>
-  </data>
   <data name="Date" xml:space="preserve">
     <value>Datum</value>
   </data>
@@ -238,9 +229,6 @@
   </data>
   <data name="SetEndTime" xml:space="preserve">
     <value>Nastavit čas ukončení</value>
-  </data>
-  <data name="EndTime" xml:space="preserve">
-    <value>Čas ukončení</value>
   </data>
 
   <!-- Dialog odeslání záznamů -->
@@ -922,4 +910,7 @@ Váš výkaz práce také ne.</value>
     <value>dnes</value>
   </data>
 
+  <data name="WorkEntryDialogNote" xml:space="preserve">
+    <value>Změna se uloží do databáze, worklog se neodešle.</value>
+  </data>
 </root>

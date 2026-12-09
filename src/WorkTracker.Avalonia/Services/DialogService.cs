@@ -16,10 +16,10 @@ public sealed class DialogService : IDialogService
 	private readonly IMainWindowAccessor _mainWindowAccessor;
 	private readonly ILogger<DialogService> _logger;
 
-	// At most one new/edit work entry dialog at a time. Only touched on the UI thread.
-	private WorkEntryEditDialog? _openWorkEntryDialog;
+	// At most one new/edit work entry form at a time. Only touched on the UI thread.
+	private WorkEntryEditForm? _openWorkEntryForm;
 
-	internal WorkEntryEditDialog? OpenWorkEntryDialog => _openWorkEntryDialog;
+	internal WorkEntryEditForm? OpenWorkEntryForm => _openWorkEntryForm;
 
 	// The message box most recently opened. Only touched on the UI thread.
 	private MessageBoxWindow? _openMessageBox;
@@ -43,15 +43,35 @@ public sealed class DialogService : IDialogService
 		return ShowWorkEntryDialogCoreAsync(null, ticketId, description, date, startTime, endTime);
 	}
 
+	/// <summary>
+	/// The form is shown inside the main window, so a window hidden in the tray comes up first.
+	/// </summary>
 	private async Task<bool> ShowWorkEntryDialogCoreAsync(WorkEntry? workEntry, string? templateTicketId = null, string? templateDescription = null, DateTime? date = null, DateTime? startTime = null, DateTime? endTime = null)
 	{
-		// The global hotkey and the tray menu are not blocked by a modal dialog, so pressing the
-		// hotkey twice would otherwise stack a second dialog on top of the first. Bring the open
-		// one forward instead; whatever it was opened with stays, nothing new has been saved.
-		if (_openWorkEntryDialog is { } openDialog)
+		if (_mainWindowAccessor.MainWindow is not MainWindow mainWindow)
 		{
-			_logger.LogDebug("Work entry dialog already open, activating it");
-			openDialog.Activate();
+			_logger.LogWarning("Work entry dialog requested before the main window exists");
+			return false;
+		}
+
+		var host = mainWindow.DialogHost;
+
+		// The global hotkey and the tray menu still work while the form is open. A second request
+		// brings the open one forward; whatever it was opened with stays, nothing new has been saved.
+		if (host.IsOpen)
+		{
+			_logger.LogDebug("A dialog is already open in the main window, bringing it forward");
+			_mainWindowAccessor.BringForward();
+			host.FocusContent();
+			return false;
+		}
+
+		// A modal window over the main one (settings, suggestions, a question) keeps the main window
+		// disabled, so a form opened there now could be neither seen nor used
+		if (mainWindow.OwnedWindows.FirstOrDefault(window => window.IsVisible) is { } modal)
+		{
+			_logger.LogDebug("Work entry dialog requested while another window is open, activating that one");
+			modal.Activate();
 			return false;
 		}
 
@@ -67,23 +87,30 @@ public sealed class DialogService : IDialogService
 			viewModel.InitializeForNew(templateTicketId, templateDescription, date, startTime, endTime);
 		}
 
-		var dialog = new WorkEntryEditDialog { DataContext = viewModel };
-		_openWorkEntryDialog = dialog;
-		dialog.Closed += (_, _) => _openWorkEntryDialog = null;
-
-		var mainWindow = GetVisibleMainWindow();
-		if (mainWindow != null)
+		var form = new WorkEntryEditForm { DataContext = viewModel };
+		// A save still running after the form was cancelled must not close the form opened after it
+		viewModel.CloseAction = () =>
 		{
-			var result = await dialog.ShowDialog<bool?>(mainWindow);
-			return result == true;
+			if (ReferenceEquals(host.Content, form))
+			{
+				host.Close();
+			}
+		};
+		_openWorkEntryForm = form;
+		try
+		{
+			_mainWindowAccessor.BringForward();
+			await host.ShowAsync(form);
+		}
+		finally
+		{
+			if (ReferenceEquals(_openWorkEntryForm, form))
+			{
+				_openWorkEntryForm = null;
+			}
 		}
 
-		// Main window hidden (e.g. minimized to tray) — show as standalone window
-		var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-		dialog.Closed += (_, _) => tcs.TrySetResult(viewModel.DialogResult);
-		dialog.Show();
-		dialog.Activate();
-		return await tcs.Task;
+		return viewModel.DialogResult;
 	}
 
 	public async Task ShowSubmitWorklogDialogAsync(DateTime? date = null, bool isWeek = false)
@@ -116,9 +143,8 @@ public sealed class DialogService : IDialogService
 	}
 
 	/// <summary>
-	/// Shows a message on top of whatever asked for it. A window can't own a dialog while it is hidden,
-	/// and the application in the tray has a hidden main window: the hotkey or a remote controller opens
-	/// the work entry dialog on its own there, and that dialog can still need an answer about an overlap.
+	/// Shows a message on top of the main window. A window can't own a dialog while it is hidden, so
+	/// with the application in the tray the message stands on its own.
 	/// </summary>
 	private async Task<bool> ShowMessageBoxAsync(string title, string message, MessageBoxButtons buttons)
 	{
@@ -126,7 +152,7 @@ public sealed class DialogService : IDialogService
 		_openMessageBox = dialog;
 		dialog.Closed += (_, _) => _openMessageBox = null;
 
-		var owner = _openWorkEntryDialog is { IsVisible: true } workEntryDialog ? workEntryDialog : GetVisibleMainWindow();
+		var owner = GetVisibleMainWindow();
 		if (owner != null)
 		{
 			await dialog.ShowDialog(owner);

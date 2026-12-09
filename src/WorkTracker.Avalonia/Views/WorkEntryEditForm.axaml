@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:markup="using:WorkTracker.Avalonia.Markup"
+             xmlns:converters="using:WorkTracker.Avalonia.Converters"
+             xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+             x:Class="WorkTracker.Avalonia.Views.WorkEntryEditForm"
+             x:DataType="vm:WorkEntryEditViewModel"
+             KeyboardNavigation.TabNavigation="Cycle">
+
+    <UserControl.Resources>
+        <converters:NullToBoolConverter x:Key="NullToBoolConverter" />
+        <converters:TimeSpanToStringConverter x:Key="TimeSpanToStringConverter" />
+    </UserControl.Resources>
+
+    <!-- One form for both looks. A field is a label and a control in a grid; where the label sits
+         (above the control, or left of it in a grouped row) is set by the styles of the platform.
+         Where the platforms use different controls, both are here and the styles hide one. -->
+    <Grid RowDefinitions="Auto,Auto">
+
+        <StackPanel Grid.Row="0" Classes="dialogBody">
+
+            <StackPanel Spacing="2">
+                <TextBlock Classes="dialogTitle" Text="{Binding DialogTitle}" />
+                <TextBlock Classes="dialogNote macOnly" Text="{markup:Localize WorkEntryDialogNote}" />
+            </StackPanel>
+
+            <Border Classes="formGroup">
+                <StackPanel Classes="formRows">
+
+                    <Border Classes="formRow">
+                        <Grid Classes="field" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                            <TextBlock Classes="fieldLabel" Text="{markup:Localize Ticket}" />
+                            <TextBox Classes="fieldControl ticket"
+                                     Text="{Binding TicketId, Mode=TwoWay}"
+                                     MaxLength="50" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="formRow">
+                        <Grid Classes="field top" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                            <TextBlock Classes="fieldLabel" Text="{markup:Localize Description}" />
+                            <TextBox x:Name="DescriptionBox" Classes="fieldControl"
+                                     Text="{Binding Description, Mode=TwoWay}"
+                                     MaxLength="500"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     MinHeight="56"
+                                     MaxHeight="90" />
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="StartRow" Classes="formRow">
+                        <Grid Classes="field" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                            <TextBlock Classes="fieldLabel" Text="{markup:Localize Start}" />
+                            <Grid Classes="fieldControl dateTime" ColumnDefinitions="*,Auto">
+                                <DatePicker Grid.Column="0" Classes="winOnly"
+                                            SelectedDate="{Binding StartDate, Mode=TwoWay, Converter={x:Static converters:DateTimeToOffsetConverter.Instance}}" />
+                                <TimePicker Grid.Column="1" Classes="winOnly"
+                                            ClockIdentifier="24HourClock"
+                                            SelectedTime="{Binding StartTime, Mode=TwoWay}" />
+                                <CalendarDatePicker Grid.Column="0" Classes="macOnly"
+                                                    SelectedDate="{Binding StartDate}" />
+                                <TextBox Grid.Column="1" Classes="macOnly time"
+                                         Text="{Binding StartTime, Mode=TwoWay, Converter={StaticResource TimeSpanToStringConverter}, ConverterParameter='HH:mm'}"
+                                         PlaceholderText="HH:mm" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="formRow">
+                        <Panel>
+                            <CheckBox Classes="winOnly"
+                                      IsChecked="{Binding HasEndTime}"
+                                      Content="{markup:Localize SetEndTime}" />
+                            <Grid Classes="macOnly" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{markup:Localize SetEndTime}" VerticalAlignment="Center" />
+                                <ToggleSwitch Grid.Column="1" Classes="bare" IsChecked="{Binding HasEndTime}" />
+                            </Grid>
+                        </Panel>
+                    </Border>
+
+                    <Border Classes="formRow" IsVisible="{Binding HasEndTime}">
+                        <Grid Classes="field" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+                            <TextBlock Classes="fieldLabel" Text="{markup:Localize End}" />
+                            <Grid Classes="fieldControl dateTime" ColumnDefinitions="*,Auto">
+                                <DatePicker Grid.Column="0" Classes="winOnly"
+                                            SelectedDate="{Binding EndDate, Mode=TwoWay, Converter={x:Static converters:DateTimeToOffsetConverter.Instance}}" />
+                                <TimePicker Grid.Column="1" Classes="winOnly"
+                                            ClockIdentifier="24HourClock"
+                                            SelectedTime="{Binding EndTime, Mode=TwoWay}" />
+                                <CalendarDatePicker Grid.Column="0" Classes="macOnly"
+                                                    SelectedDate="{Binding EndDate}" />
+                                <TextBox Grid.Column="1" Classes="macOnly time"
+                                         Text="{Binding EndTime, Mode=TwoWay, Converter={StaticResource TimeSpanToStringConverter}, ConverterParameter='HH:mm'}"
+                                         PlaceholderText="HH:mm" />
+                            </Grid>
+                            <!-- A panel around it, because a visibility bound on the text itself would win over the platform style -->
+                            <Panel Grid.Row="2" Grid.ColumnSpan="2" Classes="winOnly">
+                                <TextBlock Classes="fieldNote num"
+                                           IsVisible="{Binding DurationDisplay, Converter={StaticResource NullToBoolConverter}}">
+                                    <Run Text="{markup:Localize Duration}" />
+                                    <Run Text="{Binding DurationDisplay}" />
+                                </TextBlock>
+                            </Panel>
+                        </Grid>
+                    </Border>
+
+                </StackPanel>
+            </Border>
+
+            <TextBlock Classes="validationError"
+                       Text="{Binding ValidationError}"
+                       IsVisible="{Binding ValidationError, Converter={StaticResource NullToBoolConverter}}" />
+
+        </StackPanel>
+
+        <!-- Windows: two buttons of the same width on a darker strip -->
+        <Border Grid.Row="1" Classes="dialogFooter winOnly">
+            <Grid ColumnDefinitions="*,8,*">
+                <Button Grid.Column="0" Classes="accent dialogButton"
+                        Content="{markup:Localize Save}"
+                        Command="{Binding SaveCommand}" />
+                <Button Grid.Column="2" Classes="dialogButton"
+                        Content="{markup:Localize Cancel}"
+                        Command="{Binding CancelCommand}" />
+            </Grid>
+        </Border>
+
+        <!-- macOS: the duration on the left, the buttons on the right -->
+        <Grid Grid.Row="1" Classes="dialogFooter macOnly" ColumnDefinitions="*,Auto,8,Auto">
+            <TextBlock Classes="fieldNote num" VerticalAlignment="Center"
+                       IsVisible="{Binding DurationDisplay, Converter={StaticResource NullToBoolConverter}}">
+                <Run Text="{markup:Localize Duration}" />
+                <Run Text="{Binding DurationDisplay}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+            </TextBlock>
+            <Button Grid.Column="1" Classes="dialogButton"
+                    Content="{markup:Localize Cancel}"
+                    Command="{Binding CancelCommand}" />
+            <Button Grid.Column="3" Classes="accent dialogButton"
+                    Content="{markup:Localize Save}"
+                    Command="{Binding SaveCommand}" />
+        </Grid>
+
+    </Grid>
+</UserControl>
