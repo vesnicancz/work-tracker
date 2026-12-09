@@ -104,9 +104,6 @@
   <data name="ScheduledWorkUntil" xml:space="preserve">
     <value>do {0}</value>
   </data>
-  <data name="ActiveWork" xml:space="preserve">
-    <value>Aktivní práce</value>
-  </data>
   <data name="Ticket" xml:space="preserve">
     <value>Ticket</value>
   </data>
@@ -114,13 +111,13 @@
     <value>Popis</value>
   </data>
   <data name="StopWork" xml:space="preserve">
-    <value>ZASTAVIT PRÁCI</value>
+    <value>Zastavit práci</value>
   </data>
   <data name="StartWork" xml:space="preserve">
     <value>Zahájit práci</value>
   </data>
   <data name="WorkInputHint" xml:space="preserve">
-    <value>PROJ-123 Práce na funkci</value>
+    <value>PROJ-123 Na čem pracuješ?</value>
   </data>
   <data name="Detected" xml:space="preserve">
     <value>Detekováno: </value>
@@ -152,17 +149,8 @@
   <data name="Duration" xml:space="preserve">
     <value>Trvání</value>
   </data>
-  <data name="Status" xml:space="preserve">
-    <value>Stav</value>
-  </data>
   <data name="Actions" xml:space="preserve">
     <value>Akce</value>
-  </data>
-  <data name="Done" xml:space="preserve">
-    <value>Hotovo</value>
-  </data>
-  <data name="Active" xml:space="preserve">
-    <value>Aktivní</value>
   </data>
   <data name="NoTicket" xml:space="preserve">
     <value>Bez ticketu</value>
@@ -893,4 +881,45 @@ Váš výkaz práce také ne.</value>
   <data name="ErrorNotFound" xml:space="preserve">
     <value>Záznam už neexistuje.</value>
   </data>
+  <!-- Main window -->
+  <data name="DurationMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="DurationHoursMinutes" xml:space="preserve">
+    <value>{0} h {1:00} min</value>
+  </data>
+  <data name="RunningSince" xml:space="preserve">
+    <value>Běží od {0}</value>
+  </data>
+  <data name="EntryCountOne" xml:space="preserve">
+    <value>{0} záznam</value>
+  </data>
+  <data name="EntryCountFew" xml:space="preserve">
+    <value>{0} záznamy</value>
+  </data>
+  <data name="EntryCountMany" xml:space="preserve">
+    <value>{0} záznamů</value>
+  </data>
+  <data name="RunningCount" xml:space="preserve">
+    <value>{0} běží</value>
+  </data>
+  <data name="PomodoroUntil" xml:space="preserve">
+    <value>do {0}</value>
+  </data>
+  <data name="NewWork" xml:space="preserve">
+    <value>Nová práce</value>
+  </data>
+  <data name="NewEntry" xml:space="preserve">
+    <value>Nový záznam</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Celkem</value>
+  </data>
+  <data name="RunningNow" xml:space="preserve">
+    <value>běží</value>
+  </data>
+  <data name="DayOverviewToday" xml:space="preserve">
+    <value>dnes</value>
+  </data>
+
 </root>

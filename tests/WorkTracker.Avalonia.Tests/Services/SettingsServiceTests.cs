@@ -46,6 +46,18 @@ public class SettingsServiceTests : IDisposable
 		File.WriteAllText(Path.Combine(_settingsDir, "settings.json"), content);
 	}
 
+	[Fact]
+	public async Task SaveSettingsAsync_RaisesSettingsChanged()
+	{
+		var sut = CreateSut();
+		var raised = 0;
+		sut.SettingsChanged += (_, _) => raised++;
+
+		await sut.SaveSettingsAsync(new ApplicationSettings(), TestContext.Current.CancellationToken);
+
+		raised.Should().Be(1);
+	}
+
 	#region Constructor / LoadSettings
 
 	[Fact]

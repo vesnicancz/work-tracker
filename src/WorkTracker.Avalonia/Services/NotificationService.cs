@@ -60,41 +60,26 @@ public sealed class NotificationService : INotificationService
 			var text = new TextBlock
 			{
 				Text = message,
-				FontSize = 14,
-				FontWeight = FontWeight.Medium,
 				TextWrapping = TextWrapping.Wrap,
 				MaxWidth = 400,
 				VerticalAlignment = VerticalAlignment.Center
 			};
 
+			// The look is the "toast" style's; only the status color is chosen here. Resource bindings
+			// rather than looked-up brushes, so a toast on screen follows a switch of the variant.
 			var border = new Border
 			{
-				BorderThickness = new Thickness(1),
-				CornerRadius = new CornerRadius(4),
-				Padding = new Thickness(16, 12),
+				Classes = { "toast" },
 				Margin = new Thickness(0, 4),
 				HorizontalAlignment = HorizontalAlignment.Center,
-				BoxShadow = new BoxShadows(new BoxShadow
-				{
-					OffsetX = 0,
-					OffsetY = 2,
-					Blur = 10,
-					Color = Color.Parse("#40000000")
-				}),
 				Child = new StackPanel
 				{
 					Orientation = global::Avalonia.Layout.Orientation.Horizontal,
-					Spacing = 12,
+					Spacing = 10,
 					Children = { statusIcon, text }
 				}
 			};
-
-			// Resource bindings rather than looked-up brushes, so a toast on screen follows a switch
-			// between the light and the dark variant.
-			border[!Border.BackgroundProperty] = new DynamicResourceExtension("ToastBackground");
-			border[!Border.BorderBrushProperty] = new DynamicResourceExtension("CardBorder");
 			statusIcon[!MaterialIcon.ForegroundProperty] = new DynamicResourceExtension(statusBrushKey);
-			text[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("TextPrimary");
 
 			host.Children.Add(border);
 

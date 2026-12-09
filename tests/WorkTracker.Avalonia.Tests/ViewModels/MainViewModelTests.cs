@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,12 +19,24 @@ public class MainViewModelTests
 {
 	private static DateTime LocalNow => MainViewModelHarness.LocalNow;
 
+	private static WorkEntryRowViewModel Row(MainViewModelHarness harness, WorkEntry entry) =>
+		new(entry, -1, harness.Localization.Object, LocalNow);
+
+	/// <summary>
+	/// Makes the localized texts show their key and arguments, such as <c>EntryCountFew:3</c>.
+	/// </summary>
+	private static void UseFormattedStrings(MainViewModelHarness harness) =>
+		harness.Localization
+			.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
+			.Returns((string key, object[] args) => $"{key}:{string.Join("|", args)}");
+
 	[Fact]
 	public Task Constructor_LoadsEntriesForTodayAndComputesTotal() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
 		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTimes(9, 10).Build());
 		harness.Entries.Add(new WorkEntryBuilder().WithId(2).WithTimes(10, 12).Build());
+		UseFormattedStrings(harness);
 
 		using var vm = harness.CreateViewModel();
 
@@ -31,7 +44,7 @@ public class MainViewModelTests
 		harness.WorkEntryService.Verify(
 			s => s.GetWorkEntriesByDateAsync(LocalNow.Date, It.IsAny<CancellationToken>()), Times.Once);
 		vm.WorkEntries.Should().HaveCount(2);
-		vm.TotalDayDuration.Should().Be("03:00:00");
+		vm.DayTotalDisplay.Should().Be("DurationHoursMinutes:3|0");
 	});
 
 	[Fact]
@@ -182,7 +195,7 @@ public class MainViewModelTests
 			.ReturnsAsync(Result.Success());
 		using var vm = harness.CreateViewModel();
 
-		await ((IAsyncRelayCommand<WorkEntry>)vm.DeleteWorkEntryCommand).ExecuteAsync(entry);
+		await ((IAsyncRelayCommand<WorkEntryRowViewModel>)vm.DeleteWorkEntryCommand).ExecuteAsync(Row(harness, entry));
 
 		harness.WorklogState.Verify(s => s.DeleteWorkEntryAsync(42, It.IsAny<CancellationToken>()), Times.Once);
 		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Once);
@@ -198,7 +211,7 @@ public class MainViewModelTests
 			.ReturnsAsync(false);
 		using var vm = harness.CreateViewModel();
 
-		await ((IAsyncRelayCommand<WorkEntry>)vm.DeleteWorkEntryCommand).ExecuteAsync(entry);
+		await ((IAsyncRelayCommand<WorkEntryRowViewModel>)vm.DeleteWorkEntryCommand).ExecuteAsync(Row(harness, entry));
 
 		harness.WorklogState.Verify(
 			s => s.DeleteWorkEntryAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -226,6 +239,42 @@ public class MainViewModelTests
 	});
 
 	[Fact]
+	public Task Refresh_ThatFinishesAfterAnotherDayWasSelected_IsDropped() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		var yesterday = new TaskCompletionSource<IEnumerable<WorkEntry>>();
+		harness.WorkEntryService
+			.Setup(s => s.GetWorkEntriesByDateAsync(LocalNow.Date.AddDays(-1), It.IsAny<CancellationToken>()))
+			.Returns(yesterday.Task);
+		using var vm = harness.CreateViewModel();
+
+		vm.PreviousDayCommand.Execute(null);
+		vm.GoToTodayCommand.Execute(null);
+		yesterday.SetResult([new WorkEntryBuilder().WithId(1).WithTicketId("OLD-1").WithTimes(9, 10).Build()]);
+
+		vm.SelectedDate.Should().Be(LocalNow.Date);
+		vm.WorkEntries.Should().BeEmpty();
+		vm.Overview.Total.Should().Be(TimeSpan.Zero);
+	});
+
+	[Fact]
+	public Task OpenSettings_AfterTheDialogCloses_RefreshesTheSuggestionsButton() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		using var vm = harness.CreateViewModel();
+		var raised = new List<string?>();
+		harness.Dialogs
+			.Setup(d => d.ShowSettingsDialogAsync())
+			.Callback(() => raised.Clear())
+			.Returns(Task.FromResult(true));
+		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+		await ((IAsyncRelayCommand)vm.OpenSettingsCommand).ExecuteAsync(null);
+
+		raised.Should().Contain(nameof(MainViewModel.HasSuggestionPlugins));
+	});
+
+	[Fact]
 	public Task StartWorkFromHistory_CreatesNewEntryStartingNow() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();
@@ -235,10 +284,189 @@ public class MainViewModelTests
 			.ReturnsAsync(Result.Success(true));
 		using var vm = harness.CreateViewModel();
 
-		await ((IAsyncRelayCommand<WorkEntry>)vm.StartWorkFromHistoryCommand).ExecuteAsync(entry);
+		await ((IAsyncRelayCommand<WorkEntryRowViewModel>)vm.StartWorkFromHistoryCommand).ExecuteAsync(Row(harness, entry));
 
 		harness.EditOrchestrator.Verify(
 			o => o.SaveNewAsync("PROJ-7", LocalNow, null, "Old work", It.IsAny<CancellationToken>()), Times.Once);
 		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Once);
+	});
+
+	[Theory]
+	[InlineData(0, 0, "EntryCountMany:0")]
+	[InlineData(1, 0, "EntryCountOne:1")]
+	[InlineData(2, 0, "EntryCountFew:2")]
+	[InlineData(4, 0, "EntryCountFew:4")]
+	[InlineData(5, 0, "EntryCountMany:5")]
+	[InlineData(3, 1, "EntryCountFew:3 · RunningCount:1")]
+	public Task EntriesSummary_ChoosesPluralFormAndCountsRunning(int count, int running, string expected) => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		for (var i = 0; i < count; i++)
+		{
+			var builder = new WorkEntryBuilder().WithId(i + 1).WithTimes(8 + i, 9 + i);
+			harness.Entries.Add(i < running ? builder.Active().Build() : builder.Build());
+		}
+
+		using var vm = harness.CreateViewModel();
+
+		vm.EntriesSummary.Should().Be(expected);
+	});
+
+	[Fact]
+	public Task Overview_SplitsTheDayByProjectAndRanksTheRows() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTicketId("AAA-1").WithTimes(9, 10).Build());
+		harness.Entries.Add(new WorkEntryBuilder().WithId(2).WithTicketId("BBB-1").WithTimes(10, 12).Build());
+		harness.Entries.Add(new WorkEntryBuilder().WithId(3).WithTicketId(null).WithTimes(12, 13).Build());
+
+		using var vm = harness.CreateViewModel();
+
+		vm.OverviewCategories.Should().Equal(
+			new DayCategoryItem("BBB", "DurationHoursMinutes:2|0", 0),
+			new DayCategoryItem("AAA", "DurationHoursMinutes:1|0", 1),
+			new DayCategoryItem("NoTicket", "DurationHoursMinutes:1|0", -1));
+		vm.WorkEntries.Select(r => r.IsPrimaryProject).Should().Equal(false, true, false);
+		vm.WorkEntries.Select(r => r.IsSecondaryProject).Should().Equal(true, false, false);
+		vm.DayTotalDisplay.Should().Be("DurationHoursMinutes:4|0");
+	});
+
+	[Fact]
+	public Task SelectedDateDisplay_IsALongDateWithCapitalLetter() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var vm = harness.CreateViewModel();
+		var raised = new List<string?>();
+		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+		vm.SelectedDateDisplay.Should().Be("Čtvrtek 15. ledna 2026");
+		vm.IsSelectedDateToday.Should().BeTrue();
+
+		vm.PreviousDayCommand.Execute(null);
+
+		vm.SelectedDateDisplay.Should().Be("Středa 14. ledna 2026");
+		vm.IsSelectedDateToday.Should().BeFalse();
+		raised.Should().Contain([nameof(MainViewModel.SelectedDateDisplay), nameof(MainViewModel.IsSelectedDateToday)]);
+	});
+
+	[Fact]
+	public Task LanguageChange_RefreshesComputedTextsAndRows() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTimes(9, 10).Build());
+		using var vm = harness.CreateViewModel();
+		var raised = new List<string?>();
+		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+		vm.WorkEntries[0].DurationText.Should().Be("DurationHoursMinutes:1|0");
+
+		harness.Localization
+			.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
+			.Returns((string key, object[] args) => $"other {key}:{string.Join("|", args)}");
+		harness.Localization.Raise(l => l.PropertyChanged += null, harness.Localization.Object, new PropertyChangedEventArgs(string.Empty));
+
+		vm.WorkEntries[0].DurationText.Should().Be("other DurationHoursMinutes:1|0");
+		raised.Should().Contain(string.Empty);
+	});
+
+	[Fact]
+	public Task CurrentWork_ShowsRunningSinceAndElapsedTime() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		using var vm = harness.CreateViewModel();
+		vm.ElapsedTime.Should().Be("0:00:00");
+		vm.RunningSinceDisplay.Should().BeNull();
+
+		var work = new WorkEntryBuilder().WithStartTime(LocalNow.AddMinutes(-42).AddSeconds(-18)).Active().Build();
+		harness.WorklogState.SetupGet(s => s.IsWorking).Returns(true);
+		harness.WorklogState.SetupGet(s => s.CurrentWork).Returns(work);
+		harness.WorklogState.Raise(s => s.CurrentWorkChanged += null, harness.WorklogState.Object, work);
+
+		vm.ElapsedTime.Should().Be("0:42:18");
+		vm.RunningSinceDisplay.Should().Be("RunningSince:11:17");
+	});
+
+	[Fact]
+	public Task StartFavorite_AsTemplate_OpensTheEntryDialog() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		var favorite = new FavoriteWorkItem { Name = "Standup", TicketId = "PROJ-1", Description = "Daily", ShowAsTemplate = true };
+		using var vm = harness.CreateViewModel();
+
+		await ((IAsyncRelayCommand<FavoriteWorkItem>)vm.StartFavoriteCommand).ExecuteAsync(favorite);
+
+		harness.Dialogs.Verify(d => d.ShowNewWorkEntryDialogAsync("PROJ-1", "Daily", null, null, null), Times.Once);
+		harness.WorklogState.Verify(
+			s => s.StartTrackingAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+	});
+
+	[Fact]
+	public Task StartFavorite_Direct_StartsTrackingAndNotifies() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		var favorite = new FavoriteWorkItem { Name = "Standup", TicketId = "PROJ-1", Description = "Daily" };
+		harness.WorklogState
+			.Setup(s => s.StartTrackingAsync("PROJ-1", "Daily", It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success(new WorkEntryBuilder().Active().Build()));
+		using var vm = harness.CreateViewModel();
+
+		await ((IAsyncRelayCommand<FavoriteWorkItem>)vm.StartFavoriteCommand).ExecuteAsync(favorite);
+
+		harness.WorklogState.Verify(s => s.StartTrackingAsync("PROJ-1", "Daily", It.IsAny<CancellationToken>()), Times.Once);
+		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Once);
+		harness.Dialogs.Verify(
+			d => d.ShowNewWorkEntryDialogAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>()), Times.Never);
+	});
+
+	[Fact]
+	public Task StartFavorite_Failure_ShowsError() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		var favorite = new FavoriteWorkItem { Name = "Standup", TicketId = "PROJ-1" };
+		harness.WorklogState
+			.Setup(s => s.StartTrackingAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Failure<WorkEntry>("overlap detected"));
+		using var vm = harness.CreateViewModel();
+
+		await ((IAsyncRelayCommand<FavoriteWorkItem>)vm.StartFavoriteCommand).ExecuteAsync(favorite);
+
+		harness.Dialogs.Verify(d => d.ShowErrorAsync("overlap detected", It.IsAny<string>()), Times.Once);
+		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Never);
+	});
+
+	[Fact]
+	public Task SettingsChanged_RefreshesFavoritesAndPomodoro() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var vm = harness.CreateViewModel();
+		var raised = new List<string?>();
+		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+		var pomodoroRaised = new List<string?>();
+		vm.Pomodoro.PropertyChanged += (_, e) => pomodoroRaised.Add(e.PropertyName);
+		vm.HasFavorites.Should().BeFalse();
+
+		harness.AppSettings.FavoriteWorkItems.Add(new FavoriteWorkItem { Name = "Standup" });
+		harness.Settings.Raise(s => s.SettingsChanged += null, harness.Settings.Object, EventArgs.Empty);
+
+		vm.Favorites.Should().ContainSingle().Which.Name.Should().Be("Standup");
+		vm.HasFavorites.Should().BeTrue();
+		raised.Should().Contain([nameof(MainViewModel.Favorites), nameof(MainViewModel.HasFavorites)]);
+		pomodoroRaised.Should().Contain(nameof(PomodoroViewModel.IsEnabled));
+	});
+
+	[Fact]
+	public Task Dispose_StopsListeningToSettingsChanges() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		var vm = harness.CreateViewModel();
+		vm.Dispose();
+
+		harness.AppSettings.FavoriteWorkItems.Add(new FavoriteWorkItem { Name = "Standup" });
+		harness.Settings.Raise(s => s.SettingsChanged += null, harness.Settings.Object, EventArgs.Empty);
+
+		vm.Favorites.Should().BeEmpty();
 	});
 }

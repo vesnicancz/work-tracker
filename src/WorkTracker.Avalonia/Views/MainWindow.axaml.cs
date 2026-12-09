@@ -1,10 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.Services.MacOS;
 using WorkTracker.Avalonia.ViewModels;
-using WorkTracker.Domain.Entities;
 using WorkTracker.Avalonia.Models;
 
 namespace WorkTracker.Avalonia.Views;
@@ -43,7 +43,8 @@ public partial class MainWindow : Window
 
 		// Swap loading indicator for main content
 		LoadingPanel.IsVisible = false;
-		MainContent.IsVisible = true;
+		Sidebar.IsVisible = true;
+		ContentLayer.IsVisible = true;
 
 		// Set application window icon
 		Icon = AppIconProvider.GetIcon() ?? Icon;
@@ -122,15 +123,34 @@ public partial class MainWindow : Window
 		}
 	}
 
-	private void OnDataGridDoubleTapped(object? sender, TappedEventArgs e)
+	/// <summary>
+	/// A double click on a row edits that row. Not one on a button in it, which has its own action,
+	/// nor one on the empty space under the rows.
+	/// </summary>
+	private void OnEntryDoubleTapped(object? sender, TappedEventArgs e)
 	{
-		if (DataContext is MainViewModel vm && vm.SelectedWorkEntry is WorkEntry entry)
+		if (e.Source is not global::Avalonia.Visual source || source.FindAncestorOfType<Button>(includeSelf: true) != null)
 		{
-			if (vm.EditWorkEntryCommand.CanExecute(entry))
-			{
-				vm.EditWorkEntryCommand.Execute(entry);
-			}
+			return;
+		}
+
+		if (source.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is WorkEntryRowViewModel row
+			&& DataContext is MainViewModel vm
+			&& vm.EditWorkEntryCommand.CanExecute(row))
+		{
+			vm.EditWorkEntryCommand.Execute(row);
 		}
 	}
 
+	/// <summary>
+	/// The calendar that drops down from the toolbar closes once the user picks a date. The binding
+	/// sets the selected date too, when the calendar opens, and that must not close it.
+	/// </summary>
+	private void OnCalendarDatePicked(object? sender, SelectionChangedEventArgs e)
+	{
+		if (sender is Calendar { IsPointerOver: true } or Calendar { IsKeyboardFocusWithin: true })
+		{
+			CalendarButton.Flyout?.Hide();
+		}
+	}
 }

@@ -6,7 +6,6 @@
     <Application.Styles>
         <FluentTheme />
         <materialIcons:MaterialIconStyles />
-        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
         <StyleInclude Source="avares://WorkTracker.Avalonia/Resources/Styles/Styles.axaml" />
     </Application.Styles>
 </Application>

@@ -46,11 +46,11 @@ public class WindowSmokeTests
 	}
 
 	[Theory]
-	[InlineData(PomodoroPhase.Work, "PomodoroWorkForeground")]
-	[InlineData(PomodoroPhase.ShortBreak, "PomodoroBreakForeground")]
-	[InlineData(PomodoroPhase.LongBreak, "PomodoroLongBreakForeground")]
-	[InlineData(PomodoroPhase.Idle, "TextPrimary")]
-	public Task PomodoroCard_AccentsTheTimerInTheColorOfThePhase(PomodoroPhase phase, string foreground) => UiThread.Dispatch(() =>
+	[InlineData(PomodoroPhase.Work, "PomodoroWorkForeground", "PomodoroWorkFill")]
+	[InlineData(PomodoroPhase.ShortBreak, "PomodoroBreakForeground", "SuccessFill")]
+	[InlineData(PomodoroPhase.LongBreak, "PomodoroLongBreakForeground", "Accent")]
+	[InlineData(PomodoroPhase.Idle, "TextPrimary", null)]
+	public Task PomodoroCard_ShowsThePhaseAndTheRingInTheColorOfThePhase(PomodoroPhase phase, string foreground, string? ring) => UiThread.Dispatch(() =>
 	{
 		InEveryVariant(variant =>
 		{
@@ -64,10 +64,16 @@ public class WindowSmokeTests
 			{
 				viewModel.Pomodoro.UpdatePhase(phase);
 
-				var card = window.FindControl<Border>("PomodoroCard")!;
-				card.Background.Should().BeSameAs(FindBrush(window, "CardBackground"), $"in the {variant} variant");
-				window.FindControl<TextBlock>("PomodoroTimeText")!.Foreground.Should().BeSameAs(FindBrush(window, foreground), $"in the {variant} variant");
-				window.FindControl<Icon>("PomodoroIcon")!.Foreground.Should().BeSameAs(FindBrush(window, foreground), $"in the {variant} variant");
+				window.FindControl<TextBlock>("PomodoroPhaseText")!.Foreground.Should().BeSameAs(FindBrush(window, foreground), $"in the {variant} variant");
+				var stroke = window.FindControl<ProgressRing>("PomodoroRing")!.Stroke;
+				if (ring == null)
+				{
+					stroke.Should().BeNull($"in the {variant} variant");
+				}
+				else
+				{
+					stroke.Should().BeSameAs(FindBrush(window, ring), $"in the {variant} variant");
+				}
 			}
 			finally
 			{
@@ -91,15 +97,13 @@ public class WindowSmokeTests
 		{
 			viewModel.Pomodoro.UpdatePhase(PomodoroPhase.Work);
 			app.RequestedThemeVariant = ThemeVariant.Light;
-			var light = window.FindControl<Border>("PomodoroCard")!.Background;
+			var phaseText = window.FindControl<TextBlock>("PomodoroPhaseText")!;
+			var light = phaseText.Foreground;
 
 			app.RequestedThemeVariant = ThemeVariant.Dark;
 
-			var card = window.FindControl<Border>("PomodoroCard")!;
-			card.Background.Should().NotBeSameAs(light);
-			card.Background.Should().BeSameAs(FindBrush(window, "CardBackground"));
-			window.FindControl<TextBlock>("PomodoroTimeText")!.Foreground
-				.Should().BeSameAs(FindBrush(window, "PomodoroWorkForeground"));
+			phaseText.Foreground.Should().NotBeSameAs(light);
+			phaseText.Foreground.Should().BeSameAs(FindBrush(window, "PomodoroWorkForeground"));
 		}
 		finally
 		{
@@ -132,8 +136,9 @@ public class WindowSmokeTests
 		window.Initialize(viewModel, tray.Object, harness.Settings.Object);
 
 		window.IsVisible.Should().BeFalse();
-		window.FindControl<StackPanel>("LoadingPanel")!.IsVisible.Should().BeFalse();
-		window.FindControl<Grid>("MainContent")!.IsVisible.Should().BeTrue();
+		window.FindControl<ProgressBar>("LoadingPanel")!.IsVisible.Should().BeFalse();
+		window.FindControl<Grid>("Sidebar")!.IsVisible.Should().BeTrue();
+		window.FindControl<Border>("ContentLayer")!.IsVisible.Should().BeTrue();
 		window.FindControl<StackPanel>("NotificationHost").Should().NotBeNull();
 		window.DataContext.Should().BeSameAs(viewModel);
 		tray.Verify(t => t.Initialize(), Times.Once);
@@ -157,13 +162,13 @@ public class WindowSmokeTests
 		using var viewModel = harness.CreateViewModel();
 		window.Initialize(viewModel, new Mock<ITrayIconService>().Object, harness.Settings.Object);
 
-		viewModel.ElapsedTime.Should().Be("00:00:00", "starting minimized pauses the timer");
+		viewModel.ElapsedTime.Should().Be("0:00:00", "starting minimized pauses the timer");
 
 		window.Show();
 
 		try
 		{
-			viewModel.ElapsedTime.Should().Be("01:00:00");
+			viewModel.ElapsedTime.Should().Be("1:00:00");
 		}
 		finally
 		{
@@ -212,7 +217,7 @@ public class WindowSmokeTests
 		using var viewModel = harness.CreateViewModel();
 		window.Initialize(viewModel, tray.Object, harness.Settings.Object);
 		window.Show();
-		viewModel.ElapsedTime.Should().Be("01:00:00");
+		viewModel.ElapsedTime.Should().Be("1:00:00");
 
 		window.HideToTray();
 
@@ -222,7 +227,7 @@ public class WindowSmokeTests
 
 		// Showing it again resumes the display timer.
 		window.Show();
-		viewModel.ElapsedTime.Should().Be("01:00:00");
+		viewModel.ElapsedTime.Should().Be("1:00:00");
 		window.Hide();
 	});
 

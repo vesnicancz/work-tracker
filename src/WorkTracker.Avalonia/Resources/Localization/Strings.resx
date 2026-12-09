@@ -104,9 +104,6 @@
   <data name="ScheduledWorkUntil" xml:space="preserve">
     <value>until {0}</value>
   </data>
-  <data name="ActiveWork" xml:space="preserve">
-    <value>Active Work</value>
-  </data>
   <data name="Ticket" xml:space="preserve">
     <value>Ticket</value>
   </data>
@@ -114,13 +111,13 @@
     <value>Description</value>
   </data>
   <data name="StopWork" xml:space="preserve">
-    <value>STOP WORK</value>
+    <value>Stop work</value>
   </data>
   <data name="StartWork" xml:space="preserve">
     <value>Start Work</value>
   </data>
   <data name="WorkInputHint" xml:space="preserve">
-    <value>PROJ-123 Working on feature</value>
+    <value>PROJ-123 What are you working on?</value>
   </data>
   <data name="Detected" xml:space="preserve">
     <value>Detected: </value>
@@ -152,17 +149,8 @@
   <data name="Duration" xml:space="preserve">
     <value>Duration</value>
   </data>
-  <data name="Status" xml:space="preserve">
-    <value>Status</value>
-  </data>
   <data name="Actions" xml:space="preserve">
     <value>Actions</value>
-  </data>
-  <data name="Done" xml:space="preserve">
-    <value>Done</value>
-  </data>
-  <data name="Active" xml:space="preserve">
-    <value>Active</value>
   </data>
   <data name="NoTicket" xml:space="preserve">
     <value>No ticket</value>
@@ -893,4 +881,45 @@ Neither is your timesheet.</value>
   <data name="ErrorNotFound" xml:space="preserve">
     <value>The entry no longer exists.</value>
   </data>
+  <!-- Main window -->
+  <data name="DurationMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="DurationHoursMinutes" xml:space="preserve">
+    <value>{0} h {1:00} min</value>
+  </data>
+  <data name="RunningSince" xml:space="preserve">
+    <value>Running since {0}</value>
+  </data>
+  <data name="EntryCountOne" xml:space="preserve">
+    <value>{0} entry</value>
+  </data>
+  <data name="EntryCountFew" xml:space="preserve">
+    <value>{0} entries</value>
+  </data>
+  <data name="EntryCountMany" xml:space="preserve">
+    <value>{0} entries</value>
+  </data>
+  <data name="RunningCount" xml:space="preserve">
+    <value>{0} running</value>
+  </data>
+  <data name="PomodoroUntil" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="NewWork" xml:space="preserve">
+    <value>New work</value>
+  </data>
+  <data name="NewEntry" xml:space="preserve">
+    <value>New entry</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="RunningNow" xml:space="preserve">
+    <value>running</value>
+  </data>
+  <data name="DayOverviewToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+
 </root>

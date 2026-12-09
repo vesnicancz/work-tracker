@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using WorkTracker.Application.Services;
@@ -24,6 +25,7 @@ internal sealed class MainViewModelHarness
 	public Mock<IWorkSuggestionOrchestrator> SuggestionOrchestrator { get; } = new();
 	public Mock<IPomodoroService> PomodoroService { get; } = new();
 	public Mock<ISettingsService> Settings { get; } = new();
+	public ApplicationSettings AppSettings { get; } = new();
 	public Mock<ILocalizationService> Localization { get; } = new();
 	public Mock<IWorkEntryService> WorkEntryService { get; } = new();
 	public Mock<IUiDispatcher> UiDispatcher { get; } = new();
@@ -32,13 +34,14 @@ internal sealed class MainViewModelHarness
 	public MainViewModelHarness()
 	{
 		UiDispatcher.Setup(d => d.Post(It.IsAny<Action>())).Callback<Action>(action => action());
-		Settings.SetupGet(s => s.Settings).Returns(new ApplicationSettings());
+		Settings.SetupGet(s => s.Settings).Returns(AppSettings);
+		Localization.SetupGet(l => l.CurrentCulture).Returns(new CultureInfo("cs-CZ"));
 		Localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
 		Localization.Setup(l => l.GetString(It.IsAny<string>())).Returns((string key) => key);
 		Localization.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
 			.Returns((string key, object[] _) => key);
 		PomodoroService.Setup(p => p.GetSnapshot())
-			.Returns(new PomodoroSnapshot(PomodoroPhase.Work, TimeSpan.FromMinutes(25), 0, 4, false));
+			.Returns(new PomodoroSnapshot(PomodoroPhase.Work, TimeSpan.FromMinutes(25), TimeSpan.FromMinutes(25), 0, 4, false));
 		WorkEntryService
 			.Setup(s => s.GetWorkEntriesByDateAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(() => Entries);

@@ -16,4 +16,9 @@ public interface ISettingsService
 	/// Get current settings
 	/// </summary>
 	ApplicationSettings Settings { get; }
+
+	/// <summary>
+	/// Raised after the settings were saved. May come from any thread.
+	/// </summary>
+	event EventHandler? SettingsChanged;
 }

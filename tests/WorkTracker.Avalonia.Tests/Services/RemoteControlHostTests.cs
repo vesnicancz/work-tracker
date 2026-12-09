@@ -44,7 +44,7 @@ public sealed class RemoteControlHostTests : IDisposable
 			.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
 			.Returns((string key, object[] args) => $"{key}: {string.Join(", ", args)}");
 
-		_pomodoro.Setup(p => p.GetSnapshot()).Returns(new PomodoroSnapshot(PomodoroPhase.Idle, TimeSpan.Zero, 0, 4, false));
+		_pomodoro.Setup(p => p.GetSnapshot()).Returns(new PomodoroSnapshot(PomodoroPhase.Idle, TimeSpan.Zero, TimeSpan.Zero, 0, 4, false));
 		SetRecentEntries();
 
 		_host = new RemoteControlHost(
@@ -328,7 +328,7 @@ public sealed class RemoteControlHostTests : IDisposable
 	[InlineData(PomodoroPhase.LongBreak, StatusIndicatorState.LongBreak)]
 	public async Task GetState_MapsPomodoro(PomodoroPhase phase, StatusIndicatorState expected)
 	{
-		_pomodoro.Setup(p => p.GetSnapshot()).Returns(new PomodoroSnapshot(phase, TimeSpan.FromMinutes(3), 1, 4, true));
+		_pomodoro.Setup(p => p.GetSnapshot()).Returns(new PomodoroSnapshot(phase, TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(5), 1, 4, true));
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 

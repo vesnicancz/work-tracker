@@ -1,11 +1,14 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Avalonia;
+using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
@@ -14,6 +17,8 @@ namespace WorkTracker.Avalonia.ViewModels;
 
 public class MainViewModel : ViewModelBase, IDisposable
 {
+	private const string IdleElapsedTime = "0:00:00";
+
 	private readonly IWorkEntryService _workEntryService;
 	private readonly IDialogService _dialogService;
 	private readonly INotificationService _notificationService;
@@ -21,6 +26,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	private readonly IWorkEntryEditOrchestrator _editOrchestrator;
 	private readonly IWorkSuggestionOrchestrator _suggestionOrchestrator;
 	private readonly IPomodoroService _pomodoroService;
+	private readonly ISettingsService _settingsService;
 	private readonly TimeProvider _timeProvider;
 	private readonly ILocalizationService _localization;
 	private readonly IUiDispatcher _uiDispatcher;
@@ -29,16 +35,19 @@ public class MainViewModel : ViewModelBase, IDisposable
 	private readonly CancellationTokenSource _cts = new();
 	private bool _disposed;
 	private bool _timerPaused;
+	private DateTime _overviewTime;
+	private IReadOnlyList<DayCategoryItem> _overviewCategories = [];
 
-	private string _elapsedTime = "00:00:00";
+	private string _elapsedTime = IdleElapsedTime;
 
 	private string _workInput = string.Empty;
 	private string? _detectedTicketId;
 	private string? _detectedDescription;
-	private ObservableCollection<WorkEntry> _workEntries = new();
+	private ObservableCollection<WorkEntryRowViewModel> _workEntries = new();
 	private DateTime _selectedDate;
-	private WorkEntry? _selectedWorkEntry;
-	private string _totalDayDuration = "00:00:00";
+	private WorkEntryRowViewModel? _selectedWorkEntry;
+	private DayOverview _overview = DayOverview.Empty;
+	private IReadOnlyList<FavoriteWorkItem> _favorites;
 
 	public MainViewModel(
 		IWorkEntryService workEntryService,
@@ -61,17 +70,20 @@ public class MainViewModel : ViewModelBase, IDisposable
 		_editOrchestrator = editOrchestrator;
 		_suggestionOrchestrator = suggestionOrchestrator;
 		_pomodoroService = pomodoroService;
+		_settingsService = settingsService;
 		_localization = localization;
 		_timeProvider = timeProvider;
 		_uiDispatcher = uiDispatcher;
 		_logger = logger;
 		_selectedDate = _timeProvider.GetLocalNow().Date;
+		_favorites = SnapshotFavorites();
 
 		// The Pomodoro service raises these on its timer thread
-		Pomodoro = new PomodoroViewModel(pomodoroService, settingsService, localization);
+		Pomodoro = new PomodoroViewModel(pomodoroService, settingsService, localization, timeProvider);
 		Pomodoro.PhaseChangedOnService += (_, phase) => _uiDispatcher.Post(() => Pomodoro.UpdatePhase(phase));
 		Pomodoro.TickOnService += (_, _) => _uiDispatcher.Post(Pomodoro.UpdateTimeDisplay);
 		_localization.PropertyChanged += OnLocalizationChanged;
+		_settingsService.SettingsChanged += OnSettingsChanged;
 
 		// Initial sync with current service state (may already be running)
 		Pomodoro.UpdatePhase(pomodoroService.CurrentPhase);
@@ -84,12 +96,13 @@ public class MainViewModel : ViewModelBase, IDisposable
 		StartWorkCommand = new AsyncRelayCommand(StartWorkAsync, CanStartWork);
 		StopWorkCommand = new AsyncRelayCommand(StopWorkAsync, CanStopWork);
 		AddWorkEntryCommand = new AsyncRelayCommand(AddWorkEntryAsync);
-		EditWorkEntryCommand = new AsyncRelayCommand<WorkEntry>(EditWorkEntryAsync);
-		DeleteWorkEntryCommand = new AsyncRelayCommand<WorkEntry>(DeleteWorkEntryAsync);
+		EditWorkEntryCommand = new AsyncRelayCommand<WorkEntryRowViewModel>(EditWorkEntryAsync);
+		DeleteWorkEntryCommand = new AsyncRelayCommand<WorkEntryRowViewModel>(DeleteWorkEntryAsync);
 		SubmitWorklogCommand = new AsyncRelayCommand(SubmitWorklogAsync);
 		RefreshCommand = new AsyncRelayCommand(RefreshWorkEntriesAsync);
 		OpenSettingsCommand = new AsyncRelayCommand(OpenSettingsAsync);
-		StartWorkFromHistoryCommand = new AsyncRelayCommand<WorkEntry>(StartWorkFromHistoryAsync);
+		StartWorkFromHistoryCommand = new AsyncRelayCommand<WorkEntryRowViewModel>(StartWorkFromHistoryAsync);
+		StartFavoriteCommand = new AsyncRelayCommand<FavoriteWorkItem>(StartFavoriteAsync);
 		PreviousDayCommand = new RelayCommand(PreviousDay);
 		NextDayCommand = new RelayCommand(NextDay);
 		GoToTodayCommand = new RelayCommand(GoToToday);
@@ -113,6 +126,13 @@ public class MainViewModel : ViewModelBase, IDisposable
 	}
 
 	public bool IsWorking => _worklogStateService.IsWorking;
+
+	/// <summary>
+	/// When the current work started, <c>null</c> when nothing runs.
+	/// </summary>
+	public string? RunningSinceDisplay => CurrentWork is { } work
+		? _localization.GetFormattedString("RunningSince", FormatTime(work.StartTime))
+		: null;
 
 	/// <summary>
 	/// When the scheduled work in progress ends, <c>null</c> when the current work is tracked or there is none.
@@ -146,7 +166,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		set => SetProperty(ref _detectedDescription, value);
 	}
 
-	public ObservableCollection<WorkEntry> WorkEntries
+	public ObservableCollection<WorkEntryRowViewModel> WorkEntries
 	{
 		get => _workEntries;
 		set => SetProperty(ref _workEntries, value);
@@ -159,12 +179,29 @@ public class MainViewModel : ViewModelBase, IDisposable
 		{
 			if (SetProperty(ref _selectedDate, value))
 			{
+				OnPropertyChanged(nameof(SelectedDateDisplay));
+				OnPropertyChanged(nameof(IsSelectedDateToday));
 				_ = RefreshWorkEntriesAsync();
 			}
 		}
 	}
 
-	public WorkEntry? SelectedWorkEntry
+	/// <summary>
+	/// The selected day as a long date in the language of the application, such as "Středa 9. prosince 2026".
+	/// </summary>
+	public string SelectedDateDisplay
+	{
+		get
+		{
+			var culture = _localization.CurrentCulture;
+			var text = SelectedDate.ToString("D", culture);
+			return text.Length == 0 ? text : char.ToUpper(text[0], culture) + text[1..];
+		}
+	}
+
+	public bool IsSelectedDateToday => SelectedDate.Date == _timeProvider.GetLocalNow().Date;
+
+	public WorkEntryRowViewModel? SelectedWorkEntry
 	{
 		get => _selectedWorkEntry;
 		set => SetProperty(ref _selectedWorkEntry, value);
@@ -173,11 +210,85 @@ public class MainViewModel : ViewModelBase, IDisposable
 	public string ActiveTicketDisplay => CurrentWork?.TicketId ?? _localization["NoTicket"];
 	public string ActiveDescriptionDisplay => CurrentWork?.Description ?? _localization["NoDescription"];
 
-	public string TotalDayDuration
+	/// <summary>
+	/// The selected day split by project, refreshed with the entries and every second while work runs.
+	/// </summary>
+	public DayOverview Overview
 	{
-		get => _totalDayDuration;
-		set => SetProperty(ref _totalDayDuration, value);
+		get => _overview;
+		private set
+		{
+			if (SetProperty(ref _overview, value))
+			{
+				OnPropertyChanged(nameof(DayTotalDisplay));
+				RefreshOverviewCategories();
+			}
+		}
 	}
+
+	public string DayTotalDisplay => DurationFormatter.FormatLong(Overview.Total, _localization);
+
+	public IReadOnlyList<DayCategoryItem> OverviewCategories
+	{
+		get => _overviewCategories;
+		private set => SetProperty(ref _overviewCategories, value);
+	}
+
+	/// <summary>
+	/// The overview is rebuilt every second while work runs, but its legend only changes with the
+	/// minute, so the list is replaced only when its texts differ.
+	/// </summary>
+	private void RefreshOverviewCategories()
+	{
+		var categories = Overview.Categories
+			.Select(category => new DayCategoryItem(
+				category.Project ?? _localization["NoTicket"],
+				DurationFormatter.FormatLong(category.Duration, _localization),
+				category.Index))
+			.ToList();
+
+		if (!categories.SequenceEqual(_overviewCategories))
+		{
+			OverviewCategories = categories;
+		}
+	}
+
+	/// <summary>
+	/// The count of the entries of the selected day, and how many of them run.
+	/// </summary>
+	public string EntriesSummary
+	{
+		get
+		{
+			var count = WorkEntries.Count;
+			var key = count switch
+			{
+				1 => "EntryCountOne",
+				>= 2 and <= 4 => "EntryCountFew",
+				_ => "EntryCountMany"
+			};
+			var summary = _localization.GetFormattedString(key, count);
+
+			var running = WorkEntries.Count(row => row.IsActive);
+			return running == 0
+				? summary
+				: $"{summary} · {_localization.GetFormattedString("RunningCount", running)}";
+		}
+	}
+
+	public IReadOnlyList<FavoriteWorkItem> Favorites
+	{
+		get => _favorites;
+		private set
+		{
+			if (SetProperty(ref _favorites, value))
+			{
+				OnPropertyChanged(nameof(HasFavorites));
+			}
+		}
+	}
+
+	public bool HasFavorites => Favorites.Count > 0;
 
 	public PomodoroViewModel Pomodoro { get; }
 
@@ -196,6 +307,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	public ICommand RefreshCommand { get; }
 	public ICommand OpenSettingsCommand { get; }
 	public ICommand StartWorkFromHistoryCommand { get; }
+	public ICommand StartFavoriteCommand { get; }
 	public ICommand PreviousDayCommand { get; }
 	public ICommand NextDayCommand { get; }
 	public ICommand GoToTodayCommand { get; }
@@ -207,7 +319,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	{
 		try
 		{
-			if (IsWorking)
+			if (!_timerPaused)
 			{
 				StartTimer();
 			}
@@ -290,16 +402,16 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 	}
 
-	private async Task EditWorkEntryAsync(WorkEntry? workEntry)
+	private async Task EditWorkEntryAsync(WorkEntryRowViewModel? row)
 	{
-		if (workEntry == null)
+		if (row == null)
 		{
 			return;
 		}
 
 		try
 		{
-			var result = await _dialogService.ShowEditWorkEntryDialogAsync(workEntry);
+			var result = await _dialogService.ShowEditWorkEntryDialogAsync(row.Entry);
 			if (result)
 			{
 				_notificationService.ShowSuccess(_localization["WorkEntryUpdated"]);
@@ -312,13 +424,14 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 	}
 
-	private async Task DeleteWorkEntryAsync(WorkEntry? workEntry)
+	private async Task DeleteWorkEntryAsync(WorkEntryRowViewModel? row)
 	{
-		if (workEntry == null)
+		if (row == null)
 		{
 			return;
 		}
 
+		var workEntry = row.Entry;
 		try
 		{
 			var confirmed = await _dialogService.ShowConfirmationAsync(
@@ -348,13 +461,14 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 	}
 
-	private async Task StartWorkFromHistoryAsync(WorkEntry? workEntry)
+	private async Task StartWorkFromHistoryAsync(WorkEntryRowViewModel? row)
 	{
-		if (workEntry == null)
+		if (row == null)
 		{
 			return;
 		}
 
+		var workEntry = row.Entry;
 		try
 		{
 			var startTime = _timeProvider.GetLocalNow().DateTime;
@@ -378,6 +492,37 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 	}
 
+	private async Task StartFavoriteAsync(FavoriteWorkItem? favorite)
+	{
+		if (favorite == null)
+		{
+			return;
+		}
+
+		try
+		{
+			if (favorite.ShowAsTemplate)
+			{
+				await _dialogService.ShowNewWorkEntryDialogAsync(favorite.TicketId, favorite.Description);
+				return;
+			}
+
+			var result = await _worklogStateService.StartTrackingAsync(favorite.TicketId, favorite.Description, _cts.Token);
+			if (result.IsFailure)
+			{
+				await _dialogService.ShowErrorAsync(_localization.LocalizeError(result));
+				return;
+			}
+			_notificationService.ShowSuccess(_localization["WorkTrackingStarted"]);
+		}
+		catch (OperationCanceledException) when (_disposed) { }
+		catch (Exception ex)
+		{
+			_logger.LogError(ex, "Unexpected error starting favorite work");
+			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToStartWork", ex.Message));
+		}
+	}
+
 	private async Task SubmitWorklogAsync()
 	{
 		try
@@ -396,7 +541,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		try
 		{
 			await _dialogService.ShowSettingsDialogAsync();
-			Pomodoro.RefreshEnabled();
+			// Not on SettingsChanged: the plugins are only started again after the settings are saved
 			OnPropertyChanged(nameof(HasSuggestionPlugins));
 		}
 		catch (Exception ex)
@@ -411,9 +556,21 @@ public class MainViewModel : ViewModelBase, IDisposable
 		try
 		{
 			_cts.Token.ThrowIfCancellationRequested();
-			var entries = await _workEntryService.GetWorkEntriesByDateAsync(SelectedDate, _cts.Token);
-			WorkEntries = new ObservableCollection<WorkEntry>(entries.OrderBy(e => e.StartTime));
-			UpdateTotalDayDuration();
+			var date = SelectedDate;
+			var entries = await _workEntryService.GetWorkEntriesByDateAsync(date, _cts.Token);
+			if (date != SelectedDate)
+			{
+				// Another day was selected meanwhile, and its own refresh is on the way
+				return;
+			}
+
+			var ordered = entries.OrderBy(e => e.StartTime).ToList();
+			var now = _timeProvider.GetLocalNow().DateTime;
+			var overview = DayOverview.Build(ordered, date, now);
+			WorkEntries = new ObservableCollection<WorkEntryRowViewModel>(
+				ordered.Select(e => new WorkEntryRowViewModel(e, ProjectRank(overview, e), _localization, now)));
+			Overview = overview;
+			OnPropertyChanged(nameof(EntriesSummary));
 		}
 		catch (OperationCanceledException) { /* ViewModel is being disposed */ }
 		catch (Exception ex)
@@ -423,22 +580,49 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 	}
 
-	private void UpdateTotalDayDuration()
+	/// <summary>
+	/// Brings the running clocks and the overview up to <paramref name="now"/>.
+	/// </summary>
+	private void UpdateRunningRows(DateTime now)
 	{
-		var totalSeconds = 0.0;
-		foreach (var entry in WorkEntries)
+		var overview = DayOverview.Build(WorkEntries.Select(row => row.Entry), SelectedDate, now);
+		foreach (var row in WorkEntries)
 		{
-			if (entry.IsActive)
+			row.UpdateProjectRank(ProjectRank(overview, row.Entry));
+			if (row.IsActive)
 			{
-				totalSeconds += (_timeProvider.GetLocalNow().DateTime - entry.StartTime).TotalSeconds;
-			}
-			else if (entry.Duration.HasValue)
-			{
-				totalSeconds += entry.Duration.Value.TotalSeconds;
+				row.Refresh(now);
 			}
 		}
-		var total = TimeSpan.FromSeconds(totalSeconds);
-		TotalDayDuration = $"{(int)total.TotalHours:D2}:{total.Minutes:D2}:{total.Seconds:D2}";
+
+		Overview = overview;
+		_overviewTime = now;
+	}
+
+	private static int ProjectRank(DayOverview overview, WorkEntry entry)
+	{
+		var project = DayOverview.ProjectOf(entry.TicketId);
+		return project is null
+			? -1
+			: overview.Categories.First(category => category.Project == project).Index;
+	}
+
+	private static string FormatTime(DateTime time) => time.ToString("H:mm", CultureInfo.InvariantCulture);
+
+	private IReadOnlyList<FavoriteWorkItem> SnapshotFavorites() => _settingsService.Settings.FavoriteWorkItems.ToList();
+
+	private void OnSettingsChanged(object? sender, EventArgs e)
+	{
+		_uiDispatcher.Post(() =>
+		{
+			if (_disposed)
+			{
+				return;
+			}
+
+			Favorites = SnapshotFavorites();
+			Pomodoro.RefreshEnabled();
+		});
 	}
 
 	private void PreviousDay() => SelectedDate = SelectedDate.AddDays(-1);
@@ -477,7 +661,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	/// <summary>
 	/// XAML {markup:Localize} bindings repaint themselves, but strings this ViewModel computed from
 	/// resources cannot - ActiveTicketDisplay/ActiveDescriptionDisplay read the service on each get,
-	/// and PomodoroViewModel caches its phase label in a field. Both need a nudge after a switch.
+	/// while the rows and PomodoroViewModel cache their texts in fields. Both need a nudge after a switch.
 	/// </summary>
 	private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e)
 	{
@@ -488,6 +672,13 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 		_uiDispatcher.Post(() =>
 		{
+			var now = _timeProvider.GetLocalNow().DateTime;
+			foreach (var row in WorkEntries)
+			{
+				row.Refresh(now);
+			}
+
+			RefreshOverviewCategories();
 			OnPropertyChanged(string.Empty);
 			Pomodoro.UpdatePhase(_pomodoroService.CurrentPhase);
 		});
@@ -505,12 +696,18 @@ public class MainViewModel : ViewModelBase, IDisposable
 			return;
 		}
 
+		var now = _timeProvider.GetLocalNow().DateTime;
 		var currentWork = CurrentWork;
 		if (currentWork != null)
 		{
-			var elapsed = _timeProvider.GetLocalNow().DateTime - currentWork.StartTime;
-			ElapsedTime = $"{(int)elapsed.TotalHours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}";
-			UpdateTotalDayDuration();
+			ElapsedTime = DurationFormatter.FormatClock(now > currentWork.StartTime ? now - currentWork.StartTime : TimeSpan.Zero);
+			UpdateRunningRows(now);
+		}
+		else if (now.Minute != _overviewTime.Minute || now.Date != _overviewTime.Date)
+		{
+			// Nothing runs, so only the line at the current time moves, and "today" ends at midnight
+			UpdateRunningRows(now);
+			OnPropertyChanged(nameof(IsSelectedDateToday));
 		}
 	}
 
@@ -527,18 +724,17 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 	private void OnCurrentWorkChanged(object? sender, WorkEntry? currentWork)
 	{
-		if (currentWork != null && !_timerPaused)
+		if (currentWork == null)
 		{
-			StartTimer();
-			OnTimerTick();
+			ElapsedTime = IdleElapsedTime;
 		}
-		else
+		else if (!_timerPaused)
 		{
-			StopTimer();
-			ElapsedTime = "00:00:00";
+			OnTimerTick();
 		}
 
 		OnPropertyChanged(nameof(CurrentWork));
+		OnPropertyChanged(nameof(RunningSinceDisplay));
 		OnPropertyChanged(nameof(ActiveTicketDisplay));
 		OnPropertyChanged(nameof(ActiveDescriptionDisplay));
 		OnPropertyChanged(nameof(ScheduledEndDisplay));
@@ -564,11 +760,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 	public void ResumeTimer()
 	{
 		_timerPaused = false;
-		if (IsWorking)
-		{
-			StartTimer();
-			OnTimerTick();
-		}
+		StartTimer();
+		OnTimerTick();
 	}
 
 	public void Dispose()
@@ -586,5 +779,6 @@ public class MainViewModel : ViewModelBase, IDisposable
 		_worklogStateService.WorkEntriesModified -= OnWorkEntriesModified;
 		Pomodoro.Dispose();
 		_localization.PropertyChanged -= OnLocalizationChanged;
+		_settingsService.SettingsChanged -= OnSettingsChanged;
 	}
 }

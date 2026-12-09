@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,11 +15,15 @@ public class PomodoroViewModel : ObservableObject, IDisposable
 	private readonly IPomodoroService _pomodoroService;
 	private readonly ISettingsService _settingsService;
 	private readonly ILocalizationService _localization;
+	private readonly TimeProvider _timeProvider;
 	private bool _disposed;
 
 	private string _timeRemaining = "00:00";
 	private string _phaseDisplay = string.Empty;
 	private bool _isRunning;
+	private double _progress;
+	private string? _endsAtDisplay;
+	private TimeSpan _phaseDuration;
 	private string _count = "0/4";
 	private bool _isWork;
 	private bool _isShortBreak;
@@ -27,11 +32,13 @@ public class PomodoroViewModel : ObservableObject, IDisposable
 	public PomodoroViewModel(
 		IPomodoroService pomodoroService,
 		ISettingsService settingsService,
-		ILocalizationService localization)
+		ILocalizationService localization,
+		TimeProvider timeProvider)
 	{
 		_pomodoroService = pomodoroService;
 		_settingsService = settingsService;
 		_localization = localization;
+		_timeProvider = timeProvider;
 
 		StartCommand = new RelayCommand(() => _pomodoroService.Start());
 		StopCommand = new RelayCommand(() => _pomodoroService.Stop());
@@ -61,6 +68,24 @@ public class PomodoroViewModel : ObservableObject, IDisposable
 	{
 		get => _isRunning;
 		set => SetProperty(ref _isRunning, value);
+	}
+
+	/// <summary>
+	/// How much of the current phase has passed, 0 to 1, 0 when nothing runs.
+	/// </summary>
+	public double Progress
+	{
+		get => _progress;
+		private set => SetProperty(ref _progress, value);
+	}
+
+	/// <summary>
+	/// When the current phase ends, <c>null</c> when nothing runs.
+	/// </summary>
+	public string? EndsAtDisplay
+	{
+		get => _endsAtDisplay;
+		private set => SetProperty(ref _endsAtDisplay, value);
 	}
 
 	public string Count
@@ -110,6 +135,8 @@ public class PomodoroViewModel : ObservableObject, IDisposable
 		IsShortBreak = phase == PomodoroPhase.ShortBreak;
 		IsLongBreak = phase == PomodoroPhase.LongBreak;
 		TimeRemaining = FormatTimeRemaining(snapshot.TimeRemaining);
+		_phaseDuration = snapshot.PhaseDuration;
+		UpdateProgress(snapshot.TimeRemaining);
 	}
 
 	/// <summary>
@@ -117,7 +144,25 @@ public class PomodoroViewModel : ObservableObject, IDisposable
 	/// </summary>
 	public void UpdateTimeDisplay()
 	{
-		TimeRemaining = FormatTimeRemaining(_pomodoroService.TimeRemaining);
+		// One snapshot, so the remaining time and the length it is measured against belong to the same phase
+		var snapshot = _pomodoroService.GetSnapshot();
+		TimeRemaining = FormatTimeRemaining(snapshot.TimeRemaining);
+		_phaseDuration = snapshot.PhaseDuration;
+		UpdateProgress(snapshot.TimeRemaining);
+	}
+
+	private void UpdateProgress(TimeSpan remaining)
+	{
+		if (!_isRunning || _phaseDuration <= TimeSpan.Zero)
+		{
+			Progress = 0;
+			EndsAtDisplay = null;
+			return;
+		}
+
+		Progress = Math.Clamp(1 - remaining / _phaseDuration, 0, 1);
+		var endsAt = _timeProvider.GetLocalNow().DateTime + remaining;
+		EndsAtDisplay = _localization.GetFormattedString("PomodoroUntil", endsAt.ToString("H:mm", CultureInfo.InvariantCulture));
 	}
 
 	private static string FormatTimeRemaining(TimeSpan remaining) =>
