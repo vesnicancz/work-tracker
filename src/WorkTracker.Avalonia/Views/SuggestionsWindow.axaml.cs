@@ -1,6 +1,5 @@
 using System.Collections.Specialized;
 using Avalonia.Controls;
-using Avalonia.Input;
 using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Views;
@@ -12,9 +11,6 @@ public partial class SuggestionsWindow : Window
 	public SuggestionsWindow()
 	{
 		InitializeComponent();
-
-		CloseButton.Click += (_, _) => Close();
-		DialogTitleBar.PointerPressed += OnDragPointerPressed;
 	}
 
 	public void BindViewModel(SuggestionsViewModel viewModel)
@@ -58,18 +54,13 @@ public partial class SuggestionsWindow : Window
 		}
 
 		var groupCount = (DataContext as SuggestionsViewModel)?.Groups.Count ?? 1;
-		var chrome = 16 + 2 + 36 + 24 + 28 + 34 + 40 + 16;
+		// The title bar takes room in the client area only where the window draws it itself
+		var titleBarHeight = TitleBar.IsVisible ? TitleBar.Bounds.Height : 0;
+		var refreshRowHeight = RefreshButton.Bounds.Height + RefreshButton.Margin.Top;
+		var chrome = titleBarHeight + refreshRowHeight + 16 + 2 + 24 + 28 + 34 + 40 + 16;
 		var collapsedCards = (groupCount - 1) * 48;
 		var available = clientHeight - chrome - collapsedCards;
 
 		Resources["ItemsScrollMaxHeight"] = Math.Max(available, 100);
-	}
-
-	private void OnDragPointerPressed(object? sender, PointerPressedEventArgs e)
-	{
-		if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-		{
-			BeginMoveDrag(e);
-		}
 	}
 }

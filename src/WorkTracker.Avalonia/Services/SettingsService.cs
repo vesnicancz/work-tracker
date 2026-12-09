@@ -60,6 +60,14 @@ public sealed class SettingsService : ISettingsService, IDisposable
 				return new ApplicationSettings();
 			}
 
+			// A file from before the appearance mode existed holds a named theme instead
+			using (var document = JsonDocument.Parse(json))
+			{
+				settings.Appearance = AppearanceMode.Read(document.RootElement);
+			}
+
+			settings.AccentColor = AccentColorCatalog.Normalize(settings.AccentColor);
+
 			_logger.LogInformation("Settings loaded successfully");
 			CaptureStoredPluginState(settings);
 			UnprotectPluginConfigurations(settings);

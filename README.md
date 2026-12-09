@@ -137,7 +137,7 @@ Folder contents:
 ```
 WorkTracker/
 ├── worktracker.db          # SQLite database (migrated automatically)
-├── settings.json           # User settings (plugins, theme, Pomodoro…)
+├── settings.json           # User settings (plugins, appearance, Pomodoro…)
 ├── settings.json.bak       # Previous version of the settings
 ├── plugins/                # Plugins (only for the GUI on macOS in `.app`, elsewhere next to the executable)
 ├── logs/                   # Serilog (rolling daily, 14 files)

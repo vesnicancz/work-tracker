@@ -1,0 +1,15 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Native frame with the traffic lights over the client area, on the system's blurred
+         backdrop (vibrancy). Only translucent surfaces, such as the sidebar, let it show. -->
+    <Style Selector="Window">
+        <Setter Property="WindowDecorations" Value="Full" />
+        <Setter Property="ExtendClientAreaToDecorationsHint" Value="True" />
+        <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="{DynamicResource TitleBarHeight}" />
+        <Setter Property="TransparencyLevelHint" Value="AcrylicBlur" />
+        <Setter Property="TransparencyBackgroundFallback" Value="{DynamicResource WindowBackground}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+</Styles>

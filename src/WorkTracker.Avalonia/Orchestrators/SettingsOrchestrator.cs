@@ -91,10 +91,8 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		settings.StartMinimized = request.StartMinimized;
 		settings.CheckForUpdates = request.CheckForUpdates;
 		settings.ShowRemoteControlNotifications = request.ShowRemoteControlNotifications;
-		settings.Theme = request.Theme ?? settings.Theme;
-		settings.FollowSystemTheme = request.FollowSystemTheme;
-		settings.LightTheme = request.LightTheme ?? settings.LightTheme;
-		settings.DarkTheme = request.DarkTheme ?? settings.DarkTheme;
+		settings.Appearance = AppearanceMode.Normalize(request.Appearance ?? settings.Appearance);
+		settings.AccentColor = AccentColorCatalog.Normalize(request.AccentColor ?? settings.AccentColor);
 		// Normalize on the way in so only a valid code is ever written back to disk.
 		settings.Language = LanguageCatalog.Normalize(request.Language ?? settings.Language);
 		// Rebuilt from the request rather than merged into the clone, because the values there are

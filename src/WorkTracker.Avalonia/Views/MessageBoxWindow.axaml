@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
         xmlns:markup="using:WorkTracker.Avalonia.Markup"
         x:Class="WorkTracker.Avalonia.Views.MessageBoxWindow"
         mc:Ignorable="d"
@@ -13,55 +13,15 @@
         CanResize="False"
         ShowInTaskbar="False"
         CanMinimize="False"
-        CanMaximize="False"
-        WindowDecorations="{OnPlatform None, macOS=Full}"
-        ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
-        ExtendClientAreaTitleBarHeightHint="28"
-        TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        CanMaximize="False">
 
-    <Border CornerRadius="{DynamicResource WindowCornerRadius}"
-            Background="{DynamicResource DialogBackground}"
-            BorderBrush="{DynamicResource SeparatorColor}"
-            BorderThickness="{DynamicResource WindowFrameBorderThickness}"
-            BoxShadow="{DynamicResource DialogBoxShadow}"
-            ClipToBounds="True"
-            Margin="{DynamicResource WindowOuterMargin}"
-            x:Name="DialogBorder">
+    <Grid RowDefinitions="Auto,*">
 
-        <Grid RowDefinitions="Auto,*">
+        <wt:WindowTitleBar Grid.Row="0" Title="{Binding $parent[Window].Title}" />
 
-            <!-- Dialog titlebar -->
-            <Border Grid.Row="0" x:Name="DialogTitleBar"
-                    Background="{DynamicResource TitleBarBackground}"
-                    BorderBrush="{DynamicResource SeparatorColor}"
-                    BorderThickness="{DynamicResource TitleBarBorderThickness}"
-                    CornerRadius="{DynamicResource WindowTopCornerRadius}"
-                    Height="{OnPlatform 36, macOS=28}"
-                    IsVisible="{DynamicResource ShowDialogTitleBar}">
-                <Panel>
-                    <TextBlock x:Name="DialogTitleText" FontSize="12"
-                               Foreground="{DynamicResource AppTitleForeground}"
-                               HorizontalAlignment="{DynamicResource TitleBarAlignment}"
-                               VerticalAlignment="Center"
-                               Margin="{OnPlatform '12,0,12,0', macOS='80,1,12,0'}" />
-                    <Button x:Name="CloseButton"
-                            IsVisible="{OnPlatform True, macOS=False}"
-                            Width="36" Height="28" Padding="0"
-                            Background="Transparent" BorderThickness="0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center" Margin="0,0,6,0"
-                            ToolTip.Tip="Close">
-                        <material:MaterialIcon Kind="Close"
-                                              Width="{DynamicResource WindowControlIconSize}"
-                                              Height="{DynamicResource WindowControlIconSize}"
-                                              Foreground="{DynamicResource WindowControlForeground}" />
-                    </Button>
-                </Panel>
-            </Border>
-
+        <Border Grid.Row="1" Classes="contentLayer full">
             <!-- Content -->
-            <StackPanel Grid.Row="1" Margin="24" Spacing="20">
+            <StackPanel Margin="24" Spacing="20">
 
                 <TextBlock x:Name="MessageText"
                            TextWrapping="Wrap"
@@ -89,8 +49,6 @@
                             Content="{markup:Localize ButtonNo}"
                             Width="90"
                             HorizontalContentAlignment="Center"
-                            Background="{DynamicResource ButtonSecondaryBg}"
-                            Foreground="{DynamicResource ButtonSecondaryFg}"
                             CornerRadius="4" />
                     <Button x:Name="YesButton"
                             Content="{markup:Localize ButtonYes}"
@@ -110,8 +68,6 @@
                             Content="{markup:Localize ButtonCloseApplication}"
                             MinWidth="120"
                             HorizontalContentAlignment="Center"
-                            Background="{DynamicResource ButtonSecondaryBg}"
-                            Foreground="{DynamicResource ButtonSecondaryFg}"
                             CornerRadius="4" />
                     <Button x:Name="RetryButton"
                             Content="{markup:Localize ButtonRetry}"
@@ -123,6 +79,7 @@
 
             </StackPanel>
 
-        </Grid>
-    </Border>
+        </Border>
+
+    </Grid>
 </Window>

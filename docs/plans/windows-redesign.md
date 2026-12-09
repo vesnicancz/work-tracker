@@ -1,0 +1,165 @@
+# Windows 11 nativní vzhled
+
+**Stav:** rozhodnutí W1–W5 potvrzena 2026-12-09, implementace běží po částech (viz *Pořadí dodávky*). Odkazy do kódu ověř proti aktuálnímu stavu.
+
+Sesterský plán k [macos-redesign.md](macos-redesign.md). Obě platformy mají stejný obsah a stejné nové funkce, liší se jazykem ovládání. Co je společné, je popsané tam a tady se na to jen odkazuje — **implementuje se jednou pro obě platformy**.
+
+Vizuální návrh je na canvasu na stránce *Windows* (soukromý, otevře ho jen Petr): https://claude.ai/artifact/7H7qgBVZef2dpZu3MNn7rk. Pro implementaci máš v [`windows-redesign/`](windows-redesign/):
+
+- `screenshots/*.png` — obrazovky 1:1 (okno 1100×720 na ploše s hlavním panelem). Na ty se dívej jako první.
+- `prototype/*.dc.html` — zdroj návrhu (HTML s inline styly). Samostatně se nevykreslí, ale jsou v něm přesné rozměry, barvy a texty. Barvy pro světlou a tmavou variantu jsou na konci souboru v `renderVals()` (objekty `L` a `D`).
+
+| Soubor | Obrazovka |
+|---|---|
+| `Win-Main.png`, `Win-Main-Dark.png` | Hlavní okno |
+| `Win-Tray.png`, `Win-Tray-Dark.png` | Flyout z oznamovací oblasti |
+| `Win-Dialog-Dark.png` | Úprava záznamu jako ContentDialog |
+| `Win-Settings.png`, `Win-Settings-Dark.png` | Okno Nastavení |
+
+## Proč
+
+Před redesignem WorkTracker na Windows kreslil vlastní titlebar, vlastní rámeček se stínem a měl jedenáct barevných motivů. Cíl je, aby na Windows 11 působil jako aplikace psaná ve WinUI: Mica, Fluent ovládací prvky, Segoe UI Variable, systémová barva zvýraznění a světlý/tmavý režim podle systému. Linux dostane stejný vzhled bez Mica a s rámečkem prostředí.
+
+## Principy
+
+- **Fluent, ne kopie konkrétní aplikace.** Materiály (Mica pod oknem, akrylový flyout), vrstvy (obsah na světlejší ploše se zaobleným levým horním rohem), typografie a velikosti ovládacích prvků Windows 11 (výška 32, zaoblení 4, karty 6–8).
+- **Platforma přes tokeny a styly, ne přes větvení ve views.** Viz *Mechanismus vzhledu*. `OnPlatform` jen tam, kde se liší obsah (např. text klávesové zkratky).
+- **Systémová písma.** `Segoe UI Variable Text` / `Segoe UI Variable Display` (Windows 11), fallback `Segoe UI`, `$Default`. Tickety `Cascadia Mono`, fallback stávající JetBrains Mono. Nic nebalit.
+- **Čísla tabulková** (`FontFeatures="+tnum"`), stejně jako na macOS.
+- **ViewModely beze změny pravidel**, stejně jako na macOS.
+
+## Mechanismus vzhledu
+
+Původní motivy (11 souborů v `Resources/Themes`, `ThemeManager`, `ThemeCatalog`, vlastní kreslený rámeček) jsou pryč. Nahradilo je:
+
+- **Tokeny na platformu:** `Resources/Platforms/Windows/Tokens.axaml` a `Resources/Platforms/MacOS/Tokens.axaml`. Barvy jsou v `ThemeDictionaries` (Light/Dark), takže světlou a tmavou variantu přepíná Avalonia sama přes `RequestedThemeVariant`, včetně sledování systému. Oba soubory definují stejné klíče (hlídá to test).
+- **Styly na platformu:** `Resources/Platforms/<platforma>/Styles.axaml` (rámeček okna, materiál pozadí, později vzhled ovládacích prvků). Sdílené třídy zůstávají v `Resources/Styles/Styles.axaml`.
+- **Výběr platformy:** `PlatformDesign.Load` při startu. Views jsou sdílené a odkazují jen na tokeny.
+- **Režim a akcent:** `AppearanceService` nastaví variantu (Podle systému / Světlý / Tmavý) a z barvy zvýraznění (systémová nebo pevná z `AccentColorCatalog`) dopočítá `Accent`, `AccentForeground` a `AccentText` tak, aby byly čitelné v obou variantách.
+- **Nastavení:** `Appearance` a `AccentColor` místo `Theme`, `FollowSystemTheme`, `LightTheme`, `DarkTheme`. Starý soubor se převede při načtení (`AppearanceMode.Read`).
+- **Linux:** bere Windows tokeny, okno je neprůhledné a rámeček včetně titulku kreslí prostředí. Vlastní návrh pro Linux není; kdyby vznikl, je to další složka v `Resources/Platforms`.
+
+## Rozhodnutí (potvrzeno 2026-12-09)
+
+| | Téma | Návrh | Před redesignem |
+|---|---|---|---|
+| [x] W1 | Nastavení bez Uložit/Zrušit | Jako v Nastavení Windows: každá změna se projeví a uloží hned. Pokud Petr potvrdí R1 pro macOS, dává smysl totéž tady, ať se `SettingsViewModel` nevětví podle platformy. | Změny se ukládají tlačítkem ULOŽIT, motiv a jazyk mají náhled s vrácením. |
+| [x] W2 | Motivy na Windows | *Režim aplikace* (Podle systému / Světlý / Tmavý) a *Barva zvýraznění* (Podle Windows nebo pevná barva). Jedenáct motivů je zrušeno na všech platformách. | 11 motivů, „Sledovat systém“ s volbou motivu pro den a noc. |
+| [x] W3 | Nové prvky | Totéž co R3a (oblíbené v panelu) a R3b (přehled dne) v macOS plánu. Ekvivalent R3c (čas vedle ikony) na Windows **není**: ikona v oznamovací oblasti text neumí, zůstane odznak stavu a tooltip s časem. | — |
+| [x] W4 | Úprava záznamu jako ContentDialog | Dialog se vykreslí uvnitř hlavního okna nad ztmaveným obsahem (smoke layer), viz F3. Stejný mechanismus jako záložní řešení sheetu v macOS plánu (R4) — jeden `DialogHost`, dva vzhledy. | Samostatné modální okno. |
+| [x] W5 | Flyout z oznamovací oblasti | **Levý klik** na ikonu otevře flyout (běžící práce, rychlý start, oblíbené, „Pokračovat“, Pomodoro, spodní lišta s akcemi). **Pravý klik** dál otevře stávající kontextové menu. | Levý klik schová/ukáže hlavní okno (`TrayIconService`: `_trayIcon.Clicked += … ToggleMainWindow()`), pravý klik menu. |
+
+## Tokeny
+
+Barvy podle Windows 11 (WinUI 3 výchozí paleta). Žijí v `Resources/Platforms/Windows/Tokens.axaml`; klíč přidaný tam musí dostat i macOS soubor. Sloupec *Klíč* níže vznikl nad starým kontraktem: `TextBright` a `TextMuted` splynuly s `TextPrimary` a `TextSecondary`, `AccentBlue` je `Accent`, `AccentButtonFg` je `AccentForeground`, `TitleBarBackground` je `WindowBackground` a `SidebarBackground` je na Windows průhledné. Klíče, které zatím nic nepoužívá, přidej až s prvním použitím.
+
+| Význam | Klíč | Light | Dark |
+|---|---|---|---|
+| Pozadí okna (Mica fallback) | `SidebarBackground`, `TitleBarBackground` | `#EEF1F6` | `#1D2129` |
+| Vrstva obsahu | `AppBackground` | `#F9F9FB` + linka `#000` @ 6 % | `#272A31` + linka `#000` @ 25 % |
+| Karta | `CardBackground` / `CardBorder` | `#FFF` @ 72 % / `#000` @ 6 % | `#FFF` @ 5 % / `#FFF` @ 7 % |
+| Text | `TextPrimary`, `TextBright` | `#1A1A1A` | `#FFFFFF` |
+| Sekundární text | `TextSecondary`, `TextMuted` | `#5E5E5E` | `#C5C5C5` |
+| Oddělovač hlavičky / řádků | `SeparatorColor` / nový `RowSeparator` | `#000` @ 8 % / 5 % | `#FFF` @ 8 % / 5 % |
+| Vybraný řádek | `RowSelectedBackground` + nový `SelectionIndicator` | `#000` @ 4,5 % + proužek akcent 3×16 | `#FFF` @ 7 % + proužek akcent |
+| Akcent (výplň / text na výplni) | `AccentBlue` / `AccentButtonFg` | `#005FB8` / `#FFFFFF` | `#60CDFF` / `#000000` |
+| Akcent (text) | `AccentText` | `#005FB8` | `#60CDFF` |
+| Ticket CORE | `AccentSecondaryText` | `#5250B8` | `#B0AEFF` |
+| Ovládací prvek | `InputBackground` / `InputBorder` | `#FFF` @ 75 % / `#000` @ 8 %, spodní linka `#000` @ 45 % | `#FFF` @ 6 % / `#FFF` @ 8 %, spodní linka `#FFF` @ 55 % |
+| Zelená / text / tint | `SuccessGreen` / `SuccessText` | `#0F7B0F` / `#0F7B0F` / `#DFF6DD` | `#6CCB5F` / `#6CCB5F` / `#6CCB5F` @ 16 % |
+| Červená (tlačítko Zastavit) | `DangerRed` | `#C42B1C`, text bílý | `#C42B1C`, text bílý; ikony `#FF99A4` |
+| Pomodoro práce | `PomodoroWorkForeground` | `#F7630C` (text `#9D4100`) | `#F7630C` (text `#FFB066`) |
+| Hvězda oblíbených | `FavoriteStar` | `#E8A200` | `#FFB900` |
+
+Akcent podle Windows se bere z `PlatformSettings.GetColorValues().AccentColor1` a reaguje na `ColorValuesChanged`. Ve tmavém režimu Windows pro výplně používá světlejší odstín akcentu (u výchozí modré `#60CDFF`) s černým textem; odstíny dopočítává `AccentPalette` posunem světlosti (výchozí `#0078D4` dá zhruba `#005FB8` a `#60CDFF`).
+
+Typografie: tělo 14, popisky a sekundární text 12, titulek stránky 20 semibold (Nastavení 28), časovač v panelu 38 semibold, celkový čas 24 semibold. Rozměry: titlebar 48, ovládací prvky 32, řádek tabulky 38, položka navigace 34–36, zaoblení prvků 4, karet 6–8, okna 8.
+
+## Fáze
+
+### F0 — Spike (bez merge do masteru)
+
+Ověř v Avalonii 12.2 na Windows 11 (a co se stane na Windows 10). Výsledek zapiš sem do sekce *Zjištění*.
+
+1. **Mica a nativní rámeček.** `TransparencyLevelHint="Mica"` + `WindowDecorations="Full"` + `ExtendClientAreaToDecorationsHint="True"` s výškou titlebaru 48. Dostaneme nativní zaoblené rohy, stín, Mica a nativní tlačítka minimalizovat/zavřít (bez maximalizovat, `CanMaximize="False"`)? Pak odpadá dnešní vlastní rámeček (`WindowOuterMargin`, `WindowBoxShadow`, vlastní `MinimizeButton`/`CloseButton`) — pro Windows obdobně jako `App.ApplyNativeWindowChrome()` na macOS. Na Windows 10 Mica není: ověř fallback na neprůhledné `#EEF1F6` / `#1D2129`.
+2. **Fluent ovládací prvky.** Stávající `FluentTheme` v Avalonii je blízko WinUI. Zvaž knihovnu FluentAvaloniaUI (ContentDialog, NavigationView, SettingsExpander, InfoBadge) — **jen pokud má verzi pro Avalonia 12**; jinak postav z běžných prvků a stylů. Rozhodnutí zdůvodni.
+3. `FontFeatures="+tnum"` se Segoe UI Variable.
+4. Systémová barva zvýraznění a její odstíny přes `PlatformSettings`.
+5. **Flyout (W5):** pozice nad ikonou v oznamovací oblasti. Avalonia nedává polohu ikony; použij roh pracovní plochy podle `Screens` (rozdíl `Bounds` a `WorkingArea` prozradí, na které hraně je hlavní panel) na obrazovce, kde je kurzor. Okno bez dekorací, `Topmost`, zavře se při ztrátě fokusu, akrylové pozadí (`TransparencyLevelHint="AcrylicBlur"`).
+
+### F1 — Tokeny a nativní rámeček
+
+Nový mechanismus (viz výše), nativní rámeček s Mica, zrušení starých motivů a převod nastavení. Bez změny layoutu. Hotovo, když stávající okna vypadají čistě ve světlé i tmavé variantě.
+
+### F2 — Hlavní okno
+
+Podle `Win-Main.png` / `Win-Main-Dark.png`. Layout sdílej s macOS tam, kde to jde (stejný `MainViewModel`, stejné sekce); liší se jen vzhled a pár prvků níže.
+
+- **Titlebar 48:** ikona aplikace 16 + „WorkTracker“ 12, nativní tlačítka vpravo. Celá plocha titlebaru jde chytit a táhnout.
+- **Levý panel 280 px přímo na Mice:**
+  - Karta *Běží*: odznak „● Běží od 16:30“ (zelený tint, výška 22, plně zaoblený), časovač, ticket a popis, plné červené tlačítko *Zastavit práci*.
+  - *Nová práce*: popisek nad polem, pole, pod ním akcentové tlačítko *Zahájit práci* (na Windows je tlačítko vidět, ne jen Enter).
+  - Karta *Pomodoro*: kroužek 44 s „2/4“ uvnitř, „Pomodoro“ a pod tím „Práce · 14:07“, ikonová tlačítka přeskočit a zastavit.
+  - (W3) *Oblíbené*.
+  - Dole položky *Odeslat worklogy* a *Nastavení* ve stylu NavigationView.
+- **Vrstva obsahu:** pozadí `AppBackground`, linka nahoře a vlevo, zaoblení 8 jen vlevo nahoře.
+- **Záhlaví:** titulek „Záznamy práce“ 20 semibold a pod ním dlouhé datum 12. Vpravo `‹` [datum s ikonou kalendáře = `CalendarDatePicker`] `›`, tlačítko *Dnes*, svislý oddělovač, ikonová tlačítka *Obnovit* a *Návrhy*, akcentové *+ Nový záznam*.
+- (W3) **Přehled dne** jako karta, data a pravidla viz F5 v macOS plánu.
+- **Tabulka:** bez svislých čar, mezi řádky jemná linka `RowSeparator`, řádek 38. Ticket mono semibold (akcent / indigo, bez ticketu „—“), popis s výpustkou, Začátek, Konec (běžící „běží“), Trvání vpravo (`30 min`, `1 h 45 min`, běžící `H:MM:SS` zeleně). Akce (▶ zeleně, ✎, 🗑 červeně) na řádku pod myší a na vybraném. Vybraný řádek: jemná výplň a akcentový proužek vlevo. Běžící řádek: zelená tečka u ticketu a tučný popis. Sloupec *Stav* zmizí.
+- **Spodní řádek 36:** „8 záznamů · 1 běží“ vlevo, „Celkem 7 h 42 min“ vpravo.
+- Toasty restyluj na InfoBar (proužek se stavovou barvou, ikona, text) dole uprostřed. Logika beze změny.
+
+### F3 — Dialogy
+
+- **Úprava záznamu (W4)** podle `Win-Dialog-Dark.png`: šířka 480, zaoblení 8, nad smoke vrstvou (černá @ 42 %) uprostřed okna. Titulek 20 semibold; popisky nad poli; DatePicker jako tři segmenty (den / měsíc / rok) a TimePicker dva segmenty (hodiny / minuty); checkbox *Nastavit čas ukončení*; pod koncem „Trvání …“. Spodní pruh tmavší (`#202020` / `#F3F3F3`) s tlačítky stejné šířky *Uložit* (akcent) a *Zrušit*. Enter = Uložit, Esc = Zrušit. Validace a dialog překryvu beze změny.
+  - Implementace: overlay uvnitř `MainWindow` řízený z `DialogService` přes `TaskCompletionSource`, kontrakt `IDialogService` beze změny. **Jeden host pro macOS sheet i Windows ContentDialog**, liší se jen šablonou. Když je okno skryté (globální zkratka, tray), nejdřív se ukáže.
+- **Nastavení** podle `Win-Settings.png`: okno 820×660, titlebar 48 s „Nastavení“ a jen tlačítkem zavřít. Vlevo navigace 220 (Obecné, Oblíbené, Pomodoro, Pluginy, O aplikaci; vybraná položka má výplň a akcentový proužek). Vpravo vrstva obsahu s titulkem stránky 28 semibold, skupinami (14 semibold) a kartami 56+ px: ikona 20, název 14, popis 12 sekundárně, ovládací prvek vpravo (ComboBox min. 200 px, ToggleSwitch s textem Zapnuto/Vypnuto vlevo). Ostatní stránky ve stejném stylu (Pluginy: karta na plugin s rozbalováním, jako SettingsExpander). Tlačítka Uložit/Zrušit mizí (W1).
+- `SubmitWorklogDialog`, `SuggestionsWindow`, `MessageBoxWindow`: jen nové tokeny a nativní rámeček, bez změny layoutu. `MessageBoxWindow` může na Windows rovnou použít ContentDialog host z W4.
+
+### F4 — Flyout z oznamovací oblasti (W5)
+
+Podle `Win-Tray.png`. Šířka 360, zaoblení 8, akrylové pozadí, 12 px nad hlavním panelem u jeho pravého okraje.
+
+- Obsah: karta běžící práce (odznak, čas 28, ticket a popis, červené *Zastavit*) → pole rychlého startu s akcentovým ▶ → *Oblíbené* (hvězda = start, tužka = šablona, otevře dialog) → *Pokračovat* (poslední 2–3 dokončené záznamy s jiným ticketem než běžící, klik = `StartWorkFromHistory`) → Pomodoro → spodní lišta: *+ Nový záznam* vlevo, vpravo ikony Otevřít WorkTracker, Odeslat worklogy, Nastavení, Ukončit.
+- Bez běžící práce karta ukáže „Nic neběží“ a celkový čas za dnešek (návrh pro tento stav není, drž se stylu karty).
+- Klávesnice: Esc zavře, Tab prochází prvky, Enter v poli spustí práci.
+- Data a příkazy z `MainViewModel` / tray orchestrace, žádná nová logika. „Pokračovat“ je sdílené s macOS panelem z menu baru (F4 v macOS plánu).
+- Pravý klik a kontextové menu (`NativeMenu`) zůstávají, jen ikony v něm sjednoť s Fluent (monochromatické místo barevných Material ikon z `RenderMenuIcon`).
+
+### F5 — Nové funkce (W3)
+
+Viz F5 v macOS plánu. Implementace je společná; na Windows je jen jiný vzhled karty.
+
+## Akceptační kritéria
+
+- Windows 11: světlý i tmavý vzhled odpovídá screenshotům (rozměry ±2 px, barvy z tokenů). Přepnutí režimu i barvy zvýraznění ve Windows se projeví bez restartu.
+- Windows 10: aplikace funguje, Mica a akryl spadnou na neprůhledné barvy, nic se nerozbije.
+- Linux: aplikace funguje s Windows tokeny, neprůhledným oknem a rámečkem prostředí.
+- Měřítko 100 %, 150 % a 200 %: nic se neořízne, ikony jsou ostré.
+- Vysoký kontrast Windows: text zůstane čitelný (aspoň nezmizí do pozadí).
+- `dotnet build` bez warningů, `dotnet test` zelený včetně `WorkTracker.Architecture.Tests`.
+- Ovladatelné klávesnicí: Tab projde záhlaví, panel a tabulku; Enter v poli spustí práci; Esc zavře dialog i flyout; `Ctrl+Shift+W` beze změny.
+- Kontrast textu min. 4,5:1.
+- `docs/user-guide.md` popisuje nový vzhled na Windows a změnu levého kliku na ikonu (W5).
+
+## Mimo rozsah
+
+- Vlastní vzhled pro Linux, flyout z oznamovací oblasti na Linuxu (zůstává kontextové menu).
+- Maximalizace a změna velikosti okna, Snap Layouts.
+- Widgety, Jump List, notifikace s tlačítky.
+- Jakékoli změny v Application, Domain, Infrastructure a pluginech.
+
+## Pořadí dodávky
+
+Společné pro oba plány, každý bod je samostatný PR:
+
+1. Mechanismus tokenů, nativní rámeček, zrušení starých motivů, převod nastavení (F1).
+2. Hlavní okno včetně přehledu dne a oblíbených (F2, F5).
+3. Dialogový host a úprava záznamu (F3).
+4. Nastavení včetně ukládání bez Uložit/Zrušit (F3).
+5. Flyout z oznamovací oblasti na Windows (F4).
+6. Spike a menu bar na macOS (F0 a F4 v macOS plánu).
+
+## Zjištění
+
+*(doplní implementace po F0)*

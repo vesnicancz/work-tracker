@@ -17,7 +17,7 @@ Průvodce ovládáním WorkTrackeru od prvního spuštění až po pokročilé f
 9. [Pomodoro](#pomodoro)
 10. [Oblíbené položky](#oblíbené-položky)
 11. [System tray a notifikace](#system-tray-a-notifikace)
-12. [Lokalizace a motivy](#lokalizace-a-motivy)
+12. [Lokalizace a vzhled](#lokalizace-a-vzhled)
 13. [Automatické aktualizace](#automatické-aktualizace)
 14. [Řešení problémů](#řešení-problémů)
 
@@ -351,7 +351,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
   - **Konec** — čas ukončení (`HH:mm`, u aktivního záznamu `-`)
   - **Trvání** — délka záznamu
   - **Stav** — indikátor aktivní / dokončený
-  - Poslední úzký sloupec bez nadpisu s tlačítky akcí nad každým řádkem (ve fialovém motivu viditelnými až po najetí na řádek):
+  - Poslední úzký sloupec bez nadpisu s tlačítky akcí nad každým řádkem:
     - ▶ **Restartovat práci na tomto ticketu** — zahájí nový záznam se stejným ticketem a popisem (rychlý restart z historie). U aktivního záznamu se toto tlačítko nezobrazuje.
     - ✎ **Upravit** — otevře dialog editace záznamu.
     - 🗑 **Smazat** — po potvrzení v dialogu **Potvrdit smazání** záznam odstraní.
@@ -401,8 +401,8 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 - **Oznámení** — sekce je vidět jen se zapnutým pluginem externího ovladače. **Akce z externích ovladačů** (výchozí zapnuto) potvrzuje akce spuštěné ze zařízení, jako je Stream Deck, nebo AI asistentem přes MCP. Chyby se zobrazují i při vypnutí. Viz [Notifikace](#notifikace).
 - **Aktualizace** — **Kontrolovat aktualizace** zapíná/vypíná kontrolu nové verze na GitHubu při spuštění.
 - **Vzhled**:
-  - **Sledovat systémové nastavení** — když je zapnuto, aplikace automaticky přepíná mezi denním a nočním motivem podle systémové preference. V tomto režimu se zobrazí dva dropdowny **Den** (jen světlé motivy) a **Noc** (jen tmavé motivy).
-  - **Motiv** — když je „Sledovat systém" vypnuto, použije se jeden zvolený motiv (Modern Blue, Dark, Light, Midnight, Purple, Abyss, Cobalt, Coral, Eclipse, Sandstone, Synthwave).
+  - **Režim aplikace** — **Podle systému** (výchozí, přepíná se se systémem bez restartu), **Světlý** nebo **Tmavý**.
+  - **Barva zvýraznění** — **Podle systému** (barva nastavená v operačním systému) nebo jedna z pevných barev.
 - **Jazyk** — **Systém** (výchozí, podle OS), **Čeština** nebo **English**. Změna se projeví okamžitě, bez restartu. Viz [Jazyk](#jazyk).
 
 **Oblíbené** — správa oblíbených položek (viz [Oblíbené položky](#oblíbené-položky)):
@@ -436,7 +436,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 - **Stručný přehled** — bullet seznam základních funkcí (jak začít trackovat, formát Jira kódu, k čemu jsou oblíbené, odesílání worklogů, system tray).
 - **Systém** — runtime verze (.NET), platforma (OS), UI framework.
 
-Dole jsou tlačítka **ZRUŠIT** a **ULOŽIT**. Změny se uloží až tlačítkem ULOŽIT; motiv a jazyk se ale hned zobrazí jako náhled a Zrušit (nebo zavření okna) je vrátí.
+Dole jsou tlačítka **ZRUŠIT** a **ULOŽIT**. Změny se uloží až tlačítkem ULOŽIT; vzhled a jazyk se ale hned zobrazí jako náhled a Zrušit (nebo zavření okna) je vrátí.
 
 ### Dialog vytvoření a úpravy záznamu
 
@@ -577,7 +577,7 @@ Otevřeš ho kliknutím na ikonu **žárovky** v pravém horním rohu hlavního 
 
 Dialog má titulek **Návrhy** a je rozdělen svisle na:
 
-- **Titulková lišta** s tlačítky **Obnovit** (znovu načte návrhy ze všech pluginů) a **Zavřít**. Na macOS tlačítko Zavřít chybí, okno se zavírá nativním ovládáním.
+- Tlačítko **Obnovit** vpravo nahoře (znovu načte návrhy ze všech pluginů). Okno se zavírá systémovým tlačítkem v titulku.
 - **Tenký progress bar** pod titulkem, viditelný během načítání.
 - **Seznam skupin** — každý aktivní `IWorkSuggestionPlugin` se zobrazí jako samostatná **akordeónová karta**.
 
@@ -598,7 +598,7 @@ Kliknutím na hlavičku skupinu rozbalíš nebo sbalíš (`ToggleGroupCommand`).
 - **Seznam položek** ve scrollovaném panelu (výška se přizpůsobí oknu). Každá položka je klikatelný řádek s:
   - **Badge vlevo**:
     - Pro kalendářové události — **čas** ve formátu `HH:mm – HH:mm`, bez konce jen `HH:mm` (monospace, muted).
-    - Pro Jira issues — **ticket key** (bold, akcentově modrý).
+    - Pro Jira issues — **ticket key** (bold, v barvě zvýraznění).
   - **Title** návrhu (s ellipsis, když je delší než šířka dialogu).
   - Dnešní události, které už skončily, jsou ztlumené, dokud na ně nenajedeš.
 - **„Žádné návrhy“** — prázdný stav, když plugin nevrátil žádné položky.
@@ -725,7 +725,7 @@ WorkTracker používá **dva různé typy notifikací** pro různé situace.
 
 **1. In‑app oznámení** (toast uvnitř hlavního okna)
 
-Krátká vizuální hlášení, která se objeví jako překryvný panel v hlavním okně a po ~3 sekundách samy zmizí. Existují čtyři barevné varianty (Success / Information / Warning / Error) s odpovídajícími ikonami.
+Krátká vizuální hlášení, která se objeví jako překryvný panel v hlavním okně a po ~3 sekundách samy zmizí. Existují čtyři varianty (Success / Information / Warning / Error), které se liší ikonou a její barvou.
 
 Důležité: **tyto notifikace jsou viditelné jen tehdy, když je hlavní okno otevřené.** Pokud je aplikace minimalizovaná v tray baru, hlášku neuvidíš.
 
@@ -769,7 +769,7 @@ Když je hlavní okno viditelné a aktivní, ukáže se in‑app toast, jinak OS
 
 ---
 
-## Lokalizace a motivy
+## Lokalizace a vzhled
 
 ### Jazyk
 
@@ -798,27 +798,16 @@ V CLI je UI pevně v angličtině.
 
 Nový jazyk se přidá `.resx` souborem v `src/WorkTracker.Avalonia/Resources/Localization/` a zápisem jeho kódu do `LanguageCatalog` (`SupportedLanguages` a `DisplayName`). Viz [developer-guide.md](developer-guide.md).
 
-### Motivy (pouze Avalonia)
+### Vzhled (pouze Avalonia)
 
-K dispozici je **11 motivů** kombinovatelných nad Fluent theme + Material Icons:
+Aplikace přebírá vzhled systému, na kterém běží: na Windows Fluent (průsvitné pozadí Mica na Windows 11, nativní rámeček okna), na macOS systémové barvy a písmo s průsvitným postranním panelem. Linux používá stejný vzhled jako Windows s neprůhledným oknem a rámečkem desktopového prostředí.
 
-| Motiv | Popis |
-|-------|-------|
-| **Modern Blue** (výchozí) | Světlá varianta s modrými akcenty |
-| **Dark** | Tmavé schéma (One Dark Pro) |
-| **Light** | Klasické světlé |
-| **Midnight** | Velmi tmavé, kontrastní pro noční práci |
-| **Purple** | Tmavé s fialovými akcenty |
-| **Abyss** | Tmavé navy povrchy + jasně modrý akcent, konzervativní enterprise |
-| **Cobalt** | Světlé chladné papírové povrchy + hluboký kobaltový akcent |
-| **Coral** | Teplý broskvově světlý motiv + korálově červený akcent |
-| **Eclipse** | Hluboce modročerné povrchy + teplý zlatý akcent |
-| **Sandstone** | Teplý krémový papírový motiv + terakotový akcent |
-| **Synthwave** | Fialovočerná noc + elektricky magentový akcent a azurové info |
+V **Nastavení → Obecné → Vzhled** se volí:
 
-Přepnutí v **Nastavení → Obecné → Vzhled → Motiv**. Motiv se načítá i při startu (early settings read), aby se zabránilo FOUC flash white při otevření okna.
+- **Režim aplikace** — světlý, tmavý, nebo podle systému. Režim se načítá už při startu, takže okno neproblikne v jiné variantě.
+- **Barva zvýraznění** — podle systému, nebo jedna z pevných barev (modrá, fialová, růžová, červená, oranžová, zelená, grafitová). Odstín pro tlačítka a text se dopočítává tak, aby zůstal čitelný ve světlé i tmavé variantě.
 
-Pokud zaškrtneš **Sledovat systémové nastavení**, aplikace si načte aktuální systémovou light/dark preferenci přes `IPlatformSettings` a poslouchá `ColorValuesChanged` — při přepnutí systému z denního na noční režim se motiv automaticky vymění bez restartu aplikace. Sady „Den" a „Noc" lze nastavit nezávisle (světlé motivy jsou filtrovány do denního dropdownu, tmavé do nočního).
+Dřívější pojmenované motivy (Modern Blue, Dark, Purple…) už nejsou. Nastavení z předchozí verze se převede samo: světlý motiv na světlý režim, tmavý na tmavý a sledování systému zůstane sledováním systému.
 
 ---
 

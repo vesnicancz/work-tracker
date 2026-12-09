@@ -1,25 +1,18 @@
-using WorkTracker.Avalonia.Services;
 using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Styling;
-using Avalonia.Threading;
 using Material.Icons;
 using Material.Icons.Avalonia;
 
 namespace WorkTracker.Avalonia.Controls;
 
 /// <summary>
-/// Theme-aware icon. Renders Material Design Icons (legacy) or Material Symbols Outlined (modern)
-/// depending on the active theme's <c>IconPackIsLegacy</c> resource (Boolean, false by default).
+/// An icon by logical name. Renders the Material Symbols Outlined glyph, or the filled Material
+/// Design icon when <see cref="Filled"/> is set.
 /// </summary>
 /// <remarks>
 /// Usage:  <c>&lt;wt:Icon Symbol="play" Size="18" Foreground="..." /&gt;</c>
-///
-/// <c>Symbol</c> is a logical name from <see cref="Registry"/>. Each entry maps to BOTH the MDI
-/// <see cref="MaterialIconKind"/> and the Material Symbols Outlined ligature, so switching the
-/// active theme re-renders the icon in the appropriate pack without touching the call site.
 /// </remarks>
 public class Icon : ContentControl
 {
@@ -45,10 +38,10 @@ public class Icon : ContentControl
 	}
 
 	/// <summary>
-	/// When true, the icon is always rendered with the legacy MDI pack regardless of the
-	/// active theme. Use for action glyphs (play, stop, dots) where Material Symbols Outlined
-	/// renders an outline and the design calls for a filled shape. Avalonia cannot set the
-	/// Material Symbols variable font's <c>FILL</c> axis, so MDI is the fallback for filled.
+	/// When true, the icon is rendered from the Material Design Icons pack. Use for action glyphs
+	/// (play, stop, dots) where Material Symbols Outlined renders an outline and the design calls
+	/// for a filled shape. Avalonia cannot set the Material Symbols variable font's <c>FILL</c>
+	/// axis, so MDI is the fallback for filled.
 	/// </summary>
 	public bool Filled
 	{
@@ -63,24 +56,6 @@ public class Icon : ContentControl
 		FilledProperty.Changed.AddClassHandler<Icon>((sender, _) => sender.UpdateContent());
 	}
 
-	public Icon()
-	{
-		AttachedToVisualTree += (_, _) =>
-		{
-			UpdateContent();
-			ThemeManager.ThemeChanged += OnThemeChanged;
-		};
-		DetachedFromVisualTree += (_, _) =>
-		{
-			ThemeManager.ThemeChanged -= OnThemeChanged;
-		};
-	}
-
-	private void OnThemeChanged(object? sender, EventArgs e)
-	{
-		Dispatcher.UIThread.Post(UpdateContent);
-	}
-
 	private void UpdateContent()
 	{
 		if (string.IsNullOrEmpty(Symbol) || !Registry.TryGetValue(Symbol, out var entry))
@@ -89,14 +64,10 @@ public class Icon : ContentControl
 			return;
 		}
 
-		// Filled=true forces MDI (Material Symbols Outlined renders outlines and Avalonia
-		// can't set the variable font's FILL axis, so MDI is the only filled fallback).
-		var isLegacy = Filled || LookupIsLegacy();
-
 		Width = Size;
 		Height = Size;
 
-		if (isLegacy)
+		if (Filled)
 		{
 			// MDI: Width/Height map 1:1 to glyph pixels.
 			Content = new MaterialIcon
@@ -111,7 +82,7 @@ public class Icon : ContentControl
 			// Material Symbols are rendered via TextBlock (ligature glyph). Font metrics
 			// (ascent/descent) don't sit symmetrically around the em-square center, so
 			// hand-tuning FontSize + LineHeight to land the glyph at the geometric centre
-			// of a Size×Size box never lands reliably across glyphs and themes.
+			// of a Size×Size box never lands reliably across glyphs.
 			//
 			// Viewbox sidesteps it: measures TextBlock's natural bounds and uniform-
 			// stretches them into Size×Size, centred. Glyph ends up at geometric centre
@@ -144,31 +115,10 @@ public class Icon : ContentControl
 		}
 	}
 
-	private bool LookupIsLegacy()
-	{
-		var app = global::Avalonia.Application.Current;
-		if (app == null)
-		{
-			return false;
-		}
-
-		// IconPackIsLegacy is a theme-neutral boolean (not wrapped in ThemeDictionaries),
-		// so we look it up without a ThemeVariant filter — passing the current variant can
-		// miss the resource in some Avalonia versions.
-		if (app.Resources.TryGetResource("IconPackIsLegacy", null, out var val) && val is bool b)
-		{
-			return b;
-		}
-
-		return false;
-	}
-
 	// Logical icon name → (MDI MaterialIconKind, Material Symbols Outlined ligature)
 	private static readonly Dictionary<string, (MaterialIconKind Mdi, string Symbol)> Registry = new(StringComparer.OrdinalIgnoreCase)
 	{
 		["app"]              = (MaterialIconKind.ClockTimeFourOutline, "schedule"),
-		["window-minimize"]  = (MaterialIconKind.Minus, "remove"),
-		["window-close"]     = (MaterialIconKind.Close, "close"),
 		["active-dot"]       = (MaterialIconKind.CircleMedium, "fiber_manual_record"),
 		["play"]             = (MaterialIconKind.Play, "play_arrow"),
 		["stop"]             = (MaterialIconKind.Stop, "stop"),

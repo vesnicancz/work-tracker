@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -28,23 +29,18 @@ public sealed class NotificationService : INotificationService
 		_mainWindowAccessor.MainWindow is { IsVisible: true, IsActive: true, WindowState: not WindowState.Minimized };
 
 	public void ShowSuccess(string message) =>
-		ShowNotification(message, MaterialIconKind.CheckCircle, GetThemeBrush("SuccessBrush"));
+		ShowNotification(message, MaterialIconKind.CheckCircle, "SuccessText");
 
 	public void ShowInformation(string message) =>
-		ShowNotification(message, MaterialIconKind.Information, GetThemeBrush("InfoBrush"));
+		ShowNotification(message, MaterialIconKind.Information, "InfoText");
 
 	public void ShowWarning(string message) =>
-		ShowNotification(message, MaterialIconKind.AlertCircle, GetThemeBrush("WarningBrush"));
+		ShowNotification(message, MaterialIconKind.AlertCircle, "WarningText");
 
 	public void ShowError(string message) =>
-		ShowNotification(message, MaterialIconKind.CloseCircle, GetThemeBrush("ErrorBrush"));
+		ShowNotification(message, MaterialIconKind.CloseCircle, "DangerText");
 
-	private static IBrush GetThemeBrush(string key) =>
-		global::Avalonia.Application.Current?.FindResource(key) is IBrush brush
-			? brush
-			: new SolidColorBrush(Colors.Gray);
-
-	private void ShowNotification(string message, MaterialIconKind icon, IBrush backgroundBrush)
+	private void ShowNotification(string message, MaterialIconKind icon, string statusBrushKey)
 	{
 		Dispatcher.UIThread.Post(() =>
 		{
@@ -54,9 +50,26 @@ public sealed class NotificationService : INotificationService
 				return;
 			}
 
+			var statusIcon = new MaterialIcon
+			{
+				Kind = icon,
+				Width = 20,
+				Height = 20,
+				VerticalAlignment = VerticalAlignment.Center
+			};
+			var text = new TextBlock
+			{
+				Text = message,
+				FontSize = 14,
+				FontWeight = FontWeight.Medium,
+				TextWrapping = TextWrapping.Wrap,
+				MaxWidth = 400,
+				VerticalAlignment = VerticalAlignment.Center
+			};
+
 			var border = new Border
 			{
-				Background = backgroundBrush,
+				BorderThickness = new Thickness(1),
 				CornerRadius = new CornerRadius(4),
 				Padding = new Thickness(16, 12),
 				Margin = new Thickness(0, 4),
@@ -72,29 +85,16 @@ public sealed class NotificationService : INotificationService
 				{
 					Orientation = global::Avalonia.Layout.Orientation.Horizontal,
 					Spacing = 12,
-					Children =
-					{
-						new MaterialIcon
-						{
-							Kind = icon,
-							Width = 20,
-							Height = 20,
-							Foreground = Brushes.White,
-							VerticalAlignment = VerticalAlignment.Center
-						},
-						new TextBlock
-						{
-							Text = message,
-							Foreground = Brushes.White,
-							FontSize = 14,
-							FontWeight = FontWeight.Medium,
-							TextWrapping = TextWrapping.Wrap,
-							MaxWidth = 400,
-							VerticalAlignment = VerticalAlignment.Center
-						}
-					}
+					Children = { statusIcon, text }
 				}
 			};
+
+			// Resource bindings rather than looked-up brushes, so a toast on screen follows a switch
+			// between the light and the dark variant.
+			border[!Border.BackgroundProperty] = new DynamicResourceExtension("ToastBackground");
+			border[!Border.BorderBrushProperty] = new DynamicResourceExtension("CardBorder");
+			statusIcon[!MaterialIcon.ForegroundProperty] = new DynamicResourceExtension(statusBrushKey);
+			text[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("TextPrimary");
 
 			host.Children.Add(border);
 

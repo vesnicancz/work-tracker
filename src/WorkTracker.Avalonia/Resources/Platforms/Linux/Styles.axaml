@@ -1,0 +1,16 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls">
+
+    <!-- Linux shares the Windows tokens. The desktop environment draws the whole frame, title bar
+         included, and the window is opaque: neither is reliable across compositors otherwise. -->
+    <Style Selector="Window">
+        <Setter Property="WindowDecorations" Value="Full" />
+        <Setter Property="Background" Value="{DynamicResource WindowBackground}" />
+    </Style>
+
+    <Style Selector="wt|WindowTitleBar">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+</Styles>

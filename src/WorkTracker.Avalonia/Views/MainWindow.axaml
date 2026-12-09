@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:material="using:Material.Icons.Avalonia"
         xmlns:wt="using:WorkTracker.Avalonia.Controls"
         xmlns:markup="using:WorkTracker.Avalonia.Markup"
         xmlns:converters="using:WorkTracker.Avalonia.Converters"
@@ -17,12 +16,7 @@
         MinHeight="520"
         WindowStartupLocation="CenterScreen"
         CanResize="False"
-        CanMaximize="False"
-        WindowDecorations="{OnPlatform None, macOS=Full}"
-        ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
-        ExtendClientAreaTitleBarHeightHint="28"
-        TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        CanMaximize="False">
 
     <Window.Resources>
         <converters:TimeSpanToStringConverter x:Key="TimeSpanToStringConverter" />
@@ -30,17 +24,14 @@
         <converters:NullToBoolConverter x:Key="NullToBoolConverter" />
     </Window.Resources>
 
-    <Panel Margin="{DynamicResource WindowOuterMargin}">
-        <Border CornerRadius="{DynamicResource WindowCornerRadius}"
-                Background="{DynamicResource AppBackground}"
-                BorderBrush="{DynamicResource SeparatorColor}"
-                BorderThickness="{DynamicResource WindowFrameBorderThickness}"
-                BoxShadow="{DynamicResource WindowBoxShadow}"
-                ClipToBounds="True">
-        <Grid>
+    <Panel>
+        <Grid RowDefinitions="Auto,*">
+
+            <!-- Outside the main content, so the window has its title while it loads -->
+            <wt:WindowTitleBar Grid.Row="0" Title="{markup:Localize WorkTracker}" ShowIcon="True" />
 
             <!-- Loading state (visible before initialization completes) -->
-            <StackPanel x:Name="LoadingPanel"
+            <StackPanel x:Name="LoadingPanel" Grid.Row="1"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Spacing="12">
@@ -48,102 +39,46 @@
             </StackPanel>
 
             <!-- Main content (hidden until initialized) -->
-            <Grid x:Name="MainContent" RowDefinitions="Auto,*" IsVisible="False">
-
-            <!-- Custom title bar -->
-            <Border Grid.Row="0" x:Name="TitleBar"
-                    Background="{DynamicResource TitleBarBackground}"
-                    BorderBrush="{DynamicResource SeparatorColor}"
-                    BorderThickness="{DynamicResource TitleBarBorderThickness}"
-                    CornerRadius="{DynamicResource WindowTopCornerRadius}"
-                    Height="{OnPlatform 36, macOS=28}">
-                <Panel>
-                    <!-- App icon (left, fixed; on macOS after the traffic lights) -->
-                    <wt:Icon Symbol="app" Size="16"
-                             Foreground="{DynamicResource AppTitleForeground}"
-                             HorizontalAlignment="Left"
-                             VerticalAlignment="Center"
-                             Margin="{OnPlatform '12,0,0,0', macOS='80,0,0,0'}" />
-
-                    <!-- App title -->
-                    <TextBlock Text="{markup:Localize WorkTracker}" FontSize="12"
-                               Foreground="{DynamicResource AppTitleForeground}"
-                               VerticalAlignment="Center"
-                               Margin="{OnPlatform '34,0,12,0', macOS='102,1,12,0'}"
-                               HorizontalAlignment="{DynamicResource TitleBarAlignment}" />
-
-                    <!-- Window buttons (always right; macOS uses its native traffic lights) -->
-                    <StackPanel Orientation="Horizontal" Spacing="0"
-                                IsVisible="{OnPlatform True, macOS=False}"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                Margin="0,0,6,0">
-                        <Button x:Name="MinimizeButton"
-                                Width="36" Height="28" Padding="0"
-                                Classes="ghost"
-                                ToolTip.Tip="{markup:Localize Minimize}">
-                            <wt:Icon Symbol="window-minimize" Size="14"
-                                     Foreground="{DynamicResource WindowControlForeground}" />
-                        </Button>
-                        <Button x:Name="CloseButton"
-                                Width="36" Height="28" Padding="0"
-                                Classes="ghost"
-                                ToolTip.Tip="{markup:Localize Close}">
-                            <wt:Icon Symbol="window-close" Size="14"
-                                     Foreground="{DynamicResource WindowControlForeground}" />
-                        </Button>
-                    </StackPanel>
-                </Panel>
-            </Border>
-
-            <!-- Main content -->
-            <Grid Grid.Row="1" ColumnDefinitions="280,*">
+            <Grid x:Name="MainContent" Grid.Row="1" ColumnDefinitions="280,*" IsVisible="False">
 
             <!-- ===== Sidebar ===== -->
             <Border Grid.Column="0"
                     Background="{DynamicResource SidebarBackground}"
-                    BorderBrush="{DynamicResource CardBorder}"
-                    BorderThickness="{DynamicResource SidebarBorderThickness}"
-                    CornerRadius="{DynamicResource SidebarCornerRadius}"
-                    Margin="{DynamicResource SidebarMargin}"
-                    Padding="14,14,14,10">
+                    Padding="14,4,14,10">
                 <Grid RowDefinitions="*,Auto">
                 <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="10">
 
                     <!-- Active Work -->
-                    <Border Classes="card" IsVisible="{Binding IsWorking}"
-                            Background="{DynamicResource ActiveCardBackground}"
-                            BorderBrush="{DynamicResource ActiveCardBorder}">
+                    <Border Classes="card" IsVisible="{Binding IsWorking}">
                         <StackPanel Spacing="6">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <wt:Icon Symbol="active-dot" Size="14"
-                                         Foreground="{DynamicResource SuccessGreen}" VerticalAlignment="Center" />
+                                         Foreground="{DynamicResource SuccessText}" VerticalAlignment="Center" />
                                 <TextBlock Text="{markup:Localize ActiveWork}" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource SuccessGreen}" VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource SuccessText}" VerticalAlignment="Center" />
                             </StackPanel>
 
                             <StackPanel Margin="0,6">
                                 <TextBlock Text="{Binding ElapsedTime}"
                                            FontSize="{DynamicResource TimerFontSize}" FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyMono}"
-                                           Foreground="{DynamicResource TextBright}"
-                                           Effect="{DynamicResource TimerGlowEffect}"
+                                           Foreground="{DynamicResource TextPrimary}"
                                            HorizontalAlignment="Center" />
 
                                 <!-- Scheduled work, such as a meeting, has a fixed end -->
                                 <TextBlock Text="{Binding ScheduledEndDisplay}"
                                            IsVisible="{Binding ScheduledEndDisplay, Converter={StaticResource NullToBoolConverter}}"
-                                           FontSize="12" Foreground="{DynamicResource TextMuted}"
+                                           FontSize="12" Foreground="{DynamicResource TextSecondary}"
                                            HorizontalAlignment="Center" />
                             </StackPanel>
 
                             <StackPanel Spacing="3">
                                 <TextBlock Text="{Binding ActiveTicketDisplay}"
-                                           FontWeight="Medium" Foreground="{DynamicResource TextBright}" FontSize="13" />
+                                           FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" FontSize="13" />
                                 <TextBlock Text="{Binding ActiveDescriptionDisplay}"
                                            FontSize="12" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextMuted}" />
+                                           Foreground="{DynamicResource TextSecondary}" />
                             </StackPanel>
 
                             <Button Command="{Binding StopWorkCommand}"
@@ -171,8 +106,8 @@
                             </TextBox>
 
                             <TextBlock IsVisible="{Binding DetectedTicketId, Converter={StaticResource NullToBoolConverter}}"
-                                       FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}">
-                                <Run Text="{Binding DetectedTicketId, Mode=OneWay}" Foreground="{DynamicResource AccentBlue}" FontWeight="SemiBold" />
+                                       FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}">
+                                <Run Text="{Binding DetectedTicketId, Mode=OneWay}" Foreground="{DynamicResource AccentText}" FontWeight="SemiBold" />
                                 <Run Text=" " />
                                 <Run Text="{Binding DetectedDescription, Mode=OneWay}" />
                             </TextBlock>
@@ -180,7 +115,7 @@
                             <Button Command="{Binding StartWorkCommand}"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Center"
-                                    Classes="success">
+                                    Classes="accent">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <wt:Icon Symbol="play" Size="18" />
                                     <TextBlock Text="{markup:Localize StartWork}" FontWeight="SemiBold" />
@@ -201,7 +136,7 @@
                                          VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <TextBlock Grid.Column="1" Text="{markup:Localize Pomodoro}"
                                            FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextBright}"
+                                           Foreground="{DynamicResource TextPrimary}"
                                            VerticalAlignment="Center" />
                             </Grid>
 
@@ -209,19 +144,18 @@
                             <StackPanel IsVisible="{Binding Pomodoro.IsRunning}" Spacing="6">
                                 <TextBlock x:Name="PomodoroTimeText" Classes="pomodoroAccent"
                                            Text="{Binding Pomodoro.TimeRemaining}"
-                                           FontSize="{DynamicResource PomodoroTimerFontSize}" FontWeight="Bold"
+                                           FontSize="28" FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyMono}"
-                                           HorizontalAlignment="Center"
-                                           Effect="{DynamicResource PomodoroGlowEffect}" />
+                                           HorizontalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
                                     <TextBlock Text="{Binding Pomodoro.PhaseDisplay}"
                                                FontSize="12" FontWeight="Medium"
                                                Foreground="{DynamicResource TextSecondary}" />
                                     <TextBlock Text="·" FontSize="12"
-                                               Foreground="{DynamicResource TextMuted}" />
+                                               Foreground="{DynamicResource TextSecondary}" />
                                     <TextBlock Text="{Binding Pomodoro.Count}"
                                                FontSize="12"
-                                               Foreground="{DynamicResource TextMuted}" />
+                                               Foreground="{DynamicResource TextSecondary}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
                                     <Button Command="{Binding Pomodoro.SkipPhaseCommand}"
@@ -234,7 +168,7 @@
                                             ToolTip.Tip="{markup:Localize PomodoroStop}"
                                             Background="Transparent" Padding="6">
                                         <wt:Icon Symbol="stop" Size="18"
-                                                 Foreground="{DynamicResource DangerRed}" />
+                                                 Foreground="{DynamicResource DangerText}" />
                                     </Button>
                                 </StackPanel>
                             </StackPanel>
@@ -256,16 +190,16 @@
                     <Border Classes="card" Padding="12,10">
                         <Grid ColumnDefinitions="Auto,*,Auto">
                             <wt:Icon Grid.Column="0" Symbol="timer" Size="16"
-                                     Foreground="{DynamicResource TextMuted}"
+                                     Foreground="{DynamicResource TextSecondary}"
                                      VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBlock Grid.Column="1" Text="{markup:Localize Today}"
                                        FontSize="13" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextSecondary}" />
                             <TextBlock Grid.Column="2"
                                        Text="{Binding TotalDayDuration}"
-                                       FontSize="{DynamicResource TodayTotalFontSize}" FontWeight="Bold"
+                                       FontSize="16" FontWeight="Bold"
                                        FontFamily="{DynamicResource FontFamilyMono}"
-                                       Foreground="{DynamicResource TextBright}"
+                                       Foreground="{DynamicResource TextPrimary}"
                                        VerticalAlignment="Center" />
                         </Grid>
                     </Border>
@@ -282,7 +216,7 @@
                             Padding="10,8">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <wt:Icon Symbol="cloud-upload" Size="16"
-                                     Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                     Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                             <TextBlock Text="{markup:Localize SubmitWorklogs}" Foreground="{DynamicResource TextSecondary}"
                                        FontSize="13" VerticalAlignment="Center" />
                         </StackPanel>
@@ -293,7 +227,7 @@
                             Padding="10,8">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <wt:Icon Symbol="settings" Size="16"
-                                     Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                     Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                             <TextBlock Text="{markup:Localize Settings}" Foreground="{DynamicResource TextSecondary}"
                                        FontSize="13" VerticalAlignment="Center" />
                         </StackPanel>
@@ -303,7 +237,8 @@
             </Border>
 
             <!-- ===== Right: Work Entries ===== -->
-            <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="16,14,16,14">
+            <Border Grid.Column="1" Classes="contentLayer">
+            <Grid RowDefinitions="Auto,*" Margin="16,14,16,14">
 
                 <!-- Toolbar -->
                 <DockPanel Grid.Row="0" Margin="0,0,0,10">
@@ -313,7 +248,7 @@
                                 ToolTip.Tip="{markup:Localize Refresh}" Padding="7"
                                 Classes="ghost">
                             <wt:Icon Symbol="refresh" Size="16"
-                                     Foreground="{DynamicResource TextMuted}" />
+                                     Foreground="{DynamicResource TextSecondary}" />
                         </Button>
                         <Button Command="{Binding OpenSuggestionsCommand}"
                                 IsVisible="{Binding HasSuggestionPlugins}"
@@ -336,7 +271,7 @@
                                 Classes="ghost"
                                 ToolTip.Tip="{markup:Localize PreviousDay}">
                             <wt:Icon Symbol="chevron-left" Size="18"
-                                     Foreground="{DynamicResource TextMuted}" />
+                                     Foreground="{DynamicResource TextSecondary}" />
                         </Button>
                         <CalendarDatePicker SelectedDate="{Binding SelectedDate}"
                                             Width="180" VerticalAlignment="Center" />
@@ -344,13 +279,13 @@
                                 Classes="ghost"
                                 ToolTip.Tip="{markup:Localize GoToToday}">
                             <wt:Icon Symbol="today" Size="18"
-                                     Foreground="{DynamicResource TextMuted}" />
+                                     Foreground="{DynamicResource TextSecondary}" />
                         </Button>
                         <Button Command="{Binding NextDayCommand}" Padding="5"
                                 Classes="ghost"
                                 ToolTip.Tip="{markup:Localize NextDay}">
                             <wt:Icon Symbol="chevron-right" Size="18"
-                                     Foreground="{DynamicResource TextMuted}" />
+                                     Foreground="{DynamicResource TextSecondary}" />
                         </Button>
                         <TextBlock Text="{markup:Localize WorkEntries}" FontSize="14" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextSecondary}"
@@ -370,28 +305,19 @@
                           GridLinesVisibility="Horizontal"
                           IsReadOnly="True"
                           SelectionMode="Single"
-                          Background="{DynamicResource AppBackground}"
+                          Background="Transparent"
                           BorderThickness="0"
                           DoubleTapped="OnDataGridDoubleTapped">
                     <DataGrid.Columns>
-                        <!-- Ticket: legacy themes render plain text, modern themes render mono+accent (design's .ticket-cell) -->
-                        <DataGridTemplateColumn Header="{markup:Localize Ticket}" Width="88">
+                        <DataGridTemplateColumn Header="{markup:Localize Ticket}" Width="96">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Panel>
-                                        <TextBlock Text="{Binding TicketId}"
-                                                   Foreground="{DynamicResource TextPrimary}"
-                                                   VerticalAlignment="Center"
-                                                   IsVisible="{DynamicResource IconPackIsLegacy}"
-                                                   Padding="{DynamicResource DataGridCellPadding}" />
-                                        <TextBlock Text="{Binding TicketId}"
-                                                   FontFamily="{DynamicResource FontFamilyMono}"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource AccentBlue}"
-                                                   VerticalAlignment="Center"
-                                                   IsVisible="{DynamicResource IconPackIsModern}"
-                                                   Padding="{DynamicResource DataGridCellPadding}" />
-                                    </Panel>
+                                    <TextBlock Text="{Binding TicketId}"
+                                               FontFamily="{DynamicResource FontFamilyMono}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentText}"
+                                               VerticalAlignment="Center"
+                                               Padding="{DynamicResource DataGridCellPadding}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -408,12 +334,10 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <!-- Time columns: mono -->
                         <DataGridTemplateColumn Header="{markup:Localize Start}" Width="65">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding StartTime, Converter={StaticResource DateTimeToStringConverter}, ConverterParameter='HH:mm'}"
-                                               FontFamily="{DynamicResource GridTimeFontFamily}"
                                                VerticalAlignment="Center"
                                                Padding="{DynamicResource DataGridCellPadding}" />
                                 </DataTemplate>
@@ -424,7 +348,6 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding EndTime, Converter={StaticResource DateTimeToStringConverter}, ConverterParameter='HH:mm'}"
-                                               FontFamily="{DynamicResource GridTimeFontFamily}"
                                                Foreground="{DynamicResource TextPrimary}"
                                                VerticalAlignment="Center"
                                                Padding="{DynamicResource DataGridCellPadding}" />
@@ -436,7 +359,6 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Duration, Converter={StaticResource TimeSpanToStringConverter}}"
-                                               FontFamily="{DynamicResource GridTimeFontFamily}"
                                                VerticalAlignment="Center"
                                                Padding="{DynamicResource DataGridCellPadding}" />
                                 </DataTemplate>
@@ -450,10 +372,10 @@
                                     <Panel VerticalAlignment="Center" HorizontalAlignment="Left"
                                            Margin="{DynamicResource DataGridCellPadding}">
                                         <TextBlock Text="{markup:Localize Active}" FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource SuccessGreen}"
+                                                   Foreground="{DynamicResource SuccessText}"
                                                    IsVisible="{Binding IsActive}" />
                                         <TextBlock Text="{markup:Localize Done}" FontSize="12"
-                                                   Foreground="{DynamicResource TextMuted}"
+                                                   Foreground="{DynamicResource TextSecondary}"
                                                    IsVisible="{Binding !IsActive}" />
                                     </Panel>
                                 </DataTemplate>
@@ -466,8 +388,7 @@
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal"
                                                 HorizontalAlignment="Right" Spacing="0"
-                                                VerticalAlignment="Center"
-                                                Classes="rowActions">
+                                                VerticalAlignment="Center">
                                         <Button IsVisible="{Binding !IsActive}"
                                                 Command="{Binding #WorkEntriesGrid.DataContext.StartWorkFromHistoryCommand}"
                                                 CommandParameter="{Binding}"
@@ -475,7 +396,7 @@
                                                 Classes="ghost"
                                                 ToolTip.Tip="{markup:Localize RestartWork}">
                                             <wt:Icon Symbol="play" Size="16"
-                                                     Foreground="{DynamicResource RowActionPlayColor}" />
+                                                     Foreground="{DynamicResource SuccessText}" />
                                         </Button>
                                         <Button Command="{Binding #WorkEntriesGrid.DataContext.EditWorkEntryCommand}"
                                                 CommandParameter="{Binding}"
@@ -483,7 +404,7 @@
                                                 Classes="ghost"
                                                 ToolTip.Tip="{markup:Localize Edit}">
                                             <wt:Icon Symbol="edit" Size="16"
-                                                     Foreground="{DynamicResource RowActionEditColor}" />
+                                                     Foreground="{DynamicResource TextSecondary}" />
                                         </Button>
                                         <Button Command="{Binding #WorkEntriesGrid.DataContext.DeleteWorkEntryCommand}"
                                                 CommandParameter="{Binding}"
@@ -491,7 +412,7 @@
                                                 Classes="ghost"
                                                 ToolTip.Tip="{markup:Localize Delete}">
                                             <wt:Icon Symbol="delete" Size="16"
-                                                     Foreground="{DynamicResource RowActionDeleteColor}" />
+                                                     Foreground="{DynamicResource DangerText}" />
                                         </Button>
                                     </StackPanel>
                                 </DataTemplate>
@@ -500,16 +421,15 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>
+            </Border>
         </Grid>
         </Grid>
-        </Grid>
-        </Border>
 
-        <!-- Notification overlay (above the border, inside Panel margin) -->
+        <!-- Notification overlay -->
         <StackPanel x:Name="NotificationHost"
                     VerticalAlignment="Bottom"
                     HorizontalAlignment="Center"
-                    Margin="{DynamicResource ToasterMargin}"
+                    Margin="0,0,0,12"
                     Spacing="4" />
     </Panel>
 </Window>

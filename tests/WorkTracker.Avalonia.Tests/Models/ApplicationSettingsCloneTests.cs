@@ -35,10 +35,8 @@ public class ApplicationSettingsCloneTests
 		[
 			new FavoriteWorkItem { Name = "Standup", TicketId = "PROJ-1", Description = "Daily", ShowAsTemplate = true }
 		],
-		Theme = "Synthwave",
-		FollowSystemTheme = true,
-		LightTheme = "Sandstone",
-		DarkTheme = "Abyss",
+		Appearance = AppearanceMode.Dark,
+		AccentColor = "Purple",
 		Language = "cs",
 		Pomodoro = new PomodoroSettings
 		{

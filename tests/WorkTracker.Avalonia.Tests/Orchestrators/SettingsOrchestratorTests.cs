@@ -164,7 +164,7 @@ public class SettingsOrchestratorTests
 			CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray,
 			StartWithWindows = true,
 			StartMinimized = false,
-			Theme = "Dark",
+			Appearance = AppearanceMode.Dark,
 			FavoriteWorkItems = new List<FavoriteWorkItem>(),
 			Plugins = [entry]
 		};
@@ -174,7 +174,7 @@ public class SettingsOrchestratorTests
 		_mockSettingsService.Verify(s => s.SaveSettingsAsync(It.Is<ApplicationSettings>(a =>
 			a.CloseWindowBehavior == CloseWindowBehavior.MinimizeToTray &&
 			a.StartWithWindows == true &&
-			a.Theme == "Dark"), It.IsAny<CancellationToken>()), Times.Once);
+			a.Appearance == AppearanceMode.Dark), It.IsAny<CancellationToken>()), Times.Once);
 		_mockPluginManager.Verify(p => p.SetEnabledPlugins(It.IsAny<IEnumerable<string>>()), Times.Once);
 		_mockPluginManager.Verify(p => p.InitializePluginsAsync(It.IsAny<Dictionary<string, Dictionary<string, string>>>(), It.IsAny<CancellationToken>()), Times.Once);
 		_mockAutostartManager.Verify(a => a.SetAutostart(true), Times.Once);
@@ -232,14 +232,15 @@ public class SettingsOrchestratorTests
 	}
 
 	[Fact]
-	public async Task SaveSettingsAsync_NullTheme_PreservesExisting()
+	public async Task SaveSettingsAsync_NullAppearanceAndAccentColor_PreservesExisting()
 	{
-		var existingSettings = new ApplicationSettings { Theme = "Midnight" };
+		var existingSettings = new ApplicationSettings { Appearance = AppearanceMode.Light, AccentColor = "Green" };
 		_mockSettingsService.Setup(s => s.Settings).Returns(existingSettings);
 
 		var request = new SettingsSaveRequest
 		{
-			Theme = null,
+			Appearance = null,
+			AccentColor = null,
 			FavoriteWorkItems = new List<FavoriteWorkItem>(),
 			Plugins = []
 		};
@@ -247,53 +248,44 @@ public class SettingsOrchestratorTests
 		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
 
 		_mockSettingsService.Verify(s => s.SaveSettingsAsync(
-			It.Is<ApplicationSettings>(a => a.Theme == "Midnight"), It.IsAny<CancellationToken>()), Times.Once);
-	}
-
-	[Fact]
-	public async Task SaveSettingsAsync_PersistsFollowSystemThemeAndDayNightSelections()
-	{
-		var request = new SettingsSaveRequest
-		{
-			Theme = "Dark",
-			FollowSystemTheme = true,
-			LightTheme = "Cobalt",
-			DarkTheme = "Eclipse",
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		};
-
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
-
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(It.Is<ApplicationSettings>(a =>
-			a.FollowSystemTheme == true &&
-			a.LightTheme == "Cobalt" &&
-			a.DarkTheme == "Eclipse"), It.IsAny<CancellationToken>()), Times.Once);
-	}
-
-	[Fact]
-	public async Task SaveSettingsAsync_NullLightAndDarkTheme_PreservesExisting()
-	{
-		var existingSettings = new ApplicationSettings
-		{
-			LightTheme = "Sandstone",
-			DarkTheme = "Synthwave"
-		};
-		_mockSettingsService.Setup(s => s.Settings).Returns(existingSettings);
-
-		var request = new SettingsSaveRequest
-		{
-			LightTheme = null,
-			DarkTheme = null,
-			FavoriteWorkItems = new List<FavoriteWorkItem>(),
-			Plugins = []
-		};
-
-		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
-
-		_mockSettingsService.Verify(s => s.SaveSettingsAsync(It.Is<ApplicationSettings>(a =>
-			a.LightTheme == "Sandstone" && a.DarkTheme == "Synthwave"),
+			It.Is<ApplicationSettings>(a => a.Appearance == AppearanceMode.Light && a.AccentColor == "Green"),
 			It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task SaveSettingsAsync_PersistsAppearanceAndAccentColor()
+	{
+		var request = new SettingsSaveRequest
+		{
+			Appearance = AppearanceMode.Light,
+			AccentColor = "Orange",
+			FavoriteWorkItems = new List<FavoriteWorkItem>(),
+			Plugins = []
+		};
+
+		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
+
+		_mockSettingsService.Verify(s => s.SaveSettingsAsync(It.Is<ApplicationSettings>(a =>
+			a.Appearance == AppearanceMode.Light &&
+			a.AccentColor == "Orange"), It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task SaveSettingsAsync_UnknownAppearanceAndAccentColor_FallBackToSystem()
+	{
+		var request = new SettingsSaveRequest
+		{
+			Appearance = "Sepia",
+			AccentColor = "Chartreuse",
+			FavoriteWorkItems = new List<FavoriteWorkItem>(),
+			Plugins = []
+		};
+
+		await _orchestrator.SaveSettingsAsync(request, TestContext.Current.CancellationToken);
+
+		_mockSettingsService.Verify(s => s.SaveSettingsAsync(It.Is<ApplicationSettings>(a =>
+			a.Appearance == AppearanceMode.System &&
+			a.AccentColor == AccentColorCatalog.System), It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	[Fact]

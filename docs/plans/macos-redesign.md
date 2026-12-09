@@ -1,0 +1,137 @@
+# macOS nativní vzhled
+
+**Stav:** rozhodnutí R1–R5 potvrzena 2026-12-09, implementace běží po částech (pořadí viz [windows-redesign.md](windows-redesign.md), *Pořadí dodávky*). Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
+
+Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude.ai/artifact/7H7qgBVZef2dpZu3MNn7rk. Pro implementaci máš v [`macos-redesign/`](macos-redesign/) totéž ve dvou podobách:
+
+- `screenshots/*.png` — obrazovky 1:1 (window 1100×720 na tapetě). Na ty se dívej jako první.
+- `prototype/*.dc.html` — zdroj návrhu (HTML s inline styly). Samostatně se nevykreslí, ale jsou v něm přesné rozměry, barvy a texty. Hodnoty barev pro světlou a tmavou variantu jsou na konci souboru v `renderVals()` (objekty `L` a `D`).
+
+| Soubor | Obrazovka |
+|---|---|
+| `Main.png`, `Main-Dark.png` | Hlavní okno |
+| `MenuBar.png`, `MenuBar-Dark.png` | Panel z ikony v menu baru |
+| `Sheet-Dark.png` | Úprava záznamu jako sheet |
+| `Settings.png`, `Settings-Dark.png` | Okno Nastavení |
+
+## Proč
+
+Petr přechází z Windows na Mac. WorkTracker na macOS před redesignem vypadal jako Windows aplikace s vlastním titlebarem a jedenácti barevnými motivy. Cíl je, aby na MacBooku působil jako nativní aplikace: průsvitný sidebar, sjednocený toolbar, systémové písmo a barvy, chování ovládacích prvků jako v macOS. Windows má sesterský plán [windows-redesign.md](windows-redesign.md) se stejným obsahem a stejnými novými funkcemi; Linux přebírá vzhled Windows.
+
+## Principy
+
+- **Převzít principy, ne kostým.** Materiály (vibrancy), hierarchie písma, systémové barvy, rozestupy a chování. Žádné kreslené imitace systémových prvků tam, kde je dá OS nativně (traffic lights, menu bar, systémové menu).
+- **Platforma přes tokeny a styly.** macOS má vlastní `Resources/Platforms/MacOS/Tokens.axaml` a `Styles.axaml`; views jsou sdílené s Windows. Větvení podle `OperatingSystem.IsMacOS()` jen pro nativní interop.
+- **Systémové písmo, nebalit SF Pro.** SF Pro se nesmí distribuovat s aplikací. Na macOS je `$Default` systémové písmo, takže `FontFamilyBody` pro macOS motiv bude `$Default` (ne Inter). Mono pro tickety: `SF Mono` přes `ui-monospace`/systém, fallback stávající JetBrains Mono.
+- **Čísla tabulková.** Časovače, časy a trvání mají číslice stejné šířky (`FontFeatures="+tnum"`), ne monospace písmo.
+- **ViewModely beze změny pravidel.** Nová data pro UI (součty podle projektu, segmenty časové osy) počítá ViewModel jako čistá data, ne Avalonia typy (hlídá to `WorkTracker.Architecture.Tests`).
+
+## Rozhodnutí (potvrzeno 2026-12-09)
+
+U R5 a R3c je tím schválený i nativní interop pro vlastní `NSStatusItem`; spike F0 určí jen, jak ho napsat.
+
+| | Téma | Návrh | Před redesignem |
+|---|---|---|---|
+| [x] R1 | Nastavení bez Uložit/Zrušit | Na macOS se každá změna v Nastavení projeví a uloží hned (standard macOS). Tlačítka zmizí, `RevertPreview` se na macOS nepoužije. | Změny se ukládají tlačítkem ULOŽIT, motiv a jazyk mají náhled s vrácením. |
+| [x] R2 | Motivy na macOS | Na macOS jen *Automaticky / Světlý / Tmavý* a barva zvýraznění *Podle systému* nebo jedna z 8 barev. Jedenáct motivů je zrušeno na všech platformách. | 11 motivů, „Sledovat systém“ s volbou motivu pro den a noc. |
+| [x] R3a | Oblíbené v sidebaru | Seznam oblíbených v levém panelu hlavního okna (klik = start, šablona = otevře sheet). | Oblíbené jsou jen v tray menu. |
+| [x] R3b | Přehled dne | Pruh nad tabulkou: celkový čas, součty podle prefixu ticketu (`DEMO`, `CORE`, bez ticketu) a časová osa 8–18 s čárou aktuálního času. | Jen karta „Dnes“ s celkovým časem. |
+| [x] R3c | Čas v menu baru | Vedle ikony v menu baru text s uběhlým časem běžícího záznamu (`0:42`). | Jen ikona se dvěma stavy. |
+| [x] R4 | Úprava záznamu jako sheet | Dialog úpravy/vytvoření se na macOS otevře jako sheet připojený k hlavnímu oknu (viz F3). | Samostatné modální okno. |
+| [x] R5 | Panel z menu baru | Klik na ikonu v menu baru otevře vlastní panel (běžící práce, rychlý start, oblíbené, „Pokračovat“, Pomodoro, položky menu). Viz F4, má technické riziko. | `NativeMenu` kontextové menu. |
+
+## Tokeny
+
+Barvy převzaté ze systémových barev macOS (Light / Dark). Žijí v `Resources/Platforms/MacOS/Tokens.axaml`; klíč přidaný tam musí dostat i Windows soubor. Sloupec *Stávající klíč* vznikl nad starým kontraktem: `TextBright` a `TextMuted` splynuly s `TextPrimary` a `TextSecondary`, `AccentBlue` je `Accent`. Klíče, které zatím nic nepoužívá, přidej až s prvním použitím.
+
+| Význam | Stávající klíč | Light | Dark |
+|---|---|---|---|
+| Pozadí obsahu | `AppBackground` | `#FFFFFF` | `#1E1E21` |
+| Sidebar (přes vibrancy) | `SidebarBackground` | `#ECECF2` @ 70 % | `#28282E` @ 64 % |
+| Karta v sidebaru | `CardBackground` / `CardBorder` | `#FFFFFF` @ 80 % / `#000` @ 6 % | `#FFF` @ 7 % / `#FFF` @ 10 % |
+| Text | `TextPrimary`, `TextBright` | `#1D1D1F` | `#F5F5F7` |
+| Sekundární text | `TextSecondary`, `TextMuted` | `#6E6E73` (sidebar `#5C5C63`) | `#A1A1A6` (sidebar `#A8A8AE`) |
+| Oddělovač | `SeparatorColor` | `#000` @ 9 % | `#FFF` @ 9 % |
+| Střídavý řádek | nový `RowAlternateBackground` | `#F5F5F7` | `#FFF` @ 4 % |
+| Vybraný řádek | `RowSelectedBackground` | `#0064E1`, text bílý | `#0059D1`, text bílý |
+| Běžící řádek | nový `RowRunningBackground` | `#34C759` @ 10 % | `#30D158` @ 9 % |
+| Akcent (výplně) | `AccentBlue` | `#007AFF` | `#0A84FF` |
+| Akcent (text, tickety) | nový `AccentText` | `#0062C4` | `#5AAAFF` |
+| Ticket CORE (indigo) | nový `AccentSecondaryText` | `#4B49C4` | `#9D9BFF` |
+| Zelená / text | `SuccessGreen` / nový `SuccessText` | `#34C759` / `#1F7A35` | `#30D158` / `#4BE07A` |
+| Červená / tint | `DangerRed` / nový `DangerTint` | `#C70013` / `#FF3B30` @ 12 % | `#FF7B72` / `#FF453A` @ 18 % |
+| Pomodoro práce | `PomodoroWorkForeground` | `#FF9500` (text `#B83000`) | `#FF9F0A` (text `#FFB340`) |
+| Sklo toolbaru | nový `ToolbarGlassBackground` / `…Border` | `#FFF` @ 92 % / `#000` @ 8 % | `#FFF` @ 8 % / `#FFF` @ 12 % |
+| Pole | `InputBackground` / `InputBorder` | `#FFF` @ 85 % / `#000` @ 12 % | `#000` @ 25 % / `#FFF` @ 14 % |
+| Oblíbená hvězda | nový `FavoriteStar` | `#F5B400` | `#FFD60A` |
+
+Akcent podle systému se bere z `PlatformSettings.GetColorValues().AccentColor1` (ověř v F0 na Macu) a reaguje na `ColorValuesChanged`; odvozené barvy počítá `AccentPalette`.
+
+Geometrie: rohy karet 12, polí a řádků 7–8, kapslí v toolbaru výška 30 / poloměr 15, sheetu 16. Písmo: tělo 13, titulky sekcí v sidebaru 11 bold sekundární (ne verzálky), titulek okna 15 semibold + podtitulek 11, časovač v sidebaru 36 semibold, celkový čas 24 semibold.
+
+## Fáze
+
+### F0 — Spike (bez merge do masteru)
+
+Ověř v Avalonii 12.2 na macOS, než začneš stylovat. Výsledek zapiš sem do sekce *Zjištění*.
+
+1. **Vibrancy jen pod sidebarem.** `TransparencyLevelHint="AcrylicBlur"` na okně, sidebar s průsvitným pozadím, obsah vpravo neprůhledný `AppBackground`. Funguje rozmazání plochy pod oknem (behind-window, jako `NSVisualEffectView`)? Jak se chová v neaktivním okně a při „Snížit průhlednost“ v Přístupnosti?
+2. **Výška titlebaru 52 px.** `ExtendClientAreaTitleBarHeightHint=52` — posunou se nativní traffic lights svisle na střed 52px lišty, nebo zůstanou nahoře? Pokud ne, zvaž titlebar 28 + sidebar začínající pod ním (traffic lights pak sedí v sidebaru jako ve Finderu i tak).
+3. `FontFeatures="+tnum"` na `TextBlock` se systémovým písmem.
+4. Systémová barva zvýraznění přes `PlatformSettings` a událost změny.
+5. Sheet: má Avalonia 12 nativní sheet (`NSWindow beginSheet`)? Pokud ne, viz F3.
+6. Menu bar: dá `TrayIcon` na macOS pozici ikony nebo událost kliku bez otevření `NativeMenu`? Viz F4.
+7. Text vedle ikony v menu baru (R3c): jde přes Avalonia `TrayIcon` nastavit `NSStatusItem.button.title`, nebo jen ikonu?
+
+### F1 — Tokeny a nativní rámeček
+
+Společné s Windows, viz F1 ve [windows-redesign.md](windows-redesign.md). Bez změny layoutu.
+
+### F2 — Hlavní okno
+
+Podle `Main.png` / `Main-Dark.png`. Jedno sdílené `MainWindow` pro obě platformy; rozdíly řeší tokeny, styly platformy a několik částí, které se liší obsahem.
+
+- **Okno:** nativní rámeček, `CanResize="False"` zůstává (1100×720). Sidebar 264 px přes celou výšku s vibrancy a pravou hranou 0,5 px `SeparatorColor`.
+- **Sidebar shora:** řádek s traffic lights (52 px) a ikonou skrytí sidebaru (jen vizuál, funkce mimo rozsah) → karta *Běží* (tečka + „Běží od HH:mm“, časovač, ticket mono akcentem, popis, tlačítko *Zastavit* v červeném tintu přes celou šířku) → *Nová práce* (stávající `WorkInput`, Enter spouští, glyf ⏎ vpravo v poli) → *Pomodoro* (kruh 48 px s průběhem a zbývajícím časem uvnitř, fáze, „2/4 · do 17:26“, kulatá tlačítka přeskočit/zastavit) → (R3a) *Oblíbené* → mezera → *Odeslat worklogy…*, *Nastavení* s `⌘,`.
+- Karta *Dnes* ze sidebaru zmizí; celkový čas se přesune do přehledu dne (R3b) a do stavového řádku.
+- **Toolbar (52 px):** vlevo titulek „Záznamy práce“ a podtitulek s dlouhým datem zvoleného dne („Středa 9. prosince 2026“, podle jazyka aplikace). Vpravo kapsle `‹ Dnes ›` (předchozí den, dnes, další den), kapsle [kalendář (otevře výběr data), obnovit, návrhy (jen s pluginem návrhů)] a kulaté akcentové `+` (nový záznam). `CalendarDatePicker` jako pole v toolbaru zmizí; výběr data otevře flyout s kalendářem.
+- **Tabulka:** bez svislých čar, bez vodorovných čar mezi řádky, střídavé pozadí řádků, řádky 30 px se zaoblením 7 na okrajích, hlavička 11 semibold sekundární s linkou pod ní. Sloupce: Ticket (mono, semibold, barva podle prefixu: akcent / indigo, bez ticketu „—“ sekundárně), Popis (ořez s výpustkou), Začátek, Konec (běžící: „běží“ sekundárně), Trvání (zarovnané vpravo, formát `30 min` / `1 h 45 min`, běžící `H:MM:SS` zeleně semibold), akce (▶ ✎ 🗑 jen na řádku pod myší a na vybraném). Sloupec *Stav* zmizí, běžící záznam se pozná zeleným tintem řádku a tečkou u ticketu. Vybraný řádek: akcentová výplň, veškerý text bílý.
+- **Stavový řádek (30 px):** vlevo „8 záznamů · 1 běží“, vpravo „Celkem 7 h 42 min“.
+- Formát trvání v tabulce je nový a platí na všech platformách. Lokalizace „h“/„min“ přes `Strings.resx` a `Strings.cs.resx`.
+- Toasty (`NotificationHost`) restyluj do skleněné pilulky dole uprostřed; logika beze změny.
+
+### F3 — Dialogy
+
+- **Úprava záznamu (R4)** podle `Sheet-Dark.png`: sheet 480 px u horního okraje okna nad ztmaveným oknem (černá @ 38 %). Titulek + jednořádková poznámka, seskupený formulář (Ticket mono, Popis 3 řádky, Začátek datum+čas, přepínač *Nastavit konec*, Konec datum+čas), dole vlevo dopočtené trvání, vpravo kapsle *Zrušit* a akcentové *Uložit*. Validace a dialog překryvu beze změny.
+  - Pokud F0 ukáže, že nativní sheet nejde: implementuj jako overlay uvnitř `MainWindow` (panel nad obsahem) a rozšiř `DialogService` tak, aby na macOS vracel výsledek přes `TaskCompletionSource` místo `ShowDialog`. Kontrakt `IDialogService` se nemění. Stejný host použije i ContentDialog na Windows (W4 v [windows-redesign.md](windows-redesign.md)), navrhni ho od začátku pro obě šablony. Z tray menu nebo globální zkratky, když je okno skryté, se okno nejdřív ukáže.
+- **Nastavení** podle `Settings.png`: okno 640 px, nahoře titulek aktivní záložky a toolbar se záložkami jako ikony s popiskem (Obecné, Oblíbené, Pomodoro, Pluginy, O aplikaci), vybraná má podklad a akcentovou ikonu. Obsah jako seskupený formulář (sekce s titulkem 11 bold, skupiny se zaoblením 10, řádek popisek vlevo / ovládací prvek vpravo, přepínače místo checkboxů, pop-up místo comboboxu, segment *Automaticky / Světlý / Tmavý*). Ostatní záložky ve stejném stylu podle obsahu. Tlačítka Uložit/Zrušit mizí (R1).
+- Ostatní okna (`SubmitWorklogDialog`, `SuggestionsWindow`, `MessageBoxWindow`) převeď jen na nové tokeny a nativní rámeček, bez změny layoutu. Samostatný návrh pro ně není.
+
+### F4 — Panel z menu baru (R5)
+
+Podle `MenuBar.png`. Panel 340 px, skleněný (vibrancy), zaoblení 14: běžící práce s kulatým stop tlačítkem → rychlý start → *Oblíbené* → *Pokračovat* (poslední 2–3 dokončené záznamy s jiným ticketem než běžící, klik = `StartWorkFromHistory`) → Pomodoro → položky *Nový záznam… ⌃⇧W*, *Odeslat worklogy…*, *Otevřít WorkTracker*, *Nastavení… ⌘,*, *Ukončit WorkTracker ⌘Q*.
+
+**Riziko:** Avalonia `TrayIcon` umí jen `NativeMenu`. Vlastní panel znamená bezokrajové okno umístěné pod ikonou, a k tomu je potřeba pozice `NSStatusItem` (nativní interop jako dnešní `Services/MacOS/CarbonHotKey.cs`). Interop je schválený. Dokud nebude hotový, zůstává na macOS `NativeMenu`.
+
+### F5 — Nové funkce (R3)
+
+Data pro přehled dne počítá `MainViewModel` (nebo nový malý helper v `Helpers/`) z `WorkEntries`: součty podle prefixu ticketu (`^([A-Za-z0-9]+)-`), bez ticketu zvlášť, a segmenty `(začátek, konec, kategorie)` jako podíl rozsahu dne. Rozsah osy 8–18, rozšíří se na celé hodiny, když záznamy začínají dřív nebo končí později. Barva kategorie: první projekt akcent, druhý indigo, další z pevné palety, bez ticketu šedá, běžící zelená. Unit testy na výpočet (hranice dne, překryv půlnoci, běžící záznam, prázdný den).
+
+## Akceptační kritéria
+
+- macOS: světlý i tmavý vzhled odpovídá screenshotům (rozměry ±2 px, barvy z tokenů). Přepnutí vzhledu systému se projeví bez restartu.
+- Windows a Linux podle [windows-redesign.md](windows-redesign.md).
+- `dotnet build` bez warningů (`TreatWarningsAsErrors`), `dotnet test` zelený včetně `WorkTracker.Architecture.Tests`.
+- Ovladatelné klávesnicí: Tab projde toolbar, pole a tabulku; Enter v poli spustí práci; Esc zavře sheet; `⌘,` otevře Nastavení.
+- Kontrast textu min. 4,5:1 (sekundární texty v tokenech na to jsou vybrané, neměň je na světlejší).
+- `docs/user-guide.md` popisuje nový vzhled na macOS (sekce Avalonia GUI) a nový formát trvání.
+
+## Mimo rozsah
+
+- Liquid Glass efekty s lomem světla, animace pozadí, vlastní shadery.
+- Skrývání sidebaru (ikona je jen vizuál), změna velikosti okna.
+- Jakékoli změny v Application, Domain, Infrastructure a pluginech.
+
+## Zjištění
+
+*(doplní implementace po F0)*

@@ -557,9 +557,6 @@ Popis: {1}
   </data>
 
   <!-- Ovládací prvky oken -->
-  <data name="Minimize" xml:space="preserve">
-    <value>Minimalizovat</value>
-  </data>
   <data name="Today" xml:space="preserve">
     <value>Dnes</value>
   </data>
@@ -568,25 +565,49 @@ Popis: {1}
   <data name="Appearance" xml:space="preserve">
     <value>Vzhled</value>
   </data>
-  <data name="Theme" xml:space="preserve">
-    <value>Motiv</value>
-  </data>
-  <data name="FollowSystemTheme" xml:space="preserve">
-    <value>Sledovat systémové nastavení</value>
-  </data>
-  <data name="FollowSystemThemeDesc" xml:space="preserve">
-    <value>Automaticky přepíná mezi denním a nočním motivem podle systému.</value>
-  </data>
-  <data name="DayTheme" xml:space="preserve">
-    <value>Den</value>
-  </data>
-  <data name="NightTheme" xml:space="preserve">
-    <value>Noc</value>
-  </data>
 
   <!-- Nastavení: Jazyk -->
   <data name="Language" xml:space="preserve">
     <value>Jazyk</value>
+  </data>
+  <data name="AppearanceMode" xml:space="preserve">
+    <value>Režim aplikace</value>
+  </data>
+  <data name="AppearanceModeSystem" xml:space="preserve">
+    <value>Podle systému</value>
+  </data>
+  <data name="AppearanceModeLight" xml:space="preserve">
+    <value>Světlý</value>
+  </data>
+  <data name="AppearanceModeDark" xml:space="preserve">
+    <value>Tmavý</value>
+  </data>
+  <data name="AccentColor" xml:space="preserve">
+    <value>Barva zvýraznění</value>
+  </data>
+  <data name="AccentColorSystem" xml:space="preserve">
+    <value>Podle systému</value>
+  </data>
+  <data name="AccentColorBlue" xml:space="preserve">
+    <value>Modrá</value>
+  </data>
+  <data name="AccentColorPurple" xml:space="preserve">
+    <value>Fialová</value>
+  </data>
+  <data name="AccentColorPink" xml:space="preserve">
+    <value>Růžová</value>
+  </data>
+  <data name="AccentColorRed" xml:space="preserve">
+    <value>Červená</value>
+  </data>
+  <data name="AccentColorOrange" xml:space="preserve">
+    <value>Oranžová</value>
+  </data>
+  <data name="AccentColorGreen" xml:space="preserve">
+    <value>Zelená</value>
+  </data>
+  <data name="AccentColorGraphite" xml:space="preserve">
+    <value>Grafitová</value>
   </data>
   <data name="LanguageSystem" xml:space="preserve">
     <value>Systém</value>

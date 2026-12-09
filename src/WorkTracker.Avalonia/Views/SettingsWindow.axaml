@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
         xmlns:markup="using:WorkTracker.Avalonia.Markup"
         xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
         xmlns:shared="using:WorkTracker.Avalonia.ViewModels"
@@ -17,55 +18,15 @@
         CanResize="False"
         ShowInTaskbar="False"
         CanMinimize="False"
-        CanMaximize="False"
-        WindowDecorations="{OnPlatform None, macOS=Full}"
-        ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
-        ExtendClientAreaTitleBarHeightHint="28"
-        TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        CanMaximize="False">
 
-    <Border CornerRadius="{DynamicResource WindowCornerRadius}"
-            Background="{DynamicResource DialogBackground}"
-            BorderBrush="{DynamicResource SeparatorColor}"
-            BorderThickness="{DynamicResource WindowFrameBorderThickness}"
-            BoxShadow="{DynamicResource DialogBoxShadow}"
-            ClipToBounds="True"
-            Margin="{DynamicResource WindowOuterMargin}"
-            x:Name="DialogBorder">
+    <Grid RowDefinitions="Auto,*">
 
-        <Grid RowDefinitions="Auto,*">
+        <wt:WindowTitleBar Grid.Row="0" Title="{markup:Localize Settings}" />
 
-            <!-- Dialog titlebar -->
-            <Border Grid.Row="0" x:Name="DialogTitleBar"
-                    Background="{DynamicResource TitleBarBackground}"
-                    BorderBrush="{DynamicResource SeparatorColor}"
-                    BorderThickness="{DynamicResource TitleBarBorderThickness}"
-                    CornerRadius="{DynamicResource WindowTopCornerRadius}"
-                    Height="{OnPlatform 36, macOS=28}"
-                    IsVisible="{DynamicResource ShowDialogTitleBar}">
-                <Panel>
-                    <TextBlock Text="{markup:Localize Settings}" FontSize="12"
-                               Foreground="{DynamicResource AppTitleForeground}"
-                               HorizontalAlignment="{DynamicResource TitleBarAlignment}"
-                               VerticalAlignment="Center"
-                               Margin="{OnPlatform '12,0,12,0', macOS='80,1,12,0'}" />
-                    <Button x:Name="CloseButton"
-                            IsVisible="{OnPlatform True, macOS=False}"
-                            Width="36" Height="28" Padding="0"
-                            Background="Transparent" BorderThickness="0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center" Margin="0,0,6,0"
-                            ToolTip.Tip="{markup:Localize Close}">
-                        <material:MaterialIcon Kind="Close"
-                                              Width="{DynamicResource WindowControlIconSize}"
-                                              Height="{DynamicResource WindowControlIconSize}"
-                                              Foreground="{DynamicResource WindowControlForeground}" />
-                    </Button>
-                </Panel>
-            </Border>
-
+        <Border Grid.Row="1" Classes="contentLayer full">
             <!-- Content -->
-            <Grid Grid.Row="1" RowDefinitions="*,Auto">
+            <Grid RowDefinitions="*,Auto">
 
                 <TabControl Grid.Row="0" Margin="0,4,0,0">
 
@@ -75,14 +36,14 @@
                                       HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="20,12" Spacing="0">
 
-                                <TextBlock Text="{markup:Localize WindowBehavior}" FontSize="13" Foreground="{DynamicResource TextMuted}"
+                                <TextBlock Text="{markup:Localize WindowBehavior}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
                                            Margin="0,0,0,8" />
 
                                 <RadioButton IsChecked="{Binding IsMinimizeToTray}" Margin="0,0,0,6">
                                     <StackPanel>
                                         <TextBlock Text="{markup:Localize MinimizeToTray}" FontWeight="Medium" />
                                         <TextBlock Text="{markup:Localize MinimizeToTrayDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                   Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </RadioButton>
 
@@ -90,20 +51,20 @@
                                     <StackPanel>
                                         <TextBlock Text="{markup:Localize ExitApplication}" FontWeight="Medium" />
                                         <TextBlock Text="{markup:Localize ExitApplicationDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                   Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </RadioButton>
 
                                 <Separator Margin="0,16" />
 
-                                <TextBlock Text="{markup:Localize Startup}" FontSize="13" Foreground="{DynamicResource TextMuted}"
+                                <TextBlock Text="{markup:Localize Startup}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
                                            Margin="0,0,0,8" />
 
                                 <CheckBox IsChecked="{Binding StartWithWindows}" Margin="0,0,0,6">
                                     <StackPanel>
                                         <TextBlock Text="{markup:Localize StartWithWindows}" FontWeight="Medium" />
                                         <TextBlock Text="{markup:Localize StartWithWindowsDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                   Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </CheckBox>
 
@@ -111,74 +72,58 @@
                                     <StackPanel>
                                         <TextBlock Text="{markup:Localize StartMinimized}" FontWeight="Medium" />
                                         <TextBlock Text="{markup:Localize StartMinimizedDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                   Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </CheckBox>
 
                                 <Separator Margin="0,16" />
 
                                 <StackPanel IsVisible="{Binding Plugins.HasEnabledRemoteControlPlugin}">
-                                    <TextBlock Text="{markup:Localize Notifications}" FontSize="13" Foreground="{DynamicResource TextMuted}"
+                                    <TextBlock Text="{markup:Localize Notifications}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
                                                Margin="0,0,0,8" />
 
                                     <CheckBox IsChecked="{Binding ShowRemoteControlNotifications}">
                                         <StackPanel>
                                             <TextBlock Text="{markup:Localize ShowRemoteControlNotifications}" FontWeight="Medium" />
                                             <TextBlock Text="{markup:Localize ShowRemoteControlNotificationsDesc}"
-                                                       Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                       Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                         </StackPanel>
                                     </CheckBox>
 
                                     <Separator Margin="0,16" />
                                 </StackPanel>
 
-                                <TextBlock Text="{markup:Localize Updates}" FontSize="13" Foreground="{DynamicResource TextMuted}"
+                                <TextBlock Text="{markup:Localize Updates}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
                                            Margin="0,0,0,8" />
 
                                 <CheckBox IsChecked="{Binding CheckForUpdates}">
                                     <StackPanel>
                                         <TextBlock Text="{markup:Localize CheckForUpdates}" FontWeight="Medium" />
                                         <TextBlock Text="{markup:Localize CheckForUpdatesDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                   Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </CheckBox>
 
                                 <Separator Margin="0,16" />
 
-                                <TextBlock Text="{markup:Localize Appearance}" FontSize="13" Foreground="{DynamicResource TextMuted}"
+                                <TextBlock Text="{markup:Localize Appearance}" FontSize="13" Foreground="{DynamicResource TextSecondary}"
                                            Margin="0,0,0,8" />
 
-                                <CheckBox IsChecked="{Binding Appearance.FollowSystemTheme}" Margin="0,0,0,6">
-                                    <StackPanel>
-                                        <TextBlock Text="{markup:Localize FollowSystemTheme}" FontWeight="Medium" />
-                                        <TextBlock Text="{markup:Localize FollowSystemThemeDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </CheckBox>
-
-                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
-                                            IsVisible="{Binding Appearance.IsSingleThemeMode}">
-                                    <TextBlock Text="{markup:Localize Theme}" FontWeight="Medium" VerticalAlignment="Center" />
-                                    <ComboBox SelectedItem="{Binding Appearance.SelectedTheme}"
-                                              ItemsSource="{Binding Appearance.AvailableThemes}"
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <TextBlock Text="{markup:Localize AppearanceMode}" FontWeight="Medium" VerticalAlignment="Center" />
+                                    <ComboBox SelectedItem="{Binding Appearance.SelectedMode}"
+                                              ItemsSource="{Binding Appearance.AvailableModes}"
+                                              DisplayMemberBinding="{ReflectionBinding DisplayName}"
                                               MinWidth="150" />
                                 </StackPanel>
 
-                                <StackPanel Spacing="8" IsVisible="{Binding Appearance.FollowSystemTheme}">
-                                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                        <TextBlock Text="{markup:Localize DayTheme}" FontWeight="Medium" VerticalAlignment="Center"
-                                                   Width="80" />
-                                        <ComboBox SelectedItem="{Binding Appearance.SelectedLightTheme}"
-                                                  ItemsSource="{Binding Appearance.AvailableLightThemes}"
-                                                  MinWidth="150" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                        <TextBlock Text="{markup:Localize NightTheme}" FontWeight="Medium" VerticalAlignment="Center"
-                                                   Width="80" />
-                                        <ComboBox SelectedItem="{Binding Appearance.SelectedDarkTheme}"
-                                                  ItemsSource="{Binding Appearance.AvailableDarkThemes}"
-                                                  MinWidth="150" />
-                                    </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
+                                            Margin="0,12,0,0">
+                                    <TextBlock Text="{markup:Localize AccentColor}" FontWeight="Medium" VerticalAlignment="Center" />
+                                    <ComboBox SelectedItem="{Binding Appearance.SelectedAccentColor}"
+                                              ItemsSource="{Binding Appearance.AvailableAccentColors}"
+                                              DisplayMemberBinding="{ReflectionBinding DisplayName}"
+                                              MinWidth="150" />
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
@@ -189,7 +134,7 @@
                                               DisplayMemberBinding="{ReflectionBinding DisplayName}"
                                               MinWidth="150" />
                                     <TextBlock Text="{markup:Localize LanguageDesc}" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextMuted}" FontSize="11" />
+                                               Foreground="{DynamicResource TextSecondary}" FontSize="11" />
                                 </StackPanel>
 
                             </StackPanel>
@@ -228,7 +173,7 @@
                                                             <TextBlock Text="{Binding Name}" FontWeight="Medium" FontSize="13"
                                                                        VerticalAlignment="Center" />
                                                         </StackPanel>
-                                                        <TextBlock FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="20,0,0,0">
+                                                        <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="20,0,0,0">
                                                             <Run Text="{Binding TicketId, TargetNullValue='(no ticket)'}" />
                                                             <Run Text=" - " />
                                                             <Run Text="{Binding Description, TargetNullValue='(no description)'}" />
@@ -246,21 +191,21 @@
                                                     Background="Transparent" BorderThickness="0"
                                                     ToolTip.Tip="{markup:Localize RemoveFavorite}">
                                                 <material:MaterialIcon Kind="Delete" Width="16" Height="16"
-                                                                      Foreground="{DynamicResource DangerRed}" />
+                                                                      Foreground="{DynamicResource DangerText}" />
                                             </Button>
                                             <Button Command="{Binding Favorites.MoveUpCommand}"
                                                     Width="28" Height="28" Padding="0"
                                                     Background="Transparent" BorderThickness="0"
                                                     ToolTip.Tip="{markup:Localize MoveUp}">
                                                 <material:MaterialIcon Kind="ArrowUp" Width="16" Height="16"
-                                                                      Foreground="{DynamicResource TextMuted}" />
+                                                                      Foreground="{DynamicResource TextSecondary}" />
                                             </Button>
                                             <Button Command="{Binding Favorites.MoveDownCommand}"
                                                     Width="28" Height="28" Padding="0"
                                                     Background="Transparent" BorderThickness="0"
                                                     ToolTip.Tip="{markup:Localize MoveDown}">
                                                 <material:MaterialIcon Kind="ArrowDown" Width="16" Height="16"
-                                                                      Foreground="{DynamicResource TextMuted}" />
+                                                                      Foreground="{DynamicResource TextSecondary}" />
                                             </Button>
                                         </StackPanel>
                                     </Grid>
@@ -269,7 +214,7 @@
                                 <!-- Placeholder when no favorite selected -->
                                 <TextBlock Grid.Column="2"
                                            Text="{markup:Localize SelectFavoriteToEdit}"
-                                           Foreground="{DynamicResource TextMuted}"
+                                           Foreground="{DynamicResource TextSecondary}"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            TextWrapping="Wrap"
@@ -286,10 +231,10 @@
                                         IsVisible="{Binding Favorites.IsEditFormVisible}">
                                     <StackPanel Spacing="8">
                                         <!-- Form header indicating mode -->
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}"
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}"
                                                    Text="{markup:Localize EditFavorite}"
                                                    IsVisible="{Binding !Favorites.IsAdding}" />
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}"
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}"
                                                    Text="{markup:Localize NewFavorite}"
                                                    IsVisible="{Binding Favorites.IsAdding}" />
 
@@ -307,7 +252,7 @@
                                             <StackPanel Spacing="2">
                                                 <TextBlock Text="{markup:Localize FavoriteShowAsTemplate}" FontSize="12" FontWeight="Medium" />
                                                 <TextBlock Text="{markup:Localize FavoriteShowAsTemplateDesc}"
-                                                           FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
+                                                           FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
                                             </StackPanel>
                                         </CheckBox>
 
@@ -337,7 +282,7 @@
                                     HorizontalAlignment="Left">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <material:MaterialIcon Kind="Plus" Width="14" Height="14"
-                                                          Foreground="{DynamicResource TextMuted}" />
+                                                          Foreground="{DynamicResource TextSecondary}" />
                                     <TextBlock Text="{markup:Localize AddFavorite}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
                                 </StackPanel>
                             </Button>
@@ -352,14 +297,14 @@
                             <StackPanel Margin="20,12">
                                 <TextBlock Text="{markup:Localize Pomodoro}"
                                            FontSize="15" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextBright}"
+                                           Foreground="{DynamicResource TextPrimary}"
                                            Margin="0,0,0,10" />
 
                                 <CheckBox IsChecked="{Binding Pomodoro.Enabled}" Margin="0,0,0,6">
                                     <StackPanel>
                                         <TextBlock Text="{markup:Localize PomodoroEnabled}" FontWeight="Medium" />
                                         <TextBlock Text="{markup:Localize PomodoroEnabledDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                   Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </CheckBox>
 
@@ -392,7 +337,7 @@
                                         <StackPanel>
                                             <TextBlock Text="{markup:Localize PomodoroAutoStartTracking}" FontWeight="Medium" />
                                             <TextBlock Text="{markup:Localize PomodoroAutoStartTrackingDesc}"
-                                                       Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                       Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                         </StackPanel>
                                     </CheckBox>
 
@@ -400,7 +345,7 @@
                                         <StackPanel>
                                             <TextBlock Text="{markup:Localize PomodoroAutoStopTracking}" FontWeight="Medium" />
                                             <TextBlock Text="{markup:Localize PomodoroAutoStopTrackingDesc}"
-                                                       Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                       Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                         </StackPanel>
                                     </CheckBox>
 
@@ -408,7 +353,7 @@
                                         <StackPanel>
                                             <TextBlock Text="{markup:Localize PomodoroShowSystemNotifications}" FontWeight="Medium" />
                                             <TextBlock Text="{markup:Localize PomodoroShowSystemNotificationsDesc}"
-                                                       Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
+                                                       Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,2,0,0" />
                                         </StackPanel>
                                     </CheckBox>
 
@@ -422,7 +367,7 @@
                         <Panel>
                             <!-- No plugins message -->
                             <TextBlock Text="{markup:Localize NoPluginsAvailable}"
-                                       Foreground="{DynamicResource TextMuted}"
+                                       Foreground="{DynamicResource TextSecondary}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
                                        FontSize="13"
@@ -461,17 +406,17 @@
                                             <!-- Metadata -->
                                             <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto"
                                                   Margin="0,0,0,4">
-                                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{markup:Localize PluginVersion}" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4" />
+                                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{markup:Localize PluginVersion}" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,4" />
                                                 <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Plugins.SelectedItem.Version}" FontSize="12" Margin="0,0,0,4" />
-                                                <TextBlock Grid.Row="1" Grid.Column="0" Text="{markup:Localize PluginAuthor}" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4" />
+                                                <TextBlock Grid.Row="1" Grid.Column="0" Text="{markup:Localize PluginAuthor}" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,4" />
                                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Plugins.SelectedItem.Author}" FontSize="12" Margin="0,0,0,4" />
-                                                <TextBlock Grid.Row="2" Grid.Column="0" Text="{markup:Localize PluginDescription}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Top" />
+                                                <TextBlock Grid.Row="2" Grid.Column="0" Text="{markup:Localize PluginDescription}" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Top" />
                                                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Plugins.SelectedItem.Description}" FontSize="12" TextWrapping="Wrap" />
                                             </Grid>
 
                                             <Separator />
 
-                                            <TextBlock Text="{markup:Localize Configuration}" FontSize="12" Foreground="{DynamicResource TextMuted}" />
+                                            <TextBlock Text="{markup:Localize Configuration}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
 
                                             <!-- Config fields -->
                                             <ItemsControl ItemsSource="{Binding Plugins.SelectedItem.ConfigurationFields}">
@@ -505,7 +450,7 @@
                                                                       FontSize="12" />
                                                             <TextBlock IsVisible="{Binding HasDescription}"
                                                                        Text="{Binding Description}"
-                                                                       Foreground="{DynamicResource TextMuted}"
+                                                                       Foreground="{DynamicResource TextSecondary}"
                                                                        FontSize="11"
                                                                        TextWrapping="Wrap" />
                                                         </StackPanel>
@@ -516,7 +461,7 @@
                                             <!-- Connection details -->
                                             <StackPanel IsVisible="{Binding Plugins.SelectedItem.HasConnectionDetails, FallbackValue=False}" Spacing="10">
                                                 <Separator />
-                                                <TextBlock Text="{markup:Localize PluginConnection}" FontSize="12" Foreground="{DynamicResource TextMuted}" />
+                                                <TextBlock Text="{markup:Localize PluginConnection}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
                                                 <ItemsControl ItemsSource="{Binding Plugins.SelectedItem.ConnectionDetails}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="abstractions:PluginConnectionDetail">
@@ -539,7 +484,7 @@
                                                                             Background="Transparent" Padding="8,6" Margin="6,0,0,0"
                                                                             BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
                                                                         <material:MaterialIcon Kind="ContentCopy" Width="16" Height="16"
-                                                                                              Foreground="{DynamicResource TextMuted}" />
+                                                                                              Foreground="{DynamicResource TextSecondary}" />
                                                                     </Button>
                                                                 </Grid>
                                                             </StackPanel>
@@ -555,7 +500,7 @@
                                                     BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <material:MaterialIcon Kind="LanConnect" Width="16" Height="16"
-                                                                          Foreground="{DynamicResource TextMuted}" />
+                                                                          Foreground="{DynamicResource TextSecondary}" />
                                                     <TextBlock Text="{markup:Localize TestConnection}" FontSize="12"
                                                                Foreground="{DynamicResource TextSecondary}" />
                                                 </StackPanel>
@@ -582,7 +527,7 @@
                                 <TextBlock Margin="0,0,0,10">
                                     <Run Text="{markup:Localize WorkTracker}" FontSize="18" FontWeight="SemiBold" />
                                     <Run Text="  " />
-                                    <Run Text="{Binding AppVersionDisplay}" FontSize="13" Foreground="{DynamicResource TextMuted}" />
+                                    <Run Text="{Binding AppVersionDisplay}" FontSize="13" Foreground="{DynamicResource TextSecondary}" />
                                 </TextBlock>
 
                                 <!-- Keyboard Shortcuts -->
@@ -591,13 +536,13 @@
                                 <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" Margin="0,0,0,4">
                                     <TextBlock Grid.Row="0" Grid.Column="0" Text="{OnPlatform 'Ctrl + Shift + W', macOS='Control+Shift+W'}"
                                                FontSize="12" FontFamily="{DynamicResource FontFamilyMono}"
-                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
+                                               Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
                                     <TextBlock Grid.Row="0" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
                                                Text="{markup:Localize AboutGlobalHotkeyDesc}" />
 
                                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Enter"
                                                FontSize="12" FontFamily="{DynamicResource FontFamilyMono}"
-                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
+                                               Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
                                     <TextBlock Grid.Row="1" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
                                                Text="{markup:Localize AboutEnterKeyDesc}" />
                                 </Grid>
@@ -609,27 +554,27 @@
 
                                 <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,0,0,4">
                                     <TextBlock Grid.Row="0" Grid.Column="0" Text="{markup:Localize AboutStartTracking}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
+                                               FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
                                     <TextBlock Grid.Row="0" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
                                                Text="{markup:Localize AboutStartTrackingDesc}" />
 
                                     <TextBlock Grid.Row="1" Grid.Column="0" Text="{markup:Localize AboutJiraFormat}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
+                                               FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
                                     <TextBlock Grid.Row="1" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
                                                Text="{markup:Localize AboutJiraFormatDesc}" />
 
                                     <TextBlock Grid.Row="2" Grid.Column="0" Text="{markup:Localize Favorites}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
+                                               FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
                                     <TextBlock Grid.Row="2" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
                                                Text="{markup:Localize AboutFavoritesDesc}" />
 
                                     <TextBlock Grid.Row="3" Grid.Column="0" Text="{markup:Localize AboutSubmitWorklogs}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
+                                               FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
                                     <TextBlock Grid.Row="3" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
                                                Text="{markup:Localize AboutSubmitWorklogsDesc}" />
 
                                     <TextBlock Grid.Row="4" Grid.Column="0" Text="{markup:Localize AboutSystemTray}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
+                                               FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
                                     <TextBlock Grid.Row="4" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
                                                Text="{markup:Localize AboutSystemTrayDesc}" />
                                 </Grid>
@@ -641,17 +586,17 @@
 
                                 <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,4">
                                     <TextBlock Grid.Row="0" Grid.Column="0" Text="{markup:Localize Runtime}"
-                                               Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,6" />
+                                               Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,6" />
                                     <TextBlock Grid.Row="0" Grid.Column="1"
                                                Text="{Binding RuntimeVersion}"
                                                FontSize="12" Margin="0,0,0,6" />
                                     <TextBlock Grid.Row="1" Grid.Column="0" Text="{markup:Localize PlatformLabel}"
-                                               Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,6" />
+                                               Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,6" />
                                     <TextBlock Grid.Row="1" Grid.Column="1"
                                                Text="{Binding PlatformInfo}"
                                                FontSize="12" Margin="0,0,0,6" />
                                     <TextBlock Grid.Row="2" Grid.Column="0" Text="{markup:Localize UIFramework}"
-                                               Foreground="{DynamicResource TextMuted}" FontSize="12" />
+                                               Foreground="{DynamicResource TextSecondary}" FontSize="12" />
                                     <TextBlock Grid.Row="2" Grid.Column="1" Text="Avalonia"
                                                FontSize="12" />
                                 </Grid>
@@ -659,7 +604,7 @@
 
                                 <Separator />
 
-                                <TextBlock FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"
+                                <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
                                            FontStyle="Italic" HorizontalAlignment="Center" Opacity="0.7"
                                            Text="{markup:Localize AboutQuote}" />
 
@@ -676,16 +621,14 @@
                     <TextBlock Grid.Column="0"
                                Text="{Binding SaveError}"
                                IsVisible="{Binding HasSaveError}"
-                               Foreground="{DynamicResource ErrorBrush}"
+                               Foreground="{DynamicResource DangerText}"
                                FontSize="12" TextWrapping="Wrap"
                                VerticalAlignment="Center" Margin="0,0,12,0" />
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                         <Button Content="{markup:Localize Cancel}"
                                 Command="{Binding CancelCommand}"
-                                Padding="20,8"
-                                Background="{DynamicResource ButtonSecondaryBg}"
-                                Foreground="{DynamicResource ButtonSecondaryFg}" />
+                                Padding="20,8" />
                         <Button Command="{Binding SaveCommand}"
                                 Padding="20,8"
                                 Classes="accent">
@@ -700,6 +643,7 @@
 
             </Grid>
 
-        </Grid>
-    </Border>
+        </Border>
+
+    </Grid>
 </Window>

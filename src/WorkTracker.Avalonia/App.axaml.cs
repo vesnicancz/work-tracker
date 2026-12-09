@@ -28,6 +28,7 @@ public partial class App : global::Avalonia.Application
 	private IHost? _host;
 	private IHotkeyService? _hotkeyService;
 	private Task _pluginStartup = Task.CompletedTask;
+	private AppearanceService? _appearance;
 
 	/// <summary>
 	/// Set by <see cref="Program"/>. Tests and the designer run without one.
@@ -37,6 +38,11 @@ public partial class App : global::Avalonia.Application
 	public override void Initialize()
 	{
 		AvaloniaXamlLoader.Load(this);
+
+		// Here rather than in OnFrameworkInitializationCompleted, so that everything that creates
+		// the application, the tests and the designer included, gets a complete look.
+		PlatformDesign.Load(this);
+		_appearance = new AppearanceService(this);
 	}
 
 	public override void OnFrameworkInitializationCompleted()
@@ -52,14 +58,13 @@ public partial class App : global::Avalonia.Application
 
 		if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 		{
-			// Read theme, language and startMinimized directly from settings.json (fast, no DI needed)
+			// Read appearance, language and startMinimized directly from settings.json (fast, no DI needed)
 			var earlySettings = EarlySettings.Read(WorkTrackerPaths.SettingsFilePath);
 			var startMinimized = earlySettings.StartMinimized;
 			// Before the first window is constructed - markup extensions resolve against this culture,
 			// so applying it later would flash the previous language.
 			localization.ApplyLanguage(earlySettings.Language);
-			ThemeManager.ApplyThemeMode(earlySettings.FollowSystemTheme, earlySettings.Theme, earlySettings.LightTheme, earlySettings.DarkTheme);
-			ApplyNativeWindowChrome();
+			_appearance!.Apply(earlySettings.Appearance, earlySettings.AccentColor);
 
 			if (!startMinimized)
 			{
@@ -136,7 +141,7 @@ public partial class App : global::Avalonia.Application
 						.AddEnvironmentVariables();
 				})
 				.ConfigureServices((context, services) =>
-					ConfigureAppServices(services, context.Configuration, localization))
+					ConfigureAppServices(services, context.Configuration, localization, _appearance!))
 				.UseSerilog((context, loggerConfiguration) =>
 				{
 					loggerConfiguration
@@ -169,6 +174,7 @@ public partial class App : global::Avalonia.Application
 		// Idempotent: re-apply from the fully deserialized settings, in case the early raw-JSON
 		// read fell back to its defaults while the real load succeeded.
 		_host.Services.GetRequiredService<ILocalizationService>().ApplyLanguage(settingsService.Settings.Language);
+		_appearance!.Apply(settingsService.Settings.Appearance, settingsService.Settings.AccentColor);
 
 		var mainWindow = desktop.MainWindow as MainWindow;
 		if (mainWindow == null)
@@ -334,7 +340,7 @@ public partial class App : global::Avalonia.Application
 	/// Complete service registration for the Avalonia host. Internal so smoke tests can
 	/// build and validate the exact same container the app uses at runtime.
 	/// </summary>
-	internal static void ConfigureAppServices(IServiceCollection services, IConfiguration configuration, LocalizationService localization)
+	internal static void ConfigureAppServices(IServiceCollection services, IConfiguration configuration, LocalizationService localization, IAppearanceService appearance)
 	{
 		services.AddInfrastructure(configuration);
 		services.AddPresentationServices();
@@ -351,7 +357,7 @@ public partial class App : global::Avalonia.Application
 		services.AddSingleton<ITrayIconService, TrayIconService>();
 		services.AddSingleton<ISystemNotificationService, SystemNotificationService>();
 		services.AddSingleton<IAutostartManager, AutostartManager>();
-		services.AddSingleton<IThemeService, ThemeService>();
+		services.AddSingleton(appearance);
 		services.AddSingleton<IDesktopIntegrationService, LinuxDesktopIntegrationService>();
 		services.AddSingleton<IHotkeyService, HotkeyService>();
 		services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
@@ -455,29 +461,5 @@ public partial class App : global::Avalonia.Application
 		}
 
 		Console.Error.WriteLine($"{message}: {ex}");
-	}
-
-	/// <summary>
-	/// On macOS the windows keep their native frame (traffic lights, shadow, rounded corners) and
-	/// extend their content under the title bar, so the self-drawn frame has to step aside. The
-	/// values go into the application's own resources rather than a merged dictionary: own entries
-	/// win over the merged theme dictionaries, so every theme, and every later theme switch, gets
-	/// them. A dialog title bar is always shown, because the traffic lights sit on it.
-	/// </summary>
-	private void ApplyNativeWindowChrome()
-	{
-		if (!OperatingSystem.IsMacOS())
-		{
-			return;
-		}
-
-		Resources["WindowOuterMargin"] = new global::Avalonia.Thickness(0);
-		Resources["WindowFrameBorderThickness"] = new global::Avalonia.Thickness(0);
-		Resources["WindowCornerRadius"] = new global::Avalonia.CornerRadius(0);
-		Resources["WindowTopCornerRadius"] = new global::Avalonia.CornerRadius(0);
-		Resources["SidebarCornerRadius"] = new global::Avalonia.CornerRadius(0);
-		Resources["WindowBoxShadow"] = default(global::Avalonia.Media.BoxShadows);
-		Resources["DialogBoxShadow"] = default(global::Avalonia.Media.BoxShadows);
-		Resources["ShowDialogTitleBar"] = true;
 	}
 }

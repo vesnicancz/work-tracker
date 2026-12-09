@@ -7,21 +7,34 @@
         <x:Double x:Key="DataGridSortIconMinWidth">0</x:Double>
     </Styles.Resources>
 
-    <!-- Window: base background, foreground and font family -->
+    <!-- Window: base foreground and font. The frame and the background are the platform's:
+         see Resources/Platforms. -->
     <Style Selector="Window">
-        <Setter Property="Background" Value="{DynamicResource AppBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyBody}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+
+    <!-- The layer the content of a window sits on, above the window's backdrop -->
+    <Style Selector="Border.contentLayer">
+        <Setter Property="Background" Value="{DynamicResource AppBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ContentLayerBorder}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource ContentLayerBorderThickness}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ContentLayerCornerRadius}" />
+    </Style>
+    <!-- A layer across the whole window, with no sidebar beside it: only the line under the title bar -->
+    <Style Selector="Border.contentLayer.full">
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="CornerRadius" Value="0" />
     </Style>
 
     <!-- Material Symbols Outlined glyph: TextBlock-based icon using ligature text.
          Usage: <TextBlock Classes="symbol" Text="schedule" FontSize="20" Foreground="..." />
-         FontWeight Bold maps to the variable font's `wght=700` axis (the heaviest available)
-         to match MDI's visual stroke heft. FontSize should be ~125% of an equivalent MDI Width
-         because Material Symbols glyphs occupy ~80% of the em-square. -->
+         FontWeight maps to the variable font's `wght` axis. Light gives the thin line of the
+         system icons on Windows 11 and macOS. -->
     <Style Selector="TextBlock.symbol">
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyIcon}" />
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontWeight" Value="Light" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Center" />
@@ -39,24 +52,12 @@
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
     </Style>
 
-    <!-- Pomodoro card: colors of the current phase. DynamicResource keeps them right after a theme switch. -->
-    <Style Selector="Border.pomodoroWork">
-        <Setter Property="Background" Value="{DynamicResource PomodoroWorkCardBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PomodoroWorkCardBorder}" />
-    </Style>
-    <Style Selector="Border.pomodoroShortBreak">
-        <Setter Property="Background" Value="{DynamicResource PomodoroBreakCardBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PomodoroBreakCardBorder}" />
-    </Style>
-    <Style Selector="Border.pomodoroLongBreak">
-        <Setter Property="Background" Value="{DynamicResource PomodoroLongBreakCardBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PomodoroLongBreakCardBorder}" />
-    </Style>
+    <!-- Pomodoro: the accent of the current phase -->
     <Style Selector="TextBlock.pomodoroAccent">
-        <Setter Property="Foreground" Value="{DynamicResource TextBright}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
     <Style Selector="wt|Icon.pomodoroAccent">
-        <Setter Property="Foreground" Value="{DynamicResource TextBright}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
     <Style Selector="Border.pomodoroWork TextBlock.pomodoroAccent">
         <Setter Property="Foreground" Value="{DynamicResource PomodoroWorkForeground}" />
@@ -77,7 +78,7 @@
         <Setter Property="Foreground" Value="{DynamicResource PomodoroLongBreakForeground}" />
     </Style>
 
-    <!-- DataGrid: themeable row/header metrics + state colors -->
+    <!-- DataGrid: row and header metrics, state colors -->
     <Style Selector="DataGrid">
         <Setter Property="SelectionMode" Value="Single" />
     </Style>
@@ -92,12 +93,12 @@
         <Setter Property="Fill" Value="{DynamicResource RowSelectedBackground}" />
     </Style>
 
-    <!-- Column headers: transparent, weight per theme, bottom border only -->
+    <!-- Column headers: transparent, bottom border only -->
     <Style Selector="DataGridColumnHeader">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="FontSize" Value="{DynamicResource DataGridHeaderFontSize}" />
-        <Setter Property="FontWeight" Value="{DynamicResource DataGridHeaderFontWeight}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
@@ -110,14 +111,6 @@
         <Setter Property="Padding" Value="0" />
     </Style>
 
-    <!-- Row actions: opacity controlled by theme, always visible on hover -->
-    <Style Selector="StackPanel.rowActions">
-        <Setter Property="Opacity" Value="{DynamicResource RowActionsDefaultOpacity}" />
-    </Style>
-    <Style Selector="DataGridRow:pointerover StackPanel.rowActions">
-        <Setter Property="Opacity" Value="1" />
-    </Style>
-
     <!-- Hide cell focus rectangle -->
     <Style Selector="DataGridCell:focus /template/ Grid#FocusVisual">
         <Setter Property="IsVisible" Value="False" />
@@ -126,7 +119,7 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
-    <!-- CalendarDatePicker: theme-aware styling -->
+    <!-- CalendarDatePicker -->
     <Style Selector="CalendarDatePicker">
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
@@ -139,9 +132,9 @@
         <Setter Property="IsWeekNumberVisible" Value="True" />
     </Style>
 
-    <!-- Calendar popup: readable text on themed background -->
+    <!-- Calendar popup -->
     <Style Selector="Calendar">
-        <Setter Property="Background" Value="{DynamicResource SidebarBackground}" />
+        <Setter Property="Background" Value="{DynamicResource ToastBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
     </Style>
@@ -149,21 +142,21 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
     <Style Selector="CalendarDayButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Foreground" Value="{DynamicResource TextBright}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
     <Style Selector="CalendarButton">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
     <Style Selector="CalendarItem /template/ Grid#PART_ElementWeekNumberLabels > ContentControl">
-        <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
     </Style>
 
-    <!-- Button: themeable corner radius (applied to every button unless overridden inline) -->
+    <!-- Button -->
     <Style Selector="Button">
-        <Setter Property="CornerRadius" Value="{DynamicResource ButtonCornerRadius}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     </Style>
 
-    <!-- Ghost button: transparent surface, no border, accent-soft hover (sidebar + toolbar nav) -->
+    <!-- Ghost button: transparent surface, no border (sidebar and toolbar) -->
     <Style Selector="Button.ghost">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -175,67 +168,51 @@
         <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
     </Style>
 
-    <!-- Success button: green, foreground per theme (dark text on bright cyan, white on muted teal) -->
-    <Style Selector="Button.success">
-        <Setter Property="Background" Value="{DynamicResource SuccessGreen}" />
-        <Setter Property="Foreground" Value="{DynamicResource SuccessButtonForeground}" />
+    <!-- Filled buttons keep their color under the pointer and only fade, so one fill token per
+         color is enough for any accent the user picks. -->
+    <Style Selector="Button.accent, Button.danger">
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="Button.success:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource SuccessGreenDark}" />
-        <Setter Property="Foreground" Value="{DynamicResource SuccessButtonForeground}" />
+    <Style Selector="Button.accent:pointerover, Button.danger:pointerover">
+        <Setter Property="Opacity" Value="0.9" />
     </Style>
-    <Style Selector="Button.success:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource SuccessGreenPressed}" />
-        <Setter Property="Foreground" Value="{DynamicResource SuccessButtonForeground}" />
+    <Style Selector="Button.accent:pressed, Button.danger:pressed">
+        <Setter Property="Opacity" Value="0.8" />
     </Style>
 
-    <!-- Danger button: red -->
+    <Style Selector="Button.accent">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+
     <Style Selector="Button.danger">
         <Setter Property="Background" Value="{DynamicResource DangerRed}" />
         <Setter Property="Foreground" Value="White" />
     </Style>
-    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource DangerRedDark}" />
-        <Setter Property="Foreground" Value="White" />
-    </Style>
-    <Style Selector="Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource DangerRedPressed}" />
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DangerRed}" />
         <Setter Property="Foreground" Value="White" />
     </Style>
 
-    <!-- Warning button: semi-transparent warning color -->
+    <!-- Warning button: soft warning surface -->
     <Style Selector="Button.warning">
-        <Setter Property="Background" Value="{DynamicResource WarningButtonBg}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource WarningButtonBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Foreground" Value="{DynamicResource WarningButtonFg}" />
+        <Setter Property="Background" Value="{DynamicResource WarningTint}" />
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="Button.warning:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource WarningButtonBgHover}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource WarningButtonBorder}" />
-        <Setter Property="Foreground" Value="{DynamicResource WarningButtonFg}" />
+    <Style Selector="Button.warning:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.warning:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource WarningTint}" />
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
     </Style>
-    <Style Selector="Button.warning:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource WarningButtonBgPressed}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource WarningButtonBorder}" />
-        <Setter Property="Foreground" Value="{DynamicResource WarningButtonFg}" />
+    <Style Selector="Button.warning:pointerover">
+        <Setter Property="Opacity" Value="0.9" />
     </Style>
 
-    <!-- Accent button: blue with proper hover/pressed -->
-    <Style Selector="Button.accent">
-        <Setter Property="Background" Value="{DynamicResource AccentBlue}" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentButtonFg}" />
-    </Style>
-    <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AccentBlueDark}" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentButtonFg}" />
-    </Style>
-    <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AccentBluePressed}" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentButtonFg}" />
-    </Style>
-
-    <!-- Separator: theme border color -->
+    <!-- Separator -->
     <Style Selector="Separator">
         <Setter Property="Background" Value="{DynamicResource SeparatorColor}" />
         <Setter Property="Height" Value="1" />

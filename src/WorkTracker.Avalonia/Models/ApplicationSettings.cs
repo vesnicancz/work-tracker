@@ -75,30 +75,16 @@ public class ApplicationSettings : PluginSettings
 	/// </summary>
 	public List<FavoriteWorkItem> FavoriteWorkItems { get; set; } = new();
 
-	public const string DefaultTheme = "Modern Blue";
+	/// <summary>
+	/// Light, dark, or following the operating system: one of <see cref="AppearanceMode"/>.
+	/// </summary>
+	public string Appearance { get; set; } = AppearanceMode.System;
 
 	/// <summary>
-	/// Application theme used when <see cref="FollowSystemTheme"/> is false (e.g. "Modern Blue",
-	/// "Dark", "Light", "Midnight", "Purple", "Abyss", "Cobalt", "Coral", "Eclipse",
-	/// "Sandstone", "Synthwave").
+	/// Accent color: <see cref="AccentColorCatalog.System"/> to follow the operating system, or a
+	/// name from <see cref="AccentColorCatalog"/>.
 	/// </summary>
-	public string Theme { get; set; } = DefaultTheme;
-
-	/// <summary>
-	/// When true, the active theme is selected automatically based on the operating
-	/// system's day/night setting. Falls back to <see cref="Theme"/> when false.
-	/// </summary>
-	public bool FollowSystemTheme { get; set; }
-
-	/// <summary>
-	/// Theme applied while <see cref="FollowSystemTheme"/> is true and the OS is in light mode.
-	/// </summary>
-	public string LightTheme { get; set; } = ThemeCatalog.DefaultLightTheme;
-
-	/// <summary>
-	/// Theme applied while <see cref="FollowSystemTheme"/> is true and the OS is in dark mode.
-	/// </summary>
-	public string DarkTheme { get; set; } = ThemeCatalog.DefaultDarkTheme;
+	public string AccentColor { get; set; } = AccentColorCatalog.System;
 
 	/// <summary>
 	/// UI language: <see cref="LanguageCatalog.SystemLanguage"/> to follow the OS, or a shipped
@@ -148,10 +134,8 @@ public class ApplicationSettings : PluginSettings
 			Description = item.Description,
 			ShowAsTemplate = item.ShowAsTemplate
 		}).ToList(),
-		Theme = Theme,
-		FollowSystemTheme = FollowSystemTheme,
-		LightTheme = LightTheme,
-		DarkTheme = DarkTheme,
+		Appearance = Appearance,
+		AccentColor = AccentColor,
 		Language = Language,
 		Pomodoro = new PomodoroSettings
 		{

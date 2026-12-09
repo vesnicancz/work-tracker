@@ -557,9 +557,6 @@ Time: {2}</value>
   </data>
 
   <!-- Window Controls -->
-  <data name="Minimize" xml:space="preserve">
-    <value>Minimize</value>
-  </data>
   <data name="Today" xml:space="preserve">
     <value>Today</value>
   </data>
@@ -568,25 +565,49 @@ Time: {2}</value>
   <data name="Appearance" xml:space="preserve">
     <value>Appearance</value>
   </data>
-  <data name="Theme" xml:space="preserve">
-    <value>Theme</value>
-  </data>
-  <data name="FollowSystemTheme" xml:space="preserve">
-    <value>Follow system theme</value>
-  </data>
-  <data name="FollowSystemThemeDesc" xml:space="preserve">
-    <value>Automatically switch between a day and night theme to match the operating system.</value>
-  </data>
-  <data name="DayTheme" xml:space="preserve">
-    <value>Day</value>
-  </data>
-  <data name="NightTheme" xml:space="preserve">
-    <value>Night</value>
-  </data>
 
   <!-- Settings: Language -->
   <data name="Language" xml:space="preserve">
     <value>Language</value>
+  </data>
+  <data name="AppearanceMode" xml:space="preserve">
+    <value>App mode</value>
+  </data>
+  <data name="AppearanceModeSystem" xml:space="preserve">
+    <value>Use system setting</value>
+  </data>
+  <data name="AppearanceModeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="AppearanceModeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="AccentColor" xml:space="preserve">
+    <value>Accent color</value>
+  </data>
+  <data name="AccentColorSystem" xml:space="preserve">
+    <value>Use system setting</value>
+  </data>
+  <data name="AccentColorBlue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="AccentColorPurple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="AccentColorPink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="AccentColorRed" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="AccentColorOrange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="AccentColorGreen" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="AccentColorGraphite" xml:space="preserve">
+    <value>Graphite</value>
   </data>
   <data name="LanguageSystem" xml:space="preserve">
     <value>System</value>

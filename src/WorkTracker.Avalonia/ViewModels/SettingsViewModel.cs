@@ -30,7 +30,7 @@ public class SettingsViewModel : ViewModelBase
 		ILogger<SettingsViewModel> logger,
 		IAutostartManager autostartManager,
 		ILocalizationService localization,
-		IThemeService themeService)
+		IAppearanceService appearanceService)
 	{
 		_orchestrator = orchestrator;
 		_logger = logger;
@@ -43,7 +43,7 @@ public class SettingsViewModel : ViewModelBase
 		_checkForUpdates = settings.CheckForUpdates;
 		_showRemoteControlNotifications = settings.ShowRemoteControlNotifications;
 
-		Appearance = new AppearanceSettingsViewModel(settings, localization, themeService);
+		Appearance = new AppearanceSettingsViewModel(settings, localization, appearanceService);
 		Appearance.PropertyChanged += OnAppearancePropertyChanged;
 		Favorites = new FavoritesSettingsViewModel(settings.FavoriteWorkItems);
 		Pomodoro = new PomodoroSettingsViewModel(settings.Pomodoro);
@@ -184,10 +184,8 @@ public class SettingsViewModel : ViewModelBase
 				StartMinimized = StartMinimized,
 				CheckForUpdates = CheckForUpdates,
 				ShowRemoteControlNotifications = ShowRemoteControlNotifications,
-				Theme = Appearance.SelectedTheme,
-				FollowSystemTheme = Appearance.FollowSystemTheme,
-				LightTheme = Appearance.SelectedLightTheme,
-				DarkTheme = Appearance.SelectedDarkTheme,
+				Appearance = Appearance.SelectedMode.Value,
+				AccentColor = Appearance.SelectedAccentColor.Value,
 				Language = Appearance.SelectedLanguage.Code,
 				FavoriteWorkItems = Favorites.Items.ToList(),
 				Plugins = plugins,

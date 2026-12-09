@@ -18,7 +18,7 @@ public class SettingsViewModelTests
 		public Mock<ISettingsService> Settings { get; } = new();
 		public Mock<IAutostartManager> Autostart { get; } = new();
 		public Mock<ILocalizationService> Localization { get; } = new();
-		public Mock<IThemeService> Theme { get; } = new();
+		public Mock<IAppearanceService> Appearance { get; } = new();
 		public ApplicationSettings SettingsModel { get; } = new();
 
 		public Harness()
@@ -40,7 +40,7 @@ public class SettingsViewModelTests
 				NullLogger<SettingsViewModel>.Instance,
 				Autostart.Object,
 				Localization.Object,
-				Theme.Object);
+				Appearance.Object);
 		}
 	}
 
@@ -226,71 +226,78 @@ public class SettingsViewModelTests
 
 	#endregion
 
-	#region Theme
+	#region Appearance
 
 	[Fact]
-	public void SelectedTheme_Changed_AppliesImmediately()
+	public void SelectedMode_Changed_AppliesImmediately()
 	{
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
 
-		vm.Appearance.SelectedTheme = "Synthwave";
+		vm.Appearance.SelectedMode = vm.Appearance.AvailableModes.Single(o => o.Value == AppearanceMode.Dark);
 
-		harness.Theme.Verify(t => t.ApplyThemeMode(false, "Synthwave", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+		harness.Appearance.Verify(a => a.Apply(AppearanceMode.Dark, AccentColorCatalog.System), Times.Once);
 	}
 
 	[Fact]
-	public void Cancel_AfterThemeSwitch_RestoresOriginalTheme()
+	public void SelectedAccentColor_Changed_AppliesImmediately()
 	{
 		var harness = new Harness();
-		harness.SettingsModel.Theme = "One Dark";
 		var vm = harness.CreateViewModel();
 
-		vm.Appearance.SelectedTheme = "Synthwave";
-		harness.Theme.Invocations.Clear();
+		vm.Appearance.SelectedAccentColor = vm.Appearance.AvailableAccentColors.Single(o => o.Value == "Purple");
 
-		vm.CancelCommand.Execute(null);
-
-		vm.Appearance.SelectedTheme.Should().Be("One Dark");
-		harness.Theme.Verify(t => t.ApplyThemeMode(false, "One Dark", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+		harness.Appearance.Verify(a => a.Apply(AppearanceMode.System, "Purple"), Times.Once);
 	}
 
 	[Fact]
-	public void Cancel_AfterFollowSystemSwitch_RestoresWholeThemeMode()
+	public void Cancel_AfterModeSwitch_RestoresOriginalMode()
 	{
 		var harness = new Harness();
-		harness.SettingsModel.Theme = "One Dark";
-		harness.SettingsModel.FollowSystemTheme = false;
-		harness.SettingsModel.LightTheme = "Light";
-		harness.SettingsModel.DarkTheme = "Midnight";
+		harness.SettingsModel.Appearance = AppearanceMode.Light;
 		var vm = harness.CreateViewModel();
 
-		vm.Appearance.FollowSystemTheme = true;
-		vm.Appearance.SelectedLightTheme = "Sandstone";
-		vm.Appearance.SelectedDarkTheme = "Abyss";
-		harness.Theme.Invocations.Clear();
+		vm.Appearance.SelectedMode = vm.Appearance.AvailableModes.Single(o => o.Value == AppearanceMode.Dark);
+		harness.Appearance.Invocations.Clear();
 
 		vm.CancelCommand.Execute(null);
 
-		vm.Appearance.FollowSystemTheme.Should().BeFalse();
-		vm.Appearance.SelectedLightTheme.Should().Be("Light");
-		vm.Appearance.SelectedDarkTheme.Should().Be("Midnight");
+		vm.Appearance.SelectedMode.Value.Should().Be(AppearanceMode.Light);
+		harness.Appearance.Verify(a => a.Apply(AppearanceMode.Light, AccentColorCatalog.System), Times.Once);
+	}
+
+	[Fact]
+	public void Cancel_AfterModeAndAccentSwitch_RestoresBothInOneApply()
+	{
+		var harness = new Harness();
+		harness.SettingsModel.Appearance = AppearanceMode.Light;
+		harness.SettingsModel.AccentColor = "Green";
+		var vm = harness.CreateViewModel();
+
+		vm.Appearance.SelectedMode = vm.Appearance.AvailableModes.Single(o => o.Value == AppearanceMode.Dark);
+		vm.Appearance.SelectedAccentColor = vm.Appearance.AvailableAccentColors.Single(o => o.Value == "Pink");
+		harness.Appearance.Invocations.Clear();
+
+		vm.CancelCommand.Execute(null);
+
+		vm.Appearance.SelectedMode.Value.Should().Be(AppearanceMode.Light);
+		vm.Appearance.SelectedAccentColor.Value.Should().Be("Green");
 
 		// One repaint on the way back, not one per restored field.
-		harness.Theme.Verify(t => t.ApplyThemeMode(false, "One Dark", "Light", "Midnight"), Times.Once);
-		harness.Theme.VerifyNoOtherCalls();
+		harness.Appearance.Verify(a => a.Apply(AppearanceMode.Light, "Green"), Times.Once);
+		harness.Appearance.VerifyNoOtherCalls();
 	}
 
 	[Fact]
-	public void RevertPreview_WhenThemeUnchanged_DoesNotReapply()
+	public void RevertPreview_WhenAppearanceUnchanged_DoesNotReapply()
 	{
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
-		harness.Theme.Invocations.Clear();
+		harness.Appearance.Invocations.Clear();
 
 		vm.RevertPreview();
 
-		harness.Theme.VerifyNoOtherCalls();
+		harness.Appearance.VerifyNoOtherCalls();
 	}
 
 	[Fact]
@@ -298,22 +305,22 @@ public class SettingsViewModelTests
 	{
 		// Cancel reverts, then the window's Closed handler reverts again on the way out.
 		var harness = new Harness();
-		harness.SettingsModel.Theme = "One Dark";
+		harness.SettingsModel.Appearance = AppearanceMode.Light;
 		var vm = harness.CreateViewModel();
-		vm.Appearance.SelectedTheme = "Synthwave";
-		harness.Theme.Invocations.Clear();
+		vm.Appearance.SelectedMode = vm.Appearance.AvailableModes.Single(o => o.Value == AppearanceMode.Dark);
+		harness.Appearance.Invocations.Clear();
 
 		vm.RevertPreview();
 		vm.RevertPreview();
 
-		harness.Theme.Verify(t => t.ApplyThemeMode(false, "One Dark", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+		harness.Appearance.Verify(a => a.Apply(AppearanceMode.Light, AccentColorCatalog.System), Times.Once);
 	}
 
 	[Fact]
-	public async Task Save_AfterThemeSwitch_KeepsPreviewedTheme()
+	public async Task Save_AfterAppearanceSwitch_KeepsPreviewedAppearance()
 	{
 		var harness = new Harness();
-		harness.SettingsModel.Theme = "One Dark";
+		harness.SettingsModel.Appearance = AppearanceMode.Light;
 		SettingsSaveRequest? captured = null;
 		harness.Orchestrator
 			.Setup(o => o.SaveSettingsAsync(It.IsAny<SettingsSaveRequest>(), It.IsAny<CancellationToken>()))
@@ -321,14 +328,16 @@ public class SettingsViewModelTests
 			.Returns(Task.CompletedTask);
 		var vm = harness.CreateViewModel();
 
-		vm.Appearance.SelectedTheme = "Synthwave";
-		harness.Theme.Invocations.Clear();
+		vm.Appearance.SelectedMode = vm.Appearance.AvailableModes.Single(o => o.Value == AppearanceMode.Dark);
+		vm.Appearance.SelectedAccentColor = vm.Appearance.AvailableAccentColors.Single(o => o.Value == "Orange");
+		harness.Appearance.Invocations.Clear();
 
 		await vm.SaveCommand.ExecuteAsync(null);
 
-		captured!.Theme.Should().Be("Synthwave");
+		captured!.Appearance.Should().Be(AppearanceMode.Dark);
+		captured.AccentColor.Should().Be("Orange");
 		// Saving keeps the preview, so there is nothing to revert.
-		harness.Theme.VerifyNoOtherCalls();
+		harness.Appearance.VerifyNoOtherCalls();
 	}
 
 	#endregion
@@ -342,7 +351,7 @@ public class SettingsViewModelTests
 		harness.SettingsModel.CheckForUpdates = false;
 		harness.SettingsModel.ShowRemoteControlNotifications = false;
 		harness.SettingsModel.Pomodoro.ShowSystemNotifications = false;
-		harness.SettingsModel.Theme = "One Dark";
+		harness.SettingsModel.Appearance = AppearanceMode.Dark;
 		harness.SettingsModel.Pomodoro.WorkMinutes = 50;
 		harness.SettingsModel.FavoriteWorkItems.Add(Favorite("Standup"));
 		harness.Autostart.SetupGet(a => a.IsEnabled).Returns(true);
@@ -356,7 +365,7 @@ public class SettingsViewModelTests
 		vm.ShowRemoteControlNotifications.Should().BeFalse();
 		vm.Pomodoro.ShowSystemNotifications.Should().BeFalse();
 		vm.StartWithWindows.Should().BeTrue();
-		vm.Appearance.SelectedTheme.Should().Be("One Dark");
+		vm.Appearance.SelectedMode.Value.Should().Be(AppearanceMode.Dark);
 		vm.Pomodoro.WorkMinutes.Should().Be(50);
 		vm.Favorites.Items.Should().ContainSingle(f => f.Name == "Standup");
 	}
