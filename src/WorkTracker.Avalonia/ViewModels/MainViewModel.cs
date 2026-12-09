@@ -207,7 +207,6 @@ public class MainViewModel : ViewModelBase, IDisposable
 		set => SetProperty(ref _selectedWorkEntry, value);
 	}
 
-	public string ActiveTicketDisplay => CurrentWork?.TicketId ?? _localization["NoTicket"];
 	public string ActiveDescriptionDisplay => CurrentWork?.Description ?? _localization["NoDescription"];
 
 	/// <summary>
@@ -660,7 +659,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 	/// <summary>
 	/// XAML {markup:Localize} bindings repaint themselves, but strings this ViewModel computed from
-	/// resources cannot - ActiveTicketDisplay/ActiveDescriptionDisplay read the service on each get,
+	/// resources cannot - ActiveDescriptionDisplay reads the service on each get,
 	/// while the rows and PomodoroViewModel cache their texts in fields. Both need a nudge after a switch.
 	/// </summary>
 	private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e)
@@ -735,7 +734,6 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 		OnPropertyChanged(nameof(CurrentWork));
 		OnPropertyChanged(nameof(RunningSinceDisplay));
-		OnPropertyChanged(nameof(ActiveTicketDisplay));
 		OnPropertyChanged(nameof(ActiveDescriptionDisplay));
 		OnPropertyChanged(nameof(ScheduledEndDisplay));
 		OnPropertyChanged(nameof(IsWorking));

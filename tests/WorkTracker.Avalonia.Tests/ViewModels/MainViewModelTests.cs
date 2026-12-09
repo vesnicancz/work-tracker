@@ -151,9 +151,9 @@ public class MainViewModelTests
 		harness.WorklogState.SetupGet(s => s.CurrentWork).Returns(work);
 		harness.WorklogState.Raise(s => s.CurrentWorkChanged += null, harness.WorklogState.Object, work);
 
-		raised.Should().Contain([nameof(MainViewModel.IsWorking), nameof(MainViewModel.CurrentWork), nameof(MainViewModel.ActiveTicketDisplay)]);
+		raised.Should().Contain([nameof(MainViewModel.IsWorking), nameof(MainViewModel.CurrentWork), nameof(MainViewModel.ActiveDescriptionDisplay)]);
 		vm.StopWorkCommand.CanExecute(null).Should().BeTrue();
-		vm.ActiveTicketDisplay.Should().Be("PROJ-1");
+		vm.CurrentWork!.TicketId.Should().Be("PROJ-1");
 	});
 
 	[Fact]

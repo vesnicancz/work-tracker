@@ -352,8 +352,10 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border BorderBrush="{DynamicResource RowSeparator}" BorderThickness="0,0,0,1">
+                    <!-- Clipped, so the fill of a running row keeps the rounded corners too -->
                     <Border Background="{TemplateBinding Background}"
-                            CornerRadius="{TemplateBinding CornerRadius}">
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            ClipToBounds="True">
                         <ContentPresenter Name="Presenter"
                                           Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}" />

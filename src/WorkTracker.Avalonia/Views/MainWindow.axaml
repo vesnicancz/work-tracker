@@ -67,7 +67,8 @@
                                            FontSize="12" />
 
                                 <StackPanel Spacing="2">
-                                    <TextBlock Classes="ticket primary" Text="{Binding ActiveTicketDisplay}" />
+                                    <TextBlock Classes="ticket primary" Text="{Binding CurrentWork.TicketId}"
+                                               IsVisible="{Binding CurrentWork.TicketId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <TextBlock Text="{Binding ActiveDescriptionDisplay}"
                                                TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
