@@ -49,6 +49,10 @@ Původní motivy (11 souborů v `Resources/Themes`, `ThemeManager`, `ThemeCatalo
 | [x] W4 | Úprava záznamu jako ContentDialog | Dialog se vykreslí uvnitř hlavního okna nad ztmaveným obsahem (smoke layer), viz F3. Stejný mechanismus jako záložní řešení sheetu v macOS plánu (R4) — jeden `DialogHost`, dva vzhledy. | Samostatné modální okno. |
 | [x] W5 | Flyout z oznamovací oblasti | **Levý klik** na ikonu otevře flyout (běžící práce, rychlý start, oblíbené, „Pokračovat“, Pomodoro, spodní lišta s akcemi). **Pravý klik** dál otevře stávající kontextové menu. | Levý klik schová/ukáže hlavní okno (`TrayIconService`: `_trayIcon.Clicked += … ToggleMainWindow()`), pravý klik menu. |
 
+## Ikony (potvrzeno 2026-12-09)
+
+Stejná sada jako na macOS: **Lucide**, stroke 1,75 v mřížce 24, kulaté konce a spoje. Pravidla, mapa názvů a srovnání s Material Symbols jsou v sekci *Ikony* v [macos-redesign.md](macos-redesign.md#ikony-potvrzeno-2026-12-09). Na Windows se nepoužívají Fluent UI System Icons ani Segoe Fluent Icons, aby aplikace měla jednu sadu ikon na všech platformách.
+
 ## Tokeny
 
 Barvy podle Windows 11 (WinUI 3 výchozí paleta). Žijí v `Resources/Platforms/Windows/Tokens.axaml`; klíč přidaný tam musí dostat i macOS soubor. Sloupec *Klíč* níže vznikl nad starým kontraktem: `TextBright` a `TextMuted` splynuly s `TextPrimary` a `TextSecondary`, `AccentBlue` je `Accent`, `AccentButtonFg` je `AccentForeground`, `TitleBarBackground` je `WindowBackground` a `SidebarBackground` je na Windows průhledné. Klíče, které zatím nic nepoužívá, přidej až s prvním použitím.
@@ -124,7 +128,7 @@ Podle `Win-Tray.png`. Šířka 360, zaoblení 8, akrylové pozadí, 12 px nad hl
 - Bez běžící práce karta ukáže „Nic neběží“ a celkový čas za dnešek (návrh pro tento stav není, drž se stylu karty).
 - Klávesnice: Esc zavře, Tab prochází prvky, Enter v poli spustí práci.
 - Data a příkazy z `MainViewModel` / tray orchestrace, žádná nová logika. „Pokračovat“ je sdílené s macOS panelem z menu baru (F4 v macOS plánu).
-- Pravý klik a kontextové menu (`NativeMenu`) zůstávají, jen ikony v něm sjednoť s Fluent (monochromatické místo barevných Material ikon z `RenderMenuIcon`).
+- Pravý klik a kontextové menu (`NativeMenu`) zůstávají, jen ikony v něm převeď na monochromatické Lucide ikony místo barevných Material ikon z `RenderMenuIcon` (viz *Ikony* v [macos-redesign.md](macos-redesign.md#ikony-potvrzeno-2026-12-09)).
 
 ### F5 — Nové funkce (W3)
 
@@ -164,7 +168,8 @@ Společné pro oba plány, každý bod je samostatný PR:
 
 - **Rozšířená klientská oblast (Windows):** Avalonia 12 si do ní kreslí vlastní titulek (`WindowDrawnDecorations`) s názvem, neprůhledným pozadím a tlačítky. Styl pro Windows z něj nechává jen minimalizovat a zavřít. Šablona nastavuje viditelnost názvu a pozadí lišty jako lokální hodnoty, takže je styl přebije jen přes průhlednost a přes zdroj `TitleBarBackgroundBrush`.
 - **Tažení okna:** na Windows stačí `WindowDecorationProperties.ElementRole="TitleBar"`; macOS podle něj okno netáhne, takže `WindowTitleBar` a `WindowDragArea` volají `BeginMoveDrag` samy.
-- **Material Symbols:** Avalonia nenastavuje osy proměnného fontu, ikony se kreslily ve výchozím řezu 400 bez ohledu na `FontWeight`. Přibalený soubor je proto statická instance (wght 300, FILL 0, GRAD 0, opsz 24) vyrobená přes `fontTools.varLib.instancer`; má 1,4 MB místo 10,5 MB.
+- **Ikony Lucide:** `wt:Icon` kreslí cesty z `Controls/LucideIcons.cs` jako čáru s kulatými konci a spoji, škálovanou z mřížky 24 do `Size`; tloušťka v mřížce je konstanta `Icon.StrokeThickness` (1,75 na všech platformách). Cesty jsou převedené z SVG Lucide 1.89.0 z repozitáře lucide-icons (kruhy, obdélníky a čáry přepsané na cesty), licence leží vedle v `Lucide-LICENSE.txt`. NuGet balíček s Lucide pro Avalonia 12 žádný použitelný není. Nová ikona = řádek v `LucideIcons.PathData` a logický název v registru `Icon`; `IconSmokeTests` hlídá, že každý `Symbol="…"` v pohledech a kódu existuje a jeho cesta leží v mřížce. Při spojování cest z SVG pozor: úvodní `m` atributu `d` je absolutní a dvojice za ním relativní, takže se přepisuje na `M x y l …`. `Filled` vyplní tvar barvou čáry (play, stop, skip-next, hvězda oblíbených).
+- **Ikony v nativním menu:** `NativeMenuItem` bere jen bitmapu, kterou systém kreslí beze změny na světlém i tmavém menu, proto `TrayIconService` kreslí Lucide ikony do `RenderTargetBitmap` v jedné šedé. Šablonový obrázek macOS (`MacOSProperties.IsTemplateIcon`) Avalonia umí jen pro samotnou `TrayIcon`, ne pro položky menu.
 - **Šablony s `PART_ContentPresenter`:** stavové styly Fluent tématu hledají prezentér podle tohoto jména a přebarví ho i ve vlastní šabloně. `Button.flat` a řádky seznamu záznamů proto prezentér pojmenovávají jinak.
 - **Seznam záznamů:** `ListBox` místo `DataGrid`. Řádek se zaoblením, značkou výběru, akcemi jen pod myší a střídavým pozadím na macOS se v `DataGrid` stylovat nedá bez zásahů do jeho šablon.
 - **Dialog v okně:** `DialogHost` v hlavním okně, jeden pro obě platformy; karta uprostřed (Windows) nebo list u horního okraje (macOS) je věc stylů. Formulář záznamu je jeden: pole je popisek a ovládací prvek v mřížce a styly platformy určují, jestli popisek sedí nad prvkem, nebo vlevo od něj. Kde se liší samotný prvek (výběr data po částech vs. kalendář), jsou ve view oba a styl jeden skryje. Prvek s vlastní vázanou viditelností musí být v obalu s třídou platformy, jinak lokální hodnota styl přebije. Nativní sheet na macOS se nezkoušel.

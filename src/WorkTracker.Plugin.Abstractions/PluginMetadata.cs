@@ -36,8 +36,8 @@ public class PluginMetadata
 	public string? Website { get; init; }
 
 	/// <summary>
-	/// Icon name hint for UI display (e.g., "CalendarMonth", "Jira", "LightbulbOutline").
-	/// Maps to MaterialIcon Kind in Avalonia.
+	/// Icon name hint for UI display: a logical icon name of the GUI (e.g. "calendar", "ticket",
+	/// "lightbulb"). An unknown name shows the default icon.
 	/// </summary>
 	public string? IconName { get; init; }
 

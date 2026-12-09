@@ -1,7 +1,0 @@
-MaterialSymbolsOutlined.ttf is a modified copy of Google's Material Symbols Outlined
-(https://github.com/google/material-design-icons), licensed under the Apache License 2.0
-(see MaterialSymbolsOutlined-LICENSE.txt).
-
-Modification: the variable font was instanced to a static one at wght 300, FILL 0, GRAD 0,
-opsz 24 with fontTools (fontTools.varLib.instancer). Avalonia does not set variable font axes,
-so the weight has to be baked into the file. Glyphs, ligatures and names are unchanged.

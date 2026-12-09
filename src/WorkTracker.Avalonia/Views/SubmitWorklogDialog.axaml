@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:material="using:Material.Icons.Avalonia"
         xmlns:wt="using:WorkTracker.Avalonia.Controls"
         xmlns:markup="using:WorkTracker.Avalonia.Markup"
         xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
@@ -91,11 +90,10 @@
                             <Border Grid.Column="0" Cursor="Hand"
                                     Background="Transparent"
                                     PointerPressed="SelectionHeader_PointerPressed">
-                                <material:MaterialIcon Kind="CheckboxMultipleMarked"
-                                                       Width="14" Height="14"
-                                                       Foreground="{DynamicResource TextSecondary}"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center" />
+                                <wt:Icon Symbol="select-all" Size="14"
+                                         Foreground="{DynamicResource TextSecondary}"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center" />
                             </Border>
                             <TextBlock Grid.Column="1" Text="{markup:Localize Ticket}" FontSize="11"
                                        Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
@@ -239,7 +237,7 @@
                             Background="Transparent" BorderThickness="0"
                             ToolTip.Tip="{markup:Localize RestoreOriginalValues}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <material:MaterialIcon Kind="Undo" Width="16" Height="16" Foreground="{DynamicResource TextSecondary}" />
+                            <wt:Icon Symbol="undo" Size="16" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                             <TextBlock Text="{markup:Localize Reset}" Foreground="{DynamicResource TextSecondary}" />
                         </StackPanel>
                     </Button>
@@ -255,8 +253,8 @@
                                 Padding="20,8"
                                 Classes.accent="{Binding !HasFailedItems}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <material:MaterialIcon Kind="CloudUpload" Width="16" Height="16"
-                                                      IsVisible="{Binding !IsSending}" />
+                                <wt:Icon Symbol="cloud-upload" Size="16" VerticalAlignment="Center"
+                                         IsVisible="{Binding !IsSending}" />
                                 <ProgressBar IsVisible="{Binding IsSending}"
                                              IsIndeterminate="True"
                                              Width="16" Height="16" />
@@ -275,7 +273,7 @@
                                 Padding="20,8"
                                 Classes="warning">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <material:MaterialIcon Kind="Refresh" Width="16" Height="16" />
+                                <wt:Icon Symbol="refresh" Size="16" VerticalAlignment="Center" />
                                 <TextBlock Text="{markup:Localize RetryFailed}"
                                            FontWeight="SemiBold" />
                             </StackPanel>

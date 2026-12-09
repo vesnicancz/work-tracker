@@ -14,7 +14,6 @@
     <PackageReference Include="Avalonia.Labs.Notifications" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
-    <PackageReference Include="Material.Icons.Avalonia" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
@@ -68,7 +67,6 @@
   <ItemGroup>
     <AvaloniaResource Include="Resources\Fonts\JetBrainsMono-Regular.ttf" />
     <AvaloniaResource Include="Resources\Fonts\JetBrainsMono-Bold.ttf" />
-    <AvaloniaResource Include="Resources\Fonts\MaterialSymbolsOutlined.ttf" />
   </ItemGroup>
 
   <ItemGroup>

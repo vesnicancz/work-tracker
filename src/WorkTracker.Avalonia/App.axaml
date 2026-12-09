@@ -1,11 +1,9 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="WorkTracker.Avalonia.App"
              RequestedThemeVariant="Default">
     <Application.Styles>
         <FluentTheme />
-        <materialIcons:MaterialIconStyles />
         <StyleInclude Source="avares://WorkTracker.Avalonia/Resources/Styles/Styles.axaml" />
     </Application.Styles>
 </Application>

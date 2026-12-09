@@ -4,8 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using Material.Icons;
-using Material.Icons.Avalonia;
+using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Services;
@@ -29,18 +28,18 @@ public sealed class NotificationService : INotificationService
 		_mainWindowAccessor.MainWindow is { IsVisible: true, IsActive: true, WindowState: not WindowState.Minimized };
 
 	public void ShowSuccess(string message) =>
-		ShowNotification(message, MaterialIconKind.CheckCircle, "SuccessText");
+		ShowNotification(message, "success", "SuccessText");
 
 	public void ShowInformation(string message) =>
-		ShowNotification(message, MaterialIconKind.Information, "InfoText");
+		ShowNotification(message, "info", "InfoText");
 
 	public void ShowWarning(string message) =>
-		ShowNotification(message, MaterialIconKind.AlertCircle, "WarningText");
+		ShowNotification(message, "alert", "WarningText");
 
 	public void ShowError(string message) =>
-		ShowNotification(message, MaterialIconKind.CloseCircle, "DangerText");
+		ShowNotification(message, "error", "DangerText");
 
-	private void ShowNotification(string message, MaterialIconKind icon, string statusBrushKey)
+	private void ShowNotification(string message, string symbol, string statusBrushKey)
 	{
 		Dispatcher.UIThread.Post(() =>
 		{
@@ -50,11 +49,10 @@ public sealed class NotificationService : INotificationService
 				return;
 			}
 
-			var statusIcon = new MaterialIcon
+			var statusIcon = new Icon
 			{
-				Kind = icon,
-				Width = 20,
-				Height = 20,
+				Symbol = symbol,
+				Size = 20,
 				VerticalAlignment = VerticalAlignment.Center
 			};
 			var text = new TextBlock
@@ -79,7 +77,7 @@ public sealed class NotificationService : INotificationService
 					Children = { statusIcon, text }
 				}
 			};
-			statusIcon[!MaterialIcon.ForegroundProperty] = new DynamicResourceExtension(statusBrushKey);
+			statusIcon[!Icon.ForegroundProperty] = new DynamicResourceExtension(statusBrushKey);
 
 			host.Children.Add(border);
 
