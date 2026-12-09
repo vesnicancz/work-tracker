@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:material="using:Material.Icons.Avalonia"
         xmlns:wt="using:WorkTracker.Avalonia.Controls"
         xmlns:markup="using:WorkTracker.Avalonia.Markup"
         xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
@@ -59,8 +58,8 @@
                     Classes="ghost" Padding="6"
                     HorizontalAlignment="Right" Margin="0,4,12,0"
                     ToolTip.Tip="{markup:Localize Refresh}">
-                <material:MaterialIcon Kind="Refresh" Width="18" Height="18"
-                                       Foreground="{DynamicResource TextSecondary}" />
+                <wt:Icon Symbol="refresh" Size="18"
+                         Foreground="{DynamicResource TextSecondary}" />
             </Button>
 
             <!-- Loading -->
@@ -94,10 +93,11 @@
                                                    Foreground="{DynamicResource TextSecondary}"
                                                    VerticalAlignment="Center"
                                                    Text="▶" IsVisible="{Binding !IsExpanded}" />
-                                        <material:MaterialIcon Width="18" Height="18"
-                                            Foreground="{DynamicResource AccentText}"
-                                            VerticalAlignment="Center"
-                                            Kind="{Binding IconHint, FallbackValue=LightbulbOutline, TargetNullValue=LightbulbOutline}" />
+                                        <wt:Icon Size="18"
+                                                 Foreground="{DynamicResource AccentText}"
+                                                 VerticalAlignment="Center"
+                                                 Symbol="{Binding IconHint}"
+                                                 FallbackSymbol="lightbulb" />
                                         <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimary}"
                                                    VerticalAlignment="Center" />

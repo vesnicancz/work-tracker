@@ -31,21 +31,6 @@
         <Setter Property="CornerRadius" Value="0" />
     </Style>
 
-    <!-- Material Symbols Outlined glyph: TextBlock-based icon using ligature text.
-         Usage: <TextBlock Classes="symbol" Text="schedule" FontSize="20" Foreground="..." />
-         FontWeight maps to the variable font's `wght` axis. Light gives the thin line of the
-         system icons on Windows 11 and macOS. -->
-    <Style Selector="TextBlock.symbol">
-        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyIcon}" />
-        <Setter Property="FontWeight" Value="Light" />
-        <Setter Property="TextAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <!-- LineHeight = FontSize collapses the font's natural line padding so the glyph
-             sits in the geometric centre of the TextBlock bounds (not on the baseline). -->
-        <Setter Property="LineHeight" Value="{Binding FontSize, RelativeSource={RelativeSource Self}}" />
-    </Style>
-
     <!-- Card: subtle surface -->
     <Style Selector="Border.card">
         <Setter Property="Background" Value="{DynamicResource CardBackground}" />

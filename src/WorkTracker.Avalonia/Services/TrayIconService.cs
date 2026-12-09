@@ -5,9 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using Material.Icons;
-using Material.Icons.Avalonia;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services;
@@ -69,19 +68,19 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 
 		// Show window
 		_showItem = new NativeMenuItem(_localizationService["TrayShow"]);
-		_showItem.Icon = RenderMenuIcon(MaterialIconKind.WindowRestore, Brushes.DarkSlateGray);
+		_showItem.Icon = RenderMenuIcon("window", filled: false);
 		_showItem.Click += (_, _) => _mainWindowAccessor.BringForward();
 		_menu.Items.Add(_showItem);
 
 		// New work entry
 		_newEntryItem = new NativeMenuItem(_localizationService["TrayNewWorkEntry"]);
-		_newEntryItem.Icon = RenderMenuIcon(MaterialIconKind.Plus, Brushes.Green);
+		_newEntryItem.Icon = RenderMenuIcon("plus", filled: false);
 		_newEntryItem.Click += async (_, _) => await OpenNewWorkEntryAsync();
 		_menu.Items.Add(_newEntryItem);
 
 		// Stop work
 		_stopWorkItem = new NativeMenuItem(_localizationService["TrayStopWork"]);
-		_stopWorkItem.Icon = RenderMenuIcon(MaterialIconKind.Stop, Brushes.OrangeRed);
+		_stopWorkItem.Icon = RenderMenuIcon("stop", filled: true);
 		_stopWorkItem.IsEnabled = _worklogStateService.IsWorking;
 		_stopWorkItem.Click += async (_, _) => await StopWorkAsync();
 		_menu.Items.Add(_stopWorkItem);
@@ -97,7 +96,7 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 
 		// Exit
 		_exitItem = new NativeMenuItem(_localizationService["TrayExit"]);
-		_exitItem.Icon = RenderMenuIcon(MaterialIconKind.Power, Brushes.Crimson);
+		_exitItem.Icon = RenderMenuIcon("power", filled: false);
 		_exitItem.Click += (_, _) => _mainWindowAccessor.RequestShutdown();
 		_menu.Items.Add(_exitItem);
 
@@ -176,8 +175,8 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 			{
 				var menuItem = new NativeMenuItem(favorite.Name);
 				menuItem.Icon = favorite.ShowAsTemplate
-					? RenderMenuIcon(MaterialIconKind.SquareEditOutline, Brushes.DodgerBlue)
-					: RenderMenuIcon(MaterialIconKind.Star, Brushes.Gold);
+					? RenderMenuIcon("edit", filled: false)
+					: RenderMenuIcon("star", filled: true);
 				menuItem.Click += async (_, _) => await StartFavoriteWorkAsync(favorite);
 				_menu.Items.Insert(insertIndex, menuItem);
 				_favoriteMenuItems.Add(menuItem);
@@ -355,24 +354,30 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 
 	// Cache lives for process lifetime; bitmaps are intentionally never disposed
 	// because NativeMenuItems hold references to them.
-	private static readonly ConcurrentDictionary<(MaterialIconKind, uint, int), Bitmap> s_iconCache = new();
+	private static readonly ConcurrentDictionary<(string, bool), Bitmap> s_iconCache = new();
 
-	private static Bitmap RenderMenuIcon(MaterialIconKind kind, ISolidColorBrush foreground, int size = 16)
+	// A native menu takes only a bitmap and draws it as it is on a light or a dark menu, so the
+	// icons are one mid grey that reads on both.
+	private static readonly IBrush MenuIconBrush = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80));
+
+	private const int MenuIconSize = 16;
+
+	private static Bitmap RenderMenuIcon(string symbol, bool filled)
 	{
-		var cacheKey = (kind, foreground.Color.ToUInt32(), size);
-		return s_iconCache.GetOrAdd(cacheKey, _ =>
+		return s_iconCache.GetOrAdd((symbol, filled), _ =>
 		{
-			var pathData = MaterialIconDataProvider.GetData(kind);
-			var geometry = Geometry.Parse(pathData);
+			var bitmap = new RenderTargetBitmap(new PixelSize(MenuIconSize, MenuIconSize));
+			if (!Icon.TryGetGeometry(symbol, out var geometry))
+			{
+				return bitmap;
+			}
 
-			var bitmap = new RenderTargetBitmap(new PixelSize(size, size));
 			using (var context = bitmap.CreateDrawingContext())
 			{
-				// Material icons use a 24x24 viewbox
-				var scale = size / 24.0;
+				var scale = MenuIconSize / Icon.GridSize;
 				using (context.PushTransform(Matrix.CreateScale(scale, scale)))
 				{
-					context.DrawGeometry(foreground, null, geometry);
+					Icon.Draw(context, geometry, MenuIconBrush, filled);
 				}
 			}
 

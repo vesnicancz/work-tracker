@@ -5,8 +5,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Material.Icons;
-using Material.Icons.Avalonia;
+using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Plugin.Abstractions;
 
@@ -61,7 +60,7 @@ public partial class SettingsWindow : Window
 	private async void OnCopyConnectionDetailClick(object? sender, RoutedEventArgs e)
 	{
 		if (Clipboard is not { } clipboard
-			|| sender is not Button { DataContext: PluginConnectionDetail detail, Content: MaterialIcon icon })
+			|| sender is not Button { DataContext: PluginConnectionDetail detail, Content: Icon icon })
 		{
 			return;
 		}
@@ -69,12 +68,12 @@ public partial class SettingsWindow : Window
 		try
 		{
 			await clipboard.SetTextAsync(detail.Value);
-			icon.Kind = MaterialIconKind.Check;
+			icon.Symbol = "check";
 		}
 		catch (Exception)
 		{
 			// Another program can hold the clipboard, and an exception here would end the application.
-			icon.Kind = MaterialIconKind.AlertCircleOutline;
+			icon.Symbol = "alert";
 		}
 	}
 }

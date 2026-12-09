@@ -303,14 +303,14 @@ public override PluginMetadata Metadata => new()
     Author = "Tvé jméno nebo tým",
     Description = "Krátký popis v češtině.",
     Website = "https://github.com/user/repo",
-    IconName = "FileDocument",             // název z Material Icons; zatím jen u suggestion pluginů
+    IconName = "calendar",                 // logický název ikony GUI; zatím jen u suggestion pluginů
     Tags = ["tag1", "tag2"],
 };
 ```
 
 **`Id` je kritický** — používá se pro persistenci konfigurace, enabled state, reference z UI. Jakmile plugin vydáš, **nezměň Id** — uživatelé by ztratili konfiguraci. Vhodná konvence: `{doména}.{funkce}`, např. `tempo.worklog`, `jira.suggestions`.
 
-**`IconName`** je hint pro Avalonia UI. Zatím ho používají jen suggestion pluginy — ikona jejich skupiny v dialogu Návrhy (bez něj `LightbulbOutline`). Názvy ikon najdeš na [pictogrammers.com/library/mdi](https://pictogrammers.com/library/mdi/).
+**`IconName`** je hint pro Avalonia UI. Zatím ho používají jen suggestion pluginy — ikona jejich skupiny v dialogu Návrhy (bez něj `lightbulb`). Je to logický název z registru ikon GUI (`Icon` v `src/WorkTracker.Avalonia/Controls/Icon.cs`), např. `calendar`, `ticket`, `lightbulb`; neznámý název zobrazí výchozí žárovku.
 
 ---
 

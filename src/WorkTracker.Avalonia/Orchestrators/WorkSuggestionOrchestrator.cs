@@ -43,7 +43,7 @@ public class WorkSuggestionOrchestrator : IWorkSuggestionOrchestrator
 						SupportsSearch = plugin.SupportsSearch,
 						Items = [],
 						Error = result.Error,
-						IconHint = plugin.Metadata.IconName ?? "LightbulbOutline"
+						IconHint = plugin.Metadata.IconName ?? "lightbulb"
 					};
 				}
 
@@ -53,7 +53,7 @@ public class WorkSuggestionOrchestrator : IWorkSuggestionOrchestrator
 					PluginName = plugin.Metadata.Name,
 					SupportsSearch = plugin.SupportsSearch,
 					Items = Sort(result.Value),
-					IconHint = plugin.Metadata.IconName ?? "LightbulbOutline"
+					IconHint = plugin.Metadata.IconName ?? "lightbulb"
 				};
 			}
 			// Only the caller's cancellation ends the whole call. A plugin's own timeout is that plugin's failure.
@@ -68,7 +68,7 @@ public class WorkSuggestionOrchestrator : IWorkSuggestionOrchestrator
 					SupportsSearch = plugin.SupportsSearch,
 					Items = [],
 					Error = "Failed to load suggestions",
-					IconHint = plugin.Metadata.IconName ?? "LightbulbOutline"
+					IconHint = plugin.Metadata.IconName ?? "lightbulb"
 				};
 			}
 		});

@@ -40,6 +40,42 @@ U R5 a R3c je tím schválený i nativní interop pro vlastní `NSStatusItem`; s
 | [x] R4 | Úprava záznamu jako sheet | Dialog úpravy/vytvoření se na macOS otevře jako sheet připojený k hlavnímu oknu (viz F3). | Samostatné modální okno. |
 | [x] R5 | Panel z menu baru | Klik na ikonu v menu baru otevře vlastní panel (běžící práce, rychlý start, oblíbené, „Pokračovat“, Pomodoro, položky menu). Viz F4, má technické riziko. | `NativeMenu` kontextové menu. |
 
+## Ikony (potvrzeno 2026-12-09)
+
+Platí pro macOS i Windows. **Sada ikon je [Lucide](https://lucide.dev)** (licence ISC) místo Material Symbols Outlined. Material Symbols mají i ve statickém řezu 300 hranaté konce, vyplněné detaily a víc vzduchu v rámečku, takže působí těžší než návrh; Lucide je kreslené stejně jako návrh (Feather styl). Srovnání všech ikon: [`macos-redesign/lucide-vs-material.png`](macos-redesign/lucide-vs-material.png).
+
+- **API zůstává:** `<wt:Icon Symbol="…" Size="…" />` a logické názvy v registru se nemění, mění se jen to, co registr kreslí.
+- **Kresba:** SVG cesty z Lucide v mřížce 24 vykreslené jako stroke barvou `Foreground`, `StrokeLineCap=Round`, `StrokeLineJoin=Round`, tloušťka **1,75** v mřížce 24 (škáluje se se `Size`). Tloušťka 2 v 16 px slévá detaily, nepoužívat.
+- **Plné tvary:** `play`, `stop` a `skip-next` mají variantu s výplní (cesta z Lucide vykreslená jako fill) pro tlačítka Zastavit/Spustit a akce v řádku. Vlastnost `Filled` tím přestává sahat po Material Design Icons.
+- **Zdroj:** cesty převzít z balíčku `lucide-static` (verze, se kterou bylo dělané srovnání: 1.89.0), ne překreslovat. Verzi zapsat do NOTICE.
+- **Licence:** `Lucide-LICENSE.txt` (ISC) vedle zdroje, stejně jako dnes u Material Symbols. Font `MaterialSymbolsOutlined.ttf` a jeho LICENSE/NOTICE se odstraní, až ho nic nepoužívá.
+- **Tray menu:** `TrayIconService.RenderMenuIcon` dnes kreslí barevné `MaterialIconKind`. Převeď na stejné Lucide ikony, monochromatické (na macOS jako template obrázky). Pak jde z projektu odstranit i balíček `Material.Icons.Avalonia` a `MaterialIconStyles` z `App.axaml`.
+- **Ikony nové v návrhu**, které registr zatím nemá, přidej jako nové logické názvy se stejnými pravidly (např. `panel-left` pro skrytí sidebaru).
+
+| `wt:Icon` | Lucide | | `wt:Icon` | Lucide |
+|---|---|---|---|---|
+| `app` | `clock` | | `timer` | `timer` |
+| `play` | `play` (fill) | | `extension` | `puzzle` |
+| `stop` | `square` (fill) | | `info` | `info` |
+| `skip-next` | `skip-forward` (fill) | | `window` | `app-window` |
+| `cloud-upload` | `cloud-upload` | | `power` | `power` |
+| `settings` | `settings` | | `tray` | `panel-bottom` |
+| `refresh` | `rotate-cw` | | `notifications` | `bell` |
+| `lightbulb` | `lightbulb` | | `contrast` | `sun-moon` |
+| `plus` | `plus` | | `palette` | `palette` |
+| `chevron-left` | `chevron-left` | | `translate` | `languages` |
+| `chevron-right` | `chevron-right` | | `work` | `briefcase` |
+| `chevron-down` | `chevron-down` | | `coffee` | `coffee` |
+| `calendar` | `calendar` | | `weekend` | `sofa` |
+| `star` | `star` | | `repeat` | `repeat` |
+| `return` | `corner-down-left` | | `play-circle` | `circle-play` |
+| `edit` | `pencil-line` | | `stop-circle` | `circle-stop` |
+| `delete` | `trash` | | `label` | `tag` |
+| `arrow-up` | `arrow-up` | | `tag` | `hash` |
+| `arrow-down` | `arrow-down` | | `notes` | `text-align-start` |
+
+Hotovo, když žádný `wt:Icon` nekreslí z Material Symbols ani MDI, ikony v 16 px odpovídají srovnávacímu obrázku a `dotnet build` / `dotnet test` jsou zelené.
+
 ## Tokeny
 
 Barvy převzaté ze systémových barev macOS (Light / Dark). Žijí v `Resources/Platforms/MacOS/Tokens.axaml`; klíč přidaný tam musí dostat i Windows soubor. Sloupec *Stávající klíč* vznikl nad starým kontraktem: `TextBright` a `TextMuted` splynuly s `TextPrimary` a `TextSecondary`, `AccentBlue` je `Accent`. Klíče, které zatím nic nepoužívá, přidej až s prvním použitím.

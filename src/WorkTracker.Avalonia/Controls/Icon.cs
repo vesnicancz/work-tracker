@@ -1,23 +1,38 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
-using Material.Icons;
-using Material.Icons.Avalonia;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
 
 namespace WorkTracker.Avalonia.Controls;
 
 /// <summary>
-/// An icon by logical name. Renders the Material Symbols Outlined glyph, or the filled Material
-/// Design icon when <see cref="Filled"/> is set.
+/// An icon by logical name, drawn as a Lucide icon: round-capped strokes in <see cref="Foreground"/>,
+/// scaled from the icons' 24×24 grid into <see cref="Size"/>, so the stroke scales with the icon.
 /// </summary>
 /// <remarks>
 /// Usage:  <c>&lt;wt:Icon Symbol="play" Size="18" Foreground="..." /&gt;</c>
 /// </remarks>
-public class Icon : ContentControl
+public class Icon : Control
 {
+	/// <summary>
+	/// The side of the grid the Lucide path data is drawn in.
+	/// </summary>
+	public const double GridSize = 24;
+
+	/// <summary>
+	/// The stroke width in units of the grid, the same on every platform. Lucide's own 2 runs
+	/// the details of a 16 px icon together.
+	/// </summary>
+	public const double StrokeThickness = 1.75;
+
 	public static readonly StyledProperty<string> SymbolProperty =
 		AvaloniaProperty.Register<Icon, string>(nameof(Symbol), string.Empty);
+
+	public static readonly StyledProperty<string?> FallbackSymbolProperty =
+		AvaloniaProperty.Register<Icon, string?>(nameof(FallbackSymbol));
 
 	public static readonly StyledProperty<double> SizeProperty =
 		AvaloniaProperty.Register<Icon, double>(nameof(Size), 16.0);
@@ -25,10 +40,23 @@ public class Icon : ContentControl
 	public static readonly StyledProperty<bool> FilledProperty =
 		AvaloniaProperty.Register<Icon, bool>(nameof(Filled), false);
 
+	public static readonly StyledProperty<IBrush?> ForegroundProperty =
+		TextElement.ForegroundProperty.AddOwner<Icon>();
+
 	public string Symbol
 	{
 		get => GetValue(SymbolProperty);
 		set => SetValue(SymbolProperty, value);
+	}
+
+	/// <summary>
+	/// Drawn when <see cref="Symbol"/> is not a known name, for names that come from outside
+	/// (a plugin's metadata).
+	/// </summary>
+	public string? FallbackSymbol
+	{
+		get => GetValue(FallbackSymbolProperty);
+		set => SetValue(FallbackSymbolProperty, value);
 	}
 
 	public double Size
@@ -38,10 +66,8 @@ public class Icon : ContentControl
 	}
 
 	/// <summary>
-	/// When true, the icon is rendered from the Material Design Icons pack. Use for action glyphs
-	/// (play, stop, dots) where Material Symbols Outlined renders an outline and the design calls
-	/// for a filled shape. Avalonia cannot set the Material Symbols variable font's <c>FILL</c>
-	/// axis, so MDI is the fallback for filled.
+	/// When true, the shape is also filled with <see cref="Foreground"/>, for the solid action glyphs
+	/// (play, stop) and the favourite star.
 	/// </summary>
 	public bool Filled
 	{
@@ -49,112 +75,115 @@ public class Icon : ContentControl
 		set => SetValue(FilledProperty, value);
 	}
 
-	static Icon()
+	public IBrush? Foreground
 	{
-		SymbolProperty.Changed.AddClassHandler<Icon>((sender, _) => sender.UpdateContent());
-		SizeProperty.Changed.AddClassHandler<Icon>((sender, _) => sender.UpdateContent());
-		FilledProperty.Changed.AddClassHandler<Icon>((sender, _) => sender.UpdateContent());
+		get => GetValue(ForegroundProperty);
+		set => SetValue(ForegroundProperty, value);
 	}
 
-	private void UpdateContent()
+	static Icon()
 	{
-		if (string.IsNullOrEmpty(Symbol) || !Registry.TryGetValue(Symbol, out var entry))
+		AffectsMeasure<Icon>(SizeProperty);
+		AffectsRender<Icon>(SymbolProperty, FallbackSymbolProperty, SizeProperty, FilledProperty, ForegroundProperty);
+	}
+
+	/// <summary>
+	/// The logical names the views use.
+	/// </summary>
+	public static IEnumerable<string> Symbols => Registry.Keys;
+
+	/// <summary>
+	/// The geometry of a logical icon in the 24×24 grid, or false for an unknown name.
+	/// </summary>
+	public static bool TryGetGeometry(string? symbol, out Geometry geometry)
+	{
+		if (string.IsNullOrEmpty(symbol) || !Registry.TryGetValue(symbol, out var lucideName))
 		{
-			Content = null;
+			geometry = null!;
+			return false;
+		}
+
+		geometry = Geometries.GetOrAdd(lucideName, name => Geometry.Parse(LucideIcons.PathData[name]));
+		return true;
+	}
+
+	/// <summary>
+	/// Draws an icon's geometry in the 24×24 grid; the caller scales the context to the icon's size.
+	/// </summary>
+	public static void Draw(DrawingContext context, Geometry geometry, IBrush brush, bool filled)
+	{
+		var pen = new Pen(brush, StrokeThickness, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+		context.DrawGeometry(filled ? brush : null, pen, geometry);
+	}
+
+	protected override Size MeasureOverride(Size availableSize) => new(Size, Size);
+
+	public override void Render(DrawingContext context)
+	{
+		if (Foreground is not { } brush
+			|| (!TryGetGeometry(Symbol, out var geometry) && !TryGetGeometry(FallbackSymbol, out geometry)))
+		{
 			return;
 		}
 
-		Width = Size;
-		Height = Size;
-
-		if (Filled)
+		var scale = Size / GridSize;
+		var origin = new Vector((Bounds.Width - Size) / 2, (Bounds.Height - Size) / 2);
+		using (context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(origin)))
 		{
-			// MDI: Width/Height map 1:1 to glyph pixels.
-			Content = new MaterialIcon
-			{
-				Kind = entry.Mdi,
-				Width = Size,
-				Height = Size
-			};
-		}
-		else
-		{
-			// Material Symbols are rendered via TextBlock (ligature glyph). Font metrics
-			// (ascent/descent) don't sit symmetrically around the em-square center, so
-			// hand-tuning FontSize + LineHeight to land the glyph at the geometric centre
-			// of a Size×Size box never lands reliably across glyphs.
-			//
-			// Viewbox sidesteps it: measures TextBlock's natural bounds and uniform-
-			// stretches them into Size×Size, centred. Glyph ends up at geometric centre
-			// regardless of font metrics. Internal FontSize is arbitrary (Viewbox scales
-			// it); 100 gives sub-pixel precision after the scale-down.
-			// Em-square Grid (100×100) keeps Viewbox scaling 1:1 with Size so the visible
-			// glyph stays at ~80% of Size (matching MDI). TextBlock inside uses negative
-			// top margin to shift the glyph upward — Material Symbols Outlined's font
-			// line metric leaves more leading above the visible glyph than below, so
-			// without compensation the glyph drifts below the geometric centre.
-			Content = new global::Avalonia.Controls.Viewbox
-			{
-				Stretch = global::Avalonia.Media.Stretch.Uniform,
-				Child = new Grid
-				{
-					Width = 100,
-					Height = 100,
-					Children =
-					{
-						new TextBlock
-						{
-							Classes = { "symbol" },
-							Text = entry.Symbol,
-							FontSize = 100,
-							Margin = new Thickness(0, -10, 0, 0)
-						}
-					}
-				}
-			};
+			Draw(context, geometry, brush, Filled);
 		}
 	}
 
-	// Logical icon name → (MDI MaterialIconKind, Material Symbols Outlined ligature)
-	private static readonly Dictionary<string, (MaterialIconKind Mdi, string Symbol)> Registry = new(StringComparer.OrdinalIgnoreCase)
+	private static readonly ConcurrentDictionary<string, Geometry> Geometries = new(StringComparer.Ordinal);
+
+	// Logical icon name → Lucide icon
+	private static readonly Dictionary<string, string> Registry = new(StringComparer.OrdinalIgnoreCase)
 	{
-		["app"]              = (MaterialIconKind.ClockTimeFourOutline, "schedule"),
-		["play"]             = (MaterialIconKind.Play, "play_arrow"),
-		["stop"]             = (MaterialIconKind.Stop, "stop"),
-		["skip-next"]        = (MaterialIconKind.SkipNext, "skip_next"),
-		["cloud-upload"]     = (MaterialIconKind.CloudUploadOutline, "cloud_upload"),
-		["settings"]         = (MaterialIconKind.CogOutline, "settings"),
-		["refresh"]          = (MaterialIconKind.Refresh, "refresh"),
-		["lightbulb"]        = (MaterialIconKind.LightbulbOutline, "lightbulb"),
-		["plus"]             = (MaterialIconKind.Plus, "add"),
-		["chevron-left"]     = (MaterialIconKind.ChevronLeft, "chevron_left"),
-		["chevron-right"]    = (MaterialIconKind.ChevronRight, "chevron_right"),
-		["calendar"]         = (MaterialIconKind.CalendarBlankOutline, "calendar_today"),
-		["star"]             = (MaterialIconKind.Star, "star"),
-		["return"]           = (MaterialIconKind.KeyboardReturn, "keyboard_return"),
-		["edit"]             = (MaterialIconKind.Pencil, "edit"),
-		["delete"]           = (MaterialIconKind.Delete, "delete"),
-		["chevron-down"]     = (MaterialIconKind.ChevronDown, "expand_more"),
-		["arrow-up"]         = (MaterialIconKind.ArrowUp, "arrow_upward"),
-		["arrow-down"]       = (MaterialIconKind.ArrowDown, "arrow_downward"),
-		["timer"]            = (MaterialIconKind.TimerOutline, "timer"),
-		["extension"]        = (MaterialIconKind.PuzzleOutline, "extension"),
-		["info"]             = (MaterialIconKind.InformationOutline, "info"),
-		["window"]           = (MaterialIconKind.ApplicationOutline, "web_asset"),
-		["power"]            = (MaterialIconKind.Power, "power_settings_new"),
-		["tray"]             = (MaterialIconKind.DockBottom, "dock_to_bottom"),
-		["notifications"]    = (MaterialIconKind.BellOutline, "notifications"),
-		["contrast"]         = (MaterialIconKind.ThemeLightDark, "contrast"),
-		["palette"]          = (MaterialIconKind.PaletteOutline, "palette"),
-		["translate"]        = (MaterialIconKind.Translate, "translate"),
-		["work"]             = (MaterialIconKind.BriefcaseOutline, "work"),
-		["coffee"]           = (MaterialIconKind.CoffeeOutline, "coffee"),
-		["weekend"]          = (MaterialIconKind.SofaOutline, "weekend"),
-		["repeat"]           = (MaterialIconKind.Repeat, "repeat"),
-		["play-circle"]      = (MaterialIconKind.PlayCircleOutline, "play_circle"),
-		["stop-circle"]      = (MaterialIconKind.StopCircleOutline, "stop_circle"),
-		["label"]            = (MaterialIconKind.LabelOutline, "label"),
-		["tag"]              = (MaterialIconKind.Pound, "tag"),
-		["notes"]            = (MaterialIconKind.TextBoxOutline, "notes")
+		["app"]           = "clock",
+		["play"]          = "play",
+		["stop"]          = "square",
+		["skip-next"]     = "skip-forward",
+		["cloud-upload"]  = "cloud-upload",
+		["settings"]      = "settings",
+		["refresh"]       = "rotate-cw",
+		["lightbulb"]     = "lightbulb",
+		["plus"]          = "plus",
+		["chevron-left"]  = "chevron-left",
+		["chevron-right"] = "chevron-right",
+		["chevron-down"]  = "chevron-down",
+		["calendar"]      = "calendar",
+		["star"]          = "star",
+		["return"]        = "corner-down-left",
+		["edit"]          = "pencil-line",
+		["delete"]        = "trash",
+		["arrow-up"]      = "arrow-up",
+		["arrow-down"]    = "arrow-down",
+		["timer"]         = "timer",
+		["extension"]     = "puzzle",
+		["info"]          = "info",
+		["window"]        = "app-window",
+		["power"]         = "power",
+		["tray"]          = "panel-bottom",
+		["notifications"] = "bell",
+		["contrast"]      = "sun-moon",
+		["palette"]       = "palette",
+		["translate"]     = "languages",
+		["work"]          = "briefcase",
+		["coffee"]        = "coffee",
+		["weekend"]       = "sofa",
+		["repeat"]        = "repeat",
+		["play-circle"]   = "circle-play",
+		["stop-circle"]   = "circle-stop",
+		["label"]         = "tag",
+		["tag"]           = "hash",
+		["notes"]         = "text-align-start",
+		["ticket"]        = "ticket",
+		["copy"]          = "copy",
+		["check"]         = "check",
+		["select-all"]    = "list-checks",
+		["undo"]          = "undo-2",
+		["success"]       = "circle-check",
+		["alert"]         = "circle-exclamation-point",
+		["error"]         = "circle-x"
 	};
 }

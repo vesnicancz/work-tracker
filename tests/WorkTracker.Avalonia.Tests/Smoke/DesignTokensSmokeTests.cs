@@ -22,7 +22,7 @@ public partial class DesignTokensSmokeTests
 	private static partial Regex DynamicResourceUseInCode();
 
 	// Goes by the source folder, because compiled XAML doesn't show up among the assets at runtime.
-	private static string AvaloniaProjectDirectory()
+	internal static string AvaloniaProjectDirectory()
 	{
 		var root = new DirectoryInfo(AppContext.BaseDirectory);
 		while (!File.Exists(Path.Combine(root.FullName, "WorkTracker.slnx")))
