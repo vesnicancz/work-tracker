@@ -17,6 +17,10 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 {
 	private readonly TimeProvider _timeProvider;
 	private readonly DispatcherTimer _clockTimer = new();
+
+	// The button drops its highlight when the mouse goes up after the click that opened the panel,
+	// and tells nobody. While the panel is open the highlight is put back at the pace of the screen.
+	private readonly DispatcherTimer _highlightTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
 	private StatusItem? _statusItem;
 	private bool _followsPanel;
 
@@ -33,6 +37,7 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 	{
 		_timeProvider = timeProvider;
 		_clockTimer.Tick += (_, _) => UpdateClock();
+		_highlightTimer.Tick += (_, _) => _statusItem?.SetHighlighted(true);
 	}
 
 	public override void Show()
@@ -110,6 +115,7 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 	protected override void DisposeIcon()
 	{
 		_clockTimer.Stop();
+		_highlightTimer.Stop();
 		if (_statusItem != null)
 		{
 			_statusItem.Clicked -= OnClicked;
@@ -123,10 +129,14 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 	/// </summary>
 	private void OnPanelPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
 	{
-		if (e.Property == Visual.IsVisibleProperty)
+		if (e.Property != Visual.IsVisibleProperty)
 		{
-			_statusItem?.SetHighlighted(e.NewValue is true);
+			return;
 		}
+
+		var open = e.NewValue is true;
+		_highlightTimer.IsEnabled = open;
+		_statusItem?.SetHighlighted(open);
 	}
 
 	/// <summary>
