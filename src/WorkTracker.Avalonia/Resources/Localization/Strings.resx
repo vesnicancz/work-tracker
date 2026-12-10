@@ -338,11 +338,17 @@ Time: {2}</value>
   <data name="SubmittingTo" xml:space="preserve">
     <value>Submitting worklogs to {0}...</value>
   </data>
-  <data name="SubmissionSuccess" xml:space="preserve">
+  <data name="SubmissionSuccessOne" xml:space="preserve">
+    <value>Success! Submitted {0} worklog to {1}.</value>
+  </data>
+  <data name="SubmissionSuccessFew" xml:space="preserve">
+    <value>Success! Submitted {0} worklogs to {1}.</value>
+  </data>
+  <data name="SubmissionSuccessMany" xml:space="preserve">
     <value>Success! Submitted {0} worklogs to {1}.</value>
   </data>
   <data name="SubmissionPartial" xml:space="preserve">
-    <value>Submitted {0} worklogs to {1}, but {2} failed.</value>
+    <value>Submitted to {1}: {0}, failed: {2}.</value>
   </data>
   <data name="SubmissionAllFailed" xml:space="preserve">
     <value>All {0} worklogs failed to submit to {1}.</value>

@@ -338,11 +338,17 @@ Popis: {1}
   <data name="SubmittingTo" xml:space="preserve">
     <value>Odesílání záznamů do {0}...</value>
   </data>
-  <data name="SubmissionSuccess" xml:space="preserve">
+  <data name="SubmissionSuccessOne" xml:space="preserve">
+    <value>Úspěch! Odeslán {0} záznam do {1}.</value>
+  </data>
+  <data name="SubmissionSuccessFew" xml:space="preserve">
+    <value>Úspěch! Odeslány {0} záznamy do {1}.</value>
+  </data>
+  <data name="SubmissionSuccessMany" xml:space="preserve">
     <value>Úspěch! Odesláno {0} záznamů do {1}.</value>
   </data>
   <data name="SubmissionPartial" xml:space="preserve">
-    <value>Odesláno {0} záznamů do {1}, ale {2} selhalo.</value>
+    <value>Odesláno do {1}: {0}, selhalo: {2}.</value>
   </data>
   <data name="SubmissionAllFailed" xml:space="preserve">
     <value>Všech {0} záznamů se nepodařilo odeslat do {1}.</value>

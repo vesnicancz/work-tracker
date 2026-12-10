@@ -1,4 +1,5 @@
 using WorkTracker.Application.Common;
+using WorkTracker.Avalonia.Helpers;
 
 namespace WorkTracker.Avalonia.Services;
 
@@ -8,7 +9,7 @@ public static class SubmissionStatusLocalization
 	{
 		if (!submission.HasFailures)
 		{
-			return localization.GetFormattedString("SubmissionSuccess", submission.SuccessfulEntries, providerName);
+			return DisplayText.FormatCount(localization, "SubmissionSuccess", submission.SuccessfulEntries, providerName);
 		}
 
 		if (submission.SuccessfulEntries == 0)

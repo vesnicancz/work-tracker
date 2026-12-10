@@ -28,6 +28,9 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	private readonly ILogger<SubmitWorklogViewModel> _logger;
 	private readonly List<ProviderInfo> _allProviders;
 	private bool _suppressRecalculation;
+
+	// Whether the preview as it stands went out whole; sending it again would only repeat it
+	private bool _everythingSent;
 	private DateTime _selectedDate;
 	private bool _isWeekly;
 	private bool _isLoading;
@@ -351,6 +354,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 			OnPropertyChanged(nameof(CanUseTimedMode));
 			OnPropertyChanged(nameof(CanUseAggregatedMode));
 			OnMissingFieldsTextChanged();
+			SetEverythingSent(false);
 
 			WithSuppressedRecalculation(() =>
 			{
@@ -572,6 +576,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 			}
 
 			PreviewItems = new ObservableCollection<WorklogPreviewItem>(ToRows(days));
+			SetEverythingSent(false);
 
 			foreach (var item in WorklogRows)
 			{
@@ -632,7 +637,16 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		return rows;
 	}
 
-	private bool CanSend() => !IsSending && !IsLoading && WorklogRows.Any(i => i.IsSelected) && SelectedProvider != null;
+	private bool CanSend() => !IsSending && !IsLoading && !_everythingSent && WorklogRows.Any(i => i.IsSelected) && SelectedProvider != null;
+
+	private void SetEverythingSent(bool value)
+	{
+		if (_everythingSent != value)
+		{
+			_everythingSent = value;
+			SendCommand.NotifyCanExecuteChanged();
+		}
+	}
 
 	private async Task SendAsync()
 	{
@@ -716,6 +730,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 
 		HasFailedItems = WorklogRows.Any(i => i.HasFailed);
 		StatusMessage = outcome.StatusMessage;
+		SetEverythingSent(outcome.Delivered && outcome.Errors.Count == 0);
 	}
 
 	private void MarkFailedRows(IReadOnlyList<WorklogPreviewItem> rows, IReadOnlyList<SubmissionError> errors)
@@ -867,6 +882,14 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		{
 			ApplyRequiredFields(row);
 			RankProjects();
+		}
+
+		// What would go out is no longer what went out
+		if (e.PropertyName is nameof(WorklogPreviewItem.TicketId) or nameof(WorklogPreviewItem.Description)
+			or nameof(WorklogPreviewItem.StartTime) or nameof(WorklogPreviewItem.EndTime)
+			or nameof(WorklogPreviewItem.Duration) or nameof(WorklogPreviewItem.IsSelected))
+		{
+			SetEverythingSent(false);
 		}
 
 		if (!_suppressRecalculation &&

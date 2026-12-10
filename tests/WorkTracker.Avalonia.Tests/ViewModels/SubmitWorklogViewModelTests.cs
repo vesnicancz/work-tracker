@@ -341,6 +341,35 @@ public class SubmitWorklogViewModelTests
 	}
 
 	[Fact]
+	public async Task Send_AllSucceeded_CannotBeSentAgainUntilSomethingChanges()
+	{
+		var harness = new SubmitWorklogViewModelHarness();
+		AnswerSubmitWith(harness, Delivered());
+		using var vm = await LoadedViewModelAsync(harness, Worklog(), Worklog());
+
+		await vm.SendCommand.ExecuteAsync(null);
+
+		vm.SendCommand.CanExecute(null).Should().BeFalse("the same worklogs would go out twice");
+
+		vm.PreviewItems[0].IsSelected = false;
+
+		vm.SendCommand.CanExecute(null).Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task Send_AllSucceeded_CanBeSentToAnotherProvider()
+	{
+		var harness = new SubmitWorklogViewModelHarness();
+		AnswerSubmitWith(harness, Delivered());
+		using var vm = await LoadedViewModelAsync(harness, Worklog());
+		await vm.SendCommand.ExecuteAsync(null);
+
+		vm.SelectedProvider = vm.AvailableProviders.First(provider => provider != vm.SelectedProvider);
+
+		vm.SendCommand.CanExecute(null).Should().BeTrue();
+	}
+
+	[Fact]
 	public async Task Send_WithFailures_EnablesRetry()
 	{
 		var harness = new SubmitWorklogViewModelHarness();
