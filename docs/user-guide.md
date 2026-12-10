@@ -394,10 +394,11 @@ Aplikace se portálu představí sama přes `org.freedesktop.host.portal.Registr
 
 Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Má pět stránek: **Obecné**, **Oblíbené**, **Pomodoro**, **Pluginy** a **O aplikaci**. Na Windows a Linuxu je jejich seznam v navigaci vlevo a každé nastavení je karta s ikonou, popisem a ovládacím prvkem vpravo. Na macOS jsou stránky ikonami v liště nahoře, titulek okna je název otevřené stránky a nastavení jsou řádky ve skupinách. Mezi stránkami přepínáš šipkami, když je navigace v fokusu; `Tab` projde všechny prvky stránky a `Esc` okno zavře, jen ne z textového pole, kde by se ztratilo, co právě píšeš.
 
-**Obecné** — základní chování aplikace, na všech systémech ve čtyřech skupinách: **Okno**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
+**Obecné** — základní chování aplikace, na všech systémech v pěti skupinách: **Okno**, **Práce**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
 
 - **Při zavření okna** — rozbalovací seznam: **Schovat do oznamovací oblasti** (na macOS **Schovat do menu baru**; aplikace běží dál) nebo **Ukončit aplikaci**.
 - **Klik na ikonu** (jen Windows a macOS) — co otevře kliknutí na ikonu v oznamovací oblasti nebo v menu baru: **Rychlý panel** (výchozí, viz [System tray](#system-tray)) nebo **Okno aplikace**. Projeví se hned. Na Windows zůstane panel dostupný z kontextového menu ikony, na macOS otevře klik se stisknutou `⌥` vždy to druhé. Na Linuxu řádek chybí, klik tam okno vždy ukáže nebo schová.
+- **Denní cíl** (na macOS **Denní cíl (h)**) — kolik hodin chceš za den odpracovat; výchozí 8. Zadává se od 0,5 do 24 po půlhodinách, s desetinnou čárkou i tečkou (`7,5` i `7.5`); jiné číslo se posune na nejbližší povolené. Týdenní cíl je pětinásobek denního. Cíl zatím používá ovladač Worked time na [Stream Decku](plugins/stream-deck.md) a MCP server, změna se na připojený Stream Deck dostane hned.
 - **Časová osa dne** — dva rozbalovací seznamy s celými hodinami, od kdy do kdy ukazuje osa v [přehledu dne](#hlavní-okno) vždy; výchozí 8:00–18:00. Začátek jde od 0:00 do 23:00, konec od 1:00 do 24:00 a mezi nimi zůstane aspoň hodina: když zvolíš začátek za koncem (nebo konec před začátkem), druhý se posune. Záznamy mimo rozsah osu dál roztáhnou.
 - **Spustit po přihlášení** — zaregistruje aplikaci do autostartu (Windows, Linux i macOS).
 - **Spustit minimalizovaný** (na macOS **Spustit jen v menu baru**) — okno se při startu neobjeví, aplikace jede rovnou do oznamovací oblasti.

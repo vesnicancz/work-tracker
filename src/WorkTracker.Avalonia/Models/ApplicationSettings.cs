@@ -107,6 +107,12 @@ public class ApplicationSettings : PluginSettings
 	public TimelineRange Timeline { get; set; } = TimelineRange.Default;
 
 	/// <summary>
+	/// How many hours of work a day the user aims for; the week aims for <see cref="WorkTarget.WorkDaysPerWeek"/>
+	/// of them. An invalid value is normalized back to <see cref="WorkTarget.DefaultDailyHours"/> when read.
+	/// </summary>
+	public double DailyTargetHours { get; set; } = WorkTarget.DefaultDailyHours;
+
+	/// <summary>
 	/// Pomodoro timer settings
 	/// </summary>
 	public PomodoroSettings Pomodoro { get; set; } = new();
@@ -151,6 +157,7 @@ public class ApplicationSettings : PluginSettings
 		AccentColor = AccentColor,
 		Language = Language,
 		Timeline = Timeline,
+		DailyTargetHours = DailyTargetHours,
 		Pomodoro = new PomodoroSettings
 		{
 			Enabled = Pomodoro.Enabled,

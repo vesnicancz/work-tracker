@@ -77,11 +77,11 @@ internal sealed record RemoteStateMessage(
 
 	public int Protocol => RemoteControlProtocol.Version;
 
-	public static RemoteStateMessage From(RemoteControlState state, StreamDeckOptions options) => new(
+	public static RemoteStateMessage From(RemoteControlState state) => new(
 		RemoteWorkMessage.From(state.ActiveWork),
 		RemoteScheduledWorkMessage.From(state.ScheduledWork),
 		RemoteWorkMessage.From(state.LastWork),
-		RemoteWorkedTimeMessage.From(state.WorkedTime, options),
+		RemoteWorkedTimeMessage.From(state.WorkedTime),
 		new RemotePomodoroMessage(
 			state.Pomodoro.Phase,
 			(int)state.Pomodoro.TimeRemaining.TotalSeconds,
@@ -117,12 +117,12 @@ internal sealed record RemoteScheduledWorkMessage(string? TicketId, string? Desc
 /// </summary>
 internal sealed record RemoteWorkedTimeMessage(int TodaySeconds, int WeekSeconds, bool Running, int DailyTargetSeconds, int WeeklyTargetSeconds)
 {
-	public static RemoteWorkedTimeMessage From(RemoteWorkedTime time, StreamDeckOptions options) => new(
+	public static RemoteWorkedTimeMessage From(RemoteWorkedTime time) => new(
 		(int)time.Today.TotalSeconds,
 		(int)time.Week.TotalSeconds,
 		time.IsRunning,
-		(int)options.DailyTarget.TotalSeconds,
-		(int)options.WeeklyTarget.TotalSeconds);
+		(int)time.DailyTarget.TotalSeconds,
+		(int)time.WeeklyTarget.TotalSeconds);
 }
 
 /// <summary>
@@ -130,11 +130,11 @@ internal sealed record RemoteWorkedTimeMessage(int TodaySeconds, int WeekSeconds
 /// </summary>
 internal sealed record RemoteWorkedTimeSummaryMessage(DateOnly FirstDay, DateOnly LastDay, int Seconds, int TargetSeconds)
 {
-	public static RemoteWorkedTimeSummaryMessage From(RemoteWorkedTimeSummary summary, RemoteWorkedTimePeriod period, StreamDeckOptions options) => new(
+	public static RemoteWorkedTimeSummaryMessage From(RemoteWorkedTimeSummary summary) => new(
 		summary.FirstDay,
 		summary.LastDay,
 		(int)summary.Worked.TotalSeconds,
-		(int)(period == RemoteWorkedTimePeriod.Week ? options.WeeklyTarget : options.DailyTarget).TotalSeconds);
+		(int)summary.Target.TotalSeconds);
 }
 
 internal sealed record RemotePomodoroMessage(

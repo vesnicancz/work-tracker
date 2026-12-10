@@ -160,6 +160,7 @@ public class Icon : Control
 		["arrow-up"]      = "arrow-up",
 		["arrow-down"]    = "arrow-down",
 		["timer"]         = "timer",
+		["target"]        = "target",
 		["extension"]     = "puzzle",
 		["info"]          = "info",
 		["window"]        = "app-window",

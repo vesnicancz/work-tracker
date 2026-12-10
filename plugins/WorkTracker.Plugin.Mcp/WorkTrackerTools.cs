@@ -33,9 +33,9 @@ internal static class WorkTrackerTools
 				async (CancellationToken cancellationToken) =>
 				{
 					var state = await host.GetStateAsync(LastWorkMaxAge, cancellationToken);
-					return new StatusResult(DateTimeOffset.Now, state.ActiveWork, state.ScheduledWork, state.LastWork, state.WorkedTime.Today, state.WorkedTime.Week);
+					return new StatusResult(DateTimeOffset.Now, state.ActiveWork, state.ScheduledWork, state.LastWork, state.WorkedTime.Today, state.WorkedTime.Week, state.WorkedTime.DailyTarget, state.WorkedTime.WeeklyTarget);
 				},
-				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week. When nothing is tracked, also the scheduled work in progress, such as a meeting, and the most recent work of the last 7 days.")),
+				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week, with the user's targets for them. When nothing is tracked, also the scheduled work in progress, such as a meeting, and the most recent work of the last 7 days.")),
 
 			McpServerTool.Create(
 				async (
@@ -49,7 +49,7 @@ internal static class WorkTrackerTools
 					[Description("The day, or any day of the week, yyyy-MM-dd.")] DateOnly date,
 					[Description("The day itself or its whole week.")] RemoteWorkedTimePeriod period,
 					CancellationToken cancellationToken) => await host.GetWorkedTimeAsync(date, period, cancellationToken),
-				ReadOnly("get_worked_time", "Gets the time worked on a day or in a week, up to now.")),
+				ReadOnly("get_worked_time", "Gets the time worked on a day or in a week, up to now, and the user's target for it.")),
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) => await host.GetSuggestionsAsync(cancellationToken),
@@ -208,5 +208,7 @@ internal static class WorkTrackerTools
 		RemoteScheduledWork? ScheduledWork,
 		RemoteWorkItem? LastWork,
 		TimeSpan WorkedToday,
-		TimeSpan WorkedThisWeek);
+		TimeSpan WorkedThisWeek,
+		TimeSpan DailyTarget,
+		TimeSpan WeeklyTarget);
 }

@@ -8,7 +8,8 @@ public interface IRemoteControlHost
 {
 	/// <summary>
 	/// Raised when anything in <see cref="RemoteControlState"/> changes, including when
-	/// <see cref="RemoteControlState.ScheduledWork"/> begins or ends and when a new day begins. Running
+	/// <see cref="RemoteControlState.ScheduledWork"/> begins or ends, when a new day begins and when the
+	/// user changes the targets in <see cref="RemoteControlState.WorkedTime"/>. Running
 	/// times are left out: consumers count them from the values in the state themselves.
 	/// </summary>
 	event EventHandler? StateChanged;
@@ -57,7 +58,7 @@ public interface IRemoteControlHost
 
 	/// <summary>
 	/// Gets the time worked on <paramref name="date"/>, or in the week it belongs to, counted the same way
-	/// as <see cref="RemoteControlState.WorkedTime"/>.
+	/// as <see cref="RemoteControlState.WorkedTime"/>, with the target of that day or week.
 	/// </summary>
 	Task<RemoteWorkedTimeSummary> GetWorkedTimeAsync(DateOnly date, RemoteWorkedTimePeriod period, CancellationToken cancellationToken);
 

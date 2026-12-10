@@ -18,7 +18,7 @@ public sealed class StreamDeckPluginTests : IAsyncLifetime
 	public ValueTask InitializeAsync()
 	{
 		_host.Setup(h => h.GetStateAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>())).ReturnsAsync(new RemoteControlState(
-			null, null, null, new RemoteWorkedTime(TimeSpan.Zero, TimeSpan.Zero, false), new RemotePomodoroState(StatusIndicatorState.Idle, TimeSpan.Zero, 0, 4)));
+			null, null, null, new RemoteWorkedTime(TimeSpan.Zero, TimeSpan.Zero, false, TimeSpan.FromHours(7.5), TimeSpan.FromHours(37.5)), new RemotePomodoroState(StatusIndicatorState.Idle, TimeSpan.Zero, 0, 4)));
 
 		_plugin = new StreamDeckPlugin(NullLogger<StreamDeckPlugin>.Instance, _pipeName);
 		return ValueTask.CompletedTask;
@@ -101,52 +101,33 @@ public sealed class StreamDeckPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
-	public async Task DailyTarget_DefaultsToEightHours()
+	public async Task Targets_ComeFromTheApplication()
 	{
-		await _plugin.InitializeAsync(new Dictionary<string, string>(), TestToken);
+		await _plugin.InitializeAsync(null, TestToken);
 		await _plugin.AttachAsync(_host.Object, TestToken);
 
-		var state = await ConnectAndReadStateAsync();
+		var workedTime = (await ConnectAndReadStateAsync()).GetProperty("workedTime");
 
-		state.GetProperty("workedTime").GetProperty("dailyTargetSeconds").GetInt32().Should().Be(8 * 3600);
+		workedTime.GetProperty("dailyTargetSeconds").GetInt32().Should().Be(27000);
+		workedTime.GetProperty("weeklyTargetSeconds").GetInt32().Should().Be(135000);
 	}
 
+	/// <summary>
+	/// The daily target used to be the plugin's own setting, and a stored configuration can still hold it.
+	/// </summary>
 	[Fact]
-	public async Task DailyTarget_ComesFromConfiguration()
+	public async Task Initialize_WithTheFormerDailyTargetStored_IgnoresIt()
 	{
-		await _plugin.InitializeAsync(new Dictionary<string, string> { ["daily_target_hours"] = "7.5" }, TestToken);
+		var configuration = new Dictionary<string, string> { ["daily_target_hours"] = "not a number" };
+
+		(await _plugin.ValidateConfigurationAsync(configuration, TestToken)).IsValid.Should().BeTrue();
+		(await _plugin.InitializeAsync(configuration, TestToken)).Should().BeTrue();
 		await _plugin.AttachAsync(_host.Object, TestToken);
 
-		var state = await ConnectAndReadStateAsync();
+		var workedTime = (await ConnectAndReadStateAsync()).GetProperty("workedTime");
 
-		state.GetProperty("workedTime").GetProperty("dailyTargetSeconds").GetInt32().Should().Be(27000);
-	}
-
-	[Theory]
-	[InlineData("0")]
-	[InlineData("0.5")]
-	[InlineData("24.5")]
-	[InlineData("25")]
-	[InlineData("7,5")]
-	[InlineData("abc")]
-	public async Task Validate_RejectsInvalidDailyTarget(string value)
-	{
-		var result = await _plugin.ValidateConfigurationAsync(new Dictionary<string, string> { ["daily_target_hours"] = value }, TestToken);
-
-		result.IsValid.Should().BeFalse();
-	}
-
-	[Theory]
-	[InlineData("1")]
-	[InlineData("7.5")]
-	[InlineData("8")]
-	[InlineData("24")]
-	[InlineData("")]
-	public async Task Validate_AcceptsValidOrEmptyDailyTarget(string value)
-	{
-		var result = await _plugin.ValidateConfigurationAsync(new Dictionary<string, string> { ["daily_target_hours"] = value }, TestToken);
-
-		result.IsValid.Should().BeTrue();
+		workedTime.GetProperty("dailyTargetSeconds").GetInt32().Should().Be(27000);
+		_plugin.GetConfigurationFields().Should().NotContain(field => field.Key == "daily_target_hours");
 	}
 
 	[Theory]

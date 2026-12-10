@@ -4,6 +4,7 @@ using WorkTracker.Application.DTOs;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Plugin.Abstractions;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
 
 namespace WorkTracker.Avalonia.Services;
@@ -29,6 +30,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	private readonly ILogger<RemoteControlHost> _logger;
 	private readonly Lock _stateChangeTimerLock = new();
 	private ITimer? _stateChangeTimer;
+	private double _dailyTargetHours;
 
 	public RemoteControlHost(
 		IWorklogStateService worklogStateService,
@@ -62,6 +64,8 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		_worklogStateService.CurrentWorkChanged += (_, _) => RaiseStateChanged();
 		_worklogStateService.WorkEntriesModified += (_, _) => RaiseStateChanged();
 		_pomodoroService.PhaseChanged += (_, _) => RaiseStateChanged();
+		_dailyTargetHours = _settingsService.Settings.DailyTargetHours;
+		_settingsService.SettingsChanged += (_, _) => OnSettingsChanged();
 	}
 
 	public event EventHandler? StateChanged;
@@ -201,7 +205,10 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		// From the day before: an entry from that evening can reach past midnight into the first day
 		var entries = await _workEntryService.GetWorkEntriesByDateRangeAsync(firstDay.AddDays(-1), lastDay, cancellationToken);
 
-		return new RemoteWorkedTimeSummary(DateOnly.FromDateTime(firstDay), DateOnly.FromDateTime(lastDay), SumWorkedTime(entries, firstDay, end));
+		var dailyTargetHours = _settingsService.Settings.DailyTargetHours;
+		var target = period == RemoteWorkedTimePeriod.Week ? WorkTarget.Weekly(dailyTargetHours) : WorkTarget.Daily(dailyTargetHours);
+
+		return new RemoteWorkedTimeSummary(DateOnly.FromDateTime(firstDay), DateOnly.FromDateTime(lastDay), SumWorkedTime(entries, firstDay, end), target);
 	}
 
 	public async Task<IReadOnlyList<RemoteWorkEntry>> GetWorkEntriesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
@@ -379,12 +386,28 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		}
 	}
 
-	private static RemoteWorkedTime GetWorkedTime(IReadOnlyList<WorkEntry> entries, DateTime weekStart, DateTime now)
+	/// <summary>
+	/// Of all the settings, the state holds only the targets.
+	/// </summary>
+	private void OnSettingsChanged()
 	{
+		var dailyTargetHours = _settingsService.Settings.DailyTargetHours;
+		if (Interlocked.Exchange(ref _dailyTargetHours, dailyTargetHours) != dailyTargetHours)
+		{
+			RaiseStateChanged();
+		}
+	}
+
+	private RemoteWorkedTime GetWorkedTime(IReadOnlyList<WorkEntry> entries, DateTime weekStart, DateTime now)
+	{
+		var dailyTargetHours = _settingsService.Settings.DailyTargetHours;
+
 		return new RemoteWorkedTime(
 			SumWorkedTime(entries, now.Date, now),
 			SumWorkedTime(entries, weekStart, now),
-			entries.Any(e => e.StartTime <= now && (e.EndTime == null || e.EndTime > now)));
+			entries.Any(e => e.StartTime <= now && (e.EndTime == null || e.EndTime > now)),
+			WorkTarget.Daily(dailyTargetHours),
+			WorkTarget.Weekly(dailyTargetHours));
 	}
 
 	/// <summary>

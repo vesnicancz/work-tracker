@@ -889,6 +889,15 @@ Neither is your timesheet.</value>
   <data name="TimelineRangeDesc" xml:space="preserve">
     <value>Hours the timeline always shows; entries outside them widen it</value>
   </data>
+  <data name="SettingsWorkGroup" xml:space="preserve">
+    <value>Work</value>
+  </data>
+  <data name="DailyTarget" xml:space="preserve">
+    <value>Daily target</value>
+  </data>
+  <data name="DailyTargetDesc" xml:space="preserve">
+    <value>Hours of work you aim for each day; the week counts five days</value>
+  </data>
   <data name="TimelineRangeFrom" xml:space="preserve">
     <value>From</value>
   </data>
@@ -1033,6 +1042,9 @@ Neither is your timesheet.</value>
   </data>
   <data name="MinimizeToTray_MacOS" xml:space="preserve">
     <value>Hide to the menu bar</value>
+  </data>
+  <data name="DailyTarget_MacOS" xml:space="preserve">
+    <value>Daily target (h)</value>
   </data>
   <data name="StartMinimized_MacOS" xml:space="preserve">
     <value>Start in the menu bar only</value>

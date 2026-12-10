@@ -30,14 +30,14 @@ public sealed class RemoteControlHostTests : IDisposable
 	private readonly RecordingUiDispatcher _uiDispatcher = new();
 	private readonly FixedTimeProvider _timeProvider = new();
 	private readonly ApplicationSettings _settings = new();
+	private readonly Mock<ISettingsService> _settingsService = new();
 	private readonly RemoteControlHost _host;
 
 	private static CancellationToken TestToken => TestContext.Current.CancellationToken;
 
 	public RemoteControlHostTests()
 	{
-		var settingsService = new Mock<ISettingsService>();
-		settingsService.Setup(s => s.Settings).Returns(_settings);
+		_settingsService.Setup(s => s.Settings).Returns(_settings);
 
 		_localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
 		_localization
@@ -50,7 +50,7 @@ public sealed class RemoteControlHostTests : IDisposable
 		_host = new RemoteControlHost(
 			_worklogState.Object,
 			_pomodoro.Object,
-			settingsService.Object,
+			_settingsService.Object,
 			_suggestions.Object,
 			_dialogs.Object,
 			_feedback.Object,
@@ -217,7 +217,7 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
-		state.WorkedTime.Should().Be(new RemoteWorkedTime(TimeSpan.FromHours(4), TimeSpan.FromHours(7), true));
+		state.WorkedTime.Should().Be(new RemoteWorkedTime(TimeSpan.FromHours(4), TimeSpan.FromHours(7), true, TimeSpan.FromHours(8), TimeSpan.FromHours(40)));
 	}
 
 	[Fact]
@@ -227,7 +227,18 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
-		state.WorkedTime.Should().Be(new RemoteWorkedTime(TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15), true));
+		state.WorkedTime.Should().Be(new RemoteWorkedTime(TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15), true, TimeSpan.FromHours(8), TimeSpan.FromHours(40)));
+	}
+
+	[Fact]
+	public async Task GetState_TakesTheTargetsFromTheSettings()
+	{
+		_settings.DailyTargetHours = 7.5;
+
+		var state = await _host.GetStateAsync(MaxAge, TestToken);
+
+		state.WorkedTime.DailyTarget.Should().Be(TimeSpan.FromHours(7.5));
+		state.WorkedTime.WeeklyTarget.Should().Be(TimeSpan.FromHours(37.5));
 	}
 
 	[Fact]
@@ -251,7 +262,7 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		var summary = await _host.GetWorkedTimeAsync(new DateOnly(2026, 11, 2), RemoteWorkedTimePeriod.Day, TestToken);
 
-		summary.Should().Be(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 2), TimeSpan.FromHours(3.5)));
+		summary.Should().Be(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 2), TimeSpan.FromHours(3.5), TimeSpan.FromHours(8)));
 	}
 
 	[Fact]
@@ -265,7 +276,7 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		var summary = await _host.GetWorkedTimeAsync(new DateOnly(2026, 10, 28), RemoteWorkedTimePeriod.Week, TestToken);
 
-		summary.Should().Be(new RemoteWorkedTimeSummary(new DateOnly(2026, 10, 26), new DateOnly(2026, 11, 1), TimeSpan.FromHours(3)));
+		summary.Should().Be(new RemoteWorkedTimeSummary(new DateOnly(2026, 10, 26), new DateOnly(2026, 11, 1), TimeSpan.FromHours(3), TimeSpan.FromHours(40)));
 	}
 
 	[Fact]
@@ -346,6 +357,30 @@ public sealed class RemoteControlHostTests : IDisposable
 		_pomodoro.Raise(p => p.PhaseChanged += null, _pomodoro.Object, PomodoroPhase.Work);
 
 		raised.Should().Be(3);
+	}
+
+	[Fact]
+	public void StateChanged_IsRaisedWhenTheDailyTargetChanges()
+	{
+		var raised = 0;
+		_host.StateChanged += (_, _) => raised++;
+
+		_settings.DailyTargetHours = 6;
+		_settingsService.Raise(s => s.SettingsChanged += null, EventArgs.Empty);
+
+		raised.Should().Be(1);
+	}
+
+	[Fact]
+	public void StateChanged_IsNotRaisedForOtherSettings()
+	{
+		var raised = 0;
+		_host.StateChanged += (_, _) => raised++;
+
+		_settings.StartMinimized = true;
+		_settingsService.Raise(s => s.SettingsChanged += null, EventArgs.Empty);
+
+		raised.Should().Be(0);
 	}
 
 	[Fact]
