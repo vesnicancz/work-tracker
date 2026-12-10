@@ -52,7 +52,8 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Quick start -->
+                <!-- Quick start: a button beside the field on Windows, on macOS a hint in the field that
+                     Enter starts the work -->
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBox x:Name="WorkInput" Grid.Column="0" Classes="workInput trayInput"
                              Text="{Binding WorkInput, Mode=TwoWay}"
@@ -62,7 +63,11 @@
                             <KeyBinding Gesture="Enter" Command="{Binding StartWorkCommand}" />
                         </TextBox.KeyBindings>
                     </TextBox>
-                    <Button Grid.Column="1" Classes="accent trayStart" Command="{Binding StartWorkCommand}"
+                    <wt:Icon Grid.Column="0" Classes="macOnly" Symbol="return" Size="14"
+                             Foreground="{DynamicResource TextSecondary}"
+                             HorizontalAlignment="Right" VerticalAlignment="Center"
+                             Margin="0,0,8,0" IsHitTestVisible="False" />
+                    <Button Grid.Column="1" Classes="accent trayStart winOnly" Command="{Binding StartWorkCommand}"
                             ToolTip.Tip="{markup:Localize StartWork}">
                         <wt:Icon Symbol="play" Filled="True" Size="10" />
                     </Button>
@@ -217,7 +222,10 @@
                     </TextBlock>
                 </Button>
                 <Button Classes="flat trayMenuItem" Tag="{x:Static views:TrayPanelAction.OpenMainWindow}" Click="OnActionClick">
-                    <TextBlock Text="{markup:Localize OpenWorkTracker}" VerticalAlignment="Center" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{markup:Localize OpenWorkTracker}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="shortcut" Text="⌘O" VerticalAlignment="Center" />
+                    </Grid>
                 </Button>
                 <Button Classes="flat trayMenuItem" Tag="{x:Static views:TrayPanelAction.Settings}" Click="OnActionClick">
                     <Grid ColumnDefinitions="*,Auto">

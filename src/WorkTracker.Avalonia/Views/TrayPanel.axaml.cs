@@ -54,15 +54,28 @@ public partial class TrayPanel : UserControl
 	}
 
 	/// <summary>
-	/// Command-comma opens the settings, as the menu row of the panel shows on macOS. Command-Q,
-	/// shown on the row to quit, is taken by the application menu before it gets here.
+	/// The shortcuts the menu rows of the panel show on macOS: Command-O for the main window and
+	/// Command-comma for the settings. Command-Q, shown on the row to quit, is taken by the
+	/// application menu before it gets here.
 	/// </summary>
 	private void OnShortcutKeyDown(object? sender, KeyEventArgs e)
 	{
-		if (e.KeyModifiers == KeyModifiers.Meta && e.Key == Key.OemComma)
+		if (e.KeyModifiers != KeyModifiers.Meta)
+		{
+			return;
+		}
+
+		TrayPanelAction? action = e.Key switch
+		{
+			Key.O => TrayPanelAction.OpenMainWindow,
+			Key.OemComma => TrayPanelAction.Settings,
+			_ => null
+		};
+
+		if (action is { } requested)
 		{
 			e.Handled = true;
-			ActionRequested?.Invoke(this, TrayPanelAction.Settings);
+			ActionRequested?.Invoke(this, requested);
 		}
 	}
 

@@ -208,8 +208,10 @@ public class TrayFlyoutSmokeTests
 		}
 	});
 
-	[Fact]
-	public Task CommandComma_AsksTheHostForTheSettings() => UiThread.Dispatch(() =>
+	[Theory]
+	[InlineData(Key.O, TrayPanelAction.OpenMainWindow)]
+	[InlineData(Key.OemComma, TrayPanelAction.Settings)]
+	public Task CommandShortcut_AsksTheHostForItsAction(Key key, TrayPanelAction expected) => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
 		using var viewModel = harness.CreateViewModel();
@@ -219,9 +221,9 @@ public class TrayFlyoutSmokeTests
 
 		try
 		{
-			window.KeyPress(Key.OemComma, RawInputModifiers.Meta, PhysicalKey.None, null);
+			window.KeyPress(key, RawInputModifiers.Meta, PhysicalKey.None, null);
 
-			requested.Should().Equal(TrayPanelAction.Settings);
+			requested.Should().Equal(expected);
 		}
 		finally
 		{

@@ -292,6 +292,13 @@
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     </Style>
+    <!-- The Fluent theme paints these states on the border inside the template -->
+    <Style Selector="TextBox.workInput:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+    </Style>
+    <Style Selector="TextBox.workInput:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+    </Style>
     <Style Selector="Border.runningBadge TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource SuccessText}" />
         <Setter Property="FontSize" Value="12" />
