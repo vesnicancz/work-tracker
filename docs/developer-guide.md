@@ -65,6 +65,7 @@ work-tracker/
 │   └── WorkTracker.Plugin.Abstractions/  # Plugin API
 ├── plugins/
 │   ├── WorkTracker.Plugin.Atlassian/
+│   ├── WorkTracker.Plugin.FileDump/
 │   ├── WorkTracker.Plugin.Office365Calendar/
 │   ├── WorkTracker.Plugin.GoranG3/
 │   ├── WorkTracker.Plugin.Luxafor/
@@ -80,6 +81,7 @@ work-tracker/
 │   ├── WorkTracker.Avalonia.MacOSProbe/   # Sonda nativní položky v menu baru, pouští ji test na macOS
 │   ├── WorkTracker.CLI.Tests/
 │   ├── WorkTracker.Plugin.Atlassian.Tests/
+│   ├── WorkTracker.Plugin.FileDump.Tests/
 │   ├── WorkTracker.Plugin.GoranG3.Tests/
 │   ├── WorkTracker.Plugin.Luxafor.Tests/
 │   ├── WorkTracker.Plugin.Mcp.Tests/

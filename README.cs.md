@@ -262,6 +262,7 @@ work-tracker/
 │   └── WorkTracker.Plugin.Abstractions/  # Plugin API
 ├── plugins/
 │   ├── WorkTracker.Plugin.Atlassian/         # Tempo + Jira Suggestions
+│   ├── WorkTracker.Plugin.FileDump/          # Worklog upload into a file, for development
 │   ├── WorkTracker.Plugin.Office365Calendar/ # O365 Calendar suggestions
 │   ├── WorkTracker.Plugin.GoranG3/           # Goran G3 worklog upload
 │   ├── WorkTracker.Plugin.Luxafor/           # Luxafor LED status
