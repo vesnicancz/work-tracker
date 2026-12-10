@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Services.MacOS;
 using WorkTracker.Avalonia.ViewModels;
 
@@ -8,11 +9,13 @@ namespace WorkTracker.Avalonia.Services;
 
 /// <summary>
 /// The item in the macOS menu bar. A click opens the panel right below it; the panel carries every
-/// action, so there is no menu.
+/// action, so there is no menu. While work is going on, the item shows how long beside its image.
 /// </summary>
 [SupportedOSPlatform("macos")]
 public sealed class MenuBarIconService : TrayIconServiceBase
 {
+	private readonly TimeProvider _timeProvider;
+	private readonly DispatcherTimer _clockTimer = new();
 	private StatusItem? _statusItem;
 
 	public MenuBarIconService(
@@ -22,9 +25,12 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
 		MainViewModel viewModel,
+		TimeProvider timeProvider,
 		ILogger<MenuBarIconService> logger)
 		: base(dialogService, worklogStateService, localizationService, actionFeedback, mainWindowAccessor, viewModel, logger)
 	{
+		_timeProvider = timeProvider;
+		_clockTimer.Tick += (_, _) => UpdateClock();
 	}
 
 	public override void Show()
@@ -71,10 +77,37 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 		}
 
 		_statusItem.SetToolTip(ToolTipText);
+		UpdateClock();
+	}
+
+	/// <summary>
+	/// Shows the hours and minutes of the work going on, and comes back when the minute turns.
+	/// </summary>
+	private void UpdateClock()
+	{
+		_clockTimer.Stop();
+		if (_statusItem == null)
+		{
+			return;
+		}
+
+		if (WorklogStateService.CurrentWork is not { } work)
+		{
+			_statusItem.SetTitle(string.Empty);
+			return;
+		}
+
+		var now = _timeProvider.GetLocalNow().DateTime;
+		var elapsed = now > work.StartTime ? now - work.StartTime : TimeSpan.Zero;
+		_statusItem.SetTitle(DurationFormatter.FormatHoursMinutes(elapsed));
+
+		_clockTimer.Interval = TimeSpan.FromMinutes(1) - TimeSpan.FromTicks(elapsed.Ticks % TimeSpan.TicksPerMinute);
+		_clockTimer.Start();
 	}
 
 	protected override void DisposeIcon()
 	{
+		_clockTimer.Stop();
 		if (_statusItem != null)
 		{
 			_statusItem.Clicked -= OnClicked;
