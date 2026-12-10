@@ -15,4 +15,9 @@ public class WorklogDto
 	public string? Description { get; set; }
 
 	public int DurationMinutes { get; set; }
+
+	/// <summary>
+	/// How many work entries the worklog stands for: one, or in aggregated mode all those summed into it.
+	/// </summary>
+	public int EntryCount { get; set; } = 1;
 }

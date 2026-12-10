@@ -55,7 +55,8 @@ public class WorklogPreviewItem : ObservableObject
 			Description = worklog.Description ?? string.Empty,
 			Duration = worklog.DurationMinutes * 60,
 			StartTime = worklog.StartTime,
-			EndTime = worklog.EndTime
+			EndTime = worklog.EndTime,
+			EntryCount = worklog.EntryCount
 		};
 		item.SaveOriginalValues();
 		return item;
@@ -74,7 +75,8 @@ public class WorklogPreviewItem : ObservableObject
 		Description = Description,
 		StartTime = StartTime,
 		EndTime = EndTime,
-		DurationMinutes = Duration / 60
+		DurationMinutes = Duration / 60,
+		EntryCount = EntryCount
 	};
 
 	public DateTime Date { get; set; }
@@ -89,6 +91,13 @@ public class WorklogPreviewItem : ObservableObject
 	/// <see cref="EndTime"/> is not meaningful, and <see cref="Duration"/> is directly editable.
 	/// </summary>
 	public bool IsAggregated { get; set; }
+
+	/// <summary>
+	/// How many work entries the row stands for; more than one only in aggregated mode.
+	/// </summary>
+	public int EntryCount { get; private init; } = 1;
+
+	public string EntryCountDisplay => $"{EntryCount}×";
 
 	/// <summary>
 	/// Whether the row is to be sent. A row that can't be selected stays unselected.

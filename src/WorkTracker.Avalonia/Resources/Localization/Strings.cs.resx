@@ -983,4 +983,7 @@ Váš výkaz práce také ne.</value>
   <data name="AboutSystemTrayDesc_MacOS" xml:space="preserve">
     <value>Běží na pozadí, spuštění a zastavení z ikony v menu baru</value>
   </data>
+  <data name="EntryCountColumn" xml:space="preserve">
+    <value>Záznamů</value>
+  </data>
 </root>

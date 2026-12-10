@@ -170,7 +170,8 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 					Description = group.Key.Description,
 					StartTime = earliestStart,
 					EndTime = earliestStart,
-					DurationMinutes = group.Sum(w => w.DurationMinutes)
+					DurationMinutes = group.Sum(w => w.DurationMinutes),
+					EntryCount = group.Sum(w => w.EntryCount)
 				};
 			})
 			.OrderBy(w => w.StartTime)

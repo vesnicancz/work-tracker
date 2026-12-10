@@ -635,6 +635,34 @@ public class PluginBasedWorklogSubmissionServiceTests
 	}
 
 	[Fact]
+	public async Task PreviewAggregated_CountsTheEntriesOfEachRow()
+	{
+		var date = new DateTime(2025, 1, 15);
+		SetupDay(date,
+			Entry(1, "PROJ-1", "Work", date.AddHours(9), 60),
+			Entry(2, "PROJ-2", "Other", date.AddHours(12), 15),
+			Entry(3, "PROJ-1", "Work", date.AddHours(14), 30),
+			Entry(4, "PROJ-1", "Work", date.AddHours(16), 30));
+
+		var day = (await _sut.PreviewAsync(SubmissionPeriod.Day(date), WorklogSubmissionMode.Aggregated, TestContext.Current.CancellationToken)).Single();
+
+		day.Worklogs.Select(w => (w.TicketId, w.EntryCount)).Should().Equal(("PROJ-1", 3), ("PROJ-2", 1));
+	}
+
+	[Fact]
+	public async Task PreviewTimed_EveryRowIsOneEntry()
+	{
+		var date = new DateTime(2025, 1, 15);
+		SetupDay(date,
+			Entry(1, "PROJ-1", "Work", date.AddHours(9), 60),
+			Entry(2, "PROJ-1", "Work", date.AddHours(14), 30));
+
+		var day = (await _sut.PreviewAsync(SubmissionPeriod.Day(date), WorklogSubmissionMode.Timed, TestContext.Current.CancellationToken)).Single();
+
+		day.Worklogs.Select(w => w.EntryCount).Should().Equal(1, 1);
+	}
+
+	[Fact]
 	public async Task PreviewAggregated_NoTicket_GroupsIntoOneRowWithoutATicket()
 	{
 		var date = new DateTime(2025, 1, 15);
