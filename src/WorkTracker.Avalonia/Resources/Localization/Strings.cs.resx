@@ -605,6 +605,27 @@ Váš výkaz práce také ne.</value>
   <data name="SearchSuggestions" xml:space="preserve">
     <value>Hledat...</value>
   </data>
+  <data name="SuggestionsDate" xml:space="preserve">
+    <value>{0:d. M. yyyy}</value>
+  </data>
+  <data name="LoadingSuggestions" xml:space="preserve">
+    <value>Načítání návrhů…</value>
+  </data>
+  <data name="NoSearchResults" xml:space="preserve">
+    <value>Nic nenalezeno</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Vymazat hledání</value>
+  </data>
+  <data name="SuggestionsHint" xml:space="preserve">
+    <value>Klik nebo Enter otevře nový záznam s předvyplněnými údaji.</value>
+  </data>
+  <data name="FailedToLoadSuggestions" xml:space="preserve">
+    <value>Návrhy se nepodařilo načíst. Podrobnosti jsou v logu.</value>
+  </data>
+  <data name="SuggestionSources" xml:space="preserve">
+    <value>Zdroje návrhů</value>
+  </data>
 
   <!-- Pomodoro -->
   <data name="Pomodoro" xml:space="preserve">
@@ -1105,5 +1126,8 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="Reset_MacOS" xml:space="preserve">
     <value>Obnovit původní</value>
+  </data>
+  <data name="SuggestionsDate_MacOS" xml:space="preserve">
+    <value>{0:ddd d. M.}</value>
   </data>
 </root>

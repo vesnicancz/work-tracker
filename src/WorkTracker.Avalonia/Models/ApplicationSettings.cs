@@ -37,10 +37,11 @@ public class ApplicationSettings : PluginSettings
 	public Dictionary<string, WorklogSubmissionMode> SubmissionModeByProvider { get; set; } = new();
 
 	/// <summary>
-	/// Plugin id of the suggestion group the Suggestions dialog last had expanded, so the dialog
-	/// reopens on the same group after a restart. <c>null</c> when the dialog has never been opened
-	/// (or when the settings file predates this property), in which case the first group is expanded;
-	/// a plugin that is no longer installed is ignored the same way.
+	/// Plugin id of the source the suggestions last had open, so they open on the same source after a
+	/// restart. The name is from the time the sources were groups to expand; it stays so the settings
+	/// files already written keep their choice. <c>null</c> when the suggestions have never been opened
+	/// (or when the settings file predates this property), in which case the first source opens; a
+	/// plugin that is no longer installed is ignored the same way.
 	/// </summary>
 	public string? LastExpandedSuggestionPluginId { get; set; }
 

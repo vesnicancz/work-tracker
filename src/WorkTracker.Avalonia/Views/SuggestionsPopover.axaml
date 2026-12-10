@@ -1,0 +1,178 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wt="using:WorkTracker.Avalonia.Controls"
+             xmlns:markup="using:WorkTracker.Avalonia.Markup"
+             xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+             x:Class="WorkTracker.Avalonia.Views.SuggestionsPopover"
+             x:DataType="vm:SuggestionsViewModel"
+             Focusable="True"
+             KeyboardNavigation.TabNavigation="Cycle">
+
+    <!-- The work suggestions of the selected day, dropped down from the toolbar: a source per tab,
+         the rows of the open one, and the states the loading goes through. The platform's styles
+         give it the popover with an arrow (macOS) or the flyout (Windows, Linux). -->
+    <Panel Classes="popoverRoot">
+        <Border x:Name="Chrome" Classes="popover">
+            <!-- The rows take the height that is left; the code limits the card to the room below the button -->
+            <DockPanel x:Name="Card" ClipToBounds="True">
+
+                <!-- Header: the title, the day, and Refresh, which turns busy while loading -->
+                <Grid DockPanel.Dock="Top" Classes="popoverHeader" ColumnDefinitions="Auto,Auto,*,Auto">
+                    <TextBlock Grid.Column="0" Classes="popoverTitle" Text="{markup:Localize Suggestions}" />
+                    <TextBlock Grid.Column="1" Classes="popoverDate" Text="{Binding DateDisplay}" />
+                    <Button Grid.Column="3" x:Name="RefreshButton" Classes="flat popoverRefresh"
+                            Command="{Binding RefreshCommand}"
+                            ToolTip.Tip="{markup:Localize Refresh}"
+                            AutomationProperties.Name="{markup:Localize Refresh}">
+                        <Panel>
+                            <wt:Icon Symbol="refresh" IsVisible="{Binding !IsLoading}" />
+                            <wt:ProgressRing Classes="busy" IsVisible="{Binding IsLoading}" />
+                        </Panel>
+                    </Button>
+                </Grid>
+
+                <!-- Sources -->
+                <ListBox x:Name="SourceTabs" DockPanel.Dock="Top" Classes="sourceTabs" Margin="0,10,0,0"
+                         ItemsSource="{Binding Groups}"
+                         SelectedItem="{Binding SelectedGroup}"
+                         IsVisible="{Binding HasSeveralGroups}"
+                         AutomationProperties.Name="{markup:Localize SuggestionSources}">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem" x:DataType="vm:SuggestionGroupViewModel">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                            <!-- The whole name, when the tab had to trim it -->
+                            <Setter Property="ToolTip.Tip" Value="{Binding Name}" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SuggestionGroupViewModel">
+                            <Grid Classes="sourceTab" ColumnDefinitions="Auto,*,Auto">
+                                <wt:Icon Grid.Column="0" Classes="sourceIcon" Symbol="{Binding IconHint}" FallbackSymbol="lightbulb" />
+                                <TextBlock Grid.Column="1" Classes="sourceName" Text="{Binding Name}" />
+                                <TextBlock Grid.Column="2" Classes="sourceCount num" Text="{Binding Count}" IsVisible="{Binding !HasError}" />
+                                <Border Grid.Column="0" Grid.ColumnSpan="2" Classes="tabMark" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- The hint, only while there is something to pick -->
+                <Border DockPanel.Dock="Bottom" Classes="popoverFooter" Margin="0,10,0,0"
+                        IsVisible="{Binding SelectedGroup.HasItems, FallbackValue=False}">
+                    <TextBlock Classes="secondary" Text="{markup:Localize SuggestionsHint}" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- The first load: nothing to show yet -->
+                <Panel DockPanel.Dock="Top" Margin="0,10,0,0" IsVisible="{Binding IsFirstLoad}">
+                    <StackPanel Classes="suggestionState" Orientation="Horizontal" Spacing="8">
+                        <wt:ProgressRing Classes="busy" />
+                        <TextBlock Classes="secondary" Text="{markup:Localize LoadingSuggestions}" />
+                    </StackPanel>
+                </Panel>
+
+                <!-- Loading failed as a whole, or no plugin had anything -->
+                <StackPanel DockPanel.Dock="Top" Classes="suggestionState" Spacing="10" IsVisible="{Binding HasLoadError}">
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <wt:Icon Classes="suggestionWarning" Symbol="warning" />
+                        <TextBlock Classes="suggestionError" Text="{Binding LoadError}" />
+                    </StackPanel>
+                    <Button x:Name="LoadRetryButton" Classes="dialogButton" HorizontalAlignment="Center"
+                            Command="{Binding RefreshCommand}"
+                            Content="{markup:Localize ButtonRetry}" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Classes="suggestionState secondary" Text="{markup:Localize NoSuggestions}"
+                           IsVisible="{Binding HasNoSources}" />
+
+                <!-- The open source -->
+                <Panel Margin="0,10,0,0" IsVisible="{Binding SelectedGroup, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <DockPanel DataContext="{Binding SelectedGroup}">
+
+                    <Panel DockPanel.Dock="Top" Classes="searchField" Margin="0,0,0,10" IsVisible="{Binding CanSearch}">
+                        <TextBox x:Name="SearchBox" Classes="suggestionSearch"
+                                 Text="{Binding SearchText}"
+                                 PlaceholderText="{markup:Localize SearchSuggestions}"
+                                 AutomationProperties.Name="{markup:Localize SearchSuggestions}">
+                            <TextBox.InnerLeftContent>
+                                <wt:Icon Classes="searchIcon macOnly" Symbol="search" />
+                            </TextBox.InnerLeftContent>
+                            <TextBox.InnerRightContent>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <wt:ProgressRing Classes="busy searching" IsVisible="{Binding IsSearching}" />
+                                    <Button x:Name="ClearSearchButton" Classes="flat clearSearch"
+                                            IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                            Click="OnClearSearch"
+                                            ToolTip.Tip="{markup:Localize ClearSearch}"
+                                            AutomationProperties.Name="{markup:Localize ClearSearch}">
+                                        <Panel>
+                                            <wt:Icon Classes="macOnly" Symbol="clear" Size="15" />
+                                            <wt:Icon Classes="winOnly" Symbol="close" Size="14" />
+                                        </Panel>
+                                    </Button>
+                                    <wt:Icon Classes="searchIcon winOnly" Symbol="search" />
+                                </StackPanel>
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <!-- The accent ring around the focused field (macOS), the accent line under it (Windows) -->
+                        <Border Classes="focusRing" IsHitTestVisible="False" />
+                        <Border Classes="focusLine" IsHitTestVisible="False" />
+                    </Panel>
+
+                    <!-- The plugin failed -->
+                    <StackPanel DockPanel.Dock="Top" Classes="suggestionState" Spacing="10" IsVisible="{Binding HasError}">
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                            <wt:Icon Classes="suggestionWarning" Symbol="warning" />
+                            <TextBlock Classes="suggestionError" Text="{Binding Error}" />
+                        </StackPanel>
+                        <Button x:Name="RetryButton" Classes="dialogButton" HorizontalAlignment="Center"
+                                Command="{Binding $parent[UserControl].((vm:SuggestionsViewModel)DataContext).RefreshCommand}"
+                                Content="{markup:Localize ButtonRetry}" />
+                    </StackPanel>
+
+                    <TextBlock DockPanel.Dock="Top" Classes="suggestionState secondary" Text="{markup:Localize NoSuggestions}"
+                               IsVisible="{Binding IsEmpty}" />
+                    <TextBlock DockPanel.Dock="Top" Classes="suggestionState secondary" Text="{markup:Localize NoSearchResults}"
+                               IsVisible="{Binding HasNoSearchResult}" />
+
+                    <!-- The rows; the keyboard and the pointer move the selection, Enter or a click picks -->
+                    <ScrollViewer x:Name="SuggestionList" Classes="suggestionList"
+                                  IsVisible="{Binding HasItems}">
+                        <ItemsControl x:Name="SuggestionRows" ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Classes="suggestionRows" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WorkSuggestionViewModel">
+                                    <Button Classes="flat suggestionRow"
+                                            Classes.selected="{Binding IsSelected}"
+                                            Classes.past="{Binding IsPast}"
+                                            Command="{Binding $parent[UserControl].((vm:SuggestionsViewModel)DataContext).SelectCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Panel>
+                                            <Border Classes="suggestionMark winOnly" />
+                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                <TextBlock Grid.Column="0" Classes="suggestionBadge"
+                                                           Classes.time="{Binding HasTimeSlot}"
+                                                           Classes.ticket="{Binding IsBadgeAccent}"
+                                                           Classes.primary="{Binding IsPrimaryProject}"
+                                                           Classes.second="{Binding IsSecondaryProject}"
+                                                           Text="{Binding BadgeText}" />
+                                                <TextBlock Grid.Column="1" Classes="suggestionTitle" Text="{Binding Title}" />
+                                                <wt:Icon Grid.Column="2" Classes="suggestionReturn macOnly" Symbol="return" />
+                                            </Grid>
+                                        </Panel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+                </Panel>
+            </DockPanel>
+        </Border>
+
+        <!-- The arrow to the button (macOS); the code points it at the button's centre -->
+        <Path x:Name="Arrow" Classes="popoverArrow macOnly" Data="M0,10 L7.6,2.4 Q10,0 12.4,2.4 L20,10" />
+    </Panel>
+</UserControl>

@@ -605,6 +605,27 @@ Neither is your timesheet.</value>
   <data name="SearchSuggestions" xml:space="preserve">
     <value>Search...</value>
   </data>
+  <data name="SuggestionsDate" xml:space="preserve">
+    <value>{0:d}</value>
+  </data>
+  <data name="LoadingSuggestions" xml:space="preserve">
+    <value>Loading suggestions…</value>
+  </data>
+  <data name="NoSearchResults" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="SuggestionsHint" xml:space="preserve">
+    <value>Click or press Enter to open a new entry filled in from the suggestion.</value>
+  </data>
+  <data name="FailedToLoadSuggestions" xml:space="preserve">
+    <value>Couldn't load the suggestions. The details are in the log.</value>
+  </data>
+  <data name="SuggestionSources" xml:space="preserve">
+    <value>Sources of suggestions</value>
+  </data>
 
   <!-- Pomodoro -->
   <data name="Pomodoro" xml:space="preserve">
@@ -1105,5 +1126,8 @@ Neither is your timesheet.</value>
   </data>
   <data name="Reset_MacOS" xml:space="preserve">
     <value>Restore Original</value>
+  </data>
+  <data name="SuggestionsDate_MacOS" xml:space="preserve">
+    <value>{0:ddd M/d}</value>
   </data>
 </root>

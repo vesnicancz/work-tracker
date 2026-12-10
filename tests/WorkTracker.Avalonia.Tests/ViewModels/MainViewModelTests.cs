@@ -276,6 +276,45 @@ public class MainViewModelTests
 	});
 
 	[Fact]
+	public Task OpenSuggestions_PassesTheDayAndItsProjects_AndOpensThePickedOneAsANewEntry() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTicketId("DEMO-1").WithTimes(9, 11).Build());
+		using var vm = harness.CreateViewModel();
+		await ((IAsyncRelayCommand)vm.RefreshCommand).ExecuteAsync(null);
+		var picked = new WorkSuggestionViewModel
+		{
+			Title = "Review",
+			TicketId = "DEMO-2",
+			StartTime = LocalNow.Date.AddHours(14),
+			EndTime = LocalNow.Date.AddHours(15),
+			Source = "calendar",
+			SourceId = "1"
+		};
+		harness.Dialogs
+			.Setup(d => d.ShowSuggestionsAsync(vm.SelectedDate, It.Is<IReadOnlyList<DayOverviewCategory>>(projects => projects.Any(p => p.Project == "DEMO" && p.Index == 0))))
+			.ReturnsAsync(picked);
+
+		await ((IAsyncRelayCommand)vm.OpenSuggestionsCommand).ExecuteAsync(null);
+
+		harness.Dialogs.Verify(d => d.ShowNewWorkEntryDialogAsync("DEMO-2", "Review", vm.SelectedDate, picked.StartTime, picked.EndTime));
+	});
+
+	[Fact]
+	public Task OpenSuggestions_ClosedWithoutAPick_OpensNothing() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		using var vm = harness.CreateViewModel();
+		harness.Dialogs
+			.Setup(d => d.ShowSuggestionsAsync(It.IsAny<DateTime>(), It.IsAny<IReadOnlyList<DayOverviewCategory>>()))
+			.ReturnsAsync((WorkSuggestionViewModel?)null);
+
+		await ((IAsyncRelayCommand)vm.OpenSuggestionsCommand).ExecuteAsync(null);
+
+		harness.Dialogs.Verify(d => d.ShowNewWorkEntryDialogAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>()), Times.Never);
+	});
+
+	[Fact]
 	public Task StartWorkFromHistory_CreatesNewEntryStartingNow() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();

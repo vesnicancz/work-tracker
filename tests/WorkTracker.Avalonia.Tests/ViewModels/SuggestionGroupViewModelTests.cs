@@ -27,7 +27,7 @@ public class SuggestionGroupViewModelTests
 			],
 		};
 
-		var vm = new SuggestionGroupViewModel(_orchestrator.Object, group, now.Date, timeProvider);
+		var vm = new SuggestionGroupViewModel(_orchestrator.Object, group, now.Date, [], timeProvider);
 
 		vm.Items[0].IsPast.Should().BeTrue("event that already ended");
 		vm.Items[1].IsPast.Should().BeFalse("event still in progress");
@@ -51,7 +51,7 @@ public class SuggestionGroupViewModelTests
 			],
 		};
 
-		var vm = new SuggestionGroupViewModel(_orchestrator.Object, group, yesterday, timeProvider);
+		var vm = new SuggestionGroupViewModel(_orchestrator.Object, group, yesterday, [], timeProvider);
 
 		vm.Items.Should().OnlyContain(i => !i.IsPast);
 	}
@@ -72,7 +72,7 @@ public class SuggestionGroupViewModelTests
 			],
 		};
 
-		var vm = new SuggestionGroupViewModel(_orchestrator.Object, group, now.Date, timeProvider);
+		var vm = new SuggestionGroupViewModel(_orchestrator.Object, group, now.Date, [], timeProvider);
 
 		vm.Items[0].IsPast.Should().BeTrue();
 		vm.Items[1].IsPast.Should().BeFalse();
@@ -91,8 +91,8 @@ public class SuggestionGroupViewModelTests
 			Items = [CreateEvent(day.AddHours(9), day.AddHours(10))],
 		};
 
-		var beforeMidnight = new SuggestionGroupViewModel(_orchestrator.Object, group, day, new FakeTimeProvider(day.AddHours(23)));
-		var afterMidnight = new SuggestionGroupViewModel(_orchestrator.Object, group, day, new FakeTimeProvider(day.AddDays(1).AddMinutes(2)));
+		var beforeMidnight = new SuggestionGroupViewModel(_orchestrator.Object, group, day, [], new FakeTimeProvider(day.AddHours(23)));
+		var afterMidnight = new SuggestionGroupViewModel(_orchestrator.Object, group, day, [], new FakeTimeProvider(day.AddDays(1).AddMinutes(2)));
 
 		beforeMidnight.Items[0].IsPast.Should().BeTrue();
 		afterMidnight.Items[0].IsPast.Should().BeFalse();
@@ -110,9 +110,88 @@ public class SuggestionGroupViewModelTests
 			Items = [CreateTicket("PROJ-1")],
 		};
 
-		var vm = new SuggestionGroupViewModel(_orchestrator.Object, group, now.Date, timeProvider);
+		var vm = new SuggestionGroupViewModel(_orchestrator.Object, group, now.Date, [], timeProvider);
 
 		vm.Items[0].IsPast.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task Search_WithAShortQuery_DoesNotAsk()
+	{
+		var vm = CreateSearchable();
+
+		vm.SearchText = "va";
+		await Task.Delay(450, TestContext.Current.CancellationToken);
+
+		_orchestrator.Verify(o => o.SearchPluginAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+		vm.Items.Should().ContainSingle("the default suggestions stay");
+	}
+
+	[Fact]
+	public async Task Search_AfterThePause_ShowsTheResults_SelectingTheFirst()
+	{
+		_orchestrator.Setup(o => o.SearchPluginAsync("jira", "valid", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync([CreateTicket("PROJ-2"), CreateTicket("PROJ-3")]);
+		var vm = CreateSearchable();
+
+		vm.SearchText = "valid";
+		vm.Items.Should().ContainSingle("the query waits for the typing to pause");
+		await WaitUntil(() => vm.Items.Count == 2);
+
+		vm.SelectedItem.Should().BeSameAs(vm.Items[0]);
+		vm.HasNoSearchResult.Should().BeFalse();
+		vm.Count.Should().Be(1, "the tab counts the suggestions of the source, not the search results");
+		vm.IsSearching.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task Search_WithoutAResult_SaysNothingWasFound_NotThatThereAreNoSuggestions()
+	{
+		_orchestrator.Setup(o => o.SearchPluginAsync("jira", "nothing", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync([]);
+		var vm = CreateSearchable();
+
+		vm.SearchText = "nothing";
+		await WaitUntil(() => vm.Items.Count == 0);
+
+		vm.HasNoSearchResult.Should().BeTrue();
+		vm.IsEmpty.Should().BeFalse();
+		vm.SelectedItem.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task Dispose_WhileTheSearchWaits_CancelsIt()
+	{
+		var vm = CreateSearchable();
+
+		vm.SearchText = "valid";
+		vm.Dispose();
+		await Task.Delay(450, TestContext.Current.CancellationToken);
+
+		_orchestrator.Verify(o => o.SearchPluginAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	private SuggestionGroupViewModel CreateSearchable()
+	{
+		var group = new SuggestionGroup
+		{
+			PluginId = "jira",
+			PluginName = "Jira",
+			SupportsSearch = true,
+			Items = [CreateTicket("PROJ-1")],
+		};
+		return new SuggestionGroupViewModel(_orchestrator.Object, group, new DateTime(2026, 4, 22), [], TimeProvider.System);
+	}
+
+	private static async Task WaitUntil(Func<bool> condition)
+	{
+		var deadline = DateTime.UtcNow.AddSeconds(5);
+		while (!condition() && DateTime.UtcNow < deadline)
+		{
+			await Task.Delay(20, TestContext.Current.CancellationToken);
+		}
+
+		condition().Should().BeTrue();
 	}
 
 	private static WorkSuggestion CreateEvent(DateTime startTime, DateTime? endTime) => new()
