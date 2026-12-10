@@ -390,6 +390,12 @@
         <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
     </Style>
+    <!-- Two chevrons, up and down, in place of the Fluent arrow -->
+    <Style Selector="Grid.setting ComboBox /template/ PathIcon#DropDownGlyph">
+        <Setter Property="Data" Value="M6.4,8.4 L12,2.8 L17.6,8.4 L16.4,9.6 L12,5.2 L7.6,9.6 Z M6.4,15.6 L12,21.2 L17.6,15.6 L16.4,14.4 L12,18.8 L7.6,14.4 Z" />
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="13" />
+    </Style>
     <Style Selector="Grid.setting > TextBox.number">
         <Setter Property="Width" Value="72" />
     </Style>
