@@ -91,7 +91,8 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 		{
 			Id = p.Metadata.Id,
 			Name = p.Metadata.Name,
-			SupportedModes = p.SupportedModes
+			SupportedModes = p.SupportedModes,
+			RequiredFields = p.RequiredFields
 		});
 	}
 
@@ -212,8 +213,9 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 	}
 
 	/// <summary>
-	/// The one way worklogs reach a plugin. Invalid ones stay out of the upload and come back as failed
-	/// entries, so the caller can show the reason instead of them silently going missing.
+	/// The one way worklogs reach a plugin. Invalid ones, and ones without a field the plugin requires,
+	/// stay out of the upload and come back as failed entries, so the caller can show the reason instead
+	/// of them silently going missing.
 	/// </summary>
 	private async Task<Result<SubmissionResult>> ValidateAndUploadAsync(
 		IWorklogUploadPlugin plugin,
@@ -228,11 +230,7 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 		{
 			var worklog = worklogs[index];
 			var validation = _validator.Validate(worklog);
-			if (validation.IsValid)
-			{
-				valid.Add(index);
-			}
-			else
+			if (!validation.IsValid)
 			{
 				var reason = string.Join(", ", validation.Errors);
 				_logger.LogWarning("Not submitting invalid worklog: {Errors}", reason);
@@ -242,6 +240,21 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 					ErrorMessage = reason,
 					WorklogIndex = index
 				});
+			}
+			else if (RequiredWorklogFields.FindMissing(worklog, plugin.RequiredFields) is { } missing)
+			{
+				_logger.LogWarning("Not submitting a worklog to plugin {Plugin}: {Reason}", plugin.Metadata.Name, missing.Message);
+				rejected.Add(new SubmissionError
+				{
+					Date = worklog.StartTime.Date,
+					ErrorMessage = missing.Message,
+					ErrorDetail = missing,
+					WorklogIndex = index
+				});
+			}
+			else
+			{
+				valid.Add(index);
 			}
 		}
 

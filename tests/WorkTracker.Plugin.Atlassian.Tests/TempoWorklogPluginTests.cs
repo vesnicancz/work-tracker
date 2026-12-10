@@ -231,6 +231,12 @@ public class TempoWorklogPluginTests : IAsyncDisposable
     }
 
     [Fact]
+    public void RequiredFields_RequiresTheTicket()
+    {
+        _plugin.RequiredFields.Should().Be(WorklogFields.Ticket);
+    }
+
+    [Fact]
     public async Task UploadWorklogsAsync_Aggregated_PostsPayloadWithoutStartTime()
     {
         _httpHandler.SetupGet("/rest/api/3/issue/PROJ-1?fields=id", JiraIssueJson("PROJ-1", 10001));

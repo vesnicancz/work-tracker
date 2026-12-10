@@ -111,7 +111,7 @@ internal static class WorkTrackerTools
 
 			McpServerTool.Create(
 				() => host.GetWorklogProviders(),
-				ReadOnly("list_worklog_providers", "Lists the systems worklogs can be submitted to, with the modes each supports.")),
+				ReadOnly("list_worklog_providers", "Lists the systems worklogs can be submitted to, with the modes each supports and the fields it requires. A worklog without a required field is not sent and comes back as failed.")),
 
 			McpServerTool.Create(
 				async (

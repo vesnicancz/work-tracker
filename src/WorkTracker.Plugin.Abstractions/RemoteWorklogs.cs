@@ -10,7 +10,11 @@ public sealed record RemoteWorkEntry(int Id, string? TicketId, string? Descripti
 /// <summary>
 /// An enabled worklog upload plugin.
 /// </summary>
-public sealed record RemoteWorklogProvider(string Id, string Name, WorklogSubmissionMode SupportedModes);
+/// <param name="Id">Identifies the plugin.</param>
+/// <param name="Name">The name to show.</param>
+/// <param name="SupportedModes">The submission modes it accepts.</param>
+/// <param name="RequiredFields">The fields a worklog must have; one without them is reported as failed and not sent.</param>
+public sealed record RemoteWorklogProvider(string Id, string Name, WorklogSubmissionMode SupportedModes, WorklogFields RequiredFields);
 
 public sealed record RemoteWorklogDay(DateOnly Date, IReadOnlyList<RemoteWorklog> Worklogs);
 

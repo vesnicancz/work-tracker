@@ -308,10 +308,19 @@ public sealed class McpPluginTests : IAsyncLifetime
 	[Fact]
 	public async Task ListWorklogProviders_NamesTheModes()
 	{
-		_host.Setup(h => h.GetWorklogProviders()).Returns([new RemoteWorklogProvider("goran", "Goran", WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated)]);
+		_host.Setup(h => h.GetWorklogProviders()).Returns([new RemoteWorklogProvider("goran", "Goran", WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated, WorklogFields.None)]);
 		await AttachAsync();
 
 		TextOf(await CallAsync("list_worklog_providers", [])).Should().Contain("Timed, Aggregated");
+	}
+
+	[Fact]
+	public async Task ListWorklogProviders_NamesTheRequiredFields()
+	{
+		_host.Setup(h => h.GetWorklogProviders()).Returns([new RemoteWorklogProvider("tempo", "Tempo", WorklogSubmissionMode.Timed, WorklogFields.Ticket)]);
+		await AttachAsync();
+
+		TextOf(await CallAsync("list_worklog_providers", [])).Should().Contain("\"Ticket\"");
 	}
 
 	[Fact]

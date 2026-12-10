@@ -147,6 +147,7 @@
                                                       Opacity="{Binding IsSelected, Converter={x:Static converters:BoolToOpacityConverter.Instance}}">
                                                     <CheckBox Grid.Column="0"
                                                               IsChecked="{Binding IsSelected}"
+                                                              IsEnabled="{Binding CanBeSelected}"
                                                               VerticalAlignment="Center"
                                                               Margin="2,0"
                                                               MinWidth="0" Padding="0" />

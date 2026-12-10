@@ -24,7 +24,7 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 | `start_work`, `stop_work`, `resume_last_work` | Spuštění, zastavení a navázání na poslední práci. Navázat jde, jen když se nic nesleduje |
 | `add_work_entry` | Přidá záznam s časem. Běžící práci, která začala dřív a překrývá se s ním, ukončí na jeho začátku. Při jiném překryvu selže |
 | `update_work_entry` | Nahradí ticket a popis záznamu, časy nemění. Vynechaná hodnota se smaže |
-| `list_worklog_providers` | Zapnuté pluginy pro odesílání a jejich režimy |
+| `list_worklog_providers` | Zapnuté pluginy pro odesílání, jejich režimy a povinná pole worklogu (např. `Ticket` u Tempa) |
 | `preview_worklogs` | Náhled toho, co by se odeslalo |
 | `submit_worklogs` | Odešle den nebo týden. Jen se zapnutým **Allow submitting worklogs** |
 

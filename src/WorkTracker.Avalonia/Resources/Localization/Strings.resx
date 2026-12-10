@@ -848,6 +848,9 @@ Neither is your timesheet.</value>
   <data name="ErrorNotFound" xml:space="preserve">
     <value>The entry no longer exists.</value>
   </data>
+  <data name="ErrorMissingTicket" xml:space="preserve">
+    <value>No ticket, which the target system requires.</value>
+  </data>
   <!-- Main window -->
   <data name="DurationMinutes" xml:space="preserve">
     <value>{0} min</value>

@@ -23,5 +23,10 @@ public class ProviderInfo
 	/// </summary>
 	public WorklogSubmissionMode SupportedModes { get; init; } = WorklogSubmissionMode.Timed;
 
+	/// <summary>
+	/// Fields the underlying plugin requires of every worklog. A worklog without them is not submitted.
+	/// </summary>
+	public WorklogFields RequiredFields { get; init; }
+
 	public override string ToString() => Name;
 }

@@ -848,6 +848,9 @@ Váš výkaz práce také ne.</value>
   <data name="ErrorNotFound" xml:space="preserve">
     <value>Záznam už neexistuje.</value>
   </data>
+  <data name="ErrorMissingTicket" xml:space="preserve">
+    <value>Bez ticketu, cílový systém ho vyžaduje.</value>
+  </data>
   <!-- Main window -->
   <data name="DurationMinutes" xml:space="preserve">
     <value>{0} min</value>

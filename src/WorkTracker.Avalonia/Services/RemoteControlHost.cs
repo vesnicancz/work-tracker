@@ -243,7 +243,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	public IReadOnlyList<RemoteWorklogProvider> GetWorklogProviders()
 	{
 		return _submissionService.GetAvailableProviders()
-			.Select(p => new RemoteWorklogProvider(p.Id, p.Name, p.SupportedModes))
+			.Select(p => new RemoteWorklogProvider(p.Id, p.Name, p.SupportedModes, p.RequiredFields))
 			.ToList();
 	}
 
@@ -302,7 +302,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 				submission.TotalEntries,
 				submission.SuccessfulEntries,
 				submission.FailedEntries,
-				submission.Errors.Select(e => new RemoteSubmissionError(e.WorklogIndex, e.ErrorMessage)).ToList()));
+				submission.Errors.Select(e => new RemoteSubmissionError(e.WorklogIndex, _localization.LocalizeError(e))).ToList()));
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{

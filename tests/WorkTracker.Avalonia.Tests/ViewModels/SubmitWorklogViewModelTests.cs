@@ -17,7 +17,15 @@ public class SubmitWorklogViewModelTests
 	private static readonly ProviderInfo TimedOnlyProvider = SubmitWorklogViewModelHarness.TimedOnlyProvider;
 	private static readonly ProviderInfo BothModesProvider = SubmitWorklogViewModelHarness.BothModesProvider;
 
-	private static WorklogDto Worklog(string ticketId = "PROJ-1", int minutes = 60) =>
+	private static readonly ProviderInfo TicketRequiredProvider = new()
+	{
+		Id = "tempo",
+		Name = "Tempo",
+		SupportedModes = WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated,
+		RequiredFields = WorklogFields.Ticket
+	};
+
+	private static WorklogDto Worklog(string? ticketId = "PROJ-1", int minutes = 60) =>
 		new() { TicketId = ticketId, DurationMinutes = minutes };
 
 	private static SubmissionOutcome Delivered(params SubmissionError[] errors) => new(true, "sent", errors);
@@ -607,6 +615,167 @@ public class SubmitWorklogViewModelTests
 
 		vm.PreviewItems[0].HasError.Should().BeFalse();
 		vm.PreviewItems[1].ErrorMessage.Should().Be("Still failing");
+	}
+
+	#endregion
+
+	#region Required fields
+
+	private static SubmitWorklogViewModelHarness TicketRequiredHarness()
+	{
+		var harness = new SubmitWorklogViewModelHarness();
+		harness.Orchestrator.Setup(o => o.LoadAvailableProviders()).Returns([TicketRequiredProvider, BothModesProvider]);
+		return harness;
+	}
+
+	[Fact]
+	public async Task Preview_TicketRequired_ShowsARowWithoutATicketAsAnUnselectableError()
+	{
+		var harness = TicketRequiredHarness();
+		using var vm = await LoadedViewModelAsync(harness, Worklog("A-1", 60), Worklog(null, 30));
+
+		var row = vm.PreviewItems[1];
+		row.HasError.Should().BeTrue();
+		row.ErrorMessage.Should().Be("ErrorMissingTicket");
+		row.IsSelected.Should().BeFalse();
+		row.CanBeSelected.Should().BeFalse();
+		vm.PreviewItems[0].HasError.Should().BeFalse();
+		vm.TotalTimeDisplay.Should().Be("1h", "only the selected row counts");
+		vm.HasFailedItems.Should().BeFalse("nothing was sent yet");
+	}
+
+	[Fact]
+	public async Task Preview_NothingRequired_KeepsARowWithoutATicketSelected()
+	{
+		var harness = new SubmitWorklogViewModelHarness();
+		using var vm = await LoadedViewModelAsync(harness, Worklog(null, 30));
+
+		vm.PreviewItems[0].HasError.Should().BeFalse();
+		vm.PreviewItems[0].IsSelected.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task FillingInTheTicket_ClearsTheErrorAndSelectsTheRow()
+	{
+		var harness = TicketRequiredHarness();
+		using var vm = await LoadedViewModelAsync(harness, Worklog("A-1", 60), Worklog(null, 30));
+		var row = vm.PreviewItems[1];
+
+		row.TicketId = "A-2";
+
+		row.HasError.Should().BeFalse();
+		row.CanBeSelected.Should().BeTrue();
+		row.IsSelected.Should().BeTrue();
+		vm.TotalTimeDisplay.Should().Be("1h 30m");
+	}
+
+	[Fact]
+	public async Task ClearingTheTicket_PutsTheRowInTheErrorState()
+	{
+		var harness = TicketRequiredHarness();
+		using var vm = await LoadedViewModelAsync(harness, Worklog("A-1", 60), Worklog("A-2", 30));
+		var row = vm.PreviewItems[1];
+
+		row.TicketId = "";
+
+		row.HasError.Should().BeTrue();
+		row.IsSelected.Should().BeFalse();
+		vm.TotalTimeDisplay.Should().Be("1h");
+	}
+
+	[Fact]
+	public async Task SwitchingProvider_AppliesItsRequirement()
+	{
+		var harness = TicketRequiredHarness();
+		using var vm = await LoadedViewModelAsync(harness, Worklog("A-1", 60), Worklog(null, 30));
+
+		vm.SelectedProvider = BothModesProvider;
+
+		vm.PreviewItems[1].HasError.Should().BeFalse();
+		vm.PreviewItems[1].IsSelected.Should().BeTrue();
+		vm.TotalTimeDisplay.Should().Be("1h 30m");
+
+		vm.SelectedProvider = TicketRequiredProvider;
+
+		vm.PreviewItems[1].HasError.Should().BeTrue();
+		vm.PreviewItems[1].IsSelected.Should().BeFalse();
+		vm.TotalTimeDisplay.Should().Be("1h");
+	}
+
+	[Fact]
+	public async Task SelectAllAndInvert_SkipARowThatCannotBeSelected()
+	{
+		var harness = TicketRequiredHarness();
+		using var vm = await LoadedViewModelAsync(harness, Worklog("A-1", 60), Worklog(null, 30));
+
+		vm.InvertSelectionCommand.Execute(null);
+
+		vm.PreviewItems.Should().OnlyContain(i => !i.IsSelected);
+
+		vm.SelectAllCommand.Execute(null);
+
+		vm.PreviewItems[0].IsSelected.Should().BeTrue();
+		vm.PreviewItems[1].IsSelected.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task Send_TicketRequired_LeavesOutTheRowWithoutATicket()
+	{
+		var harness = TicketRequiredHarness();
+		var sent = AnswerSubmitWith(harness, Delivered());
+		using var vm = await LoadedViewModelAsync(harness, Worklog("A-1", 60), Worklog(null, 30));
+
+		await vm.SendCommand.ExecuteAsync(null);
+
+		sent.Should().ContainSingle().Subject.Select(w => w.TicketId).Should().Equal("A-1");
+		vm.HasFailedItems.Should().BeFalse();
+		vm.PreviewItems[1].HasError.Should().BeTrue("the ticket is still missing");
+	}
+
+	[Fact]
+	public async Task Send_ErrorWithACode_IsShownLocalized()
+	{
+		var harness = new SubmitWorklogViewModelHarness();
+		AnswerSubmitWith(harness, Delivered(new SubmissionError { ErrorMessage = WorklogErrors.MissingTicket.Message, ErrorDetail = WorklogErrors.MissingTicket, WorklogIndex = 0 }));
+		using var vm = await LoadedViewModelAsync(harness, Worklog("A-1"));
+
+		await vm.SendCommand.ExecuteAsync(null);
+
+		vm.PreviewItems[0].ErrorMessage.Should().Be("ErrorMissingTicket");
+	}
+
+	[Fact]
+	public async Task Preview_AggregatedAndTicketRequired_ShowsTheGroupWithoutATicketAsAnError()
+	{
+		var harness = TicketRequiredHarness();
+		harness.SettingsModel.LastSubmissionProviderId = "tempo";
+		harness.SettingsModel.SubmissionModeByProvider["tempo"] = WorklogSubmissionMode.Aggregated;
+		using var vm = await LoadedViewModelAsync(harness, Worklog("A-1", 60), Worklog(null, 30));
+
+		vm.PreviewItems.Should().OnlyContain(i => i.IsAggregated);
+		vm.PreviewItems[1].HasError.Should().BeTrue();
+		vm.PreviewItems[1].IsSelected.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task Preview_WeekAndTicketRequired_MarksTheRowsOfEveryDayButNotTheHeaders()
+	{
+		var monday = new DateTime(2025, 1, 13);
+		var tuesday = new DateTime(2025, 1, 14);
+		var harness = TicketRequiredHarness();
+		harness.Orchestrator
+			.Setup(o => o.LoadPreviewAsync(It.IsAny<DateTime>(), true, It.IsAny<WorklogSubmissionMode>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(
+			[
+				new WorklogSubmissionDto { SubmissionDate = monday, Worklogs = [Worklog(null, 60)] },
+				new WorklogSubmissionDto { SubmissionDate = tuesday, Worklogs = [Worklog("A-2", 30), Worklog(null, 15)] }
+			]);
+		using var vm = harness.CreateViewModel();
+
+		await vm.InitializeAsync(monday, isWeek: true);
+
+		vm.PreviewItems.Select(i => i.HasError).Should().Equal(false, true, false, false, true);
+		vm.TotalTimeDisplay.Should().Be("30m");
 	}
 
 	#endregion
