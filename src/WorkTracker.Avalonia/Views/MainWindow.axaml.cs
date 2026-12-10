@@ -44,6 +44,11 @@ public partial class MainWindow : Window
 	{
 		base.OnOpened(e);
 
+		if (OperatingSystem.IsMacOS())
+		{
+			UnifiedTitleBar.Apply(this);
+		}
+
 		// Only resume timer if window is actually visible (skip when starting minimized)
 		if (IsVisible)
 		{
