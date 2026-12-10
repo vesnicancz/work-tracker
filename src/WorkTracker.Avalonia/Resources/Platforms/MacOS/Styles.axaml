@@ -267,9 +267,12 @@
     <!-- ===== Settings window =====
          The title of the page centred in the title bar, the tabs as a toolbar under it, and the page
          as a grouped form across the window. -->
+    <!-- As tall as the page, as the system's settings are; a longer page scrolls -->
     <Style Selector="Window.settings">
         <Setter Property="Width" Value="640" />
-        <Setter Property="Height" Value="600" />
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="SizeToContent" Value="Height" />
+        <Setter Property="MaxHeight" Value="720" />
     </Style>
     <Style Selector="wt|WindowTitleBar.settings">
         <!-- The bar behind it has the tint -->
@@ -357,11 +360,7 @@
         <Setter Property="FontSize" Value="11" />
     </Style>
     <Style Selector="StackPanel > TextBlock.settingDescription">
-        <Setter Property="Margin" Value="0,2,0,0" />
-    </Style>
-    <!-- A note that stands for a missing group lines up with the group titles -->
-    <Style Selector="StackPanel.settingsPage > TextBlock.settingDescription">
-        <Setter Property="Margin" Value="12,0,0,0" />
+        <Setter Property="Margin" Value="0,1,0,0" />
     </Style>
     <Style Selector="StackPanel.settingsPage > TextBlock.sectionLabel, StackPanel.settingsPage > :is(Panel).groupHeader">
         <Setter Property="Margin" Value="12,10,0,0" />
@@ -414,6 +413,186 @@
     </Style>
     <Style Selector="TextBlock.saveError">
         <Setter Property="Margin" Value="24,0,24,12" />
+    </Style>
+    <Style Selector="Grid.setting.top > TextBlock.settingTitle">
+        <Setter Property="Margin" Value="0,3,0,0" />
+    </Style>
+
+    <!-- Favorites: the list in a group with the + and − bar under it, as macOS lists have; the
+         selected row in the accent -->
+    <Style Selector="Border.listGroup">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem">
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem:pointerover">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem:selected /template/ Border#Mark">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem:selected TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem:selected wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem:selected TextBlock.favoriteTicket">
+        <Setter Property="Opacity" Value="0.85" />
+    </Style>
+    <Style Selector="Grid.favoriteRow">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Margin" Value="8,0" />
+    </Style>
+    <Style Selector="Panel.favoriteIcon">
+        <Setter Property="Margin" Value="0,0,10,0" />
+    </Style>
+    <Style Selector="Panel.favoriteIcon > wt|Icon">
+        <Setter Property="Size" Value="15" />
+    </Style>
+    <Style Selector="TextBlock.favoriteTicket">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style Selector="TextBlock.listEmpty">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Margin" Value="12,24" />
+    </Style>
+    <Style Selector="Border.listBar">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="Button.flat.listBarButton">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.flat.listBarButton wt|Icon">
+        <Setter Property="Size" Value="15" />
+    </Style>
+    <Style Selector="Border.listBarSeparator">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Margin" Value="1,0" />
+        <Setter Property="Background" Value="{DynamicResource SeparatorColor}" />
+    </Style>
+    <Style Selector="TextBlock.listBarHint">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="8,0,8,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBox.favoriteField">
+        <Setter Property="Width" Value="300" />
+    </Style>
+    <Style Selector="TextBox.favoriteNotes">
+        <Setter Property="Height" Value="48" />
+    </Style>
+
+    <!-- Pomodoro: a narrow number field with a stepper beside it, then the unit -->
+    <Style Selector="StackPanel.numberWithUnit">
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="StackPanel.numberWithUnit > TextBlock.unit">
+        <Setter Property="Width" Value="22" />
+    </Style>
+    <Style Selector="NumericUpDown.stepper">
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="NumericUpDown.stepper:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="ButtonSpinner.stepper">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Border Width="44" Height="22"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          VerticalContentAlignment="Center" />
+                    </Border>
+                    <Border Name="PART_SpinnerPanel" Width="13" Height="22" CornerRadius="5"
+                            Background="{DynamicResource ToolbarControlBackground}"
+                            BorderBrush="{DynamicResource ToolbarControlBorder}" BorderThickness="1"
+                            IsVisible="{TemplateBinding ShowButtonSpinner}">
+                        <Grid RowDefinitions="*,*">
+                            <RepeatButton Name="PART_IncreaseButton" Classes="spin" IsTabStop="False">
+                                <Path Data="M0.8,4 L3.5,1.2 L6.2,4" />
+                            </RepeatButton>
+                            <RepeatButton Name="PART_DecreaseButton" Grid.Row="1" Classes="spin" IsTabStop="False">
+                                <Path Data="M0.8,1 L3.5,3.8 L6.2,1" />
+                            </RepeatButton>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RepeatButton.spin">
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="RepeatButton.spin:pointerover">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="RepeatButton.spin Path">
+        <Setter Property="Width" Value="7" />
+        <Setter Property="Height" Value="5" />
+        <Setter Property="Stroke" Value="{Binding $parent[RepeatButton].Foreground}" />
+        <Setter Property="StrokeThickness" Value="1.3" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+    <Style Selector="TextBox.stepperField, TextBox.stepperField:pointerover, TextBox.stepperField:focus">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0,0,7,0" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+    </Style>
+
+    <!-- The preview of a cycle as the last row of the intervals -->
+    <Style Selector="Border.formRow.setting.cyclePreview">
+        <Setter Property="Padding" Value="12,10,12,11" />
+    </Style>
+    <Style Selector="StackPanel.cyclePreview">
+        <Setter Property="Spacing" Value="7" />
+    </Style>
+    <Style Selector="wt|PomodoroCycleBar">
+        <Setter Property="Gap" Value="2" />
+        <Setter Property="SegmentCornerRadius" Value="3" />
+    </Style>
+    <Style Selector="StackPanel.legendItem">
+        <Setter Property="Spacing" Value="5" />
+        <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="StackPanel.legendItem > TextBlock">
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Border.legendSwatch">
+        <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.cycleLength">
+        <Setter Property="FontSize" Value="11" />
     </Style>
     <Style Selector="Button.settingButton">
         <Setter Property="MinHeight" Value="0" />

@@ -211,7 +211,7 @@
                                                 <Panel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
                                                     <wt:Icon Classes="favoriteStar" Symbol="star" Filled="True" Size="16"
                                                              IsVisible="{Binding !ShowAsTemplate}" />
-                                                    <wt:Icon Classes="favoriteTemplate" Symbol="edit" Size="16"
+                                                    <wt:Icon Classes="favoriteTemplate" Symbol="template" Size="16"
                                                              IsVisible="{Binding ShowAsTemplate}" />
                                                 </Panel>
                                                 <TextBlock Grid.Column="1" Text="{Binding Name}"

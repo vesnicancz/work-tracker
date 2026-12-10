@@ -1,6 +1,6 @@
 # macOS nativní vzhled
 
-**Stav:** F7 (denní cíl v přehledu dne) a F8 (návrhy práce) přidány 2026-12-10, zatím nedodané. Rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den. Všechny části *Pořadí dodávky* (viz [windows-redesign.md](windows-redesign.md)) jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z menu baru, kulaté tlačítko stop a akcentový hover v panelu a zvýraznění položky menu baru, dokud je její panel otevřený. Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F9 (ostatní záložky Nastavení) a F10 (ikona aplikace) přidány 2026-12-10, zatím nedodané; u F10 Petr ještě vybírá koncept. F7 (denní cíl v přehledu dne) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den. Všechny části *Pořadí dodávky* (viz [windows-redesign.md](windows-redesign.md)) jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z menu baru, kulaté tlačítko stop a akcentový hover v panelu a zvýraznění položky menu baru, dokud je její panel otevřený. Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude.ai/artifact/7H7qgBVZef2dpZu3MNn7rk. Pro implementaci máš v [`macos-redesign/`](macos-redesign/) totéž ve dvou podobách:
 
@@ -18,6 +18,12 @@ Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude
 | `Goal.png`, `Goal-Dark.png` | Denní cíl v přehledu dne, ještě nesplněný (17:12, zbývá 18 min) |
 | `Goal-Done.png`, `Goal-Done-Dark.png` | Denní cíl splněný, přesčas (17:55, +25 min) |
 | `Sugg.png`, `Sugg-Dark.png` | Návrhy práce v popoveru, kalendář / Jira s hledáním |
+| `Settings-Fav.png`, `Settings-Fav-Dark.png` | Nastavení → Oblíbené, úprava šablony |
+| `Settings-Pomo.png`, `Settings-Pomo-Dark.png` | Nastavení → Pomodoro s náhledem cyklu |
+| `Settings-Plug.png` | Nastavení → Pluginy, Tempo s výsledkem testu připojení |
+| `Settings-Plug-Dark.png` | Nastavení → Pluginy, MCP Server s údaji pro připojení |
+| `Settings-About.png`, `Settings-About-Dark.png` | Nastavení → O aplikaci |
+| `Icon.png` | Ikona aplikace (koncepty A a B), Dock a menu bar |
 
 ## Proč
 
@@ -229,6 +235,57 @@ Podle `Sugg.png` (kalendář) a `Sugg-Dark.png` (Jira s hledáním). Místo samo
 - **Upřesnění (potvrzeno 2026-12-10, po zkoušce se skutečnými daty):** popover je větší než v návrhu, aby se vešly delší názvy: šířka 460 na macOS a 480 na Windows, seznam se posouvá až po 10 řádcích. Na Windows jsou nevybrané záložky sekundární barvou a akcentová čára pod vybranou je široká jako její popisek; dlouhé názvy zdrojů se krátí výpustkou.
 - **Zjištění (implementace):** jeden `SuggestionsPopover` pro obě platformy v `Popup` hlavního okna s `ShouldUseOverlayLayer`; do okna se vejde posunem jen do stran, nahoru nikdy, na nízkém okně se místo toho zkrátí seznam. Dialog, který se otevře zvenku (zkratka, tray, Stream Deck), popover zavře. Sklo není: popup ve vrstvě okna nemá pod sebou nic, co by rozmazal, a samostatné okno popupu by rozmazalo celý svůj obdélník, ne jen zaoblený tvar se šipkou. Pozadí je proto neprůhledný token `PopoverBackground` (barvy z prototypů). Šipku kreslí popover sám a drží ji nad středem tlačítka i po posunutí. Popup ořezává obsah na své hranice, takže stín má místo v okraji kolem karty. Výběr se na konci seznamu i záložek zastaví, nepřeskočí na druhý konec. Počet v záložce je počet návrhů zdroje, při hledání se nemění (jako v návrhu „12“ u tří výsledků). U zdroje s chybou se schová pole hledání i počet. Ověřeno jen headless rendery, ne na Macu.
 
+### F9 — Ostatní záložky Nastavení
+
+Podle `Settings-Fav*.png`, `Settings-Pomo*.png`, `Settings-Plug*.png` a `Settings-About*.png`. Okno, záhlaví se záložkami a skupiny jsou stejné jako u *Obecné* (`Settings.png`); ikony záložek jsou Lucide jako v kódu, ne ručně kreslené z prvního návrhu. Výška okna se mění podle záložky jako v nativních Nastaveních (šířka 640 zůstává). Windows má totéž ve stylu Nastavení Windows 11 (F9 ve [windows-redesign.md](windows-redesign.md)); ViewModely jsou společné.
+
+- **Oblíbené**
+  - Seznam ve skupině, řádek 28, vlevo plná hvězdička (`star`, oranžová) nebo `file-pen` u šablony, vpravo ticket monospace sekundárně (`—` bez ticketu). Vybraný řádek: akcentová výplň, bílý text.
+  - Pod seznamem lišta 26 px s `+` a `−` (nativní vzor macOS); tlačítka Posunout nahoru/dolů nejsou. Pořadí se mění přetažením řádku, z klávesnice `⌥⌘↑` / `⌥⌘↓` na vybraném řádku. Vpravo v liště 11 px sekundárně „Pořadí změníte přetažením · stejné pořadí má menu v liště“.
+  - Pod tím skupina „Upravit „Název““ (u nové položky „Nová oblíbená položka“): Název, Tiket (monospace), Popis (víceřádkový, 48), přepínač „Zobrazit jako šablonu“ s popisem. Pole 300 px, zarovnaná vpravo. Zrušit a Uložit pod skupinou vpravo (oblíbená položka se dál ukládá tlačítkem, seznam hned, beze změny chování).
+  - Prázdný seznam: místo řádků na středu skupiny „Zatím žádné oblíbené položky.“ sekundárně, lišta s `+` zůstává. Bez výběru se skupina úprav neukazuje.
+- **Pomodoro**
+  - Přepínač „Povolit Pomodoro časovač“ ve vlastní skupině; popisy přepínačů se na macOS nově ukazují taky (dnes `winOnly`), 11 px sekundárně pod titulkem.
+  - „Intervaly“: číselné pole 44 px zarovnané vpravo + stepper 13×22 (`NumericUpDown` s vlastní šablonou), za ním jednotka „min“ sekundárně. Jednotka se z popisků odstraňuje („Délka práce“ místo „Délka práce (min)“).
+  - **Náhled cyklu (nové):** poslední řádek skupiny je lišta jednoho cyklu (segmenty v poměru minut: práce akcent, krátká pauza `#7CC9A0` / `#4FAE7F`, dlouhá pauza zelená) s legendou a vpravo „Jeden cyklus 2 h 10 min“. Počítá se z hodnot ve ViewModelu (čistá funkce, testy), mění se hned při změně čísla.
+  - „Při změně fáze“: tři přepínače s popisy. Nové kratší texty: „Spustit sledování práce s pracovní fází“ / „Obnoví naposledy sledovanou práci“, „Zastavit sledování při pauze“ / „Pauza se nezapočítá do odpracovaného času“, „Systémová oznámení“ / stávající popis.
+  - Vypnuté Pomodoro: skupiny Intervaly a Při změně fáze jsou neaktivní (40 % jako dnes přes `IsEnabled`).
+- **Pluginy** (master-detail místo karet s rozbalením)
+  - Vlevo seznam 200 px (pozadí `SidebarBackground`, linka vpravo), seskupený podle druhu pluginu: „Odesílání worklogů“ (upload pluginy), „Návrhy práce“ (suggestion pluginy), „Ovládání a indikace“ (ostatní). Řádek 28: dlaždice 20×20 se zaoblením 5 v barvě pluginu a bílou ikonou Lucide, název s výpustkou, vpravo zelená tečka 7 px u zapnutého pluginu, nebo `triangle-alert` ve `WarningText`, když má `ApplyError`. Výběr: `AccentTint`.
+  - Druh a dlaždici dodá Avalonia vrstva podle Id pluginu (slovník: Tempo `clock-arrow-up` #0B6BD3, Goran G3 `building-2` #7A5AF8, File Dump `file-json` #8E8E93, Jira Suggestions `lightbulb` #2684FF, Office 365 `calendar` #E8590C, MCP `bot` #1F9D8B, Stream Deck `layout-grid` #5B5B63, Luxafor `circle-dot` #E5484D); neznámý plugin `puzzle` šedě. Do pluginů ani `Plugin.Abstractions` se nesahá; druh plyne z rozhraní, které plugin implementuje.
+  - Vpravo detail vybraného: dlaždice 40, název 15 semibold, popis 12 sekundárně, „Verze 1.2.0 · Autor“ 11 terciárně, vpravo přepínač zapnutí (dál platí hned). Chyba zapnutí (`ApplyError`) pod hlavičkou ve `WarningText`.
+  - Pole konfigurace jako formulář: popisek zarovnaný vpravo, pole 250 px; tajné pole s tlačítkem `eye` (odhalit), popis pole pod ním 11 px sekundárně. Přepínačová pole: přepínač a text vedle sebe ve sloupci polí.
+  - „Údaje pro připojení“ (MCP, Stream Deck): skupina, v řádku popisek 11 px sekundárně a hodnota monospace, vpravo tlačítko `copy` 24×22. Po kopírování se na 2 s změní na `check` s `AccentTint` a pod skupinou se objeví „Zkopírováno“. Tajná hodnota se jen kopíruje, ukazuje se tečkami jako dnes.
+  - Patička detailu za linkou: vlevo „Otestovat připojení“ (jen `SupportsTestConnection`), vpravo „Neuložené změny“ 11 px sekundárně a Použít (akcent, neaktivní bez změn). Výsledek testu pod tím: `circle-check` + text v zelené, chyba `circle-x` + text ve `WarningText`, během testu malý indikátor a tlačítko neaktivní.
+  - Bez pluginů: na střed „Nejsou k dispozici žádné pluginy“ jako dnes, bez seznamu.
+- **O aplikaci**
+  - Nahoře ikona aplikace 84 px (obrázek z F10, ne glyf `app`), „WorkTracker“ 20 semibold, „Verze 1.6.0“ a pod ní 11 px terciárně „.NET 10.0.1 · macOS 26.1 (Apple silicon)“ (`RuntimeVersion` a `PlatformInfo` už ve ViewModelu jsou, jen se nezobrazují).
+  - Dvě tlačítka: „Uživatelská příručka“ (`book-open`, otevře `docs/user-guide.md` na GitHubu) a „Kopírovat informace o verzi“ (`copy`, do schránky verze, runtime a OS na jeden řádek, pro hlášení chyb).
+  - „Klávesové zkratky“: klávesy jako klávesnice (`kbd`, 20 px, okraj a spodní stín), ⌃ ⇧ W a ↩.
+  - „Stručný přehled“: řádky s akcentovou ikonou Lucide vlevo (`play`, `ticket`, `star`, `send`, `timer`), titulek a popis. Na macOS „Menu bar“ místo „Systémová lišta“.
+- **Upřesnění (potvrzeno 2026-12-10):**
+  - Dlaždici pluginu (ikonu a barvu) nese plugin ve svých metadatech (`PluginMetadata`: stávající `IconName` a nová volitelná barva), slovník podle Id v aplikaci se nedělá. Hodnoty z odrážky výše se zapíšou do jednotlivých pluginů; plugin bez nich má `puzzle` šedě. Druh pluginu dál plyne z rozhraní.
+  - Popisy řádků se na macOS ukazují na všech stránkách Nastavení včetně *Obecné* (ne jen tam, kde je návrh kreslí). Jednotky a upřesnění, které kvůli chybějícímu popisu přešly do názvu řádku („Denní cíl (h)“), se vrací do popisu.
+  - Tlačítko odhalení u tajného pole ukáže jen hodnotu, kterou uživatel právě píše. Uložená tajná hodnota se neodhaluje.
+  - Texty v aplikaci tykají: „Pořadí změníš přetažením“.
+  - Ikona aplikace a ikony v menu baru / oznamovací oblasti (F10) se zatím neřeší, včetně výběru konceptu a verze pro Linux.
+- **Texty:** oprava „Spustit sledování z vstupního pole“ → „ze vstupního pole“ (cs). Nové a změněné řetězce v obou resx.
+- **Testy:** náhled cyklu Pomodora (součet, pořadí segmentů, změna počtu pomodor), seskupení pluginů podle druhu, přesun oblíbené položky klávesou (první/poslední řádek), text pro kopírování verze.
+- **Zjištění (implementace, Oblíbené, Pomodoro, popisy):** přetahování řádků je chování `ListReorder` (zachycení ukazatele, čára v adorner vrstvě, `Esc` ruší, tah začne až po 4 px), přesun dělá `FavoritesSettingsViewModel.MoveCommand` s cílovým indexem; zkratka je ⌥⌘↑/↓, na Windows a Linuxu `Alt+↑/↓`. Poznámka pod seznamem říká „stejné pořadí mají hlavní okno i panel v menu baru“: menu ikony v menu baru oblíbené nemá, má je panel. Čísla Pomodora jsou přestylovaný `NumericUpDown` (pole 44 × 22 a stepper 13 × 22 na macOS, 120 px se šipkami uvnitř na Windows), meze 1–999 min a 1–99 pomodor drží i ViewModel; hodnota se ukládá při psaní, ne až po opuštění pole. Náhled cyklu je `PomodoroCyclePreview` (čistá funkce) a `PomodoroCycleBar`; krátká pauza má nový token `PomodoroShortBreakFill`, dlouhá `SuccessFill` (na macOS tedy `#34C759`, ne `#34A868` z prototypu). Hvězda zůstává token `FavoriteStar` (`#F5B400`, prototyp `#FF9F0A`), sdílí ji hlavní okno i panel. Okno Nastavení má na macOS výšku podle stránky (`SizeToContent`, nejvýš 720). Popis u auto-startu je „Když nic neběží, obnoví naposledy sledovanou práci“ (podmínka z `PomodoroService`). Ověřeno jen headless rendery, ne na Macu.
+
+### F10 — Ikona aplikace a ikona v menu baru
+
+Podle `Icon.png`. Dnešní ikona (fialový blok s modrou tužkou) nemá tvar ani mřížku ikon macOS a nesedí k akcentu aplikace. Návrh má dva koncepty; **plán popisuje koncept A (stopky s obloukem dne), dokud Petr nevybere jinak.** Koncept B je dnešní motiv překreslený do mřížky macOS.
+
+- **Zdroje** jsou hotové v [`macos-redesign/icons/`](macos-redesign/icons/) a nahrazují soubory v `resources/icons/`:
+  - `app-macos.svg` — ikona macOS na mřížce 1024 (squircle 824, okraj 100, poloměr 185, stín v souboru). Z ní `app-ico.png` 1024 pro `.icns`.
+  - `app.svg` — ikona Windows/Linux (Fluent, bez podkladu) na mřížce 48. Z ní `.ico` a Linux hicolor.
+  - `tray-active-template.svg`, `tray-inactive-template.svg` — šablony do menu baru (jen alfa). Neběží: prázdné stopky. Běží: vyplněný oblouk 5/6 kruhu.
+  - `app-macos-dark.svg` — tmavá varianta pro macOS 26, použitelná jen z asset katalogu (Icon Composer / `actool`); s obyčejným `.icns` ji systém nepoužije. Volitelný krok, viz *Mimo rozsah*.
+- `render.py` musí kreslit macOS PNG z `app-macos.svg` a `.ico` z `app.svg` (dnes oboje z `app.svg`). SVG používají `feDropShadow`, resvg je vykreslí (ověřeno resvg-py).
+- **Menu bar:** uplynulý čas vedle ikony už `MenuBarIconService` ukazuje (Zjištění, bod 7); jen se vymění obrázky. Šablona se vykresluje 18 pt jako dnes.
+- **Testy:** žádné nové; ověřit na Macu Dock (světlý i tmavý), Finder, přepínač aplikací `⌘⇥`, menu bar v obou režimech a ostrost 16 pt.
+
 ## Akceptační kritéria
 
 - macOS: světlý i tmavý vzhled odpovídá screenshotům (rozměry ±2 px, barvy z tokenů). Přepnutí vzhledu systému se projeví bez restartu.
@@ -244,6 +301,8 @@ Podle `Sugg.png` (kalendář) a `Sugg-Dark.png` (Jira s hledáním). Místo samo
 - Skrývání sidebaru (ikona je jen vizuál), změna velikosti okna.
 - U denního cíle: systémové oznámení při splnění, týdenní cíl v hlavním okně, cíl podle dne v týdnu.
 - Jakékoli změny v Application, Domain, Infrastructure a pluginech, kromě R6 a R7.
+- Lokalizace názvů, popisků a polí pluginů (texty pluginů zůstávají anglicky; české popisy v návrhu Pluginů jsou jen ilustrace, použij `Description` z pluginu).
+- Tmavá a tónovaná varianta ikony macOS 26 přes asset katalog (`app-macos-dark.svg` je připravená pro pozdější krok).
 
 ## Zjištění
 

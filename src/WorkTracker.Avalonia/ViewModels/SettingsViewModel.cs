@@ -62,9 +62,14 @@ public class SettingsViewModel : ViewModelBase
 			var timeline = Timeline.ToSettings();
 			Persist(stored => stored.Timeline = timeline);
 		};
-		Pomodoro = new PomodoroSettingsViewModel(settings.Pomodoro);
-		Pomodoro.PropertyChanged += (_, _) =>
+		Pomodoro = new PomodoroSettingsViewModel(settings.Pomodoro, localization);
+		Pomodoro.PropertyChanged += (_, e) =>
 		{
+			if (e.PropertyName is nameof(PomodoroSettingsViewModel.Cycle) or nameof(PomodoroSettingsViewModel.CycleSummary))
+			{
+				return;
+			}
+
 			var pomodoro = Pomodoro.ToSettings();
 			Persist(stored => stored.Pomodoro = pomodoro);
 		};
@@ -206,7 +211,8 @@ public class SettingsViewModel : ViewModelBase
 
 	/// <summary>
 	/// Appearance and language are already applied by their view model; here they are stored. The
-	/// version line is computed from resources, so a language switch has to refresh it too.
+	/// version line and the length of a Pomodoro cycle are computed from resources, so a language
+	/// switch has to refresh them too.
 	/// </summary>
 	private void OnAppearancePropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
@@ -226,6 +232,7 @@ public class SettingsViewModel : ViewModelBase
 				break;
 			case null or "":
 				OnPropertyChanged(nameof(AppVersionDisplay));
+				Pomodoro.RefreshTexts();
 				break;
 		}
 	}
