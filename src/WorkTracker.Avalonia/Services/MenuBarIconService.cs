@@ -1,10 +1,12 @@
 using System.Runtime.Versioning;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services.MacOS;
 using WorkTracker.Avalonia.ViewModels;
+using WorkTracker.Avalonia.Views;
 
 namespace WorkTracker.Avalonia.Services;
 
@@ -134,12 +136,29 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 
 			if (ClickOpens(optionHeld) == TrayIconClickBehavior.OpenWindow)
 			{
-				MainWindowAccessor.BringForward();
+				ToggleMainWindow();
 			}
 			else
 			{
 				Flyout.ToggleBelow(_statusItem.Frame);
 			}
 		});
+	}
+
+	/// <summary>
+	/// Hides the main window when it is the one in front, and brings it forward otherwise: a window
+	/// behind another application's is not hidden by the click, it comes up.
+	/// </summary>
+	private void ToggleMainWindow()
+	{
+		var window = MainWindowAccessor.MainWindow;
+		if (window is MainWindow { IsVisible: true, IsActive: true } mainWindow && mainWindow.WindowState != WindowState.Minimized)
+		{
+			mainWindow.HideToTray();
+		}
+		else
+		{
+			MainWindowAccessor.BringForward();
+		}
 	}
 }
