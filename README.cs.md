@@ -137,7 +137,7 @@ Obsah složky:
 ```
 WorkTracker/
 ├── worktracker.db          # SQLite databáze (automaticky migrováno)
-├── settings.json           # Uživatelské nastavení (pluginy, téma, Pomodoro…)
+├── settings.json           # Uživatelské nastavení (pluginy, vzhled, Pomodoro…)
 ├── settings.json.bak       # Předchozí verze nastavení
 ├── plugins/                # Pluginy (jen GUI na macOS v `.app`, jinde vedle spustitelného souboru)
 ├── logs/                   # Serilog (rolling denně, 14 souborů)

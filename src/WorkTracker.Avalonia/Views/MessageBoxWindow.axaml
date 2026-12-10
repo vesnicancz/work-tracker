@@ -23,59 +23,40 @@
             <!-- Content -->
             <StackPanel Margin="24" Spacing="20">
 
-                <TextBlock x:Name="MessageText"
-                           TextWrapping="Wrap"
-                           FontSize="13"
-                           LineHeight="20" />
+                <TextBlock x:Name="MessageText" Classes="messageText" />
 
                 <!-- Buttons - OK or Yes/No depending on mode -->
-                <StackPanel x:Name="OkPanel"
-                            Orientation="Horizontal"
+                <wt:DialogButtonPanel x:Name="OkPanel"
                             HorizontalAlignment="Right">
                     <Button x:Name="OkButton"
-                            Content="{markup:Localize ButtonOK}"
-                            Width="90"
-                            HorizontalContentAlignment="Center"
-                            Classes="accent"
-                            CornerRadius="4" />
-                </StackPanel>
+                            Classes="accent dialogButton messageButton"
+                            Content="{markup:Localize ButtonOK}" />
+                </wt:DialogButtonPanel>
 
-                <StackPanel x:Name="YesNoPanel"
+                <wt:DialogButtonPanel x:Name="YesNoPanel"
                             IsVisible="False"
-                            Orientation="Horizontal"
                             HorizontalAlignment="Right"
                             Spacing="8">
-                    <Button x:Name="NoButton"
-                            Content="{markup:Localize ButtonNo}"
-                            Width="90"
-                            HorizontalContentAlignment="Center"
-                            CornerRadius="4" />
                     <Button x:Name="YesButton"
-                            Content="{markup:Localize ButtonYes}"
-                            Width="90"
-                            HorizontalContentAlignment="Center"
-                            Classes="accent"
-                            CornerRadius="4" />
-                </StackPanel>
+                            Classes="accent dialogButton messageButton"
+                            Content="{markup:Localize ButtonYes}" />
+                    <Button x:Name="NoButton"
+                            Classes="dialogButton messageButton"
+                            Content="{markup:Localize ButtonNo}" />
+                </wt:DialogButtonPanel>
 
                 <!-- Recoverable startup failure: let the user fix the cause and try again -->
-                <StackPanel x:Name="RetryPanel"
+                <wt:DialogButtonPanel x:Name="RetryPanel"
                             IsVisible="False"
-                            Orientation="Horizontal"
                             HorizontalAlignment="Right"
                             Spacing="8">
-                    <Button x:Name="CloseAppButton"
-                            Content="{markup:Localize ButtonCloseApplication}"
-                            MinWidth="120"
-                            HorizontalContentAlignment="Center"
-                            CornerRadius="4" />
                     <Button x:Name="RetryButton"
-                            Content="{markup:Localize ButtonRetry}"
-                            MinWidth="120"
-                            HorizontalContentAlignment="Center"
-                            Classes="accent"
-                            CornerRadius="4" />
-                </StackPanel>
+                            Classes="accent dialogButton messageButton"
+                            Content="{markup:Localize ButtonRetry}" />
+                    <Button x:Name="CloseAppButton"
+                            Classes="dialogButton messageButton"
+                            Content="{markup:Localize ButtonCloseApplication}" />
+                </wt:DialogButtonPanel>
 
             </StackPanel>
 

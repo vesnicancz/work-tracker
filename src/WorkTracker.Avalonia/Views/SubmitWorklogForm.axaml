@@ -233,10 +233,24 @@
                     <Run Text="{markup:Localize Total}" />
                     <Run FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Text="{Binding TotalTimeDisplay}" />
                 </TextBlock>
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
-                    <Button Classes="dialogButton submitButton"
-                            Command="{Binding CancelCommand}"
-                            Content="{markup:Localize Close}" />
+                <wt:DialogButtonPanel Grid.Column="3" Spacing="8">
+                    <!-- Retry leads: after a failure the prominent button must not be the one that sends
+                         the finished rows again. -->
+                    <Button x:Name="RetryButton" Classes="dialogButton submitButton accent"
+                            Command="{Binding RetryFailedCommand}"
+                            IsVisible="{Binding HasFailedItems}"
+                            ToolTip.Tip="{markup:Localize RetryFailedToolTip}">
+                        <Panel>
+                            <StackPanel Classes="buttonContent" IsVisible="{Binding !IsSending}">
+                                <wt:Icon Symbol="refresh" VerticalAlignment="Center" />
+                                <TextBlock Text="{markup:Localize RetryFailed}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Classes="buttonContent" IsVisible="{Binding IsSending}">
+                                <ProgressBar Classes="busy" IsIndeterminate="True" VerticalAlignment="Center" />
+                                <TextBlock Text="{markup:Localize Submitting}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Panel>
+                    </Button>
 
                     <!-- After a failure this one sends every selected row again, so it gives up the accent -->
                     <Button x:Name="SendButton" Classes="dialogButton submitButton"
@@ -267,24 +281,10 @@
                         </Panel>
                     </Button>
 
-                    <!-- Retry goes last: after a failure the prominent far-right button must not be
-                         the one that sends the finished rows again. -->
-                    <Button x:Name="RetryButton" Classes="dialogButton submitButton accent"
-                            Command="{Binding RetryFailedCommand}"
-                            IsVisible="{Binding HasFailedItems}"
-                            ToolTip.Tip="{markup:Localize RetryFailedToolTip}">
-                        <Panel>
-                            <StackPanel Classes="buttonContent" IsVisible="{Binding !IsSending}">
-                                <wt:Icon Symbol="refresh" VerticalAlignment="Center" />
-                                <TextBlock Text="{markup:Localize RetryFailed}" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <StackPanel Classes="buttonContent" IsVisible="{Binding IsSending}">
-                                <ProgressBar Classes="busy" IsIndeterminate="True" VerticalAlignment="Center" />
-                                <TextBlock Text="{markup:Localize Submitting}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Panel>
-                    </Button>
-                </StackPanel>
+                    <Button Classes="dialogButton submitButton"
+                            Command="{Binding CancelCommand}"
+                            Content="{markup:Localize Close}" />
+                </wt:DialogButtonPanel>
             </Grid>
         </Border>
     </Grid>

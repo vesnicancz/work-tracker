@@ -119,15 +119,6 @@
   <data name="WorkInputHint" xml:space="preserve">
     <value>PROJ-123 Na čem pracuješ?</value>
   </data>
-  <data name="Detected" xml:space="preserve">
-    <value>Detekováno: </value>
-  </data>
-  <data name="StartWorkButton" xml:space="preserve">
-    <value>ZAHÁJIT PRÁCI</value>
-  </data>
-  <data name="QuickActions" xml:space="preserve">
-    <value>Rychlé akce</value>
-  </data>
   <data name="SubmitWorklogs" xml:space="preserve">
     <value>Odeslat záznamy práce</value>
   </data>
@@ -162,9 +153,6 @@
   <!-- Okno nastavení -->
   <data name="General" xml:space="preserve">
     <value>Obecné</value>
-  </data>
-  <data name="WhenClosingMainWindow" xml:space="preserve">
-    <value>Při zavření hlavního okna:</value>
   </data>
   <data name="MinimizeToTray" xml:space="preserve">
     <value>Schovat do oznamovací oblasti</value>
@@ -365,9 +353,6 @@ Popis: {1}
   <data name="Plugins" xml:space="preserve">
     <value>Pluginy</value>
   </data>
-  <data name="PluginConfiguration" xml:space="preserve">
-    <value>Konfigurace pluginů</value>
-  </data>
   <data name="PluginName" xml:space="preserve">
     <value>Název</value>
   </data>
@@ -394,9 +379,6 @@ Popis: {1}
   </data>
   <data name="EnablePlugin" xml:space="preserve">
     <value>Povolit plugin</value>
-  </data>
-  <data name="EnablePluginDesc" xml:space="preserve">
-    <value>Povolí nebo zakáže tento plugin. Zakázané pluginy nebudou načteny ani použity aplikací</value>
   </data>
   <data name="NoPluginsAvailable" xml:space="preserve">
     <value>Nejsou k dispozici žádné pluginy</value>
@@ -453,23 +435,11 @@ Popis: {1}
   <data name="RemoveFavorite" xml:space="preserve">
     <value>Odebrat</value>
   </data>
-  <data name="TrayFavorites" xml:space="preserve">
-    <value>Oblíbené</value>
-  </data>
-  <data name="NoFavorites" xml:space="preserve">
-    <value>(Žádné oblíbené položky)</value>
-  </data>
-  <data name="FavoriteNameRequired" xml:space="preserve">
-    <value>Název je povinný</value>
-  </data>
   <data name="MoveUp" xml:space="preserve">
     <value>Posunout nahoru</value>
   </data>
   <data name="MoveDown" xml:space="preserve">
     <value>Posunout dolů</value>
-  </data>
-  <data name="FavoritesDescription" xml:space="preserve">
-    <value>Definujte oblíbené položky pro rychlý přístup z kontextové nabídky v systémové liště</value>
   </data>
   <data name="NewFavorite" xml:space="preserve">
     <value>Nová oblíbená položka</value>
@@ -482,9 +452,6 @@ Popis: {1}
   </data>
   <data name="FavoriteShowAsTemplateDesc" xml:space="preserve">
     <value>Otevře dialog pro zadání záznamu s předvyplněnými hodnotami místo okamžitého spuštění</value>
-  </data>
-  <data name="FavoriteStarted" xml:space="preserve">
-    <value>Zahájeno sledování: {0}</value>
   </data>
   <data name="ButtonYes" xml:space="preserve">
     <value>Ano</value>

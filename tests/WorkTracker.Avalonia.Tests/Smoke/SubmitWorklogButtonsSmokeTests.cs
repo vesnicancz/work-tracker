@@ -1,3 +1,5 @@
+using WorkTracker.Avalonia.Services;
+using WorkTracker.Avalonia.Controls;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using FluentAssertions;
@@ -50,15 +52,24 @@ public class SubmitWorklogButtonsSmokeTests
 	}
 
 	[Fact]
-	public Task RetryButton_SitsAtTheFarRightOfTheActions() => UiThread.Dispatch(() =>
+	public Task RetryButton_IsTheOutermostActionOfThePlatform() => UiThread.Dispatch(() =>
 	{
 		var (viewModel, dialog, send, retry) = CreateDialog();
 
 		try
 		{
-			var actions = ((StackPanel)send.Parent!).Children;
-			actions[^1].Should().BeSameAs(retry);
-			actions[^2].Should().BeSameAs(send);
+			// The main action leads the row on Windows and ends it on macOS; submit is next to it
+			var actions = ((DialogButtonPanel)send.Parent!).Children;
+			if (DialogButtonPanel.PutsMainActionLast(PlatformDesign.Current))
+			{
+				actions[^1].Should().BeSameAs(retry);
+				actions[^2].Should().BeSameAs(send);
+			}
+			else
+			{
+				actions[0].Should().BeSameAs(retry);
+				actions[1].Should().BeSameAs(send);
+			}
 		}
 		finally
 		{

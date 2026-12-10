@@ -88,7 +88,7 @@ Doporučený postup pro nového uživatele:
 1. Spusť Avalonia GUI.
 2. Otevři **Nastavení** (tlačítko vlevo dole v postranním panelu).
 3. Nakonfiguruj pluginy, které chceš používat — viz [Konfigurace pluginů](#konfigurace-pluginů).
-4. Nastav Pomodoro, téma a lokalizaci podle chuti.
+4. Nastav Pomodoro, vzhled (režim aplikace a barvu zvýraznění) a jazyk podle chuti.
 5. Vytvoř si první záznam (tlačítko **Zahájit práci** nebo `Ctrl+Shift+W`).
 
 ---
@@ -111,7 +111,7 @@ Obsah:
 WorkTracker/
 ├── worktracker.db              SQLite databáze (automaticky migrovaná)
 ├── worktracker.db.before-*.bak Kopie databáze z doby před migrací (po ověření můžeš smazat)
-├── settings.json               Uživatelské nastavení (pluginy, téma, Pomodoro…)
+├── settings.json               Uživatelské nastavení (pluginy, vzhled, Pomodoro…)
 ├── settings.json.bak           Předchozí verze nastavení
 ├── logs/
 │   ├── worktracker-YYYYMMDD.log     Logy GUI aplikace

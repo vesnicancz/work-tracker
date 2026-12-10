@@ -193,6 +193,10 @@ Dříve existoval i třetí frontend **WPF** (Windows‑only); byl odstraněn, p
 
 ViewModely žijí v projektu `WorkTracker.Avalonia` ve složce `ViewModels/`, ale Avalonii ani `App` nepoužívají. Totéž platí pro `Orchestrators/`, `Models/` a `Helpers/`. Vlákna řeší přes `IUiDispatcher` a barvy styly v XAML. Protože to všechno leží v jednom projektu s okny, nehlídá to překladač, ale test v `WorkTracker.Architecture.Tests`. Platformní služby ve složce `Services/` Avalonii používat smějí.
 
+### Vzhled podle platformy
+
+Views jsou pro Windows, macOS i Linux společné a odkazují jen na design tokeny a třídy stylů. Tokeny a styly každé platformy leží v `Resources/Platforms/` a při startu je vybere `PlatformDesign`; podrobnosti (tokeny, třídy `winOnly`/`macOnly`, texty `_MacOS`, ikony, `DialogHost`) jsou v [developer-guide.md](developer-guide.md#vzhled-podle-platformy).
+
 ### Dispatch mezi UI a služby
 
 ViewModely volají orchestrátory nebo přímo Application služby. Orchestrátor je užitečný, když akce:

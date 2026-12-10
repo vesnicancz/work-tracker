@@ -18,10 +18,11 @@ Praktický průvodce pro vývojáře, kteří chtějí pracovat na samotném Wor
 10. [Práce se secure storage](#práce-se-secure-storage)
 11. [MSAL a interaktivní přihlášení](#msal-a-interaktivní-přihlášení)
 12. [Lokalizace](#lokalizace)
-13. [Logging](#logging)
-14. [CI/CD](#cicd)
-15. [Release process](#release-process)
-16. [Časté problémy při vývoji](#časté-problémy-při-vývoji)
+13. [Vzhled podle platformy](#vzhled-podle-platformy)
+14. [Logging](#logging)
+15. [CI/CD](#cicd)
+16. [Release process](#release-process)
+17. [Časté problémy při vývoji](#časté-problémy-při-vývoji)
 
 ---
 
@@ -520,6 +521,43 @@ Mechanismus má dvě poloviny a obě jsou nutné:
 
 Jazyk se načte v `EarlySettings.Read()` a hned aplikuje přes `localization.ApplyLanguage(...)`,
 tedy před konstrukcí prvního okna — jinak by při startu probliklo předchozí nastavení.
+
+## Vzhled podle platformy
+
+Views v `WorkTracker.Avalonia` jsou společné pro všechny systémy a odkazují jen na design tokeny (`{DynamicResource …}`) a na třídy stylů. Jak aplikace na kterém systému vypadá, určuje složka v `src/WorkTracker.Avalonia/Resources/Platforms/`:
+
+| Složka | Obsah |
+|---|---|
+| `Windows/` | `Tokens.axaml` a `Styles.axaml` — vzhled Windows 11 |
+| `MacOS/` | `Tokens.axaml` a `Styles.axaml` — vzhled macOS |
+| `Linux/` | jen `Styles.axaml` — přepíše rámeček okna a to, co na něm závisí |
+
+`PlatformDesign.Load` (volá ho `App` při startu) podle `PlatformDesign.Current` přidá tokeny platformy do zdrojů aplikace a její styly za sdílené `Resources/Styles/Styles.axaml`. Linux bere tokeny i styly Windows a za ně přidá své. Ze dvou stylů se stejnou vlastností vyhraje ten pozdější, takže sdílené styly jsou výchozí hodnota a styly platformy ji přepisují.
+
+### Tokeny
+
+- Barvy jsou jen v `ThemeDictionaries` (`Light` a `Dark`); světlou a tmavou variantu přepíná Avalonia sama přes `RequestedThemeVariant`. Rozměry, písma a zaoblení leží mimo ně.
+- Oba soubory tokenů definují stejné klíče a obě varianty v nich také. Hlídá to `DesignTokensSmokeTests`, který navíc ověří, že každý klíč použitý ve views a v kódu existuje v obou variantách. Nový token tedy patří do obou souborů a do obou variant.
+- `AppearanceService` nastaví variantu podle zvoleného režimu a z barvy zvýraznění (systémové nebo pevné z `AccentColorCatalog`) dopočítá `Accent`, `AccentForeground`, `AccentText` a odstíny `SystemAccentColor*`, ze kterých kreslí své prvky Fluent téma.
+
+### Rozdíly platforem ve views
+
+- **Jiná hodnota** (rozměr, barva, zaoblení, umístění): třída na prvku, výchozí hodnota ve sdíleném stylu a přepsání ve stylu platformy. Lokální hodnota na prvku přebije každý setter stylu, takže vlastnost, která se mezi platformami liší, nesmí být ve view zapsaná přímo.
+- **Jiný prvek:** ve view jsou oba, s třídou `winOnly` nebo `macOnly`. Styly Windows (a tedy i Linuxu) skryjí `macOnly`, styly macOS `winOnly`. Prvek s vlastní vazbou na `IsVisible` musí ležet v obalu s třídou platformy, jinak jeho lokální vazba styl přebije.
+- **Jiný text:** klíč s příponou `_MacOS` vedle běžného klíče v `Strings.resx` a `Strings.cs.resx`. `LocalizationService` na macOS hledá nejdřív `Klíč_MacOS` a pak `Klíč`, takže view i kód používají jen `Klíč`.
+- **Jiné chování:** kód se ptá `PlatformDesign.Current` (např. `DialogService`, `TrayIconService`).
+
+### Ikony
+
+Ikony kreslí `wt:Icon` (`Controls/Icon.cs`) jako čáry z ikon Lucide. Registr v `Icon` převádí logický název (`Symbol="refresh"`) na název ikony Lucide a cesty jsou v `Controls/LucideIcons.cs` (`PathData`, licence v `Lucide-LICENSE.txt`). Nová ikona je cesta v `LucideIcons.PathData` a logický název v registru. `IconSmokeTests` hlídá, že každý název zapsaný ve views a v kódu v registru je a jeho cesta leží v mřížce 24×24. Názvy, které přicházejí zvenku (z pluginu), jistí `FallbackSymbol`.
+
+### Dialogy
+
+`DialogHost` (`Controls/DialogHost.cs`) je v hlavním okně a ukáže jeden dialog nad ztmavenou vrstvou; dokud je otevřený, drží v něm fokus. `ShowAsync` skončí, když se zavolá `Close`. Jestli je dialog karta uprostřed okna (Windows), nebo list u horního okraje (macOS), určují styly platformy. Kde se který dialog ukáže, rozhoduje `DialogService`:
+
+- nový a upravovaný záznam (`WorkEntryEditForm`) — v `DialogHost` na všech platformách,
+- odeslání worklogů (`SubmitWorklogForm`) — na macOS v `DialogHost` s třídou `wide`, jinde v samostatném okně `SubmitWorklogWindow`,
+- Nastavení, Návrhy a `MessageBoxWindow` — samostatná modální okna.
 
 ---
 
