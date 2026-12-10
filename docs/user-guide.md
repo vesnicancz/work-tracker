@@ -704,11 +704,11 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 **Kliknutí levým tlačítkem na Windows** otevře **flyout**: panel nad pravým koncem hlavního panelu (u hlavního panelu nahoře nebo na boku u jeho konce s ikonami) na obrazovce, kde je myš. **Na macOS** otevře stejný panel klik na ikonu v menu baru (levým i pravým tlačítkem), a to přímo pod ikonou. Zavře ho druhý klik na ikonu, `Esc` nebo klik kamkoli mimo něj. Shora dolů obsahuje:
 
 1. **Kartu běžící práce** — „Běží od“, ubíhající čas, ticket s popisem a červené tlačítko **Zastavit**. Když nic neběží, karta ukáže „Nic neběží“ a kolik jsi dnes celkem odpracoval/a.
-2. **Rychlý start** — pole stejné jako *Nová práce* v hlavním okně; `Enter` nebo tlačítko ▶ vedle něj práci spustí. Po otevření flyoutu je kurzor rovnou v něm.
+2. **Rychlý start** — pole stejné jako *Nová práce* v hlavním okně; práci spustí `Enter`, na Windows i tlačítko ▶ vedle pole. Po otevření flyoutu je kurzor rovnou v něm.
 3. **Oblíbené** — hvězda práci rovnou spustí, tužka (šablona) otevře dialog nového záznamu v hlavním okně.
 4. **Pokračovat** — až tři naposledy dokončené práce za posledních 7 dní, každá s jiným ticketem a popisem a jiná než ta, která právě běží. Klik ji spustí znovu.
 5. **Pomodoro** (jen když je zapnuté) — fáze, zbývající čas a počet pomodor; tlačítko fázi přeskočí, nebo Pomodoro spustí.
-6. **Spodní lišta** — na Windows **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat záznamy práce**, **Nastavení** a **Ukončit WorkTracker**. Na macOS jsou tytéž akce řádky jako v menu: **Nový záznam…** (`⌃⇧W`), **Odeslat záznamy práce…**, **Otevřít WorkTracker**, **Nastavení…** (`⌘,`) a **Ukončit WorkTracker** (`⌘Q`); `⌘,` funguje i v otevřeném panelu.
+6. **Spodní lišta** — na Windows **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat záznamy práce**, **Nastavení** a **Ukončit WorkTracker**. Na macOS jsou tytéž akce řádky jako v menu: **Nový záznam…** (`⌃⇧W`), **Odeslat záznamy práce…**, **Otevřít WorkTracker** (`⌘O`), **Nastavení…** (`⌘,`) a **Ukončit WorkTracker** (`⌘Q`); zkratky fungují v otevřeném panelu.
 
 Spuštění a zastavení práce, oblíbené s hvězdou, *Pokračovat* a Pomodoro nechají flyout otevřený a ten se hned aktualizuje. Akce, které potřebují hlavní okno (nový záznam, šablona, odeslání, nastavení, otevření), flyout zavřou a hlavní okno ukážou. Sekce, ve kterých nic není, se nezobrazují. Klávesou `Tab` projdeš všechny ovládací prvky.
 

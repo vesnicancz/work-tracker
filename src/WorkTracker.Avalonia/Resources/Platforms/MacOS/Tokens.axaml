@@ -78,7 +78,7 @@
             <SolidColorBrush x:Key="SwitchOffBackground" Color="#DCDCE0" />
 
             <!-- Flyout of the notification area: the tint over the blur, and the background where the system has none -->
-            <SolidColorBrush x:Key="FlyoutTint" Color="#DBECECF2" />
+            <SolidColorBrush x:Key="FlyoutTint" Color="#B3ECECF2" />
             <SolidColorBrush x:Key="FlyoutBackground" Color="#ECECF2" />
             <SolidColorBrush x:Key="FlyoutFooterBackground" Color="#08000000" />
         </ResourceDictionary>
@@ -149,7 +149,7 @@
             <SolidColorBrush x:Key="SwitchOffBackground" Color="#2EFFFFFF" />
 
             <!-- Flyout of the notification area: the tint over the blur, and the background where the system has none -->
-            <SolidColorBrush x:Key="FlyoutTint" Color="#DB28282E" />
+            <SolidColorBrush x:Key="FlyoutTint" Color="#A328282E" />
             <SolidColorBrush x:Key="FlyoutBackground" Color="#28282E" />
             <SolidColorBrush x:Key="FlyoutFooterBackground" Color="#2E000000" />
         </ResourceDictionary>

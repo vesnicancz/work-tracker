@@ -31,6 +31,13 @@
         <Setter Property="Width" Value="340" />
         <Setter Property="WindowDecorations" Value="BorderOnly" />
     </Style>
+    <!-- A line above Pomodoro, as long as the one above the menu -->
+    <Style Selector="Border.trayPomodoro">
+        <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Margin" Value="-6,0" />
+        <Setter Property="Padding" Value="10,12,10,0" />
+    </Style>
     <!-- The actions as the rows of a menu, with their shortcuts -->
     <Style Selector="Border.trayMenu">
         <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
