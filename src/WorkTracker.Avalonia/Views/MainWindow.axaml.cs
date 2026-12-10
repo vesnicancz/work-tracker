@@ -40,6 +40,24 @@ public partial class MainWindow : Window
 		}
 	}
 
+	/// <summary>
+	/// Command-comma opens the settings, as it does in every macOS app.
+	/// </summary>
+	protected override void OnKeyDown(KeyEventArgs e)
+	{
+		base.OnKeyDown(e);
+
+		if (!e.Handled
+			&& PlatformDesign.Current == DesignPlatform.MacOS
+			&& e.KeyModifiers == KeyModifiers.Meta
+			&& e.Key == Key.OemComma
+			&& DataContext is MainViewModel viewModel)
+		{
+			e.Handled = true;
+			viewModel.OpenSettingsCommand.Execute(null);
+		}
+	}
+
 	protected override void OnOpened(EventArgs e)
 	{
 		base.OnOpened(e);
