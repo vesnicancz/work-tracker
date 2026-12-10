@@ -16,6 +16,7 @@ public class SettingsViewModel : ViewModelBase
 	private readonly ILocalizationService _localization;
 	private readonly ILogger<SettingsViewModel> _logger;
 	private CloseWindowBehavior _closeWindowBehavior;
+	private TrayIconClickBehavior _trayIconClickBehavior;
 	private bool _startWithWindows;
 	private bool _startMinimized;
 	private bool _checkForUpdates;
@@ -37,6 +38,7 @@ public class SettingsViewModel : ViewModelBase
 
 		var settings = settingsService.Settings;
 		_closeWindowBehavior = settings.CloseWindowBehavior;
+		_trayIconClickBehavior = settings.TrayIconClickBehavior;
 		_startWithWindows = autostartManager.IsEnabled;
 		_startMinimized = settings.StartMinimized;
 		_checkForUpdates = settings.CheckForUpdates;
@@ -79,6 +81,18 @@ public class SettingsViewModel : ViewModelBase
 			if (SetProperty(ref _closeWindowBehavior, value))
 			{
 				Persist(stored => stored.CloseWindowBehavior = value);
+			}
+		}
+	}
+
+	public TrayIconClickBehavior TrayIconClickBehavior
+	{
+		get => _trayIconClickBehavior;
+		set
+		{
+			if (SetProperty(ref _trayIconClickBehavior, value))
+			{
+				Persist(stored => stored.TrayIconClickBehavior = value);
 			}
 		}
 	}

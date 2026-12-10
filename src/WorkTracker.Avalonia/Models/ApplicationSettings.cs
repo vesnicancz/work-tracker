@@ -50,6 +50,12 @@ public class ApplicationSettings : PluginSettings
 	public CloseWindowBehavior CloseWindowBehavior { get; set; } = CloseWindowBehavior.MinimizeToTray;
 
 	/// <summary>
+	/// What a click on the icon in the notification area or the menu bar opens. Linux has no
+	/// panel, so there the click always shows or hides the window.
+	/// </summary>
+	public TrayIconClickBehavior TrayIconClickBehavior { get; set; } = TrayIconClickBehavior.OpenPanel;
+
+	/// <summary>
 	/// Whether the application should start automatically with Windows
 	/// </summary>
 	public bool StartWithWindows { get; set; }
@@ -124,6 +130,7 @@ public class ApplicationSettings : PluginSettings
 		SubmissionModeByProvider = new Dictionary<string, WorklogSubmissionMode>(SubmissionModeByProvider),
 		LastExpandedSuggestionPluginId = LastExpandedSuggestionPluginId,
 		CloseWindowBehavior = CloseWindowBehavior,
+		TrayIconClickBehavior = TrayIconClickBehavior,
 		StartWithWindows = StartWithWindows,
 		StartMinimized = StartMinimized,
 		CheckForUpdates = CheckForUpdates,

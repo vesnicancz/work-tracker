@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -155,17 +156,31 @@ public class SettingsWindowSmokeTests
 		closed.Should().BeTrue();
 	});
 
+	private static ComboBox DropDown(SettingsWindow window, string nameKey) =>
+		window.GetVisualDescendants().OfType<ComboBox>()
+			.Single(c => AutomationProperties.GetName(c) == LocalizationService.Instance[nameKey]);
+
 	[Fact]
 	public Task CloseWindowBehavior_IsTheChoiceOfTheDropDown() => InWindow((window, viewModel) =>
 	{
-		var dropDown = window.GetVisualDescendants().OfType<ComboBox>()
-			.Single(c => c.Items.OfType<ComboBoxItem>().Count() == 2);
+		var dropDown = DropDown(window, "CloseWindowAction");
 		dropDown.SelectedIndex.Should().Be(1, "the stored behavior is to exit");
 
 		dropDown.SelectedIndex = 0;
 
 		viewModel.CloseWindowBehavior.Should().Be(CloseWindowBehavior.MinimizeToTray);
 	}, new ApplicationSettings { CloseWindowBehavior = CloseWindowBehavior.ExitApplication });
+
+	[Fact]
+	public Task TrayIconClickBehavior_IsTheChoiceOfTheDropDown() => InWindow((window, viewModel) =>
+	{
+		var dropDown = DropDown(window, "TrayIconClick");
+		dropDown.SelectedIndex.Should().Be(1, "the stored click opens the window");
+
+		dropDown.SelectedIndex = 0;
+
+		viewModel.TrayIconClickBehavior.Should().Be(TrayIconClickBehavior.OpenPanel);
+	}, new ApplicationSettings { TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow });
 
 	[Fact]
 	public Task ExpandingAPluginCard_SelectsItsPlugin_AndCollapsesTheOthers() => InWindow((window, viewModel) =>

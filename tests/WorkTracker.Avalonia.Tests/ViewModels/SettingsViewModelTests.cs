@@ -291,6 +291,7 @@ public class SettingsViewModelTests
 	{
 		var harness = new Harness();
 		harness.SettingsModel.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
+		harness.SettingsModel.TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow;
 		harness.SettingsModel.StartMinimized = true;
 		harness.SettingsModel.CheckForUpdates = false;
 		harness.SettingsModel.ShowRemoteControlNotifications = false;
@@ -303,6 +304,7 @@ public class SettingsViewModelTests
 		var vm = harness.CreateViewModel();
 
 		vm.CloseWindowBehavior.Should().Be(CloseWindowBehavior.ExitApplication);
+		vm.TrayIconClickBehavior.Should().Be(TrayIconClickBehavior.OpenWindow);
 		vm.StartMinimized.Should().BeTrue();
 		vm.CheckForUpdates.Should().BeFalse();
 		vm.ShowRemoteControlNotifications.Should().BeFalse();
@@ -322,6 +324,17 @@ public class SettingsViewModelTests
 		vm.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
 
 		harness.TheStoredChange().CloseWindowBehavior.Should().Be(CloseWindowBehavior.ExitApplication);
+	}
+
+	[Fact]
+	public void TrayIconClickBehavior_Changed_IsStored()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow;
+
+		harness.TheStoredChange().TrayIconClickBehavior.Should().Be(TrayIconClickBehavior.OpenWindow);
 	}
 
 	[Fact]
@@ -355,6 +368,7 @@ public class SettingsViewModelTests
 
 		vm.StartMinimized = true;
 		vm.CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
+		vm.TrayIconClickBehavior = TrayIconClickBehavior.OpenPanel;
 
 		harness.Changes.Should().BeEmpty();
 	}

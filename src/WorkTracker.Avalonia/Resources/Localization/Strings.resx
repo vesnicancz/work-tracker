@@ -397,6 +397,9 @@ Time: {2}</value>
   <data name="TrayShow" xml:space="preserve">
     <value>Show</value>
   </data>
+  <data name="TrayOpenPanel" xml:space="preserve">
+    <value>Open quick panel</value>
+  </data>
   <data name="TrayNewWorkEntry" xml:space="preserve">
     <value>New Work Entry</value>
   </data>
@@ -867,6 +870,18 @@ Neither is your timesheet.</value>
   </data>
   <data name="CloseWindowActionDesc" xml:space="preserve">
     <value>What happens when you click ×</value>
+  </data>
+  <data name="TrayIconClick" xml:space="preserve">
+    <value>Icon click</value>
+  </data>
+  <data name="TrayIconClickDesc" xml:space="preserve">
+    <value>What a click on the icon in the notification area opens</value>
+  </data>
+  <data name="TrayIconClickPanel" xml:space="preserve">
+    <value>Quick panel</value>
+  </data>
+  <data name="TrayIconClickWindow" xml:space="preserve">
+    <value>App window</value>
   </data>
   <data name="TimelineRange" xml:space="preserve">
     <value>Day timeline</value>

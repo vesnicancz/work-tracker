@@ -104,6 +104,21 @@
                                             </ComboBox>
                                         </Grid>
                                     </Border>
+                                    <Border Classes="formRow setting trayPanelOnly">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="tray" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize TrayIconClick}" />
+                                                <TextBlock Classes="settingDescription winOnly" Text="{markup:Localize TrayIconClickDesc}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="2" Classes="settingControl"
+                                                      SelectedIndex="{Binding TrayIconClickBehavior}"
+                                                      AutomationProperties.Name="{markup:Localize TrayIconClick}">
+                                                <ComboBoxItem Content="{markup:Localize TrayIconClickPanel}" />
+                                                <ComboBoxItem Content="{markup:Localize TrayIconClickWindow}" />
+                                            </ComboBox>
+                                        </Grid>
+                                    </Border>
                                     <Border Classes="formRow setting">
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
                                             <wt:Icon Symbol="schedule" />

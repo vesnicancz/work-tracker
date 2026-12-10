@@ -69,6 +69,9 @@ internal static class ObjC
 	public static extern double SendDouble(IntPtr receiver, IntPtr selector);
 
 	[DllImport(Library, EntryPoint = "objc_msgSend")]
+	public static extern ulong SendULong(IntPtr receiver, IntPtr selector);
+
+	[DllImport(Library, EntryPoint = "objc_msgSend")]
 	public static extern IntPtr Send(IntPtr receiver, IntPtr selector, IntPtr bytes, nuint length);
 
 	[DllImport(Library, EntryPoint = "objc_msgSend")]

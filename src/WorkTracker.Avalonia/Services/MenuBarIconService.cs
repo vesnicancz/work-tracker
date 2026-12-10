@@ -1,15 +1,19 @@
 using System.Runtime.Versioning;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services.MacOS;
 using WorkTracker.Avalonia.ViewModels;
+using WorkTracker.Avalonia.Views;
 
 namespace WorkTracker.Avalonia.Services;
 
 /// <summary>
-/// The item in the macOS menu bar. A click opens the panel right below it; the panel carries every
-/// action, so there is no menu. While work is going on, the item shows how long beside its image.
+/// The item in the macOS menu bar. A click opens the panel right below it or the main window, as set,
+/// and with Option held the other one; the panel carries every action, so there is no menu. While
+/// work is going on, the item shows how long beside its image.
 /// </summary>
 [SupportedOSPlatform("macos")]
 public sealed class MenuBarIconService : TrayIconServiceBase
@@ -21,13 +25,14 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 	public MenuBarIconService(
 		IDialogService dialogService,
 		IWorklogStateService worklogStateService,
+		ISettingsService settingsService,
 		ILocalizationService localizationService,
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
 		MainViewModel viewModel,
 		TimeProvider timeProvider,
 		ILogger<MenuBarIconService> logger)
-		: base(dialogService, worklogStateService, localizationService, actionFeedback, mainWindowAccessor, viewModel, logger)
+		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, viewModel, logger)
 	{
 		_timeProvider = timeProvider;
 		_clockTimer.Tick += (_, _) => UpdateClock();
@@ -117,16 +122,43 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 	}
 
 	/// <summary>
-	/// The click comes from inside AppKit's handling of the mouse; the panel opens once that is done.
+	/// The click comes from inside AppKit's handling of the mouse; the panel or the window opens once
+	/// that is done.
 	/// </summary>
-	private void OnClicked()
+	private void OnClicked(bool optionHeld)
 	{
 		Dispatcher.UIThread.Post(() =>
 		{
-			if (!IsDisposed && _statusItem != null)
+			if (IsDisposed || _statusItem == null)
+			{
+				return;
+			}
+
+			if (ClickOpens(optionHeld) == TrayIconClickBehavior.OpenWindow)
+			{
+				ToggleMainWindow();
+			}
+			else
 			{
 				Flyout.ToggleBelow(_statusItem.Frame);
 			}
 		});
+	}
+
+	/// <summary>
+	/// Hides the main window when it is the one in front, and brings it forward otherwise: a window
+	/// behind another application's is not hidden by the click, it comes up.
+	/// </summary>
+	private void ToggleMainWindow()
+	{
+		var window = MainWindowAccessor.MainWindow;
+		if (window is MainWindow { IsVisible: true, IsActive: true } mainWindow && mainWindow.WindowState != WindowState.Minimized)
+		{
+			mainWindow.HideToTray();
+		}
+		else
+		{
+			MainWindowAccessor.BringForward();
+		}
 	}
 }
