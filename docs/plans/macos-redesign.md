@@ -172,6 +172,12 @@ Data pro přehled dne počítá `MainViewModel` (nebo nový malý helper v `Help
 
 *(doplní implementace po F0)*
 
+### Bod 2: výška titlebaru a semafor
+
+Ověřeno čtením zdrojáků Avalonie na tagu `release/12.2.1`: `ExtendClientAreaTitleBarHeightHint` jen řekne obsahu, jak vysoký má titlebar být (`AutoFitContentView SetTitleBarHeightHint`); tlačítka semaforu Avalonia neposouvá a zůstávají ve výšce běžného titlebaru. Hlavní okno si proto po otevření nastaví prázdný `NSToolbar` ve stylu `NSWindowToolbarStyleUnified` bez oddělovací linky (`Services/MacOS/UnifiedTitleBar.cs`): titlebar s unified toolbarem je vysoký 52 bodů a semafor v něm vystředí systém.
+
+Neověřeno, ověř na Macu: semafor je svisle na středu 52px lišty; horních 52 bodů okna dál reaguje na klik (tlačítka toolbaru) a okno jde za lištu přetáhnout; pod lištou není linka; chování při skrytí do menu baru a opětovném zobrazení.
+
 ### Body 6 a 7: menu bar
 
 Ověřeno čtením zdrojáků Avalonie na tagu `release/12.2.1` (`native/Avalonia.Native/src/OSX/`) a dekompilací `Avalonia.Native.dll` 12.2.1. Na Macu zatím nic z toho neběželo.

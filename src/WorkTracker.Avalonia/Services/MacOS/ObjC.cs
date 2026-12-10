@@ -78,6 +78,9 @@ internal static class ObjC
 	public static extern void Send(IntPtr receiver, IntPtr selector, NSSize argument);
 
 	[DllImport(Library, EntryPoint = "objc_msgSend")]
+	public static extern void SendInteger(IntPtr receiver, IntPtr selector, long argument);
+
+	[DllImport(Library, EntryPoint = "objc_msgSend")]
 	[return: MarshalAs(UnmanagedType.I1)]
 	public static extern bool SendBool(IntPtr receiver, IntPtr selector, long argument);
 
