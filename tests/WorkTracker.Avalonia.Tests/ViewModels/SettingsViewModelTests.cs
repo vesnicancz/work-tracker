@@ -615,6 +615,72 @@ public class SettingsViewModelTests
 
 	#endregion
 
+	#region Timeline
+
+	[Fact]
+	public void Timeline_OffersStartsFromMidnightAndEndsUpToMidnight_AndShowsTheStoredRange()
+	{
+		var harness = new Harness();
+		harness.SettingsModel.Timeline = new TimelineRange(6, 15);
+
+		var vm = harness.CreateViewModel();
+
+		vm.Timeline.StartHours.Select(option => option.Hour).Should().Equal(Enumerable.Range(0, 24));
+		vm.Timeline.EndHours.Select(option => option.Hour).Should().Equal(Enumerable.Range(1, 24));
+		vm.Timeline.Start.Hour.Should().Be(6);
+		vm.Timeline.End.Hour.Should().Be(15);
+		vm.Timeline.EndHours[^1].DisplayName.Should().Be("24:00");
+	}
+
+	[Fact]
+	public void TimelineStart_IsStored()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.Timeline.Start = vm.Timeline.StartHours[7];
+
+		harness.TheStoredChange().Timeline.Should().Be(new TimelineRange(7, 18));
+	}
+
+	[Theory]
+	[InlineData(18, 19)]
+	[InlineData(20, 21)]
+	[InlineData(23, 24)]
+	public void TimelineStart_AtOrAfterTheEnd_MovesTheEndAnHourLater(int start, int expectedEnd)
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+		var changed = new List<string?>();
+		vm.Timeline.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+		vm.Timeline.Start = vm.Timeline.StartHours[start];
+
+		vm.Timeline.End.Hour.Should().Be(expectedEnd);
+		changed.Should().Contain(nameof(TimelineSettingsViewModel.End));
+		harness.TheStoredChange().Timeline.Should().Be(new TimelineRange(start, expectedEnd));
+	}
+
+	[Theory]
+	[InlineData(8, 7)]
+	[InlineData(3, 2)]
+	[InlineData(1, 0)]
+	public void TimelineEnd_AtOrBeforeTheStart_MovesTheStartAnHourEarlier(int end, int expectedStart)
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+		var changed = new List<string?>();
+		vm.Timeline.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+		vm.Timeline.End = vm.Timeline.EndHours[end - 1];
+
+		vm.Timeline.Start.Hour.Should().Be(expectedStart);
+		changed.Should().Contain(nameof(TimelineSettingsViewModel.Start));
+		harness.TheStoredChange().Timeline.Should().Be(new TimelineRange(expectedStart, end));
+	}
+
+	#endregion
+
 	#region Saving
 
 	[Fact]

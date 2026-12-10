@@ -587,7 +587,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 			var ordered = entries.OrderBy(e => e.StartTime).ToList();
 			var now = _timeProvider.GetLocalNow().DateTime;
-			var overview = DayOverview.Build(ordered, date, now);
+			var overview = DayOverview.Build(ordered, date, now, Timeline);
 			WorkEntries = new ObservableCollection<WorkEntryRowViewModel>(
 				ordered.Select(e => new WorkEntryRowViewModel(e, ProjectRank(overview, e), _localization, now)));
 			Overview = overview;
@@ -635,7 +635,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 				.Select(entry => new WorkEntryRowViewModel(entry, DayOverview.ProjectOf(entry.TicketId) is { } project ? projects.IndexOf(project) : -1, _localization, now))
 				.ToList();
 
-			var total = DayOverview.Build(entries.Where(entry => entry.StartTime.Date == today), today, now).Total;
+			var total = DayOverview.Build(entries.Where(entry => entry.StartTime.Date == today), today, now, Timeline).Total;
 			TodayTotalDisplay = DurationFormatter.FormatLong(total, _localization);
 		}
 		catch (OperationCanceledException) { /* ViewModel is being disposed */ }
@@ -650,7 +650,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	/// </summary>
 	private void UpdateRunningRows(DateTime now)
 	{
-		var overview = DayOverview.Build(WorkEntries.Select(row => row.Entry), SelectedDate, now);
+		var overview = DayOverview.Build(WorkEntries.Select(row => row.Entry), SelectedDate, now, Timeline);
 		foreach (var row in WorkEntries)
 		{
 			row.UpdateProjectRank(ProjectRank(overview, row.Entry));
@@ -676,6 +676,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 	private IReadOnlyList<FavoriteWorkItem> SnapshotFavorites() => _settingsService.Settings.FavoriteWorkItems.ToList();
 
+	private TimelineRange Timeline => _settingsService.Settings.Timeline;
+
 	private void OnSettingsChanged(object? sender, EventArgs e)
 	{
 		_uiDispatcher.Post(() =>
@@ -687,6 +689,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 			Favorites = SnapshotFavorites();
 			Pomodoro.RefreshEnabled();
+			// The timeline range may have changed
+			UpdateRunningRows(_timeProvider.GetLocalNow().DateTime);
 		});
 	}
 

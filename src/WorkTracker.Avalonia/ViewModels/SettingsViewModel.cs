@@ -50,6 +50,12 @@ public class SettingsViewModel : ViewModelBase
 			var favorites = Favorites.ToSettings();
 			Persist(stored => stored.FavoriteWorkItems = favorites);
 		};
+		Timeline = new TimelineSettingsViewModel(settings.Timeline);
+		Timeline.Changed += (_, _) =>
+		{
+			var timeline = Timeline.ToSettings();
+			Persist(stored => stored.Timeline = timeline);
+		};
 		Pomodoro = new PomodoroSettingsViewModel(settings.Pomodoro);
 		Pomodoro.PropertyChanged += (_, _) =>
 		{
@@ -61,6 +67,7 @@ public class SettingsViewModel : ViewModelBase
 
 	public AppearanceSettingsViewModel Appearance { get; }
 	public FavoritesSettingsViewModel Favorites { get; }
+	public TimelineSettingsViewModel Timeline { get; }
 	public PomodoroSettingsViewModel Pomodoro { get; }
 	public PluginSettingsViewModel Plugins { get; }
 

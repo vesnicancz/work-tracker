@@ -152,6 +152,7 @@ public class Icon : Control
 		["chevron-right"] = "chevron-right",
 		["chevron-down"]  = "chevron-down",
 		["calendar"]      = "calendar",
+		["schedule"]      = "clock",
 		["star"]          = "star",
 		["return"]        = "corner-down-left",
 		["edit"]          = "pencil-line",
