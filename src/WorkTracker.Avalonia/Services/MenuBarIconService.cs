@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using Avalonia;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Avalonia.Helpers;
@@ -17,6 +18,7 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 	private readonly TimeProvider _timeProvider;
 	private readonly DispatcherTimer _clockTimer = new();
 	private StatusItem? _statusItem;
+	private bool _followsPanel;
 
 	public MenuBarIconService(
 		IDialogService dialogService,
@@ -117,16 +119,35 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 	}
 
 	/// <summary>
+	/// The item stays highlighted for as long as its panel is open.
+	/// </summary>
+	private void OnPanelPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+	{
+		if (e.Property == Visual.IsVisibleProperty)
+		{
+			_statusItem?.SetHighlighted(e.NewValue is true);
+		}
+	}
+
+	/// <summary>
 	/// The click comes from inside AppKit's handling of the mouse; the panel opens once that is done.
 	/// </summary>
 	private void OnClicked()
 	{
 		Dispatcher.UIThread.Post(() =>
 		{
-			if (!IsDisposed && _statusItem != null)
+			if (IsDisposed || _statusItem == null)
 			{
-				Flyout.ToggleBelow(_statusItem.Frame);
+				return;
 			}
+
+			if (!_followsPanel)
+			{
+				_followsPanel = true;
+				Flyout.PropertyChanged += OnPanelPropertyChanged;
+			}
+
+			Flyout.ToggleBelow(_statusItem.Frame);
 		});
 	}
 }

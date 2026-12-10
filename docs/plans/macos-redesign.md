@@ -190,7 +190,7 @@ Ověřeno čtením zdrojáků Avalonie na tagu `release/12.2.1` (`native/Avaloni
 Neověřeno, ověř na Macu:
 
 - Položka se objeví v menu baru s šablonovým obrázkem 18 bodů, přepíná ikonu podle běžící práce a ukazuje tooltip.
-- Klik (levý i pravý, na stisk) otevře panel přímo pod ikonou, vodorovně na jejím středu a uvnitř obrazovky; na druhém monitoru pod jeho menu barem. Druhý klik ho zavře a hned znovu neotevře.
+- Klik (levý i pravý, při uvolnění tlačítka) otevře panel přímo pod ikonou, vodorovně na jejím středu a uvnitř obrazovky; na druhém monitoru pod jeho menu barem. Druhý klik ho zavře a hned znovu neotevře. Položka je zvýrazněná, dokud je panel otevřený (`[button highlight:]`); akce proto přichází až při uvolnění tlačítka, protože při něm si tlačítko zvýraznění samo zruší.
 - Panel dostane fokus do pole rychlého startu, zavře ho `Esc` a klik mimo něj; `⌘,` otevře Nastavení. `⌘Q` panel sám neobsluhuje: výchozí aplikační menu Avalonie má položku Quit s touto zkratkou (`AvaloniaNativeMenuExporter`), ověř, že aplikaci ukončí.
 - Okno s `BorderOnly`: zaoblené rohy, stín, sklo ořízlé do rohů, bez titulku; nejde přetáhnout za horní pruh, kde by byl titulek.
 - Materiál `HUDWindow` pod `FlyoutTint` ve světlém i tmavém vzhledu odpovídá `MenuBar.png` / `MenuBar-Dark.png`.

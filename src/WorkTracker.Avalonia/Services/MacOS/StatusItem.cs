@@ -36,9 +36,9 @@ internal sealed class StatusItem : IDisposable
 	// NSFontWeightRegular
 	private const double FontWeightRegular = 0;
 
-	// NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown: the panel opens on the press, as the
-	// system's own menu bar items do.
-	private const ulong ActionMask = (1UL << 1) | (1UL << 3);
+	// NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp: the button drops its highlight when the mouse
+	// goes up, so a highlight set from the action only stays when the action comes after that.
+	private const ulong ActionMask = (1UL << 2) | (1UL << 4);
 
 	[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 	private delegate void ActionHandler(IntPtr self, IntPtr selector, IntPtr sender);
@@ -192,6 +192,17 @@ internal sealed class StatusItem : IDisposable
 		ObjC.Send(_button, ObjC.Selector("setTitle:"), text);
 		ObjC.Send(text, ObjC.Selector("release"));
 		ObjC.SendInteger(_button, ObjC.Selector("setImagePosition:"), title.Length == 0 ? ImageOnly : ImageLeading);
+	}
+
+	/// <summary>
+	/// Draws the item as pressed, the way the menu bar shows an item whose menu is open.
+	/// </summary>
+	public void SetHighlighted(bool highlighted)
+	{
+		if (_button != IntPtr.Zero)
+		{
+			ObjC.Send(_button, ObjC.Selector("highlight:"), highlighted);
+		}
 	}
 
 	public void SetVisible(bool visible)
