@@ -7,8 +7,9 @@ namespace WorkTracker.Avalonia.Services;
 /// </summary>
 /// <param name="Fill">Background of accent buttons and other filled accent surfaces.</param>
 /// <param name="Foreground">Text and icons on <paramref name="Fill"/>.</param>
-/// <param name="Text">Accent-colored text on the content background.</param>
-public readonly record struct AccentColors(Color Fill, Color Foreground, Color Text);
+/// <param name="Text">Accent-colored text on the content background, and on <paramref name="Tint"/> over it.</param>
+/// <param name="Tint">A soft accent background, translucent <paramref name="Fill"/>.</param>
+public readonly record struct AccentColors(Color Fill, Color Foreground, Color Text, Color Tint);
 
 /// <summary>
 /// Derives the accent brushes from a single accent color, so any color the user or the operating
@@ -24,8 +25,8 @@ public static class AccentPalette
 	/// <param name="accent">The color picked by the user or the operating system.</param>
 	/// <param name="isDark">Whether the dark variant is active.</param>
 	/// <param name="platform">Windows shifts the fill per variant, the way WinUI does; macOS uses the color as is.</param>
-	/// <param name="surface">The content background accent text has to be readable on.</param>
-	public static AccentColors Derive(Color accent, bool isDark, DesignPlatform platform, Color surface)
+	/// <param name="surfaces">The opaque backgrounds accent text has to be readable on, by itself and under the tint.</param>
+	public static AccentColors Derive(Color accent, bool isDark, DesignPlatform platform, IReadOnlyList<Color> surfaces)
 	{
 		var fill = platform == DesignPlatform.MacOS
 			? accent
@@ -33,14 +34,35 @@ public static class AccentPalette
 
 		var foreground = Contrast(Colors.White, fill) >= MinimumWhiteOnFillContrast ? Colors.White : Colors.Black;
 
+		var tintOpacity = (platform, isDark) switch
+		{
+			(DesignPlatform.MacOS, false) => 0.12,
+			(DesignPlatform.MacOS, true) => 0.22,
+			(_, false) => 0.10,
+			_ => 0.16
+		};
+		var tint = Color.FromArgb((byte)Math.Round(tintOpacity * 255), fill.R, fill.G, fill.B);
+
+		var backgrounds = surfaces.Concat(surfaces.Select(surface => Composite(tint, surface))).ToList();
 		var text = fill;
 		var step = isDark ? 0.02 : -0.02;
-		for (var i = 0; i < 50 && Contrast(text, surface) < MinimumTextContrast; i++)
+		for (var i = 0; i < 50 && backgrounds.Any(background => Contrast(text, background) < MinimumTextContrast); i++)
 		{
 			text = ShiftLightness(text, step);
 		}
 
-		return new AccentColors(fill, foreground, text);
+		return new AccentColors(fill, foreground, text, tint);
+	}
+
+	/// <summary>
+	/// <paramref name="top"/> painted over the opaque <paramref name="bottom"/>.
+	/// </summary>
+	public static Color Composite(Color top, Color bottom)
+	{
+		var alpha = top.A / 255.0;
+		return Color.FromRgb(Mix(top.R, bottom.R), Mix(top.G, bottom.G), Mix(top.B, bottom.B));
+
+		byte Mix(byte over, byte under) => (byte)Math.Round(over * alpha + under * (1 - alpha));
 	}
 
 	public static Color ShiftLightness(Color color, double delta)

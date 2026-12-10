@@ -188,6 +188,19 @@ public class SettingsWindowSmokeTests
 	}, new ApplicationSettings { DailyTargetHours = 7.5 });
 
 	[Fact]
+	public Task ShowDailyTarget_IsTheSwitchInTheWorkGroup() => InWindow((window, viewModel) =>
+	{
+		var toggle = window.GetVisualDescendants().OfType<ToggleSwitch>()
+			.Single(t => AutomationProperties.GetName(t) == LocalizationService.Instance["ShowDailyTarget"]);
+		toggle.IsEffectivelyVisible.Should().BeTrue();
+		toggle.IsChecked.Should().BeFalse("the stored setting hides the target");
+
+		toggle.IsChecked = true;
+
+		viewModel.ShowDailyTarget.Should().BeTrue();
+	}, new ApplicationSettings { ShowDailyTarget = false });
+
+	[Fact]
 	public Task TrayIconClickBehavior_IsTheChoiceOfTheDropDown() => InWindow((window, viewModel) =>
 	{
 		var dropDown = DropDown(window, "TrayIconClick");

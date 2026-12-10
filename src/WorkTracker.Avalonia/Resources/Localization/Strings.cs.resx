@@ -849,6 +849,33 @@ Váš výkaz práce také ne.</value>
   <data name="DayOverviewToday" xml:space="preserve">
     <value>dnes</value>
   </data>
+  <data name="DurationHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="DailyGoalOf" xml:space="preserve">
+    <value>z {0}</value>
+  </data>
+  <data name="DailyGoalWorkedOf" xml:space="preserve">
+    <value>{0} z {1}</value>
+  </data>
+  <data name="DailyGoalRemaining" xml:space="preserve">
+    <value>zbývá {0}</value>
+  </data>
+  <data name="DailyGoalMissed" xml:space="preserve">
+    <value>chybělo {0}</value>
+  </data>
+  <data name="DailyGoalEstimate" xml:space="preserve">
+    <value>cíl kolem {0}</value>
+  </data>
+  <data name="DailyGoalReachedAt" xml:space="preserve">
+    <value>Splněno v {0}</value>
+  </data>
+  <data name="DailyGoalOvertime" xml:space="preserve">
+    <value>+{0} přesčas</value>
+  </data>
+  <data name="DailyGoalMarker" xml:space="preserve">
+    <value>cíl {0}</value>
+  </data>
 
   <data name="WorkEntryDialogNote" xml:space="preserve">
     <value>Změna se uloží do databáze, worklog se neodešle.</value>
@@ -897,6 +924,12 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="DailyTargetDesc" xml:space="preserve">
     <value>Kolik hodin chceš za den odpracovat; týden počítá s pěti dny</value>
+  </data>
+  <data name="ShowDailyTarget" xml:space="preserve">
+    <value>Zobrazovat denní cíl</value>
+  </data>
+  <data name="ShowDailyTargetDesc" xml:space="preserve">
+    <value>Průběh a splnění cíle v přehledu dne</value>
   </data>
   <data name="TimelineRangeFrom" xml:space="preserve">
     <value>Od</value>

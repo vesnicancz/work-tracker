@@ -335,6 +335,28 @@ public class SettingsServiceTests : IDisposable
 		sut.Settings.Appearance.Should().Be(AppearanceMode.Dark);
 	}
 
+	[Fact]
+	public async Task UpdateSettingsAsync_ShowDailyTarget_RoundTrips()
+	{
+		var sut = CreateSut();
+		sut.Settings.ShowDailyTarget.Should().BeTrue();
+
+		await sut.UpdateSettingsAsync(settings => settings.ShowDailyTarget = false, TestContext.Current.CancellationToken);
+
+		CreateSut().Settings.ShowDailyTarget.Should().BeFalse();
+	}
+
+	[Fact]
+	public void Constructor_FileWithoutShowDailyTarget_ShowsTheTarget()
+	{
+		WriteRawSettingsFile("""{"Appearance": "Dark", "DailyTargetHours": 7.5}""");
+
+		var sut = CreateSut();
+
+		sut.Settings.ShowDailyTarget.Should().BeTrue();
+		sut.Settings.DailyTargetHours.Should().Be(7.5);
+	}
+
 	[Theory]
 	[InlineData("0")]
 	[InlineData("-2")]

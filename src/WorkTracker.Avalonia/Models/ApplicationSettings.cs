@@ -113,6 +113,12 @@ public class ApplicationSettings : PluginSettings
 	public double DailyTargetHours { get; set; } = WorkTarget.DefaultDailyHours;
 
 	/// <summary>
+	/// Whether the day overview in the main window shows the day against <see cref="DailyTargetHours"/>.
+	/// Remote controllers get the target either way.
+	/// </summary>
+	public bool ShowDailyTarget { get; set; } = true;
+
+	/// <summary>
 	/// Pomodoro timer settings
 	/// </summary>
 	public PomodoroSettings Pomodoro { get; set; } = new();
@@ -158,6 +164,7 @@ public class ApplicationSettings : PluginSettings
 		Language = Language,
 		Timeline = Timeline,
 		DailyTargetHours = DailyTargetHours,
+		ShowDailyTarget = ShowDailyTarget,
 		Pomodoro = new PomodoroSettings
 		{
 			Enabled = Pomodoro.Enabled,

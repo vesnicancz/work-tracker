@@ -538,7 +538,7 @@ Views v `WorkTracker.Avalonia` jsou společné pro všechny systémy a odkazují
 
 - Barvy jsou jen v `ThemeDictionaries` (`Light` a `Dark`); světlou a tmavou variantu přepíná Avalonia sama přes `RequestedThemeVariant`. Rozměry, písma a zaoblení leží mimo ně.
 - Oba soubory tokenů definují stejné klíče a obě varianty v nich také. Hlídá to `DesignTokensSmokeTests`, který navíc ověří, že každý klíč použitý ve views a v kódu existuje v obou variantách. Nový token tedy patří do obou souborů a do obou variant.
-- `AppearanceService` nastaví variantu podle zvoleného režimu a z barvy zvýraznění (systémové nebo pevné z `AccentColorCatalog`) dopočítá `Accent`, `AccentForeground`, `AccentText` a odstíny `SystemAccentColor*`, ze kterých kreslí své prvky Fluent téma.
+- `AppearanceService` nastaví variantu podle zvoleného režimu a z barvy zvýraznění (systémové nebo pevné z `AccentColorCatalog`) dopočítá `Accent`, `AccentForeground`, `AccentText`, `AccentTint` (průsvitný `Accent`, krytí podle platformy a varianty) a odstíny `SystemAccentColor*`, ze kterých kreslí své prvky Fluent téma. `AccentText` má kontrast aspoň 4,5:1 na `AppBackground`, na střídavém řádku, na kartě a na `AccentTint` přes každé z nich.
 
 ### Rozdíly platforem ve views
 

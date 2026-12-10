@@ -58,6 +58,9 @@
             <SolidColorBrush x:Key="CategoryNoneFill" Color="#A1A1A6" />
             <SolidColorBrush x:Key="TimelineTrack" Color="#E9E9EE" />
             <SolidColorBrush x:Key="NowLine" Color="#FF3B30" />
+            <!-- Work past the daily target: its part of the timeline and its text -->
+            <SolidColorBrush x:Key="OvertimeFill" Color="#FF9500" />
+            <SolidColorBrush x:Key="OvertimeText" Color="#B83000" />
             <SolidColorBrush x:Key="FavoriteStar" Color="#F5B400" />
             <SolidColorBrush x:Key="RowSeparator" Color="Transparent" />
             <SolidColorBrush x:Key="RowAlternateBackground" Color="#F5F5F7" />
@@ -136,6 +139,8 @@
             <SolidColorBrush x:Key="CategoryNoneFill" Color="#636366" />
             <SolidColorBrush x:Key="TimelineTrack" Color="#0FFFFFFF" />
             <SolidColorBrush x:Key="NowLine" Color="#FF453A" />
+            <SolidColorBrush x:Key="OvertimeFill" Color="#FF9F0A" />
+            <SolidColorBrush x:Key="OvertimeText" Color="#FFB340" />
             <SolidColorBrush x:Key="FavoriteStar" Color="#FFD60A" />
             <SolidColorBrush x:Key="RowSeparator" Color="Transparent" />
             <SolidColorBrush x:Key="RowAlternateBackground" Color="#0AFFFFFF" />
@@ -204,6 +209,9 @@
     <Thickness x:Key="ContentSideMargin">20,0</Thickness>
     <x:Double x:Key="TimelineBarHeight">24</x:Double>
     <x:Double x:Key="TimelineLabelFontSize">10</x:Double>
+    <x:Double x:Key="GoalBarHeight">6</x:Double>
+    <CornerRadius x:Key="GoalBarCornerRadius">3</CornerRadius>
+    <CornerRadius x:Key="GoalBadgeCornerRadius">11</CornerRadius>
     <x:Double x:Key="EntryRowHeight">30</x:Double>
     <CornerRadius x:Key="EntryRowCornerRadius">7</CornerRadius>
     <Thickness x:Key="EntryCellPadding">10,0</Thickness>

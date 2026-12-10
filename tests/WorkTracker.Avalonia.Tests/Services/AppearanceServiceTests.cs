@@ -32,6 +32,17 @@ public class AppearanceServiceTests
 		AccentPalette.Contrast(Brush(app, "AccentForeground"), Brush(app, "Accent")).Should().BeGreaterThanOrEqualTo(2.2);
 	});
 
+	[Theory]
+	[InlineData(AppearanceMode.Light)]
+	[InlineData(AppearanceMode.Dark)]
+	public Task Apply_NamedAccent_GivesAccentTextReadableOnTheTintOverACard(string mode) => InRestoredApp((app, sut) =>
+	{
+		sut.Apply(mode, "Blue");
+
+		var card = AccentPalette.Composite(Brush(app, "CardBackground"), Brush(app, "AppBackground"));
+		AccentPalette.Contrast(Brush(app, "AccentText"), AccentPalette.Composite(Brush(app, "AccentTint"), card)).Should().BeGreaterThanOrEqualTo(4.5);
+	});
+
 	[Fact]
 	public Task Apply_AnotherAccent_ChangesTheAccentBrushesAndTheFluentAccent() => InRestoredApp((app, sut) =>
 	{

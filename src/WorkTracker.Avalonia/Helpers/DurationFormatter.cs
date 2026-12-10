@@ -17,6 +17,16 @@ public static class DurationFormatter
 	}
 
 	/// <summary>
+	/// A target: whole hours alone (<c>8 h</c>), anything else as <see cref="FormatLong"/> (<c>7 h 30 min</c>).
+	/// </summary>
+	public static string FormatTarget(TimeSpan target, ILocalizationService localization)
+	{
+		return target.Ticks % TimeSpan.TicksPerHour == 0 && target > TimeSpan.Zero
+			? localization.GetFormattedString("DurationHours", (long)target.TotalHours)
+			: FormatLong(target, localization);
+	}
+
+	/// <summary>
 	/// Hours without padding, then minutes and seconds (<c>0:42:18</c>).
 	/// </summary>
 	public static string FormatClock(TimeSpan elapsed)

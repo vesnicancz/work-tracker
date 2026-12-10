@@ -156,7 +156,7 @@ body{margin:0}
           <button aria-label="Obnovit" style="width:32px;height:24px;border:0;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>
           </button>
-          <button aria-label="Návrhy práce" style="width:32px;height:24px;border:0;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+          <button aria-label="Návrhy práce" style="width:32px;height:24px;border:0;border-radius:12px;background:{{suggBg}};color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
           </button>
         </div>
@@ -293,7 +293,7 @@ body{margin:0}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":840}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"suggPressed":{"editor":null,"default":false},"$preview":{"width":1280,"height":840}}'>
 class Component extends DCLogic {
   renderVals() {
     const dark = !!(this.props.dark ?? false);
@@ -325,7 +325,7 @@ class Component extends DCLogic {
     };
     const t = dark ? D : L;
     const vars = Object.keys(t).map(k => '--' + k + ':' + t[k]).join(';');
-    return { vars };
+    return { vars, suggBg: this.props.suggPressed ? 'var(--hover)' : 'transparent' };
   }
 }
 </script>

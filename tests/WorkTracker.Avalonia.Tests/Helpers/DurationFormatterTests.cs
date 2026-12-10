@@ -14,7 +14,19 @@ public class DurationFormatterTests
 			.Returns((string _, object[] args) => string.Format("{0} min", args));
 		localization.Setup(l => l.GetFormattedString("DurationHoursMinutes", It.IsAny<object[]>()))
 			.Returns((string _, object[] args) => string.Format("{0} h {1:00} min", args));
+		localization.Setup(l => l.GetFormattedString("DurationHours", It.IsAny<object[]>()))
+			.Returns((string _, object[] args) => string.Format("{0} h", args));
 		return localization.Object;
+	}
+
+	[Theory]
+	[InlineData(8 * 60, "8 h")]
+	[InlineData(24 * 60, "24 h")]
+	[InlineData(7 * 60 + 30, "7 h 30 min")]
+	[InlineData(30, "30 min")]
+	public void FormatTarget_LeavesOutTheMinutesOfWholeHours(int minutes, string expected)
+	{
+		DurationFormatter.FormatTarget(TimeSpan.FromMinutes(minutes), CreateLocalization()).Should().Be(expected);
 	}
 
 	[Theory]

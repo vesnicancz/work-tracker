@@ -41,6 +41,7 @@ public class ApplicationSettingsCloneTests
 		Language = "cs",
 		Timeline = new TimelineRange(6, 15),
 		DailyTargetHours = 7.5,
+		ShowDailyTarget = false,
 		Pomodoro = new PomodoroSettings
 		{
 			Enabled = true,

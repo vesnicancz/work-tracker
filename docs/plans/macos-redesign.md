@@ -1,6 +1,6 @@
 # macOS nativní vzhled
 
-**Stav:** rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den. Všechny části *Pořadí dodávky* (viz [windows-redesign.md](windows-redesign.md)) jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z menu baru, kulaté tlačítko stop a akcentový hover v panelu a zvýraznění položky menu baru, dokud je její panel otevřený. Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F7 (denní cíl v přehledu dne) a F8 (návrhy práce) přidány 2026-12-10, zatím nedodané. Rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den. Všechny části *Pořadí dodávky* (viz [windows-redesign.md](windows-redesign.md)) jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z menu baru, kulaté tlačítko stop a akcentový hover v panelu a zvýraznění položky menu baru, dokud je její panel otevřený. Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude.ai/artifact/7H7qgBVZef2dpZu3MNn7rk. Pro implementaci máš v [`macos-redesign/`](macos-redesign/) totéž ve dvou podobách:
 
@@ -15,6 +15,9 @@ Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude
 | `Settings.png`, `Settings-Dark.png` | Okno Nastavení |
 | `Submit.png`, `Submit-Dark.png` | Odeslání worklogů, časový režim, jeden den |
 | `Submit-Agg.png`, `Submit-Agg-Dark.png` | Odeslání worklogů, agregovaný režim, celý týden |
+| `Goal.png`, `Goal-Dark.png` | Denní cíl v přehledu dne, ještě nesplněný (17:12, zbývá 18 min) |
+| `Goal-Done.png`, `Goal-Done-Dark.png` | Denní cíl splněný, přesčas (17:55, +25 min) |
+| `Sugg.png`, `Sugg-Dark.png` | Návrhy práce v popoveru, kalendář / Jira s hledáním |
 
 ## Proč
 
@@ -152,7 +155,7 @@ Podle `Main.png` / `Main-Dark.png`. Jedno sdílené `MainWindow` pro obě platfo
 - **Úprava záznamu (R4)** podle `Sheet-Dark.png`: sheet 480 px u horního okraje okna nad ztmaveným oknem (černá @ 38 %). Titulek + jednořádková poznámka, seskupený formulář (Ticket mono, Popis 3 řádky, Začátek datum+čas, přepínač *Nastavit konec*, Konec datum+čas), dole vlevo dopočtené trvání, vpravo kapsle *Zrušit* a akcentové *Uložit*. Validace a dialog překryvu beze změny.
   - Pokud F0 ukáže, že nativní sheet nejde: implementuj jako overlay uvnitř `MainWindow` (panel nad obsahem) a rozšiř `DialogService` tak, aby na macOS vracel výsledek přes `TaskCompletionSource` místo `ShowDialog`. Kontrakt `IDialogService` se nemění. Stejný host použije i ContentDialog na Windows (W4 v [windows-redesign.md](windows-redesign.md)), navrhni ho od začátku pro obě šablony. Z tray menu nebo globální zkratky, když je okno skryté, se okno nejdřív ukáže.
 - **Nastavení** podle `Settings.png`: okno 640 px, nahoře titulek aktivní záložky a toolbar se záložkami jako ikony s popiskem (Obecné, Oblíbené, Pomodoro, Pluginy, O aplikaci), vybraná má podklad a akcentovou ikonu. Obsah jako seskupený formulář (sekce s titulkem 11 bold, skupiny se zaoblením 10, řádek popisek vlevo / ovládací prvek vpravo, přepínače místo checkboxů, pop-up místo comboboxu, segment *Automaticky / Světlý / Tmavý*). Ostatní záložky ve stejném stylu podle obsahu. Tlačítka Uložit/Zrušit mizí (R1).
-- Ostatní okna (`SuggestionsWindow`, `MessageBoxWindow`) převeď jen na nové tokeny a nativní rámeček, bez změny layoutu. Samostatný návrh pro ně není. Dialog odeslání worklogů má vlastní návrh, viz F6.
+- `MessageBoxWindow` převeď jen na nové tokeny a nativní rámeček, bez změny layoutu. Dialog odeslání worklogů má vlastní návrh (F6), návrhy práce taky (F8, `SuggestionsWindow` jako okno zaniká).
 
 ### F4 — Panel z menu baru (R5)
 
@@ -184,6 +187,46 @@ Podle `Submit.png` / `Submit-Dark.png` (časový režim, jeden den) a `Submit-Ag
 
 U pluginu, který ticket nevyžaduje, zůstávají řádky bez ticketu vybrané a mají Ticket „—“ sekundárně.
 
+### F7 — Denní cíl v přehledu dne
+
+Podle `Goal.png` / `Goal-Dark.png` (cíl ještě nesplněný) a `Goal-Done.png` / `Goal-Done-Dark.png` (splněný, přesčas). Nastavení už existuje (`ApplicationSettings.DailyTargetHours`, `WorkTarget`, #240); F7 je jeho zobrazení v hlavním okně. Platí pro obě platformy, Windows liší jen tokeny a velikosti (viz F7 ve [windows-redesign.md](windows-redesign.md)).
+
+- **Data:** počítá helper vedle `DayOverview` jako čistá data (žádné Avalonia typy), z položek zvoleného dne a cíle z nastavení. Do odpracovaného času se počítá i běžící záznam (aktualizuje se s časovačem) a záznamy bez ticketu. Výstup: odpracováno, cíl, zbývá / přesčas, čas splnění (skutečný, nebo odhad: teď + zbývá, jen když dnes něco běží), poměr pro lištu a pozice značky na ose.
+- **Řádek celkového času:** velké „7 h 42 min“, vedle sekundárně „z 8 h“ (cíl ve stejném formátu jako trvání).
+  - *Nesplněno:* lišta průběhu (96×6 px, zaoblení 3, pozadí `TimelineTrack`, výplň akcent) a text „zbývá **18 min** · cíl kolem 17:30“. Část „cíl kolem“ jen pro dnešek s běžící prací; jinak jen „zbývá …“.
+  - *Splněno:* místo lišty štítek se zatržítkem „Splněno v 17:30“ (výška 22, plně zaoblený, pozadí nový token `AccentTint`, text `AccentText`) a vedle jantarově „+25 min přesčas“ (nový token `OvertimeText`). Bez přesčasu jen štítek.
+- **Legenda projektů** se přesouvá z řádku celkového času do řádku nad osou (vlevo), tam je místo. Vpravo nad osou v místě cíle popisek „cíl 8 h“ (10 px, bold, `AccentText`).
+- **Časová osa:**
+  - Svislá čára cíle 2 px v akcentu, přesahuje osu o 6 px nahoru i dolů, v čase splnění (skutečném nebo odhadovaném). Když cíl není splněný a nic neběží, čára ani popisek nejsou.
+  - *Nesplněno s běžící prací:* od čáry „teď“ k čáře cíle přerušovaný obrys 1,5 px v akcentu (zbývající práce).
+  - *Přesčas:* část segmentů za čarou cíle má výplň nový token `OvertimeFill` místo své barvy (u běžícího záznamu tedy zelená do cíle, jantarová za ním).
+  - Rozsah osy z nastavení (`TimelineRange`, #236); čára cíle ho rozšíří stejně jako záznamy.
+- **Barvy:** zelená zůstává jen pro běžící práci. Nové tokeny v obou `Tokens.axaml`: `AccentTint` (`#007AFF` @ 12 % / `#0A84FF` @ 22 %), `OvertimeFill` (`#FF9500` / `#FF9F0A`), `OvertimeText` (`#B83000` / `#FFB340`, kontrast ověř ≥4,5:1 na pozadí přehledu).
+- **Jiné dny než dnes:** minulé dny ukazují „z 8 h“ a buď štítek „Splněno v …“, nebo sekundárně „chybělo 45 min“, bez odhadu a bez přerušovaného obrysu. Budoucí dny cíl neukazují.
+- **Upřesnění (potvrzeno 2026-12-10):**
+  - Den bez záznamů cíl neukazuje vůbec (ani „z 8 h“, ani „chybělo …“), ať je minulý, nebo dnešní.
+  - Zobrazení cíle jde vypnout přepínačem v Nastavení → Obecné → Práce (výchozí zapnuto). Vypnutý cíl se v hlavním okně neukazuje; hodnota cíle zůstává a externí ovladače (Stream Deck, MCP) ji dostávají dál.
+  - Barvy `AccentTint`, čáry cíle a přerušovaného obrysu se odvozují ze zvolené barvy zvýraznění (`AppearanceService`), uvedené hodnoty platí pro výchozí modrou.
+  - Když odhad splnění (teď + zbývá) vyjde na další den, čára cíle, popisek ani „cíl kolem“ se neukazují, zůstane jen „zbývá …“.
+- **Stavový řádek** dole zůstává beze změny („Celkem …“).
+- **Testy:** výpočet (nesplněno, přesně splněno, přesčas, běžící záznam přes cíl, prázdný den, cíl 0,5 h a 24 h, den s přechodem přes půlnoc) a pozice značky vůči rozsahu osy.
+- **Zjištění (implementace):** cíl počítá `DayOverview.Build(…, target)` do `DayOverview.Goal` (`DayGoal`); vypnutý přepínač předá `null` a přehled je jako bez cíle. Odpracováno je `Total` bez částí záznamů, které jsou ještě před námi (každý záznam se počítá jen do teď), takže cíl se nikdy nesplní v okamžiku, který ještě nenastal; překryvy se počítají dvakrát. Liší-li se to od `Total`, je místo „z 8 h“ „2 h 00 min z 8 h“. Čas splnění je okamžik, kdy součet běžících záznamů ořezaných na den cíl dosáhl, zaokrouhlený na minuty stejně jako „cíl kolem“. Když ho dosáhne jen část záznamu za půlnocí, platí za splněný v 24:00 (štítek „Splněno v 0:00“). Den, ve kterém ještě běží záznam (přes půlnoc), ukazuje „zbývá …“ bez odhadu, ne „chybělo …“. Popisek „cíl 8 h“ se vynechá, když by zasahoval do legendy (`DayTimeline.HeaderInset`). Zbývající práce má přerušované jen horní a dolní hrany; zaoblení lišty průběhu je token `GoalBarCornerRadius` (polovina výšky). Lišta průběhu je i u nesplněného minulého dne (vedle „chybělo …“). „dnes“ vedle celkového času zůstává, jen když se cíl neukazuje. `AccentText` se teď odvozuje tak, aby měl 4,5:1 i na `AccentTint` přes kartu a střídavý řádek, proto je o odstín tmavší (světlý) / světlejší (tmavý) než dřív, např. `#0061CD` místo `#0070EB` na macOS. Ověřeno jen headless rendery, ne na Macu.
+
+### F8 — Návrhy práce
+
+Podle `Sugg.png` (kalendář) a `Sugg-Dark.png` (Jira s hledáním). Místo samostatného okna `SuggestionsWindow` se návrhy otevřou v **popoveru** u tlačítka se žárovkou v toolbaru. Windows má flyout ve stejném rozsahu (F8 ve [windows-redesign.md](windows-redesign.md)); `SuggestionsViewModel` a jeho logika jsou společné.
+
+- **Forma:** popover 390 px se šipkou mířící na střed tlačítka, sklo (stejný materiál jako panel z menu baru), zaoblení 12, padding 12/10. Tlačítko se žárovkou má po dobu otevření stisknutý stav (výplň jako hover, zaoblení kapsle). Zavře ho klik mimo, `Esc` a výběr položky. Výška podle obsahu, seznam se posouvá nejvýš po 8 řádcích.
+- **Záhlaví:** „Návrhy“ (13 semibold) a krátké datum zvoleného dne sekundárně („St 9. 12.“), vpravo tlačítko Obnovit (`rotate-cw`). Při načítání se ikona nahradí malým indikátorem.
+- **Zdroje jako záložky:** segmentový přepínač přes celou šířku, segment = plugin (ikona z `IconHint`, název, počet sekundárně). Nahrazuje akordeon; `LastExpandedSuggestionPluginId` dál pamatuje naposledy otevřený zdroj. S jediným pluginem přepínač není. `IsSearching` ukazuje indikátor v poli hledání, ne v záložce.
+- **Hledání** jen u pluginů se `SupportsSearch`: pole 28 px, lupa vlevo, křížek pro vymazání vpravo, fokus akcentovým prstencem. Prodleva 300 ms a minimum 3 znaky beze změny.
+- **Řádky** 34 px, zaoblení 6: vlevo sloupec 96 px (u kalendáře čas `08:30–09:00` sekundárně s číslicemi stejné šířky, u Jiry klíč monospace semibold v barvě projektu jako v tabulce), vpravo název s výpustkou. Dnešní události, které už skončily, mají text v `TextTertiary`, dokud nejsou vybrané nebo pod myší (potvrzeno 2026-12-10: ne průhlednost, ta nesplní kontrast 4,5:1).
+- **Klávesnice (nové):** po otevření má fokus pole hledání, nebo seznam, když pole není. `↑`/`↓` posouvá výběr (i z pole hledání), `Enter` vybere, `←`/`→` v seznamu přepíná zdroj. Vybraný řádek: akcentová výplň, bílý text a vpravo `corner-down-left`. Najetí myší výběr přesune.
+- **Výběr** (klik nebo `Enter`) popover zavře a zavolá stávající `SelectCommand`: otevře se úprava záznamu s předvyplněným ticketem, popisem a časy.
+- **Patička:** linka a 11 px sekundárně „Klik nebo Enter otevře nový záznam s předvyplněnými údaji.“
+- **Stavy, které návrh nekreslí:** první načítání (místo seznamu malý indikátor a „Načítání návrhů…“), chyba pluginu (místo seznamu `triangle-alert` a text chyby ve `WarningText`, pod ním tlačítko „Zkusit znovu“), prázdný seznam („Žádné návrhy“ sekundárně na střed), hledání bez výsledku („Nic nenalezeno“).
+- Odkud jinud se návrhy otevírají (klávesová zkratka, vzdálené ovládání), tam se nejdřív ukáže hlavní okno a popover se otevře u tlačítka.
+
 ## Akceptační kritéria
 
 - macOS: světlý i tmavý vzhled odpovídá screenshotům (rozměry ±2 px, barvy z tokenů). Přepnutí vzhledu systému se projeví bez restartu.
@@ -197,6 +240,7 @@ U pluginu, který ticket nevyžaduje, zůstávají řádky bez ticketu vybrané 
 
 - Liquid Glass efekty s lomem světla, animace pozadí, vlastní shadery.
 - Skrývání sidebaru (ikona je jen vizuál), změna velikosti okna.
+- U denního cíle: systémové oznámení při splnění, týdenní cíl v hlavním okně, cíl podle dne v týdnu.
 - Jakékoli změny v Application, Domain, Infrastructure a pluginech, kromě R6 a R7.
 
 ## Zjištění
