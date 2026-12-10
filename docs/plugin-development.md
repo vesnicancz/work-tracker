@@ -59,7 +59,7 @@ Jedna třída může implementovat **víc** rozhraní (např. Luxafor: `StatusIn
 
 ## Quick start: minimální plugin
 
-Vytvoříme jednoduchý worklog upload plugin, který „odešle“ záznamy do souboru na disku.
+Vytvoříme jednoduchý worklog upload plugin, který „odešle“ záznamy do souboru na disku. Hotový je v repu jako `plugins/WorkTracker.Plugin.FileDump` a hodí se i k vyzkoušení odeslání bez skutečného cílového systému; v Debug buildu ho aplikace načítá, s vydáním se nedodává.
 
 ### 1. Projekt
 
@@ -91,82 +91,84 @@ Tenhle základ mají csproj všech referenčních pluginů, některé k němu p�
 ### 2. Třída pluginu
 
 ```csharp
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Plugin.Abstractions;
 
 namespace WorkTracker.Plugin.FileDump;
 
-public sealed class FileDumpWorklogPlugin : WorklogUploadPluginBase
+/// <summary>
+/// Appends submitted worklogs to a file, one JSON object per line. It stands in for a real target
+/// system when trying out a submission, and is the example of the plugin guide.
+/// </summary>
+public sealed class FileDumpWorklogPlugin(ILogger<FileDumpWorklogPlugin> logger) : WorklogUploadPluginBase(logger)
 {
-    public FileDumpWorklogPlugin(ILogger<FileDumpWorklogPlugin> logger) : base(logger)
-    {
-    }
+    private const string OutputPathKey = "OutputPath";
 
     public override PluginMetadata Metadata => new()
     {
         Id = "filedump.worklog",
         Name = "File Dump",
         Version = new Version(1, 0, 0),
-        Author = "Jan Novák",
-        Description = "Zapisuje worklogy do NDJSON souboru (jeden JSON objekt na řádek).",
-        Tags = ["file", "export", "worklog"],
+        Author = "WorkTracker Team",
+        Description = "Appends worklogs to a file, one JSON object per line. For trying out a submission without a real target system.",
+        Tags = ["file", "export", "worklog"]
     };
+
+    public override WorklogSubmissionMode SupportedModes =>
+        WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated;
 
     public override IReadOnlyList<PluginConfigurationField> GetConfigurationFields() =>
     [
-        new PluginConfigurationField
+        new()
         {
-            Key = "OutputPath",
-            Label = "Cesta k souboru",
+            Key = OutputPathKey,
+            Label = "Output file",
+            Description = "The file the worklogs are appended to. Its directory has to exist.",
             Type = PluginConfigurationFieldType.Text,
             IsRequired = true,
-            Placeholder = @"C:\temp\worklogs.ndjson",
-        },
+            Placeholder = "worklogs.ndjson"
+        }
     ];
 
-    public override async Task<PluginResult<bool>> TestConnectionAsync(
-        IProgress<string>? progress, CancellationToken ct)
+    public override async Task<PluginResult<bool>> TestConnectionAsync(IProgress<string>? progress, CancellationToken cancellationToken)
     {
-        var path = GetRequiredConfigValue("OutputPath");
+        var path = GetRequiredConfigValue(OutputPathKey);
         try
         {
-            var dir = Path.GetDirectoryName(path);
-            if (dir is not null && !Directory.Exists(dir))
+            var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!Directory.Exists(directory))
             {
-                return PluginResult<bool>.Failure(
-                    $"Adresář {dir} neexistuje.",
-                    PluginErrorCategory.Validation);
+                return PluginResult<bool>.Failure($"The directory {directory} does not exist.", PluginErrorCategory.Validation);
             }
 
-            // Ověříme, že do cílového souboru můžeme zapisovat (prázdný NDJSON soubor je validní — nic se nepřidává).
+            // Opening for writing shows whether the file can be written; nothing is added to it
             await using (File.Open(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite))
             {
-                // no-op — otevři/zavři jen pro ověření zápisu
             }
+
             return PluginResult<bool>.Success(true);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            Logger.LogError(ex, "Test connection selhal");
+            Logger.LogError(ex, "The output file {Path} cannot be written", path);
             return PluginResult<bool>.Failure(ex.Message, PluginErrorCategory.Internal);
         }
     }
 
-    public override async Task<PluginResult<bool>> UploadWorklogAsync(
-        PluginWorklogEntry worklog, CancellationToken ct)
+    public override async Task<PluginResult<bool>> UploadWorklogAsync(PluginWorklogEntry worklog, CancellationToken cancellationToken)
     {
-        var path = GetRequiredConfigValue("OutputPath");
+        var path = GetRequiredConfigValue(OutputPathKey);
         try
         {
-            // NDJSON — každý záznam je samostatný JSON objekt na svém řádku,
-            // takže append-only zápis je bezpečný a soubor zůstane line-delimited.
-            var line = System.Text.Json.JsonSerializer.Serialize(worklog) + Environment.NewLine;
-            await File.AppendAllTextAsync(path, line, ct);
+            // One object per line, so appending keeps the file valid
+            var line = JsonSerializer.Serialize(worklog) + Environment.NewLine;
+            await File.AppendAllTextAsync(path, line, cancellationToken);
             return PluginResult<bool>.Success(true);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Logger.LogError(ex, "Upload worklog selhal pro ticket {Ticket}", worklog.TicketId);
+            Logger.LogError(ex, "Writing the worklog for ticket {Ticket} failed", worklog.TicketId);
             return PluginResult<bool>.Failure(ex.Message, PluginErrorCategory.Internal);
         }
     }
@@ -175,7 +177,7 @@ public sealed class FileDumpWorklogPlugin : WorklogUploadPluginBase
 
 ### 3. Build a nasazení
 
-V Debug buildu načítá Avalonia pluginy z adresářů v `src/WorkTracker.Avalonia/appsettings.Development.json` (`Plugins:Directories`). Přidej tam výstup nového pluginu a stačí ho buildnout:
+V Debug buildu načítá Avalonia pluginy z adresářů v `src/WorkTracker.Avalonia/appsettings.Development.json` (`Plugins:Directories`). Přidej tam výstup nového pluginu (File Dump tam už je) a stačí ho buildnout:
 
 ```json
 "../../../../../plugins/WorkTracker.Plugin.FileDump/bin/Debug/net10.0"
@@ -831,6 +833,12 @@ Dokumentace: [plugins/atlassian.md](plugins/atlassian.md).
 - Ukazuje, jak propagovat `IProgress<string>` z `TestConnectionAsync` až do MSAL callbacku.
 
 Dokumentace: [plugins/office365-calendar.md](plugins/office365-calendar.md).
+
+### `WorkTracker.Plugin.FileDump`
+
+- Plugin z [quick startu](#quick-start-minimální-plugin): worklogy připisuje do souboru, jeden JSON objekt na řádek.
+- Přijímá časový i agregovaný mód a nevyžaduje žádné pole, takže se na něm dá vyzkoušet celé odeslání bez účtu v cílovém systému.
+- Jen pro vývoj: Debug build ho načítá z `bin/Debug`, mezi balíčky vydání není.
 
 ### `WorkTracker.Plugin.GoranG3`
 
