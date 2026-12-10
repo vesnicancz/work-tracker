@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace WorkTracker.Avalonia.Services.MacOS;
 
 /// <summary>
@@ -17,26 +15,9 @@ namespace WorkTracker.Avalonia.Services.MacOS;
 /// </summary>
 internal static class DockIcon
 {
-	private const string ObjCLibrary = "/usr/lib/libobjc.A.dylib";
-
 	// NSApplicationActivationPolicy (NSRunningApplication.h).
 	private const long ActivationPolicyRegular = 0;
 	private const long ActivationPolicyAccessory = 1;
-
-	[DllImport(ObjCLibrary)]
-	private static extern IntPtr objc_getClass(string name);
-
-	[DllImport(ObjCLibrary)]
-	private static extern IntPtr sel_registerName(string name);
-
-	// objc_msgSend has to be bound once per signature: on arm64 it is called with the target
-	// method's own calling convention, not as a variadic function.
-	[DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
-	private static extern IntPtr SendIntPtr(IntPtr receiver, IntPtr selector);
-
-	[DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
-	[return: MarshalAs(UnmanagedType.I1)]
-	private static extern bool SendBoolLong(IntPtr receiver, IntPtr selector, long argument);
 
 	public static void SetVisible(bool visible)
 	{
@@ -47,15 +28,15 @@ internal static class DockIcon
 
 		try
 		{
-			var application = SendIntPtr(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+			var application = ObjC.Send(ObjC.Class("NSApplication"), ObjC.Selector("sharedApplication"));
 			if (application == IntPtr.Zero)
 			{
 				return;
 			}
 
-			SendBoolLong(
+			ObjC.SendBool(
 				application,
-				sel_registerName("setActivationPolicy:"),
+				ObjC.Selector("setActivationPolicy:"),
 				visible ? ActivationPolicyRegular : ActivationPolicyAccessory);
 		}
 		catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)

@@ -118,6 +118,98 @@ public class TrayFlyoutPlacementTests
 		position.Y.Should().Be(0);
 	}
 
+	private static readonly Size Panel = new(340, 500);
+
+	/// <summary>
+	/// A 1512×982 MacBook screen: the menu bar is 24 points tall and the working area starts below it.
+	/// </summary>
+	private static readonly PixelRect MacScreenWorkingArea = new(0, 24, 1512, 958);
+
+	[Fact]
+	public void PlaceBelow_CentresThePanelOnTheItemJustBelowTheMenuBar()
+	{
+		var item = new PixelRect(1200, 0, 30, 24);
+
+		var position = TrayFlyoutPlacement.PlaceBelow(item, MacScreenWorkingArea, Panel.Width);
+
+		position.Should().Be(new PixelPoint(1200 + 15 - 170, 24 + 4));
+	}
+
+	[Fact]
+	public void PlaceBelow_ItemNearTheRightEdge_KeepsThePanelInsideTheScreen()
+	{
+		var item = new PixelRect(1480, 0, 24, 24);
+
+		var position = TrayFlyoutPlacement.PlaceBelow(item, MacScreenWorkingArea, Panel.Width);
+
+		position.Should().Be(new PixelPoint(1512 - 12 - 340, 28));
+	}
+
+	[Fact]
+	public void PlaceBelow_ItemNearTheLeftEdge_KeepsThePanelInsideTheScreen()
+	{
+		var item = new PixelRect(20, 0, 24, 24);
+
+		var position = TrayFlyoutPlacement.PlaceBelow(item, MacScreenWorkingArea, Panel.Width);
+
+		position.X.Should().Be(12);
+	}
+
+	/// <summary>
+	/// A menu bar that hides itself leaves the working area the whole screen; the panel still goes
+	/// below the item, which is where the menu bar shows.
+	/// </summary>
+	[Fact]
+	public void PlaceBelow_MenuBarHidingItself_GoesBelowTheItem()
+	{
+		var item = new PixelRect(1200, 0, 30, 24);
+
+		var position = TrayFlyoutPlacement.PlaceBelow(item, new PixelRect(0, 0, 1512, 982), Panel.Width);
+
+		position.Y.Should().Be(28);
+	}
+
+	/// <summary>
+	/// A second screen above the primary one has negative coordinates, and its own menu bar.
+	/// </summary>
+	[Fact]
+	public void PlaceBelow_ItemOnAScreenAboveThePrimaryOne_UsesThatScreen()
+	{
+		var item = new PixelRect(1500, -1440, 30, 24);
+		var workingArea = new PixelRect(-500, -1416, 2560, 1416);
+
+		var position = TrayFlyoutPlacement.PlaceBelow(item, workingArea, Panel.Width);
+
+		position.Should().Be(new PixelPoint(1500 + 15 - 170, -1416 + 4));
+	}
+
+	/// <summary>
+	/// Cocoa counts from the bottom of the primary screen upwards, Avalonia from its top downwards.
+	/// </summary>
+	[Fact]
+	public void FromCocoaScreen_ItemInTheMenuBarOfThePrimaryScreen_IsAtTheTop()
+	{
+		var rect = TrayFlyoutPlacement.FromCocoaScreen(1200, 958, 30, 24, 982);
+
+		rect.Should().Be(new PixelRect(1200, 0, 30, 24));
+	}
+
+	[Fact]
+	public void FromCocoaScreen_ScreenAboveThePrimaryOne_IsAboveZero()
+	{
+		var rect = TrayFlyoutPlacement.FromCocoaScreen(2000, 982 + 1440 - 24, 30, 24, 982);
+
+		rect.Should().Be(new PixelRect(2000, -1440, 30, 24));
+	}
+
+	[Fact]
+	public void FromCocoaScreen_RoundsFractionalPoints()
+	{
+		var rect = TrayFlyoutPlacement.FromCocoaScreen(1200.4, 957.6, 30.4, 24, 982);
+
+		rect.Should().Be(new PixelRect(1200, 0, 30, 24));
+	}
+
 	private static PixelRect Scaled(int x, int y, int width, int height, double scaling) =>
 		new((int)(x * scaling), (int)(y * scaling), (int)(width * scaling), (int)(height * scaling));
 

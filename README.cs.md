@@ -34,7 +34,7 @@ Jádro aplikace je rozšiřitelné pomocí pluginů, které jsou načítané z i
 - Detekce a řešení překrývajících se časových intervalů (Unit of Work transakce)
 - Pomodoro timer s OS notifikacemi a volitelnou indikací na Luxafor LED
 - Oblíbené položky jako šablony pro rychlé spuštění
-- System tray ikona s toggle okna klikem a rychlým menu
+- System tray ikona: klik otevře panel s běžící prací, rychlým startem, oblíbenými a nedávnou prací (na Windows u hlavního panelu, na macOS pod ikonou v menu baru), na Linuxu ukáže nebo schová okno; na Windows a Linuxu má pravým tlačítkem rychlé menu
 - Automatická kontrola aktualizací
 - Lokalizace (čeština, angličtina)
 

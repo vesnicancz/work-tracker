@@ -27,6 +27,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\WorkTracker.Avalonia\WorkTracker.Avalonia.csproj" />
     <ProjectReference Include="..\WorkTracker.Tests.Common\WorkTracker.Tests.Common.csproj" />
+    <!-- Copied next to the tests, which start it on macOS -->
+    <ProjectReference Include="..\WorkTracker.Avalonia.MacOSProbe\WorkTracker.Avalonia.MacOSProbe.csproj" />
   </ItemGroup>
 
 </Project>

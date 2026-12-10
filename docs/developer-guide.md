@@ -77,6 +77,7 @@ work-tracker/
 │   ├── WorkTracker.Application.Tests/
 │   ├── WorkTracker.Infrastructure.Tests/
 │   ├── WorkTracker.Avalonia.Tests/
+│   ├── WorkTracker.Avalonia.MacOSProbe/   # Sonda nativní položky v menu baru, pouští ji test na macOS
 │   ├── WorkTracker.CLI.Tests/
 │   ├── WorkTracker.Plugin.Atlassian.Tests/
 │   ├── WorkTracker.Plugin.GoranG3.Tests/
@@ -512,7 +513,7 @@ Mechanismus má dvě poloviny a obě jsou nutné:
   Hlídá to `LocalizeExtensionTests` a `LocalizationServiceTests.CurrentCulture_Changed_RaisesPropertyChangedForIndexer`.
 - **C#** — cokoliv, co si přeložený text uloží do pole, se samo neobnoví. Taková místa se musí
   přihlásit k `ILocalizationService.PropertyChanged` a reagovat na **prázdné** jméno (to je signál
-  „změnil se jazyk" pro běžné konzumenty). Dnes to dělá `TrayIconService` (nativní položky menu)
+  „změnil se jazyk" pro běžné konzumenty). Dnes to dělá `TrayIconServiceBase` (tooltip ikony, v `TrayIconService` i nativní položky menu)
   a `MainViewModel` (počítané texty + cache fáze v `PomodoroViewModel`).
 
 Jazyk se načte v `EarlySettings.Read()` a hned aplikuje přes `localization.ApplyLanguage(...)`,

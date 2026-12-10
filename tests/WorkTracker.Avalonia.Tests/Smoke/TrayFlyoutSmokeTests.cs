@@ -132,7 +132,8 @@ public class TrayFlyoutSmokeTests
 			var screen = window.Screens.ScreenFromWindow(window)!;
 			window.Bounds.Height.Should().BeLessThanOrEqualTo(screen.WorkingArea.Height / screen.Scaling);
 
-			var footer = panel.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("trayFooter"));
+			var footer = panel.GetVisualDescendants().OfType<Border>()
+				.Single(border => (border.Classes.Contains("trayFooter") || border.Classes.Contains("trayMenu")) && border.IsEffectivelyVisible);
 			var footerBottom = footer.TranslatePoint(new Point(0, footer.Bounds.Height), window)!.Value.Y;
 			footerBottom.Should().BeLessThanOrEqualTo(window.Bounds.Height);
 		}
@@ -180,8 +181,11 @@ public class TrayFlyoutSmokeTests
 		}
 	});
 
+	/// <summary>
+	/// The footer of the platform the tests run on: icons on Windows and Linux, menu rows on macOS.
+	/// </summary>
 	[Fact]
-	public Task FooterButton_AsksTheHostForItsAction() => UiThread.Dispatch(() =>
+	public Task FooterButtons_OfferEveryActionOnce_AndAskTheHostForIt() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
 		using var viewModel = harness.CreateViewModel();
@@ -191,7 +195,7 @@ public class TrayFlyoutSmokeTests
 
 		try
 		{
-			foreach (var button in panel.GetVisualDescendants().OfType<Button>().Where(b => b.Tag is TrayPanelAction))
+			foreach (var button in panel.GetVisualDescendants().OfType<Button>().Where(b => b.Tag is TrayPanelAction && b.IsEffectivelyVisible))
 			{
 				button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 			}
@@ -204,12 +208,88 @@ public class TrayFlyoutSmokeTests
 		}
 	});
 
+	[Fact]
+	public Task CommandComma_AsksTheHostForTheSettings() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var viewModel = harness.CreateViewModel();
+		var (window, panel) = Open(viewModel);
+		var requested = new List<TrayPanelAction>();
+		panel.ActionRequested += (_, action) => requested.Add(action);
+
+		try
+		{
+			window.KeyPress(Key.OemComma, RawInputModifiers.Meta, PhysicalKey.None, null);
+
+			requested.Should().Equal(TrayPanelAction.Settings);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task OpenBelow_PutsThePanelBelowTheMenuBarItem() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var viewModel = harness.CreateViewModel();
+		var window = new TrayFlyoutWindow { DataContext = viewModel };
+		var screen = window.Screens.Primary!;
+		var item = new PixelRect(screen.WorkingArea.X + screen.WorkingArea.Width / 2, screen.Bounds.Y, 30, 24);
+
+		window.OpenBelow(item);
+		Dispatcher.UIThread.RunJobs();
+		try
+		{
+			window.IsVisible.Should().BeTrue();
+			window.Position.Should().Be(TrayFlyoutPlacement.PlaceBelow(item, screen.WorkingArea, window.Width));
+			window.FocusManager!.GetFocusedElement().Should().BeSameAs(window.TrayContent.FindControl<TextBox>("WorkInput"));
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task ToggleBelow_ClosesAnOpenPanel_AndDoesNotReopenRightAway() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var viewModel = harness.CreateViewModel();
+		var window = new TrayFlyoutWindow { DataContext = viewModel };
+		window.ToggleBelow(null);
+		Dispatcher.UIThread.RunJobs();
+		try
+		{
+			window.IsVisible.Should().BeTrue("the first click opens it");
+
+			window.ToggleBelow(null);
+			window.IsVisible.Should().BeFalse("the second click closes it");
+
+			window.ToggleBelow(null);
+			window.IsVisible.Should().BeFalse("a click right after a close is the one that closed it");
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
 	[Theory]
 	[InlineData(DesignPlatform.Windows, true)]
-	[InlineData(DesignPlatform.MacOS, false)]
 	[InlineData(DesignPlatform.Linux, false)]
 	public void TrayIconClick_OpensTheFlyoutOnlyOnWindows(DesignPlatform platform, bool opensFlyout)
 	{
 		TrayIconService.OpensFlyout(platform).Should().Be(opensFlyout);
+	}
+
+	[Theory]
+	[InlineData(DesignPlatform.Windows, typeof(TrayIconService))]
+	[InlineData(DesignPlatform.Linux, typeof(TrayIconService))]
+	[InlineData(DesignPlatform.MacOS, typeof(MenuBarIconService))]
+	public void TrayIconService_IsTheMenuBarItemOnlyOnMacOS(DesignPlatform platform, Type expected)
+	{
+		App.TrayIconServiceType(platform).Should().Be(expected);
 	}
 }
