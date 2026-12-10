@@ -133,7 +133,7 @@ body{margin:0}
           <button aria-label="Obnovit" style="width:36px;height:32px;border:0;border-radius:4px;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>
           </button>
-          <button aria-label="Návrhy práce" style="width:36px;height:32px;border:0;border-radius:4px;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+          <button aria-label="Návrhy práce" style="width:36px;height:32px;border:0;border-radius:4px;background:{{suggBg}};color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
           </button>
           <button style="height:32px;border:0;border-radius:4px;background:var(--accent);color:var(--accentFg);font-family:inherit;font-size:14px;padding:0 12px;display:flex;align-items:center;gap:8px">
@@ -298,7 +298,7 @@ body{margin:0}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":840}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"suggPressed":{"editor":null,"default":false},"$preview":{"width":1280,"height":840}}'>
 class Component extends DCLogic {
   renderVals() {
     const dark = !!(this.props.dark ?? false);
@@ -325,7 +325,7 @@ class Component extends DCLogic {
       taskbar: 'rgba(28,32,40,.82)', taskb: 'rgba(255,255,255,.06)', tile1: '#3a7bd5', tile2: '#4a505c', tile3: '#c08a2a'
     };
     const t = dark ? D : L;
-    return { vars: Object.keys(t).map(k => '--' + k + ':' + t[k]).join(';') };
+    return { suggBg: this.props.suggPressed ? 'var(--hover)' : 'transparent', vars: Object.keys(t).map(k => '--' + k + ':' + t[k]).join(';') };
   }
 }
 </script>

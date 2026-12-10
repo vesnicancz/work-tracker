@@ -293,6 +293,7 @@ public class SettingsViewModelTests
 		harness.SettingsModel.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
 		harness.SettingsModel.TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow;
 		harness.SettingsModel.DailyTargetHours = 7.5;
+		harness.SettingsModel.ShowDailyTarget = false;
 		harness.SettingsModel.StartMinimized = true;
 		harness.SettingsModel.CheckForUpdates = false;
 		harness.SettingsModel.ShowRemoteControlNotifications = false;
@@ -307,6 +308,7 @@ public class SettingsViewModelTests
 		vm.CloseWindowBehavior.Should().Be(CloseWindowBehavior.ExitApplication);
 		vm.TrayIconClickBehavior.Should().Be(TrayIconClickBehavior.OpenWindow);
 		vm.DailyTargetHours.Should().Be(7.5);
+		vm.ShowDailyTarget.Should().BeFalse();
 		vm.StartMinimized.Should().BeTrue();
 		vm.CheckForUpdates.Should().BeFalse();
 		vm.ShowRemoteControlNotifications.Should().BeFalse();
@@ -348,6 +350,17 @@ public class SettingsViewModelTests
 		vm.DailyTargetHours = 6.5;
 
 		harness.TheStoredChange().DailyTargetHours.Should().Be(6.5);
+	}
+
+	[Fact]
+	public void ShowDailyTarget_Changed_IsStored()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.ShowDailyTarget = false;
+
+		harness.TheStoredChange().ShowDailyTarget.Should().BeFalse();
 	}
 
 	[Theory]

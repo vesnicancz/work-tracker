@@ -139,6 +139,18 @@
                                     </Border>
                                     <Border Classes="formRow setting">
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="success" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize ShowDailyTarget}" />
+                                                <TextBlock Classes="settingDescription winOnly" Text="{markup:Localize ShowDailyTargetDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding ShowDailyTarget}"
+                                                          AutomationProperties.Name="{markup:Localize ShowDailyTarget}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
                                             <wt:Icon Symbol="schedule" />
                                             <StackPanel Grid.Column="1">
                                                 <TextBlock Classes="settingTitle" Text="{markup:Localize TimelineRange}" />

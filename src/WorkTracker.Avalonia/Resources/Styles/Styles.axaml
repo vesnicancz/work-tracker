@@ -171,6 +171,40 @@
         <Setter Property="FontSize" Value="{DynamicResource TimerFontSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <!-- Day overview: the progress towards the daily target, the badge once it is reached and the time past it -->
+    <Style Selector="ProgressBar.dailyGoal">
+        <Setter Property="Width" Value="96" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Height" Value="{DynamicResource GoalBarHeight}" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource GoalBarCornerRadius}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource TimelineTrack}" />
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Border.goalBadge">
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="7,0,9,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource GoalBadgeCornerRadius}" />
+        <Setter Property="Background" Value="{DynamicResource AccentTint}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.goalBadge TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.goalBadge wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.overtime">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource OvertimeText}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <!-- Ticket: colored for the two projects with the most time that day, as in the day overview -->
     <Style Selector="TextBlock.ticket">
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />

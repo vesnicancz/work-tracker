@@ -58,17 +58,25 @@ public sealed class AppearanceService : IAppearanceService
 	{
 		var variant = _app.ActualThemeVariant;
 		var isDark = variant == ThemeVariant.Dark;
-		var surface = _app.TryGetResource("AppBackground", variant, out var background) && background is ISolidColorBrush brush
-			? brush.Color
-			: isDark ? Colors.Black : Colors.White;
+		var content = FindColor("AppBackground", variant) ?? (isDark ? Colors.Black : Colors.White);
+		// Accent text shows on the content, on its alternate rows and on its cards
+		Color[] surfaces =
+		[
+			content,
+			.. new[] { "RowAlternateBackground", "CardBackground" }
+				.Select(key => FindColor(key, variant))
+				.OfType<Color>()
+				.Select(color => AccentPalette.Composite(color, content))
+		];
 
 		var picked = ResolveAccent();
-		var accent = AccentPalette.Derive(picked, isDark, PlatformDesign.Current, surface);
+		var accent = AccentPalette.Derive(picked, isDark, PlatformDesign.Current, surfaces);
 
 		var resources = _app.Resources;
 		resources["Accent"] = new SolidColorBrush(accent.Fill);
 		resources["AccentForeground"] = new SolidColorBrush(accent.Foreground);
 		resources["AccentText"] = new SolidColorBrush(accent.Text);
+		resources["AccentTint"] = new SolidColorBrush(accent.Tint);
 
 		// The Fluent theme paints its own controls (check boxes, sliders, focus, selection) from these.
 		// It picks a lighter shade in the dark variant and a darker one in the light variant by
@@ -81,6 +89,9 @@ public sealed class AppearanceService : IAppearanceService
 		resources["SystemAccentColorDark2"] = AccentPalette.ShiftLightness(picked, -0.11);
 		resources["SystemAccentColorDark3"] = AccentPalette.ShiftLightness(picked, -0.165);
 	}
+
+	private Color? FindColor(string key, ThemeVariant variant) =>
+		_app.TryGetResource(key, variant, out var resource) && resource is ISolidColorBrush brush ? brush.Color : null;
 
 	private Color ResolveAccent()
 	{

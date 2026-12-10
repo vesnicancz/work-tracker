@@ -849,6 +849,33 @@ Neither is your timesheet.</value>
   <data name="DayOverviewToday" xml:space="preserve">
     <value>today</value>
   </data>
+  <data name="DurationHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="DailyGoalOf" xml:space="preserve">
+    <value>of {0}</value>
+  </data>
+  <data name="DailyGoalWorkedOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="DailyGoalRemaining" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
+  <data name="DailyGoalMissed" xml:space="preserve">
+    <value>{0} short</value>
+  </data>
+  <data name="DailyGoalEstimate" xml:space="preserve">
+    <value>target around {0}</value>
+  </data>
+  <data name="DailyGoalReachedAt" xml:space="preserve">
+    <value>Reached at {0}</value>
+  </data>
+  <data name="DailyGoalOvertime" xml:space="preserve">
+    <value>+{0} overtime</value>
+  </data>
+  <data name="DailyGoalMarker" xml:space="preserve">
+    <value>target {0}</value>
+  </data>
 
   <data name="WorkEntryDialogNote" xml:space="preserve">
     <value>The change is saved to the database, no worklog is submitted.</value>
@@ -897,6 +924,12 @@ Neither is your timesheet.</value>
   </data>
   <data name="DailyTargetDesc" xml:space="preserve">
     <value>Hours of work you aim for each day; the week counts five days</value>
+  </data>
+  <data name="ShowDailyTarget" xml:space="preserve">
+    <value>Show daily target</value>
+  </data>
+  <data name="ShowDailyTargetDesc" xml:space="preserve">
+    <value>Progress towards the target in the day overview</value>
   </data>
   <data name="TimelineRangeFrom" xml:space="preserve">
     <value>From</value>

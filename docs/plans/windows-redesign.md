@@ -1,6 +1,6 @@
 # Windows 11 nativní vzhled
 
-**Stav:** rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10, zatím nedodané. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Sesterský plán k [macos-redesign.md](macos-redesign.md). Obě platformy mají stejný obsah a stejné nové funkce, liší se jazykem ovládání. Co je společné, je popsané tam a tady se na to jen odkazuje — **implementuje se jednou pro obě platformy**.
 
@@ -17,6 +17,9 @@ Vizuální návrh je na canvasu na stránce *Windows* (soukromý, otevře ho jen
 | `Win-Settings.png`, `Win-Settings-Dark.png` | Okno Nastavení |
 | `Win-Submit.png`, `Win-Submit-Dark.png` | Odeslání worklogů, časový režim, jeden den |
 | `Win-Submit-Agg.png`, `Win-Submit-Agg-Dark.png` | Odeslání worklogů, agregovaný režim, celý týden |
+| `Win-Goal.png`, `Win-Goal-Dark.png` | Denní cíl v přehledu dne, ještě nesplněný |
+| `Win-Goal-Done.png`, `Win-Goal-Done-Dark.png` | Denní cíl splněný, přesčas |
+| `Win-Sugg.png`, `Win-Sugg-Dark.png` | Návrhy práce ve flyoutu, Jira s hledáním / kalendář |
 
 ## Proč
 
@@ -120,7 +123,7 @@ Podle `Win-Main.png` / `Win-Main-Dark.png`. Layout sdílej s macOS tam, kde to j
 - **Úprava záznamu (W4)** podle `Win-Dialog-Dark.png`: šířka 480, zaoblení 8, nad smoke vrstvou (černá @ 42 %) uprostřed okna. Titulek 20 semibold; popisky nad poli; DatePicker jako tři segmenty (den / měsíc / rok) a TimePicker dva segmenty (hodiny / minuty); checkbox *Nastavit čas ukončení*; pod koncem „Trvání …“. Spodní pruh tmavší (`#202020` / `#F3F3F3`) s tlačítky stejné šířky *Uložit* (akcent) a *Zrušit*. Enter = Uložit, Esc = Zrušit. Validace a dialog překryvu beze změny.
   - Implementace: overlay uvnitř `MainWindow` řízený z `DialogService` přes `TaskCompletionSource`, kontrakt `IDialogService` beze změny. **Jeden host pro macOS sheet i Windows ContentDialog**, liší se jen šablonou. Když je okno skryté (globální zkratka, tray), nejdřív se ukáže.
 - **Nastavení** podle `Win-Settings.png`: okno 820×660, titlebar 48 s „Nastavení“ a jen tlačítkem zavřít. Vlevo navigace 220 (Obecné, Oblíbené, Pomodoro, Pluginy, O aplikaci; vybraná položka má výplň a akcentový proužek). Vpravo vrstva obsahu s titulkem stránky 28 semibold, skupinami (14 semibold) a kartami 56+ px: ikona 20, název 14, popis 12 sekundárně, ovládací prvek vpravo (ComboBox min. 200 px, ToggleSwitch s textem Zapnuto/Vypnuto vlevo). Ostatní stránky ve stejném stylu (Pluginy: karta na plugin s rozbalováním, jako SettingsExpander). Tlačítka Uložit/Zrušit mizí (W1).
-- `SuggestionsWindow`, `MessageBoxWindow`: jen nové tokeny a nativní rámeček, bez změny layoutu. `MessageBoxWindow` může na Windows rovnou použít ContentDialog host z W4. Dialog odeslání worklogů má vlastní návrh, viz F6.
+- `MessageBoxWindow`: jen nové tokeny a nativní rámeček, bez změny layoutu; může na Windows rovnou použít ContentDialog host z W4. Dialog odeslání worklogů má vlastní návrh (F6), návrhy práce taky (F8, `SuggestionsWindow` jako okno zaniká).
 
 ### F4 — Flyout z oznamovací oblasti (W5)
 
@@ -145,6 +148,25 @@ Podle `Win-Submit.png` / `Win-Submit-Dark.png` (časový režim, jeden den) a `W
 - **InfoBar (warning)** pod volbami, jen když jsou v náhledu chybné řádky: tučně počet („2 záznamy nemají ticket.“) a vysvětlení („Tempo je nepřijme, proto nejsou vybrané. Ticket můžeš doplnit přímo v tabulce.“, název pluginu z `SelectedProvider`). V agregovaném režimu přidává větu o sčítání. Pozadí `WarningTint`, ikona v kruhu, zaoblení 4.
 - **Tabulka** na vrstvě obsahu (karta, zaoblení 8): checkbox 20 px (akcentový, zatržení v `AccentForeground`), linky mezi řádky `RowSeparator`, žádné střídání. Řádek 36 (agregovaně 34), hlavička 12 semibold sekundární. Prázdný ticket (R6) je rovnou `TextBox` „Doplň ticket“ s červeným okrajem (`DangerText`), editovaná buňka `TextBox` s akcentovou spodní linkou 2 px. Nadpis dne 14 semibold, „vybráno …“ 12 vpravo.
 - **Patička** jako u dialogů Windows: tmavší pruh (`DialogFooterBackground`), padding 16/24. Vlevo *Obnovit* (`rotate-ccw`, bez pozadí) a stav „5 ze 7 vybráno“, vpravo „Celkem **5 h 45 min**“, standardní tlačítko *Zavřít* a akcentové *Odeslat 5 záznamů* / *Odeslat 8 worklogů* s `cloud-upload`, obě min. 110 px.
+
+### F7 — Denní cíl v přehledu dne
+
+Podle `Win-Goal.png` / `Win-Goal-Dark.png` a `Win-Goal-Done.png` / `Win-Goal-Done-Dark.png`. Data, chování, stavy a testy popisuje F7 v [macos-redesign.md](macos-redesign.md); tady jen rozdíly.
+
+- Lišta průběhu 96×4 px, štítek „Splněno v …“ se zaoblením 4 (styl InfoBadge), číslice celkového času písmem `Segoe UI Variable Display`.
+- Tokeny: `AccentTint` (`#005FB8` @ 10 % / `#60CDFF` @ 16 %), `OvertimeFill` `#F7630C` v obou variantách, `OvertimeText` (`#9D4100` / `#FFB066`). Čára cíle a přerušovaný obrys v barvě `Accent` (`#005FB8` / `#60CDFF`).
+- Osa má výšku 20 a segmenty zaoblení 3, jako dnes na Windows.
+
+### F8 — Návrhy práce
+
+Podle `Win-Sugg.png` (Jira s hledáním) a `Win-Sugg-Dark.png` (kalendář). Obsah, chování, klávesnice a stavy popisuje F8 v [macos-redesign.md](macos-redesign.md); tady jen rozdíly vzhledu.
+
+- **Forma:** Fluent flyout 400 px pod tlačítkem se žárovkou, bez šipky, akrylové pozadí (`FlyoutBackground`), zaoblení 8, stín flyoutu, padding 14/12/10. Tlačítko se žárovkou je po dobu otevření ve stisknutém stavu (výplň jako hover).
+- **Záhlaví:** „Návrhy“ 14 semibold a datum „9. 12. 2026“ 12 sekundárně, vpravo Obnovit 32×28.
+- **Zdroje:** SelectorBar: položka s ikonou, názvem a počtem, výška 36; vybraná je semibold s akcentovou čárkou 16×3 pod sebou.
+- **Hledání:** TextBox 32 px, vpravo křížek a lupa, fokus akcentovou spodní linkou 2 px.
+- **Řádky** 38 px, zaoblení 4, písmo 14; sloupec vlevo 100 px; vybraný řádek má jemnou výplň (`RowHoverBackground`) a akcentový proužek 3×16 vlevo jako navigace (ne plnou akcentovou výplň jako na Macu).
+- Patička 12 px.
 
 ## Akceptační kritéria
 
@@ -176,6 +198,8 @@ Společné pro oba plány, každý bod je samostatný PR:
 5. Flyout z oznamovací oblasti na Windows (F4).
 6. Spike a menu bar na macOS (F0 a F4 v macOS plánu).
 7. Dialog odeslání worklogů na obou platformách (F6 v obou plánech). R6 a R7 každé jako samostatný PR před ním.
+8. Denní cíl v přehledu dne na obou platformách (F7). Nastavení cíle už je hotové (#240).
+9. Návrhy práce jako popover / flyout na obou platformách (F8), včetně odstranění `SuggestionsWindow`.
 
 ## Zjištění
 

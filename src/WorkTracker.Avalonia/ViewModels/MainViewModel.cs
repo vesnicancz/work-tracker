@@ -184,6 +184,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			{
 				OnPropertyChanged(nameof(SelectedDateDisplay));
 				OnPropertyChanged(nameof(IsSelectedDateToday));
+				OnPropertyChanged(nameof(ShowsTodayLabel));
 				_ = RefreshWorkEntriesAsync();
 			}
 		}
@@ -202,6 +203,11 @@ public class MainViewModel : ViewModelBase, IDisposable
 	}
 
 	public bool IsSelectedDateToday => SelectedDate.Date == _timeProvider.GetLocalNow().Date;
+
+	/// <summary>
+	/// Whether the total says it is today's: the daily target takes its place.
+	/// </summary>
+	public bool ShowsTodayLabel => IsSelectedDateToday && !HasGoal;
 
 	public WorkEntryRowViewModel? SelectedWorkEntry
 	{
@@ -222,12 +228,97 @@ public class MainViewModel : ViewModelBase, IDisposable
 			if (SetProperty(ref _overview, value))
 			{
 				OnPropertyChanged(nameof(DayTotalDisplay));
+				OnPropertyChanged(nameof(HasGoal));
+				OnPropertyChanged(nameof(ShowsTodayLabel));
+				OnPropertyChanged(nameof(IsGoalReached));
+				OnPropertyChanged(nameof(IsGoalPending));
+				OnPropertyChanged(nameof(GoalProgress));
+				OnPropertyChanged(nameof(GoalTargetDisplay));
+				OnPropertyChanged(nameof(GoalStatus));
+				OnPropertyChanged(nameof(GoalReachedDisplay));
+				OnPropertyChanged(nameof(GoalOvertimeDisplay));
+				OnPropertyChanged(nameof(GoalMarkerDisplay));
 				RefreshOverviewCategories();
 			}
 		}
 	}
 
 	public string DayTotalDisplay => DurationFormatter.FormatLong(Overview.Total, _localization);
+
+	/// <summary>
+	/// Whether the overview shows the day against the daily target, see <see cref="DayOverview.Goal"/>.
+	/// </summary>
+	public bool HasGoal => Overview.Goal != null;
+
+	public bool IsGoalReached => Overview.Goal is { IsReached: true };
+
+	public bool IsGoalPending => Overview.Goal is { IsReached: false };
+
+	public double GoalProgress => Overview.Goal?.Progress ?? 0;
+
+	/// <summary>
+	/// The target beside the total, such as "of 8 h". When the total holds entries still ahead of now, which
+	/// the target does not count yet, the time worked so far comes first: "2 h 00 min of 8 h".
+	/// </summary>
+	public string? GoalTargetDisplay
+	{
+		get
+		{
+			if (Overview.Goal is not { } goal)
+			{
+				return null;
+			}
+
+			var target = DurationFormatter.FormatTarget(goal.Target, _localization);
+			var worked = DurationFormatter.FormatLong(goal.Worked, _localization);
+			return worked == DayTotalDisplay
+				? _localization.GetFormattedString("DailyGoalOf", target)
+				: _localization.GetFormattedString("DailyGoalWorkedOf", worked, target);
+		}
+	}
+
+	/// <summary>
+	/// What is left of a target not reached, with the time it is expected to be reached while work runs today:
+	/// "18 min left · reached around 17:30". On a day that is over, how much was missing.
+	/// </summary>
+	public EmphasizedText? GoalStatus
+	{
+		get
+		{
+			if (Overview.Goal is not { IsReached: false } goal)
+			{
+				return null;
+			}
+
+			// In whole minutes that add up with the total, which drops the seconds
+			var remaining = DurationFormatter.FormatLong(TimeSpan.FromMinutes(Math.Ceiling(goal.Remaining.TotalMinutes)), _localization);
+			var status = EmphasizedText.Format(_localization[goal.IsOpen ? "DailyGoalRemaining" : "DailyGoalMissed"], remaining);
+			return goal.IsEstimate && goal.ReachedAt is { } estimate
+				? status with { After = $"{status.After} · {_localization.GetFormattedString("DailyGoalEstimate", FormatTime(RoundToMinute(estimate)))}" }
+				: status;
+		}
+	}
+
+	/// <summary>
+	/// When the target was reached, such as "Reached at 17:30".
+	/// </summary>
+	public string? GoalReachedDisplay => Overview.Goal is { IsReached: true, ReachedAt: { } reachedAt }
+		? _localization.GetFormattedString("DailyGoalReachedAt", FormatTime(RoundToMinute(reachedAt)))
+		: null;
+
+	/// <summary>
+	/// The time worked past the target, such as "+25 min overtime"; <c>null</c> under a minute.
+	/// </summary>
+	public string? GoalOvertimeDisplay => Overview.Goal is { IsReached: true } goal && goal.Overtime >= TimeSpan.FromMinutes(1)
+		? _localization.GetFormattedString("DailyGoalOvertime", DurationFormatter.FormatLong(goal.Overtime, _localization))
+		: null;
+
+	/// <summary>
+	/// The label of the target's line on the timeline, <c>null</c> when there is no line.
+	/// </summary>
+	public string? GoalMarkerDisplay => Overview.Goal is { Position: not null } goal
+		? _localization.GetFormattedString("DailyGoalMarker", DurationFormatter.FormatTarget(goal.Target, _localization))
+		: null;
 
 	public IReadOnlyList<DayCategoryItem> OverviewCategories
 	{
@@ -587,7 +678,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 			var ordered = entries.OrderBy(e => e.StartTime).ToList();
 			var now = _timeProvider.GetLocalNow().DateTime;
-			var overview = DayOverview.Build(ordered, date, now, Timeline);
+			var overview = DayOverview.Build(ordered, date, now, Timeline, DailyTarget);
 			WorkEntries = new ObservableCollection<WorkEntryRowViewModel>(
 				ordered.Select(e => new WorkEntryRowViewModel(e, ProjectRank(overview, e), _localization, now)));
 			Overview = overview;
@@ -635,7 +726,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 				.Select(entry => new WorkEntryRowViewModel(entry, DayOverview.ProjectOf(entry.TicketId) is { } project ? projects.IndexOf(project) : -1, _localization, now))
 				.ToList();
 
-			var total = DayOverview.Build(entries.Where(entry => entry.StartTime.Date == today), today, now, Timeline).Total;
+			var total = DayOverview.Build(entries.Where(entry => entry.StartTime.Date == today), today, now, Timeline, null).Total;
 			TodayTotalDisplay = DurationFormatter.FormatLong(total, _localization);
 		}
 		catch (OperationCanceledException) { /* ViewModel is being disposed */ }
@@ -650,7 +741,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	/// </summary>
 	private void UpdateRunningRows(DateTime now)
 	{
-		var overview = DayOverview.Build(WorkEntries.Select(row => row.Entry), SelectedDate, now, Timeline);
+		var overview = DayOverview.Build(WorkEntries.Select(row => row.Entry), SelectedDate, now, Timeline, DailyTarget);
 		foreach (var row in WorkEntries)
 		{
 			row.UpdateProjectRank(ProjectRank(overview, row.Entry));
@@ -674,9 +765,22 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 	private static string FormatTime(DateTime time) => time.ToString("H:mm", CultureInfo.InvariantCulture);
 
+	private static DateTime RoundToMinute(DateTime time)
+	{
+		var shifted = time.AddSeconds(30);
+		return shifted.AddTicks(-(shifted.Ticks % TimeSpan.TicksPerMinute));
+	}
+
 	private IReadOnlyList<FavoriteWorkItem> SnapshotFavorites() => _settingsService.Settings.FavoriteWorkItems.ToList();
 
 	private TimelineRange Timeline => _settingsService.Settings.Timeline;
+
+	/// <summary>
+	/// The daily target the overview shows, <c>null</c> when the user turned it off.
+	/// </summary>
+	private TimeSpan? DailyTarget => _settingsService.Settings.ShowDailyTarget
+		? WorkTarget.Daily(_settingsService.Settings.DailyTargetHours)
+		: null;
 
 	private void OnSettingsChanged(object? sender, EventArgs e)
 	{
@@ -689,7 +793,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 			Favorites = SnapshotFavorites();
 			Pomodoro.RefreshEnabled();
-			// The timeline range may have changed
+			// The timeline range or the daily target may have changed
 			UpdateRunningRows(_timeProvider.GetLocalNow().DateTime);
 		});
 	}
@@ -777,6 +881,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			// Nothing runs, so only the line at the current time moves, and "today" ends at midnight
 			UpdateRunningRows(now);
 			OnPropertyChanged(nameof(IsSelectedDateToday));
+			OnPropertyChanged(nameof(ShowsTodayLabel));
 		}
 	}
 

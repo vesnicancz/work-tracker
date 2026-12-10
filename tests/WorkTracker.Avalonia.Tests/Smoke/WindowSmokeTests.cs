@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using FluentAssertions;
 using Moq;
 using WorkTracker.Avalonia.Controls;
@@ -109,6 +110,65 @@ public class WindowSmokeTests
 		{
 			window.Close();
 			app.RequestedThemeVariant = original;
+		}
+	});
+
+	private static MainWindow ShowWithEntries(params WorkTracker.Domain.Entities.WorkEntry[] entries)
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.AddRange(entries);
+		var window = new MainWindow();
+		window.Initialize(harness.CreateViewModel(), new Mock<ITrayIconService>().Object, harness.Settings.Object);
+		window.Show();
+		return window;
+	}
+
+	private static T Single<T>(MainWindow window, string className) where T : Control =>
+		window.GetVisualDescendants().OfType<T>().Single(control => control.Classes.Contains(className));
+
+	[Fact]
+	public Task DayOverview_TargetReached_ShowsTheBadgeAndTheOvertimeInTheirColors() => UiThread.Dispatch(() =>
+	{
+		InEveryVariant(variant =>
+		{
+			var day = MainViewModelHarness.LocalNow.Date;
+			var window = ShowWithEntries(new WorkEntryBuilder().WithId(1).WithTimes(day.AddHours(3), day.AddHours(11).AddMinutes(30)).Build());
+
+			try
+			{
+				var badge = Single<Border>(window, "goalBadge");
+				badge.IsEffectivelyVisible.Should().BeTrue();
+				badge.Background.Should().BeSameAs(FindBrush(window, "AccentTint"), $"in the {variant} variant");
+				var overtime = Single<TextBlock>(window, "overtime");
+				overtime.IsEffectivelyVisible.Should().BeTrue();
+				overtime.Foreground.Should().BeSameAs(FindBrush(window, "OvertimeText"), $"in the {variant} variant");
+				Single<ProgressBar>(window, "dailyGoal").IsVisible.Should().BeFalse();
+				window.FindControl<DayTimeline>("Timeline")!.GoalLabel.Should().NotBeNullOrEmpty();
+			}
+			finally
+			{
+				window.Close();
+			}
+		});
+	});
+
+	[Fact]
+	public Task DayOverview_TargetNotReached_ShowsTheProgress() => UiThread.Dispatch(() =>
+	{
+		var day = MainViewModelHarness.LocalNow.Date;
+		var window = ShowWithEntries(new WorkEntryBuilder().WithId(1).WithTimes(day.AddHours(8), day.AddHours(11)).Build());
+
+		try
+		{
+			var progress = Single<ProgressBar>(window, "dailyGoal");
+			progress.IsEffectivelyVisible.Should().BeTrue();
+			progress.Value.Should().BeApproximately(3.0 / 8, 1e-9);
+			Single<Border>(window, "goalBadge").IsVisible.Should().BeFalse();
+			window.FindControl<DayTimeline>("Timeline")!.GoalLabel.Should().BeNull("nothing runs, so there is no moment to mark");
+		}
+		finally
+		{
+			window.Close();
 		}
 	});
 

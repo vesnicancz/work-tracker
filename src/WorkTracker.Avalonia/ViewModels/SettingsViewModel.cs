@@ -18,6 +18,7 @@ public class SettingsViewModel : ViewModelBase
 	private CloseWindowBehavior _closeWindowBehavior;
 	private TrayIconClickBehavior _trayIconClickBehavior;
 	private double _dailyTargetHours;
+	private bool _showDailyTarget;
 	private bool _startWithWindows;
 	private bool _startMinimized;
 	private bool _checkForUpdates;
@@ -41,6 +42,7 @@ public class SettingsViewModel : ViewModelBase
 		_closeWindowBehavior = settings.CloseWindowBehavior;
 		_trayIconClickBehavior = settings.TrayIconClickBehavior;
 		_dailyTargetHours = settings.DailyTargetHours;
+		_showDailyTarget = settings.ShowDailyTarget;
 		_startWithWindows = autostartManager.IsEnabled;
 		_startMinimized = settings.StartMinimized;
 		_checkForUpdates = settings.CheckForUpdates;
@@ -116,6 +118,18 @@ public class SettingsViewModel : ViewModelBase
 			{
 				// The box still shows what was typed
 				OnPropertyChanged();
+			}
+		}
+	}
+
+	public bool ShowDailyTarget
+	{
+		get => _showDailyTarget;
+		set
+		{
+			if (SetProperty(ref _showDailyTarget, value))
+			{
+				Persist(stored => stored.ShowDailyTarget = value);
 			}
 		}
 	}

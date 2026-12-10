@@ -4,7 +4,7 @@
     <!--
         Design tokens of the Windows look (Windows 11 Fluent). Linux uses them too.
         Colors live in ThemeDictionaries, so the light and dark variant switch with
-        Application.RequestedThemeVariant. The accent brushes (Accent, AccentForeground, AccentText)
+        Application.RequestedThemeVariant. The accent brushes (Accent, AccentForeground, AccentText, AccentTint)
         are not here: AppearanceService derives them from the chosen accent color.
         Every platform's token file defines the same keys.
     -->
@@ -60,6 +60,9 @@
             <SolidColorBrush x:Key="CategoryNoneFill" Color="#A0A0A0" />
             <SolidColorBrush x:Key="TimelineTrack" Color="#0F000000" />
             <SolidColorBrush x:Key="NowLine" Color="#C42B1C" />
+            <!-- Work past the daily target: its part of the timeline and its text -->
+            <SolidColorBrush x:Key="OvertimeFill" Color="#F7630C" />
+            <SolidColorBrush x:Key="OvertimeText" Color="#9D4100" />
             <SolidColorBrush x:Key="FavoriteStar" Color="#E8A200" />
             <SolidColorBrush x:Key="RowSeparator" Color="#0D000000" />
             <SolidColorBrush x:Key="RowAlternateBackground" Color="Transparent" />
@@ -138,6 +141,8 @@
             <SolidColorBrush x:Key="CategoryNoneFill" Color="#6E6E6E" />
             <SolidColorBrush x:Key="TimelineTrack" Color="#12FFFFFF" />
             <SolidColorBrush x:Key="NowLine" Color="#FF99A4" />
+            <SolidColorBrush x:Key="OvertimeFill" Color="#F7630C" />
+            <SolidColorBrush x:Key="OvertimeText" Color="#FFB066" />
             <SolidColorBrush x:Key="FavoriteStar" Color="#FFB900" />
             <SolidColorBrush x:Key="RowSeparator" Color="#0DFFFFFF" />
             <SolidColorBrush x:Key="RowAlternateBackground" Color="Transparent" />
@@ -202,6 +207,9 @@
     <Thickness x:Key="ContentSideMargin">24,0</Thickness>
     <x:Double x:Key="TimelineBarHeight">20</x:Double>
     <x:Double x:Key="TimelineLabelFontSize">11</x:Double>
+    <x:Double x:Key="GoalBarHeight">4</x:Double>
+    <CornerRadius x:Key="GoalBarCornerRadius">2</CornerRadius>
+    <CornerRadius x:Key="GoalBadgeCornerRadius">4</CornerRadius>
     <x:Double x:Key="EntryRowHeight">38</x:Double>
     <CornerRadius x:Key="EntryRowCornerRadius">4</CornerRadius>
     <Thickness x:Key="EntryCellPadding">12,0</Thickness>

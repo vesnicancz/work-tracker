@@ -44,9 +44,42 @@ public class AccentPaletteTests
 		var accent = Color.FromUInt32(0xFF000000 | AccentColorCatalog.FindRgb(name)!.Value);
 		var surface = Surface(platform, isDark);
 
-		var colors = AccentPalette.Derive(accent, isDark, platform, surface);
+		var colors = AccentPalette.Derive(accent, isDark, platform, [surface]);
 
 		AccentPalette.Contrast(colors.Text, surface).Should().BeGreaterThanOrEqualTo(4.5);
+	}
+
+	[Theory]
+	[MemberData(nameof(EveryCatalogColor))]
+	public void Derive_AccentText_IsReadableOnTheTintOverEverySurface(string name, DesignPlatform platform, bool isDark)
+	{
+		var accent = Color.FromUInt32(0xFF000000 | AccentColorCatalog.FindRgb(name)!.Value);
+		var surface = Surface(platform, isDark);
+		var card = AccentPalette.Composite(Color.Parse(isDark ? "#12FFFFFF" : "#F5F5F7"), surface);
+
+		var colors = AccentPalette.Derive(accent, isDark, platform, [surface, card]);
+
+		AccentPalette.Contrast(colors.Text, card).Should().BeGreaterThanOrEqualTo(4.5);
+		AccentPalette.Contrast(colors.Text, AccentPalette.Composite(colors.Tint, surface)).Should().BeGreaterThanOrEqualTo(4.5);
+		AccentPalette.Contrast(colors.Text, AccentPalette.Composite(colors.Tint, card)).Should().BeGreaterThanOrEqualTo(4.5);
+	}
+
+	[Theory]
+	[InlineData(DesignPlatform.MacOS, false, 31)]
+	[InlineData(DesignPlatform.MacOS, true, 56)]
+	[InlineData(DesignPlatform.Windows, false, 26)]
+	[InlineData(DesignPlatform.Windows, true, 41)]
+	public void Derive_Tint_IsTheFillSeeThrough(DesignPlatform platform, bool isDark, byte alpha)
+	{
+		var colors = AccentPalette.Derive(Color.Parse("#0078D4"), isDark, platform, [Surface(platform, isDark)]);
+
+		colors.Tint.Should().Be(Color.FromArgb(alpha, colors.Fill.R, colors.Fill.G, colors.Fill.B));
+	}
+
+	[Fact]
+	public void Composite_HalfTransparentWhiteOverBlack_IsMidGray()
+	{
+		AccentPalette.Composite(Color.FromArgb(128, 255, 255, 255), Colors.Black).Should().Be(Color.FromRgb(128, 128, 128));
 	}
 
 	[Theory]
@@ -55,7 +88,7 @@ public class AccentPaletteTests
 	{
 		var accent = Color.FromUInt32(0xFF000000 | AccentColorCatalog.FindRgb(name)!.Value);
 
-		var colors = AccentPalette.Derive(accent, isDark, platform, Surface(platform, isDark));
+		var colors = AccentPalette.Derive(accent, isDark, platform, [Surface(platform, isDark)]);
 
 		colors.Foreground.Should().BeOneOf(Colors.Black, Colors.White);
 		AccentPalette.Contrast(colors.Foreground, colors.Fill).Should().BeGreaterThanOrEqualTo(2.2);
@@ -64,7 +97,7 @@ public class AccentPaletteTests
 	[Fact]
 	public void Derive_LightFill_GetsBlackForeground()
 	{
-		var colors = AccentPalette.Derive(Color.Parse("#60CDFF"), true, DesignPlatform.MacOS, MacDarkSurface);
+		var colors = AccentPalette.Derive(Color.Parse("#60CDFF"), true, DesignPlatform.MacOS, [MacDarkSurface]);
 
 		colors.Foreground.Should().Be(Colors.Black);
 	}
@@ -72,7 +105,7 @@ public class AccentPaletteTests
 	[Fact]
 	public void Derive_DarkFill_GetsWhiteForeground()
 	{
-		var colors = AccentPalette.Derive(Color.Parse("#005FB8"), false, DesignPlatform.MacOS, MacLightSurface);
+		var colors = AccentPalette.Derive(Color.Parse("#005FB8"), false, DesignPlatform.MacOS, [MacLightSurface]);
 
 		colors.Foreground.Should().Be(Colors.White);
 	}
@@ -82,7 +115,7 @@ public class AccentPaletteTests
 	{
 		var accent = Color.Parse("#0078D4");
 
-		var colors = AccentPalette.Derive(accent, false, DesignPlatform.Windows, WindowsLightSurface);
+		var colors = AccentPalette.Derive(accent, false, DesignPlatform.Windows, [WindowsLightSurface]);
 
 		colors.Fill.ToHsl().L.Should().BeLessThan(accent.ToHsl().L);
 	}
@@ -92,7 +125,7 @@ public class AccentPaletteTests
 	{
 		var accent = Color.Parse("#0078D4");
 
-		var colors = AccentPalette.Derive(accent, true, DesignPlatform.Windows, WindowsDarkSurface);
+		var colors = AccentPalette.Derive(accent, true, DesignPlatform.Windows, [WindowsDarkSurface]);
 
 		colors.Fill.ToHsl().L.Should().BeGreaterThan(accent.ToHsl().L);
 	}
@@ -104,7 +137,7 @@ public class AccentPaletteTests
 	{
 		var accent = Color.Parse("#007AFF");
 
-		var colors = AccentPalette.Derive(accent, isDark, DesignPlatform.MacOS, Surface(DesignPlatform.MacOS, isDark));
+		var colors = AccentPalette.Derive(accent, isDark, DesignPlatform.MacOS, [Surface(DesignPlatform.MacOS, isDark)]);
 
 		colors.Fill.Should().Be(accent);
 	}

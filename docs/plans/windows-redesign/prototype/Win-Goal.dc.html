@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>WorkTracker – Windows, hlavní okno s denním cílem</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1280px;height:840px;position:relative;overflow:hidden;background:var(--wall);font-family:'Segoe UI Variable Text','Segoe UI',Inter,system-ui,sans-serif;{{vars}}">
+  <div aria-hidden="true" style="position:absolute;left:180px;top:220px;width:900px;height:520px;border-radius:50%;background:var(--blob1);filter:blur(110px)"></div>
+  <div aria-hidden="true" style="position:absolute;right:-120px;top:-120px;width:520px;height:480px;border-radius:50%;background:var(--blob2);filter:blur(110px)"></div>
+
+  <!-- window -->
+  <div style="position:absolute;left:90px;top:36px;width:1100px;height:720px;border-radius:8px;overflow:hidden;background:var(--mica);box-shadow:var(--winsh);outline:1px solid var(--winb);outline-offset:-1px;display:flex;flex-direction:column;color:var(--text)">
+
+    <!-- title bar -->
+    <div style="height:48px;flex:none;display:flex;align-items:flex-start">
+      <div style="height:48px;display:flex;align-items:center;gap:12px;padding-left:16px;flex:1">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg>
+        <span style="font-size:12px">WorkTracker</span>
+      </div>
+      <button aria-label="Minimalizovat" style="width:46px;height:32px;border:0;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" stroke-width="1"/></svg>
+      </button>
+      <button aria-label="Zavřít" style="width:46px;height:32px;border:0;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1"/></svg>
+      </button>
+    </div>
+
+    <div style="flex:1;min-height:0;display:flex">
+
+      <!-- ===== left pane (on Mica) ===== -->
+      <aside style="width:280px;flex:none;box-sizing:border-box;padding:0 12px 12px 16px;display:flex;flex-direction:column;gap:14px">
+
+        <section aria-label="Běžící práce" style="background:var(--card);border:1px solid var(--cardb);border-radius:8px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px">
+          <span style="align-self:flex-start;display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:11px;background:var(--greenTint);color:var(--greenText);font-size:12px;font-weight:600">
+            <span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:var(--green)"></span>Běží od 16:30
+          </span>
+          <div style="font-family:'Segoe UI Variable Display','Segoe UI',Inter,sans-serif;font-size:38px;line-height:46px;font-weight:600;font-variant-numeric:tabular-nums">{{v.timer}}</div>
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-family:'Cascadia Mono','Cascadia Code','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--accentText)">DEMO-148</span>
+            <span style="font-size:14px;line-height:20px">Příprava merge requestu</span>
+          </div>
+          <button style="margin-top:8px;height:32px;border:0;border-radius:4px;background:var(--red);color:#fff;font-family:inherit;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px">
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg>
+            Zastavit práci
+          </button>
+        </section>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label for="wq" style="font-size:14px;font-weight:600">Nová práce</label>
+          <input id="wq" placeholder="PROJ-123 Na čem pracuješ?" style="height:32px;box-sizing:border-box;border-radius:4px;border:1px solid var(--ctrlb);border-bottom-color:var(--fieldBottom);background:var(--ctrl);padding:0 11px;font-family:inherit;font-size:14px;color:var(--text);outline:none">
+          <button style="height:32px;border:0;border-radius:4px;background:var(--accent);color:var(--accentFg);font-family:inherit;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px">
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
+            Zahájit práci
+          </button>
+        </div>
+
+        <section aria-label="Pomodoro" style="background:var(--card);border:1px solid var(--cardb);border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:10px">
+          <div style="position:relative;width:44px;height:44px;flex:none">
+            <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" style="transform:rotate(-90deg)"><circle cx="22" cy="22" r="19" fill="none" stroke="var(--track)" stroke-width="3"/><circle cx="22" cy="22" r="19" fill="none" stroke="var(--orange)" stroke-width="3" stroke-linecap="round" stroke-dasharray="53 120"/></svg>
+            <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums">2/4</span>
+          </div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+            <span style="font-size:14px;font-weight:600">Pomodoro</span>
+            <span style="font-size:12px;color:var(--sec);font-variant-numeric:tabular-nums;white-space:nowrap"><span style="color:var(--orangeText);font-weight:600">Práce</span> · 14:07</span>
+          </div>
+          <button aria-label="Přeskočit fázi" style="width:28px;height:28px;flex:none;border:0;border-radius:4px;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7z" fill="currentColor"/><rect x="16" y="5" width="3" height="14" rx="1" fill="currentColor"/></svg>
+          </button>
+          <button aria-label="Zastavit Pomodoro" style="width:28px;height:28px;flex:none;border:0;border-radius:4px;background:transparent;color:var(--redText);display:flex;align-items:center;justify-content:center;padding:0">
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg>
+          </button>
+        </section>
+
+        <nav aria-label="Oblíbené" style="display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:14px;font-weight:600;padding:0 0 4px">Oblíbené</span>
+          <a href="#" style="display:flex;align-items:center;gap:12px;height:34px;padding:0 12px;border-radius:4px;color:var(--text);text-decoration:none;font-size:14px">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="var(--yellow)"/></svg>
+            <span style="flex:1">Daily standup</span>
+          </a>
+          <a href="#" style="display:flex;align-items:center;gap:12px;height:34px;padding:0 12px;border-radius:4px;color:var(--text);text-decoration:none;font-size:14px">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="var(--yellow)"/></svg>
+            <span style="flex:1">Code review</span>
+            <span style="font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:11px;color:var(--sec)">CORE-88</span>
+          </a>
+          <a href="#" style="display:flex;align-items:center;gap:12px;height:34px;padding:0 12px;border-radius:4px;color:var(--text);text-decoration:none;font-size:14px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accentText)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+            <span style="flex:1">Podpora týmu…</span>
+          </a>
+        </nav>
+
+        <span style="flex:1"></span>
+
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <a href="#" style="display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:4px;color:var(--text);text-decoration:none;font-size:14px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16l-4-4-4 4"/><path d="M12 12v9"/><path d="M20.4 18.4A5 5 0 0 0 18 9h-1.3A8 8 0 1 0 3 16.3"/></svg>
+            Odeslat worklogy
+          </a>
+          <a href="#" style="display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:4px;color:var(--text);text-decoration:none;font-size:14px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+            Nastavení
+          </a>
+        </div>
+      </aside>
+
+      <!-- ===== content layer ===== -->
+      <main style="flex:1;min-width:0;background:var(--layer);border-top:1px solid var(--layerb);border-left:1px solid var(--layerb);border-radius:8px 0 0 0;display:flex;flex-direction:column">
+
+        <div style="flex:none;display:flex;align-items:center;gap:8px;padding:20px 24px 14px">
+          <div style="flex:1;display:flex;flex-direction:column">
+            <h1 style="margin:0;font-family:'Segoe UI Variable Display','Segoe UI',Inter,sans-serif;font-size:20px;line-height:28px;font-weight:600">Záznamy práce</h1>
+            <span style="font-size:12px;color:var(--sec)">Středa 9. prosince 2026</span>
+          </div>
+          <button aria-label="Předchozí den" style="width:32px;height:32px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <button style="height:32px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);font-family:inherit;font-size:14px;padding:0 10px 0 12px;display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums">9. 12. 2026
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          </button>
+          <button aria-label="Další den" style="width:32px;height:32px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button style="height:32px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);font-family:inherit;font-size:14px;padding:0 12px">Dnes</button>
+          <span aria-hidden="true" style="width:1px;height:20px;background:var(--sep);margin:0 4px"></span>
+          <button aria-label="Obnovit" style="width:36px;height:32px;border:0;border-radius:4px;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>
+          </button>
+          <button aria-label="Návrhy práce" style="width:36px;height:32px;border:0;border-radius:4px;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
+          </button>
+          <button style="height:32px;border:0;border-radius:4px;background:var(--accent);color:var(--accentFg);font-family:inherit;font-size:14px;padding:0 12px;display:flex;align-items:center;gap:8px">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+            Nový záznam
+          </button>
+        </div>
+
+        <!-- day overview -->
+        <section aria-label="Přehled dne" style="margin:0 24px;padding:12px 16px 10px;border-radius:8px;background:var(--card);border:1px solid var(--cardb);display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="font-family:'Segoe UI Variable Display','Segoe UI',Inter,sans-serif;font-size:24px;font-weight:600;letter-spacing:-0.3px;font-variant-numeric:tabular-nums">{{v.total}}</span>
+              <span style="font-size:12px;color:var(--sec)">z 8 h</span>
+              <sc-if value="{{v.progress}}" hint-placeholder-val="{{ true }}">
+                <span role="progressbar" aria-label="Denní cíl" aria-valuenow="96" aria-valuemin="0" aria-valuemax="100" style="display:block;width:96px;height:4px;border-radius:3px;background:var(--track);overflow:hidden"><span style="display:block;width:96%;height:100%;border-radius:3px;background:var(--accentBar)"></span></span>
+                <span style="font-size:12px;color:var(--sec)">zbývá <b style="color:var(--text);font-weight:600">18 min</b> · cíl kolem 17:30</span>
+              </sc-if>
+              <sc-if value="{{v.done}}" hint-placeholder-val="{{ false }}">
+                <span style="display:flex;align-items:center;gap:5px;height:22px;padding:0 9px 0 7px;border-radius:4px;background:var(--accentTint);color:var(--accentText);font-size:12px;font-weight:600"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Splněno v 17:30</span>
+                <span style="font-size:12px;font-weight:600;color:var(--orangeText);font-variant-numeric:tabular-nums">+25 min přesčas</span>
+              </sc-if>
+            </div>
+          </div>
+          <div style="position:relative;display:flex;align-items:center;gap:16px;height:18px">            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sec)"><span aria-hidden="true" style="width:8px;height:8px;border-radius:2px;background:var(--accentBar)"></span>DEMO <b style="color:var(--text);font-weight:600;font-variant-numeric:tabular-nums">{{v.demo}}</b></span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sec)"><span aria-hidden="true" style="width:8px;height:8px;border-radius:2px;background:var(--indigo)"></span>CORE <b style="color:var(--text);font-weight:600;font-variant-numeric:tabular-nums">2 h 00 min</b></span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sec)"><span aria-hidden="true" style="width:8px;height:8px;border-radius:2px;background:var(--gray)"></span>Bez ticketu <b style="color:var(--text);font-weight:600;font-variant-numeric:tabular-nums">1 h 15 min</b></span>
+           
+            <span aria-hidden="true" style="position:absolute;left:95%;bottom:0;transform:translateX(-50%);font-size:10px;font-weight:700;color:var(--accentText);white-space:nowrap">cíl 8 h</span>
+          </div>
+          <div style="position:relative;height:20px;border-radius:3px;background:var(--track)">
+            <div style="position:absolute;top:2px;bottom:2px;left:5%;width:calc(5% - 2px);border-radius:3px;background:var(--gray)"></div><div style="position:absolute;top:2px;bottom:2px;left:10%;width:calc(17.5% - 2px);border-radius:3px;background:var(--accentBar)"></div><div style="position:absolute;top:2px;bottom:2px;left:27.5%;width:calc(7.5% - 2px);border-radius:3px;background:var(--indigo)"></div><div style="position:absolute;top:2px;bottom:2px;left:35%;width:calc(5% - 2px);border-radius:3px;background:var(--accentBar)"></div><div style="position:absolute;top:2px;bottom:2px;left:50%;width:calc(12.5% - 2px);border-radius:3px;background:var(--indigo)"></div><div style="position:absolute;top:2px;bottom:2px;left:62.5%;width:calc(7.5% - 2px);border-radius:3px;background:var(--gray)"></div><div style="position:absolute;top:2px;bottom:2px;left:70%;width:calc(15% - 2px);border-radius:3px;background:var(--accentBar)"></div>
+            <div style="position:absolute;top:2px;bottom:2px;left:85%;width:{{v.runW}};border-radius:3px;background:var(--green)"></div>
+            <sc-if value="{{v.progress}}" hint-placeholder-val="{{ true }}">
+              <div aria-hidden="true" style="position:absolute;top:2px;bottom:2px;left:92%;width:3%;box-sizing:border-box;border-radius:3px;border:1.5px dashed var(--accentBar)"></div>
+            </sc-if>
+            <sc-if value="{{v.done}}" hint-placeholder-val="{{ false }}">
+              <div style="position:absolute;top:2px;bottom:2px;left:95%;width:4.17%;border-radius:0 3px 3px 0;background:var(--orange)"></div>
+            </sc-if>
+            <div aria-hidden="true" style="position:absolute;top:-6px;bottom:-6px;left:calc(95% - 1px);width:2px;border-radius:1px;background:var(--accentBar)"></div>
+            <div aria-hidden="true" style="position:absolute;top:-3px;bottom:-3px;left:{{v.nowL}};width:2px;border-radius:1px;background:var(--redBar)"></div>
+          </div>
+          <div aria-hidden="true" style="display:flex;justify-content:space-between;font-size:11px;color:var(--sec);font-variant-numeric:tabular-nums;margin-top:-2px">
+            <span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span>
+          </div>
+        </section>
+
+        <!-- table -->
+        <div style="flex:1;min-height:0;padding:12px 24px 0">
+          <table style="width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;table-layout:fixed">
+            <thead>
+              <tr>
+                <th scope="col" style="width:15%;text-align:left;font-size:12px;font-weight:600;color:var(--sec);padding:0 12px 8px;border-bottom:1px solid var(--sep)">Ticket</th>
+                <th scope="col" style="width:41%;text-align:left;font-size:12px;font-weight:600;color:var(--sec);padding:0 12px 8px;border-bottom:1px solid var(--sep)">Popis</th>
+                <th scope="col" style="width:9%;text-align:left;font-size:12px;font-weight:600;color:var(--sec);padding:0 12px 8px;border-bottom:1px solid var(--sep)">Začátek</th>
+                <th scope="col" style="width:9%;text-align:left;font-size:12px;font-weight:600;color:var(--sec);padding:0 12px 8px;border-bottom:1px solid var(--sep)">Konec</th>
+                <th scope="col" style="width:13%;text-align:right;font-size:12px;font-weight:600;color:var(--sec);padding:0 12px 8px;border-bottom:1px solid var(--sep)">Trvání</th>
+                <th scope="col" style="width:13%;padding:0 12px 8px;border-bottom:1px solid var(--sep)"><br></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="height:38px;padding:0 12px;color:var(--sec);border-bottom:1px solid var(--rowsep)">—</td>
+                <td style="padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Daily standup</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">8:30</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">9:00</td>
+                <td style="padding:0 12px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">30 min</td>
+                <td style="padding:0 12px;border-bottom:1px solid var(--rowsep)"><br></td>
+              </tr>
+              <tr>
+                <td style="height:38px;padding:0 12px;background:var(--sel);border-radius:4px 0 0 4px;border-bottom:1px solid var(--rowsep)">
+                  <div style="display:flex;align-items:center;gap:9px;margin-left:-12px"><span aria-hidden="true" style="width:3px;height:16px;border-radius:2px;background:var(--accentBar)"></span><span style="font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--accentText)">DEMO-142</span></div>
+                </td>
+                <td style="padding:0 12px;background:var(--sel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Implementace validace formuláře</td>
+                <td style="padding:0 12px;background:var(--sel);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">9:00</td>
+                <td style="padding:0 12px;background:var(--sel);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">10:45</td>
+                <td style="padding:0 12px;background:var(--sel);text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">1 h 45 min</td>
+                <td style="padding:0 6px;background:var(--sel);border-radius:0 4px 4px 0;border-bottom:1px solid var(--rowsep)">
+                  <div style="display:flex;justify-content:flex-end;gap:2px">
+                    <button aria-label="Pokračovat v práci" style="width:30px;height:28px;border:0;border-radius:4px;background:transparent;color:var(--greenText);display:flex;align-items:center;justify-content:center;padding:0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+                    <button aria-label="Upravit" style="width:30px;height:28px;border:0;border-radius:4px;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+                    <button aria-label="Smazat" style="width:30px;height:28px;border:0;border-radius:4px;background:transparent;color:var(--redText);display:flex;align-items:center;justify-content:center;padding:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td style="height:38px;padding:0 12px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--indigoText);border-bottom:1px solid var(--rowsep)">CORE-88</td>
+                <td style="padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Code review PR #234</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">10:45</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">11:30</td>
+                <td style="padding:0 12px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">45 min</td>
+                <td style="padding:0 12px;border-bottom:1px solid var(--rowsep)"><br></td>
+              </tr>
+              <tr>
+                <td style="height:38px;padding:0 12px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--accentText);border-bottom:1px solid var(--rowsep)">DEMO-147</td>
+                <td style="padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Doplnění unit testů</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">11:30</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">12:00</td>
+                <td style="padding:0 12px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">30 min</td>
+                <td style="padding:0 12px;border-bottom:1px solid var(--rowsep)"><br></td>
+              </tr>
+              <tr>
+                <td style="height:38px;padding:0 12px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--indigoText);border-bottom:1px solid var(--rowsep)">CORE-91</td>
+                <td style="padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Fix: race condition v plugin loaderu</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">13:00</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">14:15</td>
+                <td style="padding:0 12px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">1 h 15 min</td>
+                <td style="padding:0 12px;border-bottom:1px solid var(--rowsep)"><br></td>
+              </tr>
+              <tr>
+                <td style="height:38px;padding:0 12px;color:var(--sec);border-bottom:1px solid var(--rowsep)">—</td>
+                <td style="padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Plánování sprintu</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">14:15</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">15:00</td>
+                <td style="padding:0 12px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">45 min</td>
+                <td style="padding:0 12px;border-bottom:1px solid var(--rowsep)"><br></td>
+              </tr>
+              <tr>
+                <td style="height:38px;padding:0 12px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--accentText);border-bottom:1px solid var(--rowsep)">DEMO-151</td>
+                <td style="padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Prototyp integrace s externím API</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">15:00</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">16:30</td>
+                <td style="padding:0 12px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">1 h 30 min</td>
+                <td style="padding:0 12px;border-bottom:1px solid var(--rowsep)"><br></td>
+              </tr>
+              <tr>
+                <td style="height:38px;padding:0 12px">
+                  <div style="display:flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:var(--green);flex:none"></span><span style="font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--accentText)">DEMO-148</span></div>
+                </td>
+                <td style="padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">Příprava merge requestu</td>
+                <td style="padding:0 12px;font-variant-numeric:tabular-nums">16:30</td>
+                <td style="padding:0 12px;color:var(--sec)">běží</td>
+                <td style="padding:0 12px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--greenText)">{{v.timer}}</td>
+                <td style="padding:0 12px"><br></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="height:36px;flex:none;display:flex;align-items:center;gap:12px;padding:0 24px;font-size:12px;color:var(--sec)">
+          <span>8 záznamů · 1 běží</span>
+          <span style="flex:1"></span>
+          <span>Celkem <b style="color:var(--text);font-weight:600;font-variant-numeric:tabular-nums">{{v.total}}</b></span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- taskbar -->
+  <div style="position:absolute;left:0;right:0;bottom:0;height:48px;background:var(--taskbar);backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);border-top:1px solid var(--taskb);display:flex;align-items:center;color:var(--text)">
+    <div style="flex:1"></div>
+    <div aria-hidden="true" style="display:flex;align-items:center;gap:4px">
+      <span style="width:40px;height:40px;border-radius:4px;display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;border-radius:5px;background:var(--tile1)"></span></span>
+      <span style="width:40px;height:40px;border-radius:4px;display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;border-radius:5px;background:var(--tile2)"></span></span>
+      <span style="width:40px;height:40px;border-radius:4px;display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;border-radius:5px;background:var(--tile3)"></span></span>
+      <span style="position:relative;width:40px;height:40px;border-radius:4px;background:var(--hover);display:flex;align-items:center;justify-content:center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accentBar)" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg>
+        <span style="position:absolute;bottom:2px;left:13px;width:14px;height:3px;border-radius:2px;background:var(--accentBar)"></span>
+      </span>
+      <span style="width:40px;height:40px;border-radius:4px;display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;border-radius:5px;background:var(--tile2)"></span></span>
+    </div>
+    <div style="flex:1;display:flex;justify-content:flex-end;align-items:center;gap:4px;padding-right:12px;font-size:12px">
+      <span aria-hidden="true" style="width:28px;height:36px;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span>
+      <span style="height:36px;padding:0 6px;border-radius:4px;display:flex;align-items:center;gap:4px" aria-label="WorkTracker: běží {{v.mb}}">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 8v4l2 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="18.5" cy="18.5" r="5" fill="var(--green)"/><path d="M17 16.3l3.6 2.2-3.6 2.2z" fill="#fff"/></svg>
+      </span>
+      <span aria-hidden="true" style="height:36px;padding:0 8px;display:flex;align-items:center;gap:10px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+      </span>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;line-height:16px;padding:0 6px"><span>{{v.clock}}</span><span>09.12.2026</span></span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"state":{"editor":"enum","options":["progress","done"],"default":"progress"},"$preview":{"width":1280,"height":840}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = !!(this.props.dark ?? false);
+    const L = {
+      wall: 'linear-gradient(165deg,#c9dcf5 0%,#e6edf8 45%,#cfe3f1 100%)', blob1: 'rgba(60,130,240,.35)', blob2: 'rgba(120,200,255,.45)',
+      mica: '#eef1f6', layer: '#f9f9fb', layerb: 'rgba(0,0,0,.06)', winb: 'rgba(0,0,0,.12)', winsh: '0 32px 64px rgba(0,0,0,.22),0 2px 21px rgba(0,0,0,.18)',
+      card: 'rgba(255,255,255,.72)', cardb: 'rgba(0,0,0,.06)',
+      text: '#1a1a1a', sec: '#5e5e5e', sep: 'rgba(0,0,0,.08)', rowsep: 'rgba(0,0,0,.05)', sel: 'rgba(0,0,0,.045)', hover: 'rgba(0,0,0,.04)',
+      ctrl: 'rgba(255,255,255,.75)', ctrlb: 'rgba(0,0,0,.08)', fieldBottom: 'rgba(0,0,0,.45)',
+      accent: '#005fb8', accentFg: '#ffffff', accentBar: '#005fb8', accentText: '#005fb8',
+      green: '#0f7b0f', greenText: '#0f7b0f', greenTint: '#dff6dd', red: '#c42b1c', redText: '#c42b1c', redBar: '#c42b1c',
+      orange: '#f7630c', orangeText: '#9d4100', accentTint: 'rgba(0,95,184,.10)', indigo: '#6b69d6', indigoText: '#5250b8', gray: '#a0a0a0', track: 'rgba(0,0,0,.06)', yellow: '#e8a200',
+      taskbar: 'rgba(238,242,248,.82)', taskb: 'rgba(0,0,0,.06)', tile1: '#3a7bd5', tile2: '#c8ced8', tile3: '#e0a43a'
+    };
+    const D = {
+      wall: 'linear-gradient(165deg,#0d1a33 0%,#14294a 50%,#0a1424 100%)', blob1: 'rgba(40,110,230,.40)', blob2: 'rgba(60,160,230,.30)',
+      mica: '#1d2129', layer: '#272a31', layerb: 'rgba(0,0,0,.25)', winb: 'rgba(255,255,255,.10)', winsh: '0 32px 64px rgba(0,0,0,.56),0 2px 21px rgba(0,0,0,.45)',
+      card: 'rgba(255,255,255,.05)', cardb: 'rgba(255,255,255,.07)',
+      text: '#ffffff', sec: '#c5c5c5', sep: 'rgba(255,255,255,.08)', rowsep: 'rgba(255,255,255,.05)', sel: 'rgba(255,255,255,.07)', hover: 'rgba(255,255,255,.07)',
+      ctrl: 'rgba(255,255,255,.06)', ctrlb: 'rgba(255,255,255,.08)', fieldBottom: 'rgba(255,255,255,.55)',
+      accent: '#60cdff', accentFg: '#000000', accentBar: '#60cdff', accentText: '#60cdff',
+      green: '#6ccb5f', greenText: '#6ccb5f', greenTint: 'rgba(108,203,95,.16)', red: '#c42b1c', redText: '#ff99a4', redBar: '#ff99a4',
+      orange: '#f7630c', orangeText: '#ffb066', accentTint: 'rgba(96,205,255,.16)', indigo: '#8a87f0', indigoText: '#b0aeff', gray: '#6e6e6e', track: 'rgba(255,255,255,.07)', yellow: '#ffb900',
+      taskbar: 'rgba(28,32,40,.82)', taskb: 'rgba(255,255,255,.06)', tile1: '#3a7bd5', tile2: '#4a505c', tile3: '#c08a2a'
+    };
+    const st = (this.props.state ?? 'progress') === 'done' ? 'done' : 'progress';
+    const S = {
+      progress: { mb: '0:42', clock: '17:12', timer: '0:42:18', total: '7 h 42 min', demo: '4 h 27 min', runW: '7%', nowL: '92%', pomo: '2/4 · do 17:26' },
+      done: { mb: '1:25', clock: '17:55', timer: '1:25:18', total: '8 h 25 min', demo: '5 h 10 min', runW: '14.17%', nowL: '99.17%', pomo: '3/4 · do 18:09' }
+    };
+    const v = Object.assign({ progress: st === 'progress', done: st === 'done' }, S[st]);
+    const t = dark ? D : L;
+    return { v, vars: Object.keys(t).map(k => '--' + k + ':' + t[k]).join(';') };
+  }
+}
+</script>
+</body>
+</html>

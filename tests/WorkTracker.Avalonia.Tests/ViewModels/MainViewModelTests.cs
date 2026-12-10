@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using WorkTracker.Application.Common;
 using WorkTracker.Application.Services;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Tests.Common.Builders;
@@ -469,6 +470,204 @@ public class MainViewModelTests
 		harness.Settings.Raise(s => s.SettingsChanged += null, harness.Settings.Object, EventArgs.Empty);
 
 		vm.Overview.Hours.Select(h => h.Hour).Should().Equal(Enumerable.Range(7, 14));
+	});
+
+	private static WorkEntry Finished(int id, DateTime start, DateTime end) =>
+		new WorkEntryBuilder().WithId(id).WithTicketId("DEMO-1").WithTimes(start, end).Build();
+
+	[Fact]
+	public Task Goal_TodayWithRunningWork_ShowsWhatIsLeftAndWhenItIsReached() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.Entries.Add(Finished(1, LocalNow.Date.AddHours(4).AddMinutes(30), LocalNow.Date.AddHours(11).AddMinutes(30)));
+		harness.Entries.Add(new WorkEntryBuilder().WithId(2).WithStartTime(LocalNow.AddMinutes(-30).AddSeconds(-18)).Active().Build());
+
+		using var vm = harness.CreateViewModel();
+
+		vm.HasGoal.Should().BeTrue();
+		vm.ShowsTodayLabel.Should().BeFalse();
+		vm.IsGoalPending.Should().BeTrue();
+		vm.IsGoalReached.Should().BeFalse();
+		vm.GoalProgress.Should().BeApproximately((7.5 * 3600 + 18) / (8 * 3600.0), 1e-9);
+		vm.GoalTargetDisplay.Should().Be("DailyGoalOf:DurationHours:8");
+		vm.GoalStatus.Should().Be(new EmphasizedText("DailyGoalRemaining", "DurationMinutes:30", " · DailyGoalEstimate:12:30"));
+		vm.GoalMarkerDisplay.Should().Be("DailyGoalMarker:DurationHours:8");
+		vm.GoalReachedDisplay.Should().BeNull();
+		vm.GoalOvertimeDisplay.Should().BeNull();
+	});
+
+	[Fact]
+	public Task Goal_TodayReached_ShowsWhenAndTheOvertime() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.Entries.Add(Finished(1, LocalNow.Date.AddHours(3), LocalNow.Date.AddHours(11).AddMinutes(30)));
+
+		using var vm = harness.CreateViewModel();
+
+		vm.IsGoalReached.Should().BeTrue();
+		vm.IsGoalPending.Should().BeFalse();
+		vm.GoalReachedDisplay.Should().Be("DailyGoalReachedAt:11:00");
+		vm.GoalOvertimeDisplay.Should().Be("DailyGoalOvertime:DurationMinutes:30");
+		vm.GoalStatus.Should().BeNull();
+		vm.GoalMarkerDisplay.Should().Be("DailyGoalMarker:DurationHours:8");
+	});
+
+	[Fact]
+	public Task Goal_ReachedSecondsBeforeAMinute_ShowsTheMinuteItRoundsTo() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.Entries.Add(Finished(1, LocalNow.Date.AddHours(3).AddSeconds(-10), LocalNow.Date.AddHours(11).AddMinutes(30)));
+
+		using var vm = harness.CreateViewModel();
+
+		vm.GoalReachedDisplay.Should().Be("DailyGoalReachedAt:11:00");
+	});
+
+	[Fact]
+	public Task Goal_TodayWithAnEntryAheadOfNow_ShowsTheTimeWorkedSoFarAgainstTheTarget() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithStartTime(LocalNow.AddHours(-2)).Active().Build());
+		harness.Entries.Add(Finished(2, LocalNow.AddHours(3), LocalNow.AddHours(4)));
+
+		using var vm = harness.CreateViewModel();
+
+		vm.DayTotalDisplay.Should().Be("DurationHoursMinutes:3|0");
+		vm.GoalTargetDisplay.Should().Be("DailyGoalWorkedOf:DurationHoursMinutes:2|0|DurationHours:8");
+		vm.GoalStatus.Should().Be(new EmphasizedText("DailyGoalRemaining", "DurationHoursMinutes:6|0", " · DailyGoalEstimate:18:00"));
+	});
+
+	[Fact]
+	public Task Goal_PreviousDayWithWorkStillRunning_ShowsWhatIsLeftWithoutAnEstimate() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.AppSettings.DailyTargetHours = 16;
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithStartTime(LocalNow.Date.AddHours(-2)).Active().Build());
+		using var vm = harness.CreateViewModel();
+
+		vm.PreviousDayCommand.Execute(null);
+
+		vm.IsGoalPending.Should().BeTrue();
+		vm.GoalStatus.Should().Be(new EmphasizedText("DailyGoalRemaining", "DurationHoursMinutes:2|0", ""));
+	});
+
+	[Fact]
+	public Task Goal_ReachedExactly_HasNoOvertime() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.Entries.Add(Finished(1, LocalNow.Date.AddHours(2), LocalNow.Date.AddHours(10)));
+
+		using var vm = harness.CreateViewModel();
+
+		vm.GoalReachedDisplay.Should().Be("DailyGoalReachedAt:10:00");
+		vm.GoalOvertimeDisplay.Should().BeNull();
+	});
+
+	[Fact]
+	public Task Goal_TodayWithNothingRunning_ShowsOnlyWhatIsLeft() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.AppSettings.DailyTargetHours = 7.5;
+		harness.Entries.Add(Finished(1, LocalNow.Date.AddHours(8), LocalNow.Date.AddHours(11)));
+
+		using var vm = harness.CreateViewModel();
+
+		vm.GoalTargetDisplay.Should().Be("DailyGoalOf:DurationHoursMinutes:7|30");
+		vm.GoalStatus.Should().Be(new EmphasizedText("DailyGoalRemaining", "DurationHoursMinutes:4|30", ""));
+		vm.GoalMarkerDisplay.Should().BeNull();
+	});
+
+	[Fact]
+	public Task Goal_PastDayShort_ShowsWhatWasMissing() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		var yesterday = LocalNow.Date.AddDays(-1);
+		harness.Entries.Add(Finished(1, yesterday.AddHours(9), yesterday.AddHours(16).AddMinutes(15)));
+		using var vm = harness.CreateViewModel();
+
+		vm.PreviousDayCommand.Execute(null);
+
+		vm.IsGoalPending.Should().BeTrue();
+		vm.GoalTargetDisplay.Should().Be("DailyGoalOf:DurationHours:8");
+		vm.GoalStatus.Should().Be(new EmphasizedText("DailyGoalMissed", "DurationMinutes:45", ""));
+		vm.GoalMarkerDisplay.Should().BeNull();
+		vm.ShowsTodayLabel.Should().BeFalse();
+	});
+
+	[Fact]
+	public Task Goal_PastDayReached_ShowsWhenWithoutAnEstimate() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		var yesterday = LocalNow.Date.AddDays(-1);
+		harness.Entries.Add(Finished(1, yesterday.AddHours(9), yesterday.AddHours(17).AddMinutes(25)));
+		using var vm = harness.CreateViewModel();
+
+		vm.PreviousDayCommand.Execute(null);
+
+		vm.GoalReachedDisplay.Should().Be("DailyGoalReachedAt:17:00");
+		vm.GoalOvertimeDisplay.Should().Be("DailyGoalOvertime:DurationMinutes:25");
+		vm.GoalStatus.Should().BeNull();
+	});
+
+	[Fact]
+	public Task Goal_DayStillToCome_IsNotShown() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		var tomorrow = LocalNow.Date.AddDays(1);
+		harness.Entries.Add(Finished(1, tomorrow.AddHours(9), tomorrow.AddHours(10)));
+		using var vm = harness.CreateViewModel();
+
+		vm.NextDayCommand.Execute(null);
+
+		vm.HasGoal.Should().BeFalse();
+		vm.IsGoalPending.Should().BeFalse();
+		vm.IsGoalReached.Should().BeFalse();
+		vm.GoalTargetDisplay.Should().BeNull();
+		vm.GoalStatus.Should().BeNull();
+	});
+
+	[Fact]
+	public Task Goal_DayWithoutEntries_IsNotShownAndTheTotalSaysToday() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+
+		using var vm = harness.CreateViewModel();
+
+		vm.HasGoal.Should().BeFalse();
+		vm.ShowsTodayLabel.Should().BeTrue();
+		vm.GoalTargetDisplay.Should().BeNull();
+	});
+
+	[Fact]
+	public Task Goal_TurnedOff_IsNotShown_AndComesBackWhenTurnedOn() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		UseFormattedStrings(harness);
+		harness.AppSettings.ShowDailyTarget = false;
+		harness.Entries.Add(Finished(1, LocalNow.Date.AddHours(3), LocalNow.Date.AddHours(11).AddMinutes(30)));
+		using var vm = harness.CreateViewModel();
+
+		vm.HasGoal.Should().BeFalse();
+		vm.ShowsTodayLabel.Should().BeTrue();
+		vm.GoalReachedDisplay.Should().BeNull();
+		vm.GoalMarkerDisplay.Should().BeNull();
+		vm.Overview.Segments.Should().NotContain(s => s.IsOvertime);
+
+		harness.AppSettings.ShowDailyTarget = true;
+		harness.Settings.Raise(s => s.SettingsChanged += null, harness.Settings.Object, EventArgs.Empty);
+
+		vm.HasGoal.Should().BeTrue();
+		vm.GoalReachedDisplay.Should().Be("DailyGoalReachedAt:11:00");
 	});
 
 	[Fact]
