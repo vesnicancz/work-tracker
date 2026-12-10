@@ -108,9 +108,15 @@ internal static class Program
 		Check("the button's action is statusItemClicked:", action == ObjC.Selector("statusItemClicked:"));
 
 		var clicks = 0;
-		item.Clicked += () => clicks++;
+		var optionHeld = true;
+		item.Clicked += option =>
+		{
+			clicks++;
+			optionHeld = option;
+		};
 		ObjC.Send(target, action, Button(item));
 		Check($"sending the action raises Clicked once (raised {clicks} times)", clicks == 1);
+		Check("with no key held the click is not an Option click", !optionHeld);
 
 		// How a hidden item looks from outside is not documented; the probe only reports it
 		item.SetVisible(false);

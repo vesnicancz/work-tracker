@@ -16,13 +16,13 @@ namespace WorkTracker.Avalonia.Services;
 /// </summary>
 public sealed class TrayIconService : TrayIconServiceBase
 {
-	private readonly ISettingsService _settingsService;
 	private TrayIcon? _trayIcon;
 	private NativeMenu? _menu;
 	private readonly List<NativeMenuItem> _favoriteMenuItems = new();
 	private NativeMenuItemSeparator? _favoritesSeparator;
 	private NativeMenuItem? _stopWorkItem;
 	private NativeMenuItem? _showItem;
+	private NativeMenuItem? _panelItem;
 	private NativeMenuItem? _newEntryItem;
 	private NativeMenuItem? _exitItem;
 	private int _favoritesInsertIndex;
@@ -36,9 +36,8 @@ public sealed class TrayIconService : TrayIconServiceBase
 		IMainWindowAccessor mainWindowAccessor,
 		MainViewModel viewModel,
 		ILogger<TrayIconService> logger)
-		: base(dialogService, worklogStateService, localizationService, actionFeedback, mainWindowAccessor, viewModel, logger)
+		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, viewModel, logger)
 	{
-		_settingsService = settingsService;
 	}
 
 	public override void Show()
@@ -76,7 +75,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 		}
 		_favoriteMenuItems.Clear();
 
-		var favorites = _settingsService.Settings.FavoriteWorkItems;
+		var favorites = SettingsService.Settings.FavoriteWorkItems;
 		if (favorites is { Count: > 0 })
 		{
 			var insertIndex = _favoritesInsertIndex;
@@ -98,11 +97,6 @@ public sealed class TrayIconService : TrayIconServiceBase
 		}
 	}
 
-	/// <summary>
-	/// Whether the left click on the icon opens the flyout rather than showing or hiding the main window.
-	/// </summary>
-	internal static bool OpensFlyout(DesignPlatform platform) => platform == DesignPlatform.Windows;
-
 	protected override void CreateIcon()
 	{
 		_menu = new NativeMenu();
@@ -112,6 +106,15 @@ public sealed class TrayIconService : TrayIconServiceBase
 		_showItem.Icon = RenderMenuIcon("window", filled: false);
 		_showItem.Click += (_, _) => MainWindowAccessor.BringForward();
 		_menu.Items.Add(_showItem);
+
+		// The flyout, also when the left click is set to show the window (Windows only, Linux has none)
+		if (PlatformDesign.Current == DesignPlatform.Windows)
+		{
+			_panelItem = new NativeMenuItem(LocalizationService["TrayOpenPanel"]);
+			_panelItem.Icon = RenderMenuIcon("tray", filled: false);
+			_panelItem.Click += (_, _) => Flyout.Open();
+			_menu.Items.Add(_panelItem);
+		}
 
 		// New work entry
 		_newEntryItem = new NativeMenuItem(LocalizationService["TrayNewWorkEntry"]);
@@ -150,7 +153,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 
 		_trayIcon.Icon = AppIconProvider.GetTrayIcon(false);
 
-		// The left click opens the flyout on Windows; on Linux it shows or hides the window
+		// The left click opens the flyout or shows or hides the window, as set; Linux has no flyout
 		_trayIcon.Clicked += (_, _) => OnTrayIconClicked();
 
 		// A TrayIcon only gets its native icon once it is registered with the application.
@@ -188,6 +191,11 @@ public sealed class TrayIconService : TrayIconServiceBase
 			_showItem.Header = LocalizationService["TrayShow"];
 		}
 
+		if (_panelItem != null)
+		{
+			_panelItem.Header = LocalizationService["TrayOpenPanel"];
+		}
+
 		if (_newEntryItem != null)
 		{
 			_newEntryItem.Header = LocalizationService["TrayNewWorkEntry"];
@@ -216,7 +224,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 
 	private void OnTrayIconClicked()
 	{
-		if (OpensFlyout(PlatformDesign.Current))
+		if (ClickOpens(optionHeld: false) == TrayIconClickBehavior.OpenPanel)
 		{
 			Flyout.Toggle();
 		}

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Domain.Entities;
@@ -22,6 +23,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	protected TrayIconServiceBase(
 		IDialogService dialogService,
 		IWorklogStateService worklogStateService,
+		ISettingsService settingsService,
 		ILocalizationService localizationService,
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
@@ -30,6 +32,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	{
 		DialogService = dialogService;
 		WorklogStateService = worklogStateService;
+		SettingsService = settingsService;
 		LocalizationService = localizationService;
 		_actionFeedback = actionFeedback;
 		MainWindowAccessor = mainWindowAccessor;
@@ -40,6 +43,8 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	protected IDialogService DialogService { get; }
 
 	protected IWorklogStateService WorklogStateService { get; }
+
+	protected ISettingsService SettingsService { get; }
 
 	protected ILocalizationService LocalizationService { get; }
 
@@ -78,6 +83,26 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 			: WorklogStateService.IsWorking
 				? LocalizationService["TrayTooltipActive"]
 				: LocalizationService["TrayTooltip"];
+
+	/// <summary>
+	/// What a click on the icon opens. Linux has no panel, so there it is always the window. On macOS
+	/// a click with Option held opens the other one, so both stay a click away.
+	/// </summary>
+	internal static TrayIconClickBehavior ClickOpens(DesignPlatform platform, TrayIconClickBehavior setting, bool optionHeld)
+	{
+		if (platform == DesignPlatform.Linux)
+		{
+			return TrayIconClickBehavior.OpenWindow;
+		}
+
+		var opensWindow = setting == TrayIconClickBehavior.OpenWindow;
+		if (platform == DesignPlatform.MacOS && optionHeld)
+		{
+			opensWindow = !opensWindow;
+		}
+
+		return opensWindow ? TrayIconClickBehavior.OpenWindow : TrayIconClickBehavior.OpenPanel;
+	}
 
 	public void Initialize()
 	{
@@ -136,6 +161,14 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	protected virtual void RefreshTexts()
 	{
 		UpdateWorkState();
+	}
+
+	/// <summary>
+	/// What a click on the icon opens now; the setting is read at the click, so a change applies at once.
+	/// </summary>
+	protected TrayIconClickBehavior ClickOpens(bool optionHeld)
+	{
+		return ClickOpens(PlatformDesign.Current, SettingsService.Settings.TrayIconClickBehavior, optionHeld);
 	}
 
 	protected async Task OpenNewWorkEntryAsync()

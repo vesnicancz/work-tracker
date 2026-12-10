@@ -22,6 +22,7 @@ public class ApplicationSettingsCloneTests
 		},
 		LastExpandedSuggestionPluginId = "jira-suggestions",
 		CloseWindowBehavior = CloseWindowBehavior.ExitApplication,
+		TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow,
 		StartWithWindows = true,
 		StartMinimized = true,
 		CheckForUpdates = false,

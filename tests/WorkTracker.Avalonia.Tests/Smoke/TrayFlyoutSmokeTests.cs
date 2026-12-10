@@ -279,11 +279,30 @@ public class TrayFlyoutSmokeTests
 	});
 
 	[Theory]
-	[InlineData(DesignPlatform.Windows, true)]
-	[InlineData(DesignPlatform.Linux, false)]
-	public void TrayIconClick_OpensTheFlyoutOnlyOnWindows(DesignPlatform platform, bool opensFlyout)
+	[InlineData(DesignPlatform.Windows, TrayIconClickBehavior.OpenPanel, false, TrayIconClickBehavior.OpenPanel)]
+	[InlineData(DesignPlatform.Windows, TrayIconClickBehavior.OpenPanel, true, TrayIconClickBehavior.OpenPanel)]
+	[InlineData(DesignPlatform.Windows, TrayIconClickBehavior.OpenWindow, false, TrayIconClickBehavior.OpenWindow)]
+	[InlineData(DesignPlatform.Windows, TrayIconClickBehavior.OpenWindow, true, TrayIconClickBehavior.OpenWindow)]
+	[InlineData(DesignPlatform.MacOS, TrayIconClickBehavior.OpenPanel, false, TrayIconClickBehavior.OpenPanel)]
+	[InlineData(DesignPlatform.MacOS, TrayIconClickBehavior.OpenPanel, true, TrayIconClickBehavior.OpenWindow)]
+	[InlineData(DesignPlatform.MacOS, TrayIconClickBehavior.OpenWindow, false, TrayIconClickBehavior.OpenWindow)]
+	[InlineData(DesignPlatform.MacOS, TrayIconClickBehavior.OpenWindow, true, TrayIconClickBehavior.OpenPanel)]
+	[InlineData(DesignPlatform.Linux, TrayIconClickBehavior.OpenPanel, false, TrayIconClickBehavior.OpenWindow)]
+	[InlineData(DesignPlatform.Linux, TrayIconClickBehavior.OpenPanel, true, TrayIconClickBehavior.OpenWindow)]
+	[InlineData(DesignPlatform.Linux, TrayIconClickBehavior.OpenWindow, false, TrayIconClickBehavior.OpenWindow)]
+	[InlineData(DesignPlatform.Linux, TrayIconClickBehavior.OpenWindow, true, TrayIconClickBehavior.OpenWindow)]
+	public void TrayIconClick_OpensWhatIsSet_TheOtherWithOptionOnMacOS_AndTheWindowOnLinux(
+		DesignPlatform platform, TrayIconClickBehavior setting, bool optionHeld, TrayIconClickBehavior expected)
 	{
-		TrayIconService.OpensFlyout(platform).Should().Be(opensFlyout);
+		TrayIconServiceBase.ClickOpens(platform, setting, optionHeld).Should().Be(expected);
+	}
+
+	[Theory]
+	[InlineData(DesignPlatform.Windows)]
+	[InlineData(DesignPlatform.MacOS)]
+	public void TrayIconClick_WithAnUnknownStoredValue_OpensThePanel(DesignPlatform platform)
+	{
+		TrayIconServiceBase.ClickOpens(platform, (TrayIconClickBehavior)7, optionHeld: false).Should().Be(TrayIconClickBehavior.OpenPanel);
 	}
 
 	[Theory]

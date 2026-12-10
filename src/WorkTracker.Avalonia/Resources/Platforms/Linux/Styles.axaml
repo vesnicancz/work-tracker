@@ -17,6 +17,12 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
+    <!-- Parts of a shared view about the panel of the icon, which Linux does not have: a click on
+         its icon always shows or hides the window -->
+    <Style Selector=":is(Control).trayPanelOnly">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
     <!-- With no title strip of ours above them, the sidebars need their own top margin and the
          content layer no rounded corner under the desktop's title bar. -->
     <Style Selector="Grid.sidebar">

@@ -397,6 +397,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 **Obecné** — základní chování aplikace, na všech systémech ve čtyřech skupinách: **Okno**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
 
 - **Při zavření okna** — rozbalovací seznam: **Schovat do oznamovací oblasti** (na macOS **Schovat do menu baru**; aplikace běží dál) nebo **Ukončit aplikaci**.
+- **Klik na ikonu** (jen Windows a macOS) — co otevře kliknutí na ikonu v oznamovací oblasti nebo v menu baru: **Rychlý panel** (výchozí, viz [System tray](#system-tray)) nebo **Okno aplikace**. Projeví se hned. Na Windows zůstane panel dostupný z kontextového menu ikony, na macOS otevře klik se stisknutou `⌥` vždy to druhé. Na Linuxu řádek chybí, klik tam okno vždy ukáže nebo schová.
 - **Časová osa dne** — dva rozbalovací seznamy s celými hodinami, od kdy do kdy ukazuje osa v [přehledu dne](#hlavní-okno) vždy; výchozí 8:00–18:00. Začátek jde od 0:00 do 23:00, konec od 1:00 do 24:00 a mezi nimi zůstane aspoň hodina: když zvolíš začátek za koncem (nebo konec před začátkem), druhý se posune. Záznamy mimo rozsah osu dál roztáhnou.
 - **Spustit po přihlášení** — zaregistruje aplikaci do autostartu (Windows, Linux i macOS).
 - **Spustit minimalizovaný** (na macOS **Spustit jen v menu baru**) — okno se při startu neobjeví, aplikace jede rovnou do oznamovací oblasti.
@@ -698,7 +699,7 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 - Ikona má **dvě varianty**: s šedým odznakem ❚❚, když nic neběží, a se zeleným odznakem ▶, když se pracuje, tedy když běží záznam nebo právě probíhá záznam s pevným časem od–do, třeba schůzka. Na macOS je ikona jednobarevná jako ostatní ikony v liště a stavy se liší tvarem odznaku; při probíhající práci je vedle ní uběhlý čas v hodinách a minutách (`0:42`).
 - **Tooltip** (bublina po najetí myší) odpovídá stavu: neutrální název aplikace, text oznamující, že tracking běží, nebo u schůzky, do kdy probíhá.
 
-**Kliknutí levým tlačítkem na Windows** otevře **flyout**: panel nad pravým koncem hlavního panelu (u hlavního panelu nahoře nebo na boku u jeho konce s ikonami) na obrazovce, kde je myš. **Na macOS** otevře stejný panel klik na ikonu v menu baru (levým i pravým tlačítkem), a to přímo pod ikonou. Zavře ho druhý klik na ikonu, `Esc` nebo klik kamkoli mimo něj. Shora dolů obsahuje:
+**Kliknutí levým tlačítkem na Windows** otevře **flyout** (v nastavení **Rychlý panel**), pokud v **Nastavení → Obecné → Klik na ikonu** nezvolíš **Okno aplikace**; pak klik hlavní okno ukáže, nebo schová, když je vidět, a flyout otevře položka **Otevřít rychlý panel** v kontextovém menu. Flyout je panel nad pravým koncem hlavního panelu (u hlavního panelu nahoře nebo na boku u jeho konce s ikonami) na obrazovce, kde je myš. **Na macOS** otevře stejný panel klik na ikonu v menu baru (levým i pravým tlačítkem), a to přímo pod ikonou; se zvoleným **Okno aplikace** klik místo toho ukáže hlavní okno. Klik se stisknutou `⌥` udělá vždy to druhé. Panel zavře druhý klik na ikonu, `Esc` nebo klik kamkoli mimo něj. Shora dolů obsahuje:
 
 1. **Kartu běžící práce** — „Běží od“, ubíhající čas, ticket s popisem a červené tlačítko **Zastavit**. Když nic neběží, karta ukáže „Nic neběží“ a kolik jsi dnes celkem odpracoval/a.
 2. **Rychlý start** — pole stejné jako *Nová práce* v hlavním okně; práci spustí `Enter`, na Windows i tlačítko ▶ vedle pole. Po otevření flyoutu je kurzor rovnou v něm.
@@ -718,15 +719,16 @@ Na macOS ikona v menu baru žádné menu nemá, všechno je v panelu.
 
 **Kontextové menu** (pravé tlačítko, na Windows a Linuxu) obsahuje:
 
-1. **Zobrazit** — vynutí zobrazení hlavního okna (ekvivalent levého kliku na skrytou ikonu).
-2. **Nový záznam práce** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu).
-3. **Zastavit práci** — ukončí aktivní záznam, nebo probíhající schůzku teď, třeba když skončila dřív. Položka je **disabled**, když nic neběží.
-4. *(separátor — jen pokud máš alespoň jednu oblíbenou položku)*
-5. **Oblíbené položky** — dynamicky vložené položky z **Nastavení → Oblíbené**, každá se svou ikonou podle režimu:
+1. **Zobrazit** — vynutí zobrazení hlavního okna (na Linuxu totéž jako levý klik, když je okno skryté).
+2. **Otevřít rychlý panel** (jen Windows) — otevře flyout, i když levý klik otevírá okno.
+3. **Nový záznam práce** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu).
+4. **Zastavit práci** — ukončí aktivní záznam, nebo probíhající schůzku teď, třeba když skončila dřív. Položka je **disabled**, když nic neběží.
+5. *(separátor — jen pokud máš alespoň jednu oblíbenou položku)*
+6. **Oblíbené položky** — dynamicky vložené položky z **Nastavení → Oblíbené**, každá se svou ikonou podle režimu:
    - ⭐ **Zlatá hvězda** — oblíbená je nastavená jako přímá akce. Klik rovnou zahájí tracking se zadaným ticketem a popisem.
    - ✎ **Modrá ikona úpravy** — oblíbená je nastavená jako **šablona** (přepínač „Zobrazit jako šablonu“ v nastavení). Klik otevře dialog vytvoření záznamu s předvyplněnými hodnotami, abys je mohl/a upravit, než práci spustíš.
-6. *(separátor)*
-7. **Ukončit** — definitivně ukončí aplikaci. Jinak ji ukončí jen zavření okna, pokud máš v **Nastavení → Obecné → Při zavření okna** zvolené **Ukončit aplikaci**.
+7. *(separátor)*
+8. **Ukončit** — definitivně ukončí aplikaci. Jinak ji ukončí jen zavření okna, pokud máš v **Nastavení → Obecné → Při zavření okna** zvolené **Ukončit aplikaci**.
 
 Oblíbené položky jsou přes `RefreshFavoritesMenu` synchronizované okamžitě po každé změně v Nastavení, takže menu je vždy aktuální.
 

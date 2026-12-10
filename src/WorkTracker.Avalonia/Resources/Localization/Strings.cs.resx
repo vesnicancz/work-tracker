@@ -397,6 +397,9 @@ Popis: {1}
   <data name="TrayShow" xml:space="preserve">
     <value>Zobrazit</value>
   </data>
+  <data name="TrayOpenPanel" xml:space="preserve">
+    <value>Otevřít rychlý panel</value>
+  </data>
   <data name="TrayNewWorkEntry" xml:space="preserve">
     <value>Nový záznam práce</value>
   </data>
@@ -867,6 +870,18 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="CloseWindowActionDesc" xml:space="preserve">
     <value>Co se stane po kliknutí na ×</value>
+  </data>
+  <data name="TrayIconClick" xml:space="preserve">
+    <value>Klik na ikonu</value>
+  </data>
+  <data name="TrayIconClickDesc" xml:space="preserve">
+    <value>Co otevře kliknutí na ikonu v oznamovací oblasti</value>
+  </data>
+  <data name="TrayIconClickPanel" xml:space="preserve">
+    <value>Rychlý panel</value>
+  </data>
+  <data name="TrayIconClickWindow" xml:space="preserve">
+    <value>Okno aplikace</value>
   </data>
   <data name="TimelineRange" xml:space="preserve">
     <value>Časová osa dne</value>

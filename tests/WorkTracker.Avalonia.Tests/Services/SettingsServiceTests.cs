@@ -286,6 +286,32 @@ public class SettingsServiceTests : IDisposable
 
 	#endregion
 
+	#region Tray icon click
+
+	[Fact]
+	public async Task UpdateSettingsAsync_TrayIconClickBehavior_RoundTrips()
+	{
+		var sut = CreateSut();
+
+		await sut.UpdateSettingsAsync(
+			settings => settings.TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow, TestContext.Current.CancellationToken);
+
+		CreateSut().Settings.TrayIconClickBehavior.Should().Be(TrayIconClickBehavior.OpenWindow);
+	}
+
+	[Fact]
+	public void Constructor_FileWithoutTrayIconClickBehavior_OpensThePanel()
+	{
+		WriteRawSettingsFile("""{"CloseWindowBehavior": 1}""");
+
+		var sut = CreateSut();
+
+		sut.Settings.TrayIconClickBehavior.Should().Be(TrayIconClickBehavior.OpenPanel);
+		sut.Settings.CloseWindowBehavior.Should().Be(CloseWindowBehavior.ExitApplication);
+	}
+
+	#endregion
+
 	#region Appearance
 
 	[Fact]

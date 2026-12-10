@@ -40,6 +40,9 @@ internal sealed class StatusItem : IDisposable
 	// system's own menu bar items do.
 	private const ulong ActionMask = (1UL << 1) | (1UL << 3);
 
+	// NSEventModifierFlagOption
+	private const ulong OptionKeyFlag = 1UL << 19;
+
 	[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 	private delegate void ActionHandler(IntPtr self, IntPtr selector, IntPtr sender);
 
@@ -99,8 +102,10 @@ internal sealed class StatusItem : IDisposable
 		}
 	}
 
-	/// <summary>Raised on the main thread when the item is clicked.</summary>
-	public event Action? Clicked;
+	/// <summary>
+	/// Raised on the main thread when the item is clicked; true when the Option key was held.
+	/// </summary>
+	public event Action<bool>? Clicked;
 
 	/// <summary>
 	/// Where the item is, in Avalonia's screen coordinates on macOS: points from the top left corner
@@ -263,7 +268,8 @@ internal sealed class StatusItem : IDisposable
 		// An exception must not unwind into AppKit's native frames, which would take the process down.
 		try
 		{
-			item.Clicked?.Invoke();
+			var modifiers = ObjC.SendULong(ObjC.Class("NSEvent"), ObjC.Selector("modifierFlags"));
+			item.Clicked?.Invoke((modifiers & OptionKeyFlag) != 0);
 		}
 		catch (Exception ex)
 		{
