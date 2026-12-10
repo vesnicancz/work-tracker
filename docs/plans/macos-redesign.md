@@ -1,6 +1,6 @@
 # macOS nativní vzhled
 
-**Stav:** rozhodnutí R1–R5 potvrzena 2026-12-09, implementace běží po částech (pořadí viz [windows-redesign.md](windows-redesign.md), *Pořadí dodávky*). Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den, implementace běží po částech (pořadí viz [windows-redesign.md](windows-redesign.md), *Pořadí dodávky*). Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude.ai/artifact/7H7qgBVZef2dpZu3MNn7rk. Pro implementaci máš v [`macos-redesign/`](macos-redesign/) totéž ve dvou podobách:
 
@@ -13,6 +13,8 @@ Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude
 | `MenuBar.png`, `MenuBar-Dark.png` | Panel z ikony v menu baru |
 | `Sheet-Dark.png` | Úprava záznamu jako sheet |
 | `Settings.png`, `Settings-Dark.png` | Okno Nastavení |
+| `Submit.png`, `Submit-Dark.png` | Odeslání worklogů, časový režim, jeden den |
+| `Submit-Agg.png`, `Submit-Agg-Dark.png` | Odeslání worklogů, agregovaný režim, celý týden |
 
 ## Proč
 
@@ -39,6 +41,15 @@ U R5 a R3c je tím schválený i nativní interop pro vlastní `NSStatusItem`; s
 | [x] R3c | Čas v menu baru | Vedle ikony v menu baru text s uběhlým časem běžícího záznamu (`0:42`). | Jen ikona se dvěma stavy. |
 | [x] R4 | Úprava záznamu jako sheet | Dialog úpravy/vytvoření se na macOS otevře jako sheet připojený k hlavnímu oknu (viz F3). | Samostatné modální okno. |
 | [x] R5 | Panel z menu baru | Klik na ikonu v menu baru otevře vlastní panel (běžící práce, rychlý start, oblíbené, „Pokračovat“, Pomodoro, položky menu). Viz F4, má technické riziko. | `NativeMenu` kontextové menu. |
+
+## Rozhodnutí k dialogu odeslání (potvrzeno 2026-12-10)
+
+Platí pro macOS i Windows. U R6 je upřesněno: plugin neoznamuje jen ticket, ale výčet povinných polí záznamu (`RequiredFields`, dnes jen ticket), a záznam bez povinného pole odmítne už aplikační vrstva, stejně pro GUI, CLI i vzdálené ovládání; plugin si svou kontrolu nechává. Ticket vyžaduje jen Tempo, Goran G3 ne.
+
+| | Téma | Návrh | Dnes |
+|---|---|---|---|
+| [x] R6 | Záznamy bez ticketu předem | Když vybraný plugin ticket vyžaduje (Tempo ano, GoranG3 podle toho, co umí), označí dialog řádky bez ticketu už v náhledu jako chybné a nevybrané, s textem „Bez ticketu“ / polem „Doplň ticket“. Plugin to oznámí novou vlastností v `Plugin.Abstractions` (např. `RequiresTicket` vedle `SupportedModes`), výchozí `false`, Atlassian/Tempo `true`. Doplněním ticketu chyba zmizí a řádek jde vybrat. | Řádky bez ticketu jsou vybrané, chyba přijde až od pluginu při odeslání. |
+| [x] R7 | Počet sloučených záznamů | V agregovaném režimu sloupec *Záznamů* („3×“). `PluginBasedWorklogSubmissionService.Aggregate` doplní do `WorklogDto` nový `EntryCount` (v časovém režimu 1), náhled ho zobrazí. Jediná změna v Application pro F6. | Agregovaný řádek neukazuje, kolik záznamů v něm je. |
 
 ## Ikony (potvrzeno 2026-12-09)
 
@@ -141,7 +152,7 @@ Podle `Main.png` / `Main-Dark.png`. Jedno sdílené `MainWindow` pro obě platfo
 - **Úprava záznamu (R4)** podle `Sheet-Dark.png`: sheet 480 px u horního okraje okna nad ztmaveným oknem (černá @ 38 %). Titulek + jednořádková poznámka, seskupený formulář (Ticket mono, Popis 3 řádky, Začátek datum+čas, přepínač *Nastavit konec*, Konec datum+čas), dole vlevo dopočtené trvání, vpravo kapsle *Zrušit* a akcentové *Uložit*. Validace a dialog překryvu beze změny.
   - Pokud F0 ukáže, že nativní sheet nejde: implementuj jako overlay uvnitř `MainWindow` (panel nad obsahem) a rozšiř `DialogService` tak, aby na macOS vracel výsledek přes `TaskCompletionSource` místo `ShowDialog`. Kontrakt `IDialogService` se nemění. Stejný host použije i ContentDialog na Windows (W4 v [windows-redesign.md](windows-redesign.md)), navrhni ho od začátku pro obě šablony. Z tray menu nebo globální zkratky, když je okno skryté, se okno nejdřív ukáže.
 - **Nastavení** podle `Settings.png`: okno 640 px, nahoře titulek aktivní záložky a toolbar se záložkami jako ikony s popiskem (Obecné, Oblíbené, Pomodoro, Pluginy, O aplikaci), vybraná má podklad a akcentovou ikonu. Obsah jako seskupený formulář (sekce s titulkem 11 bold, skupiny se zaoblením 10, řádek popisek vlevo / ovládací prvek vpravo, přepínače místo checkboxů, pop-up místo comboboxu, segment *Automaticky / Světlý / Tmavý*). Ostatní záložky ve stejném stylu podle obsahu. Tlačítka Uložit/Zrušit mizí (R1).
-- Ostatní okna (`SubmitWorklogDialog`, `SuggestionsWindow`, `MessageBoxWindow`) převeď jen na nové tokeny a nativní rámeček, bez změny layoutu. Samostatný návrh pro ně není.
+- Ostatní okna (`SuggestionsWindow`, `MessageBoxWindow`) převeď jen na nové tokeny a nativní rámeček, bez změny layoutu. Samostatný návrh pro ně není. Dialog odeslání worklogů má vlastní návrh, viz F6.
 
 ### F4 — Panel z menu baru (R5)
 
@@ -152,6 +163,26 @@ Podle `MenuBar.png`. Panel 340 px, skleněný (vibrancy), zaoblení 14: běžíc
 ### F5 — Nové funkce (R3)
 
 Data pro přehled dne počítá `MainViewModel` (nebo nový malý helper v `Helpers/`) z `WorkEntries`: součty podle prefixu ticketu (`^([A-Za-z0-9]+)-`), bez ticketu zvlášť, a segmenty `(začátek, konec, kategorie)` jako podíl rozsahu dne. Rozsah osy 8–18, rozšíří se na celé hodiny, když záznamy začínají dřív nebo končí později. Barva kategorie: první projekt akcent, druhý indigo, další z pevné palety, bez ticketu šedá, běžící zelená. Unit testy na výpočet (hranice dne, překryv půlnoci, běžící záznam, prázdný den).
+
+### F6 — Dialog odeslání worklogů
+
+Podle `Submit.png` / `Submit-Dark.png` (časový režim, jeden den) a `Submit-Agg.png` / `Submit-Agg-Dark.png` (agregovaný režim, celý týden). Windows má vlastní vzhled ve stejném rozsahu, viz F6 ve [windows-redesign.md](windows-redesign.md); `SubmitWorklogViewModel` a jeho logika jsou společné.
+
+- **Forma:** sheet 840 px nad ztmaveným hlavním oknem (černá @ 18 % ve světlém, @ 38 % v tmavém), zaoblení 16, padding 20. Používá stejný dialogový host jako úprava záznamu (R4), takže z menu baru nebo tray se nejdřív ukáže hlavní okno. Výška podle obsahu; dlouhý týden se posouvá uvnitř tabulky, sheet nepřesáhne okno.
+- **Záhlaví:** „Odeslat worklogy“ 15 semibold a pod tím 12 sekundárně. Časový režim: „Úpravy tady jdou jen do cílového systému, záznamy v aplikaci se nezmění.“ Agregovaný: „Stejný ticket a popis se za každý den sečte do jednoho worklogu. Úpravy jdou jen do cílového systému.“
+- **Řádek voleb:** pop-up s datem (den: „St 9. 12. 2026“, týden: „Týden 7.–13. 12.“) a ikonou `calendar`; přepínač *Celý týden*; segment *Časový / Agregovaný* (režim, který plugin neumí, je zašedlý jako dnes); vpravo „Odeslat do“ a pop-up s pluginem (`chevrons-up-down`).
+- **Tabulka** ve skupině (pozadí `AppBackground`, zaoblení 10, linka 0,5 px), bez svislých i vodorovných čar, střídavé řádky se zaoblením 7. Sloupce:
+  - Časový režim: checkbox 14 px (akcentový se zatržením), Ticket (mono semibold, barva podle prefixu jako v hlavním okně), Popis (výpustka), Začátek, Konec, Trvání vpravo. Řádek 32.
+  - Agregovaný režim: checkbox, Ticket, Popis, *Záznamů* (vpravo, „3×“; „1×“ sekundárně) (R7), Trvání vpravo a editovatelné. Řádek 30. Začátek a Konec nejsou.
+  - Celý týden: nad každým dnem nadpis 12 semibold („Úterý 8. prosince“) a vpravo „vybráno 7 h 15 min“ (součet vybraných řádků toho dne, s upravenými hodnotami). Dnešní položky `IsDateHeader`.
+  - **Editace:** buňky jsou text, klik do Ticketu, Popisu, Začátku, Konce nebo (agregovaně) Trvání z nich udělá pole s focus ringem akcentu (ukázka u `DEMO-151`). Enter potvrdí úpravu, ne odeslání; Esc v poli úpravu zahodí. Trvání přijímá formáty jako dnes (`H:MM`, `Xh Ym`, `Xh`, `Ym`, minuty) a součty se přepočítají hned.
+  - **Nevybraný řádek:** text v barvě `TextTertiary` (nový token, `#737378` světlý / `#94949A` tmavý, kontrast ≥4,5:1), ne průhledností. Dnešní `BoolToOpacityConverter` snižuje kontrast pod hranici, tady ho nepoužívej.
+  - **Chyba řádku:** v buňce, které se týká, ikona `triangle-alert` a krátký text v `WarningText` (návrh: `#A05A00` / `#FFB340`, pokud se od stávající hodnoty liší, ověř kontrast), celé znění v tooltipu (`ErrorMessage`). Ukázka „⚠ Bez ticketu“ je případ R6; chyby z odeslání vypadají stejně a ukážou se u Ticketu, pokud plugin neřekne jinak.
+- **Patička:** vlevo *Obnovit původní* (`rotate-ccw`, bez pozadí) a stav, např. „5 ze 7 vybráno · 2 bez ticketu“ (`StatusMessage`, počet chybných jen když nějaké jsou); vpravo „Celkem **5 h 45 min**“ (vybrané řádky, s úpravami), kapsle *Zavřít* a akcentová kapsle s `cloud-upload` a počtem: časový režim „Odeslat 5 záznamů“, agregovaný „Odeslat 8 worklogů“ (správné tvary čísla přes lokalizaci, i v angličtině).
+- **Stavy, které návrh nekreslí, drž v tomto stylu:** načítání (místo tabulky malý indeterminate indikátor a „Načítání náhledu…“), odesílání (primární tlačítko ukazuje průběh a „Odesílání…“, ostatní ovládání je neaktivní), částečné selhání (neúspěšné řádky v chybovém stavu výše, primární tlačítko *Odeslat jen neúspěšné*, sekundární *Odeslat vše znovu* jako dnes), prázdný den („Na tento den nejsou žádné záznamy“ uprostřed tabulky, Odeslat neaktivní).
+- **Klávesnice:** Tab prochází volby, tabulku a patičku; mezerník přepne checkbox na řádku s fokusem; Esc mimo pole zavře sheet. Klik a dvojklik na hlavičku sloupce s checkboxem fungují jako dnes (invertovat / vybrat vše).
+
+U pluginu, který ticket nevyžaduje, zůstávají řádky bez ticketu vybrané a mají Ticket „—“ sekundárně.
 
 ## Akceptační kritéria
 
@@ -166,7 +197,7 @@ Data pro přehled dne počítá `MainViewModel` (nebo nový malý helper v `Help
 
 - Liquid Glass efekty s lomem světla, animace pozadí, vlastní shadery.
 - Skrývání sidebaru (ikona je jen vizuál), změna velikosti okna.
-- Jakékoli změny v Application, Domain, Infrastructure a pluginech.
+- Jakékoli změny v Application, Domain, Infrastructure a pluginech, kromě R6 a R7.
 
 ## Zjištění
 

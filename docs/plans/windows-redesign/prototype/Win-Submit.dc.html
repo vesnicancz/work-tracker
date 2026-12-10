@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>WorkTracker – Windows, odeslání worklogů</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1280px;height:840px;position:relative;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI',Inter,system-ui,sans-serif;{{vars}}">
+  <dc-import name="Win-Main" dark="{{dark}}" hint-size="1280px,840px"></dc-import>
+
+  <!-- dialog window -->
+  <div role="dialog" aria-label="Odeslat worklogy" style="position:absolute;left:200px;top:96px;width:880px;height:600px;border-radius:8px;overflow:hidden;background:var(--mica);box-shadow:var(--winsh);outline:1px solid var(--winb);outline-offset:-1px;color:var(--text);display:flex;flex-direction:column;font-size:14px">
+
+    <div style="height:48px;flex:none;display:flex;align-items:flex-start">
+      <div style="height:48px;display:flex;align-items:center;gap:12px;padding-left:16px;flex:1">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accentText)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8" /><path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742" /><path d="m9 16 3-3 3 3" /></svg>
+        <span style="font-size:12px">Odeslat worklogy</span>
+      </div>
+      <button aria-label="Zavřít" style="width:46px;height:32px;border:0;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0">
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1"/></svg>
+      </button>
+    </div>
+
+    <div style="flex:1;min-height:0;padding:0 24px 16px;display:flex;flex-direction:column;gap:12px">
+      <!-- options -->
+      <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+        <button type="button" style="height:32px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);font-family:inherit;font-size:14px;padding:0 10px 0 12px;display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums">9. 12. 2026 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></svg></button>
+        <label style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" style="appearance:none;-webkit-appearance:none;margin:0;width:20px;height:20px;box-sizing:border-box;border-radius:4px;border:1px solid var(--cbb);background:var(--ctrl)">
+          Celý týden
+        </label>
+        <div role="radiogroup" aria-label="Režim odeslání" style="display:flex;align-items:center;gap:16px">
+          <label style="display:flex;align-items:center;gap:8px">
+            <input type="radio" name="mode" checked style="appearance:none;-webkit-appearance:none;margin:0;width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:5px solid var(--accent);background:var(--accentFg)">
+            Časový
+          </label>
+          <label style="display:flex;align-items:center;gap:8px">
+            <input type="radio" name="mode" style="appearance:none;-webkit-appearance:none;margin:0;width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:1px solid var(--cbb);background:var(--ctrl)">
+            Agregovaný
+          </label>
+        </div>
+        <span style="flex:1"></span>
+        <span style="color:var(--sec)">Odeslat do</span>
+        <button type="button" style="height:32px;min-width:190px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);font-family:inherit;font-size:14px;padding:0 10px 0 11px;display:flex;align-items:center;justify-content:space-between;gap:10px">Tempo Timesheets <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+      </div>
+
+      <!-- InfoBar -->
+      <div role="status" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-radius:4px;background:var(--warnBg);border:1px solid var(--warnB)">
+        <span style="width:16px;height:16px;border-radius:8px;background:var(--warnIcon);color:var(--warnIconFg);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700" aria-hidden="true">!</span>
+        <span><b style="font-weight:600">2 záznamy nemají ticket.</b> Tempo je nepřijme, proto nejsou vybrané. Ticket můžeš doplnit přímo v tabulce.</span>
+      </div>
+
+      <!-- table -->
+      <div style="flex:1;min-height:0;border-radius:8px;background:var(--layer);border:1px solid var(--cardb);padding:4px 8px 8px">
+        <table style="width:100%;border-collapse:separate;border-spacing:0;overflow:clip;table-layout:fixed;font-size:14px">
+          <thead>
+            <tr>
+              <th scope="col" style="width:6%;padding:8px 0 8px 8px;text-align:left;border-bottom:1px solid var(--sep)"><br></th>
+              <th scope="col" style="width:15%;padding:8px 10px;text-align:left;font-size:12px;font-weight:600;color:var(--sec);border-bottom:1px solid var(--sep)">Ticket</th>
+              <th scope="col" style="width:41%;padding:8px 10px;text-align:left;font-size:12px;font-weight:600;color:var(--sec);border-bottom:1px solid var(--sep)">Popis</th>
+              <th scope="col" style="width:10%;padding:8px 10px;text-align:left;font-size:12px;font-weight:600;color:var(--sec);border-bottom:1px solid var(--sep)">Začátek</th>
+              <th scope="col" style="width:10%;padding:8px 10px;text-align:left;font-size:12px;font-weight:600;color:var(--sec);border-bottom:1px solid var(--sep)">Konec</th>
+              <th scope="col" style="width:18%;padding:8px 10px;text-align:right;font-size:12px;font-weight:600;color:var(--sec);border-bottom:1px solid var(--sep)">Trvání</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="height:36px;padding:0 0 0 8px;border-bottom:1px solid var(--rowsep)"><input type="checkbox" aria-label="Odeslat Daily standup" style="appearance:none;-webkit-appearance:none;display:block;margin:0;width:20px;height:20px;box-sizing:border-box;border-radius:4px;border:1px solid var(--cbb);background:var(--ctrl)"></td>
+              <td style="padding:0 6px;border-bottom:1px solid var(--rowsep)"><input aria-label="Ticket pro Daily standup" placeholder="Doplň ticket" style="width:100%;box-sizing:border-box;height:28px;border-radius:4px;border:1px solid var(--errB);background:var(--ctrl);color:var(--text);padding:0 8px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;outline:none"></td>
+              <td style="padding:0 10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Daily standup</td>
+              <td style="padding:0 10px;color:var(--muted);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">8:30</td>
+              <td style="padding:0 10px;color:var(--muted);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">9:00</td>
+              <td style="padding:0 10px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">30 min</td>
+            </tr>
+            <tr>
+              <td style="height:36px;padding:0 0 0 8px;border-bottom:1px solid var(--rowsep)"><label style="position:relative;display:block;width:20px;height:20px"><input type="checkbox" checked aria-label="Odeslat DEMO-142" style="appearance:none;-webkit-appearance:none;display:block;margin:0;width:20px;height:20px;border-radius:4px;background:var(--accent)"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--accentFg);pointer-events:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span></label></td>
+              <td style="padding:0 10px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--accentText);border-bottom:1px solid var(--rowsep)">DEMO-142</td>
+              <td style="padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Implementace validace formuláře</td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">9:00</td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">10:45</td>
+              <td style="padding:0 10px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">1 h 45 min</td>
+            </tr>
+            <tr>
+              <td style="height:36px;padding:0 0 0 8px;border-bottom:1px solid var(--rowsep)"><label style="position:relative;display:block;width:20px;height:20px"><input type="checkbox" checked aria-label="Odeslat CORE-88" style="appearance:none;-webkit-appearance:none;display:block;margin:0;width:20px;height:20px;border-radius:4px;background:var(--accent)"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--accentFg);pointer-events:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span></label></td>
+              <td style="padding:0 10px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--indigoText);border-bottom:1px solid var(--rowsep)">CORE-88</td>
+              <td style="padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Code review PR #234</td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">10:45</td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">11:30</td>
+              <td style="padding:0 10px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">45 min</td>
+            </tr>
+            <tr>
+              <td style="height:36px;padding:0 0 0 8px;border-bottom:1px solid var(--rowsep)"><label style="position:relative;display:block;width:20px;height:20px"><input type="checkbox" checked aria-label="Odeslat DEMO-147" style="appearance:none;-webkit-appearance:none;display:block;margin:0;width:20px;height:20px;border-radius:4px;background:var(--accent)"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--accentFg);pointer-events:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span></label></td>
+              <td style="padding:0 10px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--accentText);border-bottom:1px solid var(--rowsep)">DEMO-147</td>
+              <td style="padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Doplnění unit testů</td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">11:30</td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">12:00</td>
+              <td style="padding:0 10px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">30 min</td>
+            </tr>
+            <tr>
+              <td style="height:36px;padding:0 0 0 8px;border-bottom:1px solid var(--rowsep)"><label style="position:relative;display:block;width:20px;height:20px"><input type="checkbox" checked aria-label="Odeslat CORE-91" style="appearance:none;-webkit-appearance:none;display:block;margin:0;width:20px;height:20px;border-radius:4px;background:var(--accent)"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--accentFg);pointer-events:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span></label></td>
+              <td style="padding:0 10px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--indigoText);border-bottom:1px solid var(--rowsep)">CORE-91</td>
+              <td style="padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Fix: race condition v plugin loaderu</td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">13:00</td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">14:15</td>
+              <td style="padding:0 10px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">1 h 15 min</td>
+            </tr>
+            <tr>
+              <td style="height:36px;padding:0 0 0 8px;border-bottom:1px solid var(--rowsep)"><input type="checkbox" aria-label="Odeslat Plánování sprintu" style="appearance:none;-webkit-appearance:none;display:block;margin:0;width:20px;height:20px;box-sizing:border-box;border-radius:4px;border:1px solid var(--cbb);background:var(--ctrl)"></td>
+              <td style="padding:0 6px;border-bottom:1px solid var(--rowsep)"><input aria-label="Ticket pro Plánování sprintu" placeholder="Doplň ticket" style="width:100%;box-sizing:border-box;height:28px;border-radius:4px;border:1px solid var(--errB);background:var(--ctrl);color:var(--text);padding:0 8px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;outline:none"></td>
+              <td style="padding:0 10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rowsep)">Plánování sprintu</td>
+              <td style="padding:0 10px;color:var(--muted);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">14:15</td>
+              <td style="padding:0 10px;color:var(--muted);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">15:00</td>
+              <td style="padding:0 10px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rowsep)">45 min</td>
+            </tr>
+            <tr>
+              <td style="height:36px;padding:0 0 0 8px"><label style="position:relative;display:block;width:20px;height:20px"><input type="checkbox" checked aria-label="Odeslat DEMO-151" style="appearance:none;-webkit-appearance:none;display:block;margin:0;width:20px;height:20px;border-radius:4px;background:var(--accent)"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--accentFg);pointer-events:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span></label></td>
+              <td style="padding:0 10px;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--accentText)">DEMO-151</td>
+              <td style="padding:0 6px"><input aria-label="Popis DEMO-151" value="Prototyp integrace s externím API – REST klient" style="width:100%;box-sizing:border-box;height:28px;border-radius:4px;border:1px solid var(--ctrlb);border-bottom:2px solid var(--accent);background:var(--field);color:var(--text);padding:0 8px;font-family:inherit;font-size:14px;outline:none"></td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums">15:00</td>
+              <td style="padding:0 10px;font-variant-numeric:tabular-nums">16:30</td>
+              <td style="padding:0 10px;text-align:right;font-variant-numeric:tabular-nums">1 h 30 min</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- footer -->
+    <div style="flex:none;background:var(--footer);border-top:1px solid var(--cardb);padding:16px 24px;display:flex;align-items:center;gap:10px">
+      <button type="button" style="height:32px;border:0;border-radius:4px;background:transparent;color:var(--text);font-family:inherit;font-size:14px;padding:0 10px;display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>Obnovit</button>
+      <span style="color:var(--sec)">5 ze 7 vybráno</span>
+      <span style="flex:1"></span>
+      <span style="color:var(--sec);margin-right:8px">Celkem <b style="color:var(--text);font-weight:600;font-variant-numeric:tabular-nums">5 h 45 min</b></span>
+      <button type="button" style="height:32px;min-width:110px;border:1px solid var(--ctrlb);border-radius:4px;background:var(--ctrl);color:var(--text);font-family:inherit;font-size:14px;padding:0 16px">Zavřít</button>
+      <button type="submit" style="height:32px;min-width:110px;border:0;border-radius:4px;background:var(--accent);color:var(--accentFg);font-family:inherit;font-size:14px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8" /><path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742" /><path d="m9 16 3-3 3 3" /></svg>Odeslat 5 záznamů</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":840}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = !!(this.props.dark ?? false);
+    const L = {
+      mica: '#eef1f6', layer: '#fbfbfc', winb: 'rgba(0,0,0,.14)', winsh: '0 32px 64px rgba(0,0,0,.28),0 2px 21px rgba(0,0,0,.2)', footer: '#e8ecf2',
+      cardb: 'rgba(0,0,0,.07)', text: '#1a1a1a', sec: '#5e5e5e', muted: '#707070', sep: 'rgba(0,0,0,.08)', rowsep: 'rgba(0,0,0,.05)',
+      ctrl: 'rgba(255,255,255,.8)', ctrlb: 'rgba(0,0,0,.09)', field: '#ffffff', cbb: 'rgba(0,0,0,.45)',
+      accent: '#005fb8', accentFg: '#ffffff', accentText: '#005fb8', indigoText: '#5250b8',
+      warnBg: '#fff4ce', warnB: 'rgba(0,0,0,.06)', warnIcon: '#9d5d00', warnIconFg: '#ffffff', errB: '#c42b1c'
+    };
+    const D = {
+      mica: '#1d2129', layer: '#24272e', winb: 'rgba(255,255,255,.10)', winsh: '0 32px 64px rgba(0,0,0,.6),0 2px 21px rgba(0,0,0,.5)', footer: '#191c23',
+      cardb: 'rgba(255,255,255,.07)', text: '#ffffff', sec: '#c5c5c5', muted: '#9a9a9a', sep: 'rgba(255,255,255,.08)', rowsep: 'rgba(255,255,255,.05)',
+      ctrl: 'rgba(255,255,255,.06)', ctrlb: 'rgba(255,255,255,.09)', field: '#1f1f1f', cbb: 'rgba(255,255,255,.6)',
+      accent: '#60cdff', accentFg: '#000000', accentText: '#60cdff', indigoText: '#b0aeff',
+      warnBg: '#433519', warnB: 'rgba(255,255,255,.06)', warnIcon: '#fce100', warnIconFg: '#000000', errB: '#ff99a4'
+    };
+    const t = dark ? D : L;
+    return { dark, vars: Object.keys(t).map(k => '--' + k + ':' + t[k]).join(';') };
+  }
+}
+</script>
+</body>
+</html>
