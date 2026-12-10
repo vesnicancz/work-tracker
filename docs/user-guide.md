@@ -289,7 +289,7 @@ Postup (předpokládá, že je alespoň jeden worklog plugin povolený):
 4. Zavolá povolený `IWorklogUploadPlugin`. Pokud máš více worklog pluginů povolených, příkaz bez `--provider=<id>` skončí chybou a vypíše je, aby worklogy neodešly do jiného systému, než jsi chtěl. Plugin vybereš přes `--provider=<id>` (s rovnítkem, varianta s mezerou nefunguje), jeho id vypíše `providers`. Ten ukazuje i vypnuté pluginy, a ty odeslání odmítnou, protože nejsou inicializované.
 5. U týdenního odesílání se při částečném úspěchu vypíše seznam selhaných dnů a důvody.
 
-Odesílají se jen dokončené záznamy (s koncem). Neplatné záznamy (např. delší než 24 h) aplikace přeskočí a zapíše to do logu.
+Odesílají se jen dokončené záznamy (s koncem). Neplatné záznamy (např. delší než 24 h) a záznamy bez ticketu u pluginu, který ticket vyžaduje (Tempo), aplikace pluginu nepošle: vypíše je mezi neúspěšnými i s důvodem (`No ticket, which the provider requires`), ostatní odešle a `send` skončí s exit kódem `1`.
 
 > **Pozor — konfigurace pluginů:** CLI pluginy načítá a povoluje podle `settings.json`, který zapisuje GUI. Zapnout a nastavit plugin proto jde jen v GUI; dokud tam žádný worklog plugin povolený není, skončí `send` po náhledu a potvrzení chybou `No worklog upload plugin available`. Když není co odeslat, vypíše jen `No completed entries to send` a vrátí `0`. Aktuální stav ukáže `WorkTracker.CLI providers`.
 
@@ -489,7 +489,8 @@ Otevře se po stisku **Odeslat záznamy práce** (v levém panelu dole).
 - **Ticket**, **Popis** — textboxy, hodnoty můžeš přímo přepsat.
 - V **Časovém** módu: **Začátek**, **Konec** (textboxy) a **Trvání** (read-only, přepočítává se automaticky z časů).
 - V **Agregovaném** módu: sloupce Začátek/Konec zmizí (nejsou u skupinového záznamu smysluplné) a **Trvání se stává editovatelným** textboxem — akceptuje formáty `H:MM`, `Xh Ym`, `Xh`, `Ym` nebo prosté číslo v minutách.
-- Záznamy s validační chybou mají červený rámeček; tooltip ukazuje důvod.
+- Záznamy s chybou mají červený rámeček; tooltip ukazuje důvod.
+- Když vybraný plugin vyžaduje ticket (Tempo), řádek bez ticketu je chybný už v náhledu („Bez ticketu, cílový systém ho vyžaduje.“), není zaškrtnutý a zaškrtnout nejde; hromadné označení i invertování ho přeskočí. Jakmile ticket doplníš, chyba zmizí a řádek dostane zpět zaškrtnutí, které měl předtím: řádek, který jsi sám/sama odškrtl/a, zůstane odškrtnutý. Totéž platí v agregovaném módu i pro všechny dny týdne. Stejně se zaškrtnutí vrátí po přepnutí na plugin, který ticket nevyžaduje (Goran G3).
 
 > **Změny v dialogu se do databáze nepropisují.** Upravené hodnoty putují jen do pluginu při stisku **Odeslat** — původní záznamy v hlavním seznamu zůstanou beze změn. Tlačítkem **Obnovit** kdykoli vrátíš všechny úpravy zpátky na původní hodnoty z DB. Pokud chceš změnit záznam trvale, uprav ho v hlavním okně (ikona ✎ v akcích nebo dvojklikem na řádek).
 
@@ -626,7 +627,7 @@ Kliknutím na hlavičku skupinu rozbalíš nebo sbalíš (`ToggleGroupCommand`).
 
 Interně pipeline:
 
-- Do náhledu se dostanou jen ukončené záznamy (s `EndTime`). Odešle se všechno zaškrtnuté, co projde `IWorklogValidator` (stejná kontrola jako u `send` v CLI). Řádek, který neprojde, se označí jako chybný s důvodem. Ostatní chyby hlásí až plugin.
+- Do náhledu se dostanou jen ukončené záznamy (s `EndTime`). Odešle se všechno zaškrtnuté, co projde `IWorklogValidator` a má pole, která plugin vyžaduje (`RequiredFields`; stejná kontrola jako u `send` v CLI). Řádek, který neprojde, se označí jako chybný s důvodem. Ostatní chyby hlásí až plugin.
 - V **Agregovaném** módu náhled už přijde seskupený per den podle `(TicketId, Description)` se součtem v `DurationMinutes`.
 - Záznamy se mapují přes `WorklogMapper` na `PluginWorklogEntry`.
 - Service ověří, že zvolený plugin daný mód inzeruje (`SupportedModes.HasFlag(mode)`), jinak vrátí `Failure`.
@@ -889,9 +890,7 @@ Aplikace zkusí `Process.Start` s přihlašovací URL, ale na některých linuxo
 
 Aktivní (nedokončené) záznamy se do odeslání vůbec nedostanou — musí mít `EndTime`.
 
-V GUI i v CLI (`send`) `IWorklogValidator` neodešle záznamy, které mají konec před začátkem, nulovou nebo zápornou délku nebo jsou delší než 24 h. Takový záznam se vykáže jako neúspěšný i s důvodem a `send` pak skončí s exit kódem `1`. Záznam začatý a ukončený během jedné minuty se odešle jako jedna minuta.
-
-V GUI se validátor nepoužívá: odešle se všechno zaškrtnuté a chybné řádky dialog označí červeně až podle chyby z pluginu.
+V GUI i v CLI (`send`) `IWorklogValidator` neodešle záznamy, které mají konec před začátkem, nulovou nebo zápornou délku nebo jsou delší než 24 h. Stejně tak se neodešle záznam bez ticketu do pluginu, který ticket vyžaduje (Tempo). Takový záznam se vykáže jako neúspěšný i s důvodem a `send` pak skončí s exit kódem `1`; v GUI se řádek označí červeně. Záznam začatý a ukončený během jedné minuty se odešle jako jedna minuta.
 
 ### Kde najdu logy
 

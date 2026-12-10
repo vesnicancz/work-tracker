@@ -17,7 +17,8 @@ public class ResultErrorLocalizationTests
 		WorkEntryErrors.PlanOutdated,
 		WorkEntryErrors.NoActiveWork,
 		WorkEntryErrors.InvalidEndTime,
-		WorkEntryErrors.NotFound(1)
+		WorkEntryErrors.NotFound(1),
+		WorklogErrors.MissingTicket
 	];
 
 	[Theory]
@@ -46,6 +47,25 @@ public class ResultErrorLocalizationTests
 
 		text.Should().NotBe(WorkEntryErrors.Overlap.Message);
 		text.Should().Contain("překrývá");
+	}
+
+	[Fact]
+	public void SubmissionErrorWithACode_IsShownInTheLanguageOfTheApplication()
+	{
+		var localization = new LocalizationService(CultureInfo.CurrentUICulture);
+		localization.ApplyLanguage("cs");
+
+		var text = localization.LocalizeError(new SubmissionError { ErrorMessage = WorklogErrors.MissingTicket.Message, ErrorDetail = WorklogErrors.MissingTicket });
+
+		text.Should().Contain("Bez ticketu");
+	}
+
+	[Fact]
+	public void SubmissionErrorWithoutACode_KeepsItsText()
+	{
+		var localization = new LocalizationService(CultureInfo.CurrentUICulture);
+
+		localization.LocalizeError(new SubmissionError { ErrorMessage = "Rejected by server" }).Should().Be("Rejected by server");
 	}
 
 	[Fact]

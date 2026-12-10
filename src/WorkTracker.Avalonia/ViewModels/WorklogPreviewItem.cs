@@ -26,9 +26,12 @@ public class WorklogPreviewItem : ObservableObject
 	private bool _isSelected = true;
 
 	// Error state
-	private bool _hasError;
+	private string? _failure;
 
-	private string? _errorMessage;
+	private string? _missingFieldsError;
+
+	// Whether the row was selected when it began to lack a field
+	private bool _selectedBeforeMissingField;
 
 	// Original values for reset
 	private string? _originalTicketId;
@@ -87,22 +90,93 @@ public class WorklogPreviewItem : ObservableObject
 	/// </summary>
 	public bool IsAggregated { get; set; }
 
+	/// <summary>
+	/// Whether the row is to be sent. A row that can't be selected stays unselected.
+	/// </summary>
 	public bool IsSelected
 	{
 		get => _isSelected;
-		set => SetProperty(ref _isSelected, value);
+		set
+		{
+			if (value && !CanBeSelected)
+			{
+				// Notify so a checkbox that moved on its own snaps back
+				OnPropertyChanged();
+				return;
+			}
+
+			SetProperty(ref _isSelected, value);
+		}
 	}
 
-	public bool HasError
+	/// <summary>
+	/// False while the row lacks a field the provider requires: the provider would reject it.
+	/// </summary>
+	public bool CanBeSelected => _missingFieldsError == null;
+
+	/// <summary>
+	/// The row is shown as wrong: it lacks a field the provider requires, or its last submission failed.
+	/// </summary>
+	public bool HasError => ErrorMessage != null;
+
+	/// <summary>
+	/// What is wrong with the row. A missing field comes first, because it has to be fixed before the
+	/// row can be sent again.
+	/// </summary>
+	public string? ErrorMessage => _missingFieldsError ?? _failure;
+
+	/// <summary>
+	/// Whether the last submission of this row failed.
+	/// </summary>
+	public bool HasFailed => _failure != null;
+
+	public void MarkFailed(string message)
 	{
-		get => _hasError;
-		set => SetProperty(ref _hasError, value);
+		_failure = message;
+		OnErrorChanged();
 	}
 
-	public string? ErrorMessage
+	/// <summary>
+	/// Forgets the failure of the last submission. A missing field stays.
+	/// </summary>
+	public void ClearFailure()
 	{
-		get => _errorMessage;
-		set => SetProperty(ref _errorMessage, value);
+		_failure = null;
+		OnErrorChanged();
+	}
+
+	/// <summary>
+	/// Shows that the row lacks a field the provider requires, or with null that it lacks none. A row
+	/// that lacks one is unselected; once it lacks none again, it gets back the selection it had
+	/// before, so a row the user left out stays out.
+	/// </summary>
+	public void SetMissingFieldsError(string? message)
+	{
+		var wasMissing = _missingFieldsError != null;
+		if (message != null && !wasMissing)
+		{
+			_selectedBeforeMissingField = _isSelected;
+		}
+
+		_missingFieldsError = message;
+		OnPropertyChanged(nameof(CanBeSelected));
+		OnErrorChanged();
+
+		if (message != null)
+		{
+			IsSelected = false;
+		}
+		else if (wasMissing)
+		{
+			IsSelected = _selectedBeforeMissingField;
+		}
+	}
+
+	private void OnErrorChanged()
+	{
+		OnPropertyChanged(nameof(HasError));
+		OnPropertyChanged(nameof(ErrorMessage));
+		OnPropertyChanged(nameof(HasFailed));
 	}
 
 	public string? TicketId
@@ -322,12 +396,6 @@ public class WorklogPreviewItem : ObservableObject
 		StartTime = _originalStartTime;
 		EndTime = _originalEndTime;
 		IsSelected = true;
-	}
-
-	public void ClearError()
-	{
-		HasError = false;
-		ErrorMessage = null;
 	}
 
 	private void UpdateDurationFromTimes()

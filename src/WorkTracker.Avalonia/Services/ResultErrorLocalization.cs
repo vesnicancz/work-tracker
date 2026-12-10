@@ -11,7 +11,22 @@ public static class ResultErrorLocalization
 	public static string LocalizeError(this ILocalizationService localization, Result result)
 	{
 		return result.ErrorDetail is { } error
-			? localization.GetFormattedString($"Error{error.Code}", error.Args)
+			? localization.LocalizeError(error)
 			: result.Error;
+	}
+
+	/// <summary>
+	/// Why a worklog was not submitted, in the language of the application when the reason has a code.
+	/// </summary>
+	public static string LocalizeError(this ILocalizationService localization, SubmissionError error)
+	{
+		return error.ErrorDetail is { } detail
+			? localization.LocalizeError(detail)
+			: error.ErrorMessage;
+	}
+
+	public static string LocalizeError(this ILocalizationService localization, ResultError error)
+	{
+		return localization.GetFormattedString($"Error{error.Code}", error.Args);
 	}
 }

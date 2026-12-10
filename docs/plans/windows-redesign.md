@@ -1,6 +1,6 @@
 # Windows 11 nativní vzhled
 
-**Stav:** rozhodnutí W1–W5 potvrzena 2026-12-09, implementace běží po částech (viz *Pořadí dodávky*). Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den), implementace běží po částech (viz *Pořadí dodávky*). Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Sesterský plán k [macos-redesign.md](macos-redesign.md). Obě platformy mají stejný obsah a stejné nové funkce, liší se jazykem ovládání. Co je společné, je popsané tam a tady se na to jen odkazuje — **implementuje se jednou pro obě platformy**.
 
@@ -15,6 +15,8 @@ Vizuální návrh je na canvasu na stránce *Windows* (soukromý, otevře ho jen
 | `Win-Tray.png`, `Win-Tray-Dark.png` | Flyout z oznamovací oblasti |
 | `Win-Dialog-Dark.png` | Úprava záznamu jako ContentDialog |
 | `Win-Settings.png`, `Win-Settings-Dark.png` | Okno Nastavení |
+| `Win-Submit.png`, `Win-Submit-Dark.png` | Odeslání worklogů, časový režim, jeden den |
+| `Win-Submit-Agg.png`, `Win-Submit-Agg-Dark.png` | Odeslání worklogů, agregovaný režim, celý týden |
 
 ## Proč
 
@@ -118,7 +120,7 @@ Podle `Win-Main.png` / `Win-Main-Dark.png`. Layout sdílej s macOS tam, kde to j
 - **Úprava záznamu (W4)** podle `Win-Dialog-Dark.png`: šířka 480, zaoblení 8, nad smoke vrstvou (černá @ 42 %) uprostřed okna. Titulek 20 semibold; popisky nad poli; DatePicker jako tři segmenty (den / měsíc / rok) a TimePicker dva segmenty (hodiny / minuty); checkbox *Nastavit čas ukončení*; pod koncem „Trvání …“. Spodní pruh tmavší (`#202020` / `#F3F3F3`) s tlačítky stejné šířky *Uložit* (akcent) a *Zrušit*. Enter = Uložit, Esc = Zrušit. Validace a dialog překryvu beze změny.
   - Implementace: overlay uvnitř `MainWindow` řízený z `DialogService` přes `TaskCompletionSource`, kontrakt `IDialogService` beze změny. **Jeden host pro macOS sheet i Windows ContentDialog**, liší se jen šablonou. Když je okno skryté (globální zkratka, tray), nejdřív se ukáže.
 - **Nastavení** podle `Win-Settings.png`: okno 820×660, titlebar 48 s „Nastavení“ a jen tlačítkem zavřít. Vlevo navigace 220 (Obecné, Oblíbené, Pomodoro, Pluginy, O aplikaci; vybraná položka má výplň a akcentový proužek). Vpravo vrstva obsahu s titulkem stránky 28 semibold, skupinami (14 semibold) a kartami 56+ px: ikona 20, název 14, popis 12 sekundárně, ovládací prvek vpravo (ComboBox min. 200 px, ToggleSwitch s textem Zapnuto/Vypnuto vlevo). Ostatní stránky ve stejném stylu (Pluginy: karta na plugin s rozbalováním, jako SettingsExpander). Tlačítka Uložit/Zrušit mizí (W1).
-- `SubmitWorklogDialog`, `SuggestionsWindow`, `MessageBoxWindow`: jen nové tokeny a nativní rámeček, bez změny layoutu. `MessageBoxWindow` může na Windows rovnou použít ContentDialog host z W4.
+- `SuggestionsWindow`, `MessageBoxWindow`: jen nové tokeny a nativní rámeček, bez změny layoutu. `MessageBoxWindow` může na Windows rovnou použít ContentDialog host z W4. Dialog odeslání worklogů má vlastní návrh, viz F6.
 
 ### F4 — Flyout z oznamovací oblasti (W5)
 
@@ -133,6 +135,16 @@ Podle `Win-Tray.png`. Šířka 360, zaoblení 8, akrylové pozadí, 12 px nad hl
 ### F5 — Nové funkce (W3)
 
 Viz F5 v macOS plánu. Implementace je společná; na Windows je jen jiný vzhled karty.
+
+### F6 — Dialog odeslání worklogů
+
+Podle `Win-Submit.png` / `Win-Submit-Dark.png` (časový režim, jeden den) a `Win-Submit-Agg.png` / `Win-Submit-Agg-Dark.png` (agregovaný režim, celý týden). Obsah, chování, stavy, klávesnice a rozhodnutí **R6** (záznamy bez ticketu předem) a **R7** (počet sloučených záznamů) jsou společné a popisuje je F6 v [macos-redesign.md](macos-redesign.md); tady jsou jen rozdíly vzhledu.
+
+- **Forma: samostatné okno, ne ContentDialog.** ContentDialog je ve Windows pro krátký obsah a tabulka se do něj nevejde. Okno 880×600 (s týdnem až 880×720), Mica, zaoblení 8, modální k hlavnímu oknu a posunuté přes něj, titlebar 48 s ikonou `cloud-upload` a „Odeslat worklogy“, jen tlačítko zavřít. Bez podtitulku; vysvětlení jde do InfoBaru.
+- **Řádek voleb:** `CalendarDatePicker` (den „9. 12. 2026“, týden „7.–13. 12. 2026“), `CheckBox` *Celý týden*, `RadioButton` *Časový* / *Agregovaný* vedle sebe, vpravo „Odeslat do“ a `ComboBox` min. 190 px.
+- **InfoBar (warning)** pod volbami, jen když jsou v náhledu chybné řádky: tučně počet („2 záznamy nemají ticket.“) a vysvětlení („Tempo je nepřijme, proto nejsou vybrané. Ticket můžeš doplnit přímo v tabulce.“, název pluginu z `SelectedProvider`). V agregovaném režimu přidává větu o sčítání. Pozadí `WarningTint`, ikona v kruhu, zaoblení 4.
+- **Tabulka** na vrstvě obsahu (karta, zaoblení 8): checkbox 20 px (akcentový, zatržení v `AccentForeground`), linky mezi řádky `RowSeparator`, žádné střídání. Řádek 36 (agregovaně 34), hlavička 12 semibold sekundární. Prázdný ticket (R6) je rovnou `TextBox` „Doplň ticket“ s červeným okrajem (`DangerText`), editovaná buňka `TextBox` s akcentovou spodní linkou 2 px. Nadpis dne 14 semibold, „vybráno …“ 12 vpravo.
+- **Patička** jako u dialogů Windows: tmavší pruh (`DialogFooterBackground`), padding 16/24. Vlevo *Obnovit* (`rotate-ccw`, bez pozadí) a stav „5 ze 7 vybráno“, vpravo „Celkem **5 h 45 min**“, standardní tlačítko *Zavřít* a akcentové *Odeslat 5 záznamů* / *Odeslat 8 worklogů* s `cloud-upload`, obě min. 110 px.
 
 ## Akceptační kritéria
 
@@ -151,7 +163,7 @@ Viz F5 v macOS plánu. Implementace je společná; na Windows je jen jiný vzhle
 - Vlastní vzhled pro Linux, flyout z oznamovací oblasti na Linuxu (zůstává kontextové menu).
 - Maximalizace a změna velikosti okna, Snap Layouts.
 - Widgety, Jump List, notifikace s tlačítky.
-- Jakékoli změny v Application, Domain, Infrastructure a pluginech.
+- Jakékoli změny v Application, Domain, Infrastructure a pluginech, kromě R6 a R7 z macOS plánu.
 
 ## Pořadí dodávky
 
@@ -163,6 +175,7 @@ Společné pro oba plány, každý bod je samostatný PR:
 4. Nastavení včetně ukládání bez Uložit/Zrušit (F3).
 5. Flyout z oznamovací oblasti na Windows (F4).
 6. Spike a menu bar na macOS (F0 a F4 v macOS plánu).
+7. Dialog odeslání worklogů na obou platformách (F6 v obou plánech). R6 a R7 každé jako samostatný PR před ním.
 
 ## Zjištění
 

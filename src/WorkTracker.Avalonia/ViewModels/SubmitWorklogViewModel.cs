@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Application.Common;
 using WorkTracker.Application.DTOs;
+using WorkTracker.Application.Services;
 using WorkTracker.Plugin.Abstractions;
 using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
@@ -228,8 +229,27 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 
 			OnPropertyChanged(nameof(CanUseTimedMode));
 			OnPropertyChanged(nameof(CanUseAggregatedMode));
-			SendCommand.NotifyCanExecuteChanged();
-			RetryFailedCommand.NotifyCanExecuteChanged();
+
+			var selectionChanged = false;
+			WithSuppressedRecalculation(() =>
+			{
+				foreach (var row in WorklogRows)
+				{
+					var wasSelected = row.IsSelected;
+					ApplyRequiredFields(row);
+					selectionChanged |= row.IsSelected != wasSelected;
+				}
+			});
+
+			if (selectionChanged)
+			{
+				RecalculateTotals();
+			}
+			else
+			{
+				SendCommand.NotifyCanExecuteChanged();
+				RetryFailedCommand.NotifyCanExecuteChanged();
+			}
 
 			// The selection made while restoring must not rewrite settings; its mode is already set.
 			if (_suppressSelectionSync || value == null)
@@ -437,11 +457,11 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 
 			foreach (var item in WorklogRows)
 			{
+				ApplyRequiredFields(item);
 				item.PropertyChanged += OnWorklogItemPropertyChanged;
 			}
 
-			TotalTimeDisplay = DurationFormatter.Format(WorklogRows.Sum(i => i.Duration));
-			StatusMessage = _localization.GetFormattedString("ReadyToSubmit", WorklogRows.Count());
+			RecalculateTotals();
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
@@ -513,7 +533,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		}
 	}
 
-	private bool CanRetryFailed() => !IsSending && !IsLoading && HasFailedItems && WorklogRows.Any(i => i.HasError && i.IsSelected) && SelectedProvider != null;
+	private bool CanRetryFailed() => !IsSending && !IsLoading && HasFailedItems && WorklogRows.Any(i => i.HasFailed && i.IsSelected) && SelectedProvider != null;
 
 	private async Task RetryFailedAsync()
 	{
@@ -528,7 +548,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 			IsSending = true;
 			StatusMessage = _localization["RetryingFailed"];
 
-			var failedRows = WorklogRows.Where(i => i.HasError && i.IsSelected).ToList();
+			var failedRows = WorklogRows.Where(i => i.HasFailed && i.IsSelected).ToList();
 			await SubmitRowsAsync(SelectedProvider, failedRows, failedRows);
 		}
 		catch (Exception ex)
@@ -557,17 +577,17 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		{
 			foreach (var row in rowsAnsweredFor)
 			{
-				row.ClearError();
+				row.ClearFailure();
 			}
 
 			MarkFailedRows(rows, outcome.Errors);
 		}
 
-		HasFailedItems = WorklogRows.Any(i => i.HasError);
+		HasFailedItems = WorklogRows.Any(i => i.HasFailed);
 		StatusMessage = outcome.StatusMessage;
 	}
 
-	private static void MarkFailedRows(IReadOnlyList<WorklogPreviewItem> rows, IReadOnlyList<SubmissionError> errors)
+	private void MarkFailedRows(IReadOnlyList<WorklogPreviewItem> rows, IReadOnlyList<SubmissionError> errors)
 	{
 		foreach (var error in errors)
 		{
@@ -575,10 +595,20 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 			// through; the failure still counts in the status message and the service logged it.
 			if (error.WorklogIndex is { } index)
 			{
-				rows[index].HasError = true;
-				rows[index].ErrorMessage = error.ErrorMessage;
+				rows[index].MarkFailed(_localization.LocalizeError(error));
 			}
 		}
+	}
+
+	/// <summary>
+	/// Puts a row that lacks a field the selected provider requires into its error state, where it can't
+	/// be selected, and takes a row that lacks none out of it.
+	/// </summary>
+	private void ApplyRequiredFields(WorklogPreviewItem row)
+	{
+		var required = SelectedProvider?.RequiredFields ?? WorklogFields.None;
+		var missing = RequiredWorklogFields.FindMissing(row.ToWorklog(), required);
+		row.SetMissingFieldsError(missing is null ? null : _localization.LocalizeError(missing));
 	}
 
 	private void Cancel()
@@ -600,7 +630,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 			foreach (var row in WorklogRows)
 			{
 				row.RestoreOriginalValues();
-				row.ClearError();
+				row.ClearFailure();
 			}
 		});
 		HasFailedItems = false;
@@ -612,7 +642,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	{
 		WithSuppressedRecalculation(() =>
 		{
-			foreach (var row in WorklogRows)
+			foreach (var row in WorklogRows.Where(r => r.CanBeSelected))
 			{
 				row.IsSelected = !row.IsSelected;
 			}
@@ -624,7 +654,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	{
 		WithSuppressedRecalculation(() =>
 		{
-			foreach (var row in WorklogRows)
+			foreach (var row in WorklogRows.Where(r => r.CanBeSelected))
 			{
 				row.IsSelected = true;
 			}
@@ -656,6 +686,11 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 
 	private void OnWorklogItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
 	{
+		if (e.PropertyName == nameof(WorklogPreviewItem.TicketId) && sender is WorklogPreviewItem row)
+		{
+			ApplyRequiredFields(row);
+		}
+
 		if (!_suppressRecalculation &&
 			e.PropertyName is nameof(WorklogPreviewItem.Duration) or nameof(WorklogPreviewItem.IsSelected))
 		{

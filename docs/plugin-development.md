@@ -269,6 +269,16 @@ V **Aggregated** módu plugin dostává `PluginWorklogEntry`, kde:
 
 Submission service i base class validují, že předaný `mode` je jedna konkrétní hodnota (ne 0 ani combined flags), takže plugin se tím obvykle nemusí zabývat. Dialog odesílání nabízí vždy všechny providery; módy, které vybraný provider nepodporuje (podle `SupportedModes`), jsou v dialogu zakázané, takže do pluginu nedoteče mode, který nepodporuje.
 
+#### `RequiredFields`
+
+Virtual property `WorklogFields RequiredFields` říká, která pole musí mít každý worklog, aby ho cílový systém přijal. `WorklogFields` je `[Flags]` výčet, dnes s jedinou hodnotou `Ticket`. **Výchozí hodnota je `None`**; plugin, jehož systém worklog bez ticketu odmítne, ji přepíše (tak to dělá Tempo, Goran G3 ne):
+
+```csharp
+public override WorklogFields RequiredFields => WorklogFields.Ticket;
+```
+
+Submission service worklog, kterému povinné pole chybí (ticket je `null` nebo jen mezery), pluginu nepošle a vrátí ho jako neúspěšný s chybou `WorklogErrors.MissingTicket`; ostatní worklogy dávky odejdou. Platí to pro GUI, CLI `send` i odesílání přes MCP (`submit_worklogs`), které v seznamu providerů povinná pole taky vidí. Dialog odesílání takový řádek ukáže jako chybný už v náhledu a nedovolí ho zaškrtnout. Vlastní kontrolu si plugin může a má nechat, aplikace ji jen předbíhá.
+
 ### `WorkSuggestionPluginBase`
 
 Pro pluginy s návrhy úkolů:

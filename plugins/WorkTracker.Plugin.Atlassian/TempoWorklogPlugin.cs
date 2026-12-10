@@ -55,6 +55,8 @@ public sealed class TempoWorklogPlugin(IHttpClientFactory httpClientFactory, ILo
 	public override WorklogSubmissionMode SupportedModes =>
 		WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated;
 
+	public override WorklogFields RequiredFields => WorklogFields.Ticket;
+
 	public override IReadOnlyList<PluginConfigurationField> GetConfigurationFields()
 	{
 		return

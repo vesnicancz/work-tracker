@@ -265,41 +265,83 @@ public class WorklogPreviewItemTests
 	#region Error state
 
 	[Fact]
-	public void HasError_SetTrue_RaisesPropertyChanged()
+	public void MarkFailed_ShowsTheErrorAndRaisesPropertyChanged()
 	{
 		var item = new WorklogPreviewItem();
-		var changed = false;
-		item.PropertyChanged += (_, e) =>
-		{
-			if (e.PropertyName == nameof(WorklogPreviewItem.HasError))
-			{
-				changed = true;
-			}
-		};
+		var changed = new List<string?>();
+		item.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-		item.HasError = true;
+		item.MarkFailed("Something went wrong");
 
-		changed.Should().BeTrue();
+		changed.Should().Contain([nameof(WorklogPreviewItem.HasError), nameof(WorklogPreviewItem.ErrorMessage), nameof(WorklogPreviewItem.HasFailed)]);
 		item.HasError.Should().BeTrue();
+		item.HasFailed.Should().BeTrue();
+		item.ErrorMessage.Should().Be("Something went wrong");
 	}
 
 	[Fact]
-	public void ErrorMessage_Set_RaisesPropertyChanged()
+	public void MissingFieldsError_UnselectsTheRowAndKeepsItUnselectable()
+	{
+		var item = new WorklogPreviewItem { IsSelected = true };
+
+		item.SetMissingFieldsError("No ticket");
+		item.IsSelected = true;
+
+		item.IsSelected.Should().BeFalse();
+		item.CanBeSelected.Should().BeFalse();
+		item.HasError.Should().BeTrue();
+		item.HasFailed.Should().BeFalse("nothing was sent");
+		item.ErrorMessage.Should().Be("No ticket");
+	}
+
+	[Fact]
+	public void MissingFieldsError_Cleared_SelectsTheRowAgainAndShowsAnEarlierFailure()
 	{
 		var item = new WorklogPreviewItem();
-		var changed = false;
-		item.PropertyChanged += (_, e) =>
-		{
-			if (e.PropertyName == nameof(WorklogPreviewItem.ErrorMessage))
-			{
-				changed = true;
-			}
-		};
+		item.MarkFailed("Conflict");
+		item.SetMissingFieldsError("No ticket");
 
-		item.ErrorMessage = "Something went wrong";
+		item.SetMissingFieldsError(null);
 
-		changed.Should().BeTrue();
-		item.ErrorMessage.Should().Be("Something went wrong");
+		item.IsSelected.Should().BeTrue();
+		item.CanBeSelected.Should().BeTrue();
+		item.ErrorMessage.Should().Be("Conflict");
+	}
+
+	[Fact]
+	public void MissingFieldsError_ClearedOnARowTheUserLeftOut_LeavesItOut()
+	{
+		var item = new WorklogPreviewItem { IsSelected = false };
+		item.SetMissingFieldsError("No ticket");
+		item.SetMissingFieldsError("No ticket");
+
+		item.SetMissingFieldsError(null);
+
+		item.IsSelected.Should().BeFalse();
+		item.CanBeSelected.Should().BeTrue();
+	}
+
+	[Fact]
+	public void MissingFieldsError_ClearedOnARowThatHadNone_KeepsTheSelection()
+	{
+		var item = new WorklogPreviewItem { IsSelected = false };
+
+		item.SetMissingFieldsError(null);
+
+		item.IsSelected.Should().BeFalse();
+	}
+
+	[Fact]
+	public void ClearFailure_KeepsAMissingField()
+	{
+		var item = new WorklogPreviewItem();
+		item.MarkFailed("Conflict");
+		item.SetMissingFieldsError("No ticket");
+
+		item.ClearFailure();
+
+		item.HasFailed.Should().BeFalse();
+		item.ErrorMessage.Should().Be("No ticket");
 	}
 
 	#endregion

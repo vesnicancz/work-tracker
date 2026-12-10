@@ -878,6 +878,27 @@ public sealed class RemoteControlHostTests : IDisposable
 		_feedback.Verify(f => f.ReportFailureAsync("SubmissionPartial: 1, Tempo, 1", It.IsAny<CancellationToken>()), Times.Once);
 	}
 
+	[Fact]
+	public async Task SubmitWorklogs_ErrorWithACode_ReturnsItLocalized()
+	{
+		var missingTicket = new SubmissionError { ErrorMessage = WorklogErrors.MissingTicket.Message, ErrorDetail = WorklogErrors.MissingTicket, WorklogIndex = 0 };
+		SetUpSubmission(
+			Result.Success(new SubmissionResult { TotalEntries = 1, FailedEntries = 1, Errors = [missingTicket] }),
+			Worklog());
+
+		var result = await _host.SubmitWorklogsAsync(Today, RemoteWorkedTimePeriod.Day, WorklogSubmissionMode.Timed, "tempo", TestToken);
+
+		result.Value!.Errors.Should().Equal(new RemoteSubmissionError(0, "ErrorMissingTicket: "));
+	}
+
+	[Fact]
+	public void GetWorklogProviders_PassesOnTheRequiredFields()
+	{
+		_submission.Setup(s => s.GetAvailableProviders()).Returns([new ProviderInfo { Id = "tempo", Name = "Tempo", RequiredFields = WorklogFields.Ticket }]);
+
+		_host.GetWorklogProviders().Should().ContainSingle().Which.RequiredFields.Should().Be(WorklogFields.Ticket);
+	}
+
 	[Theory]
 	[InlineData(WorklogSubmissionMode.Aggregated)]
 	[InlineData(WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated)]

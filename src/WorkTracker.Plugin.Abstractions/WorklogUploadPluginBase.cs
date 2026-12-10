@@ -13,6 +13,12 @@ public abstract class WorklogUploadPluginBase(ILogger logger) : PluginBase(logge
 	/// </summary>
 	public virtual WorklogSubmissionMode SupportedModes => WorklogSubmissionMode.Timed;
 
+	/// <summary>
+	/// Fields every worklog must have. Defaults to <see cref="WorklogFields.None"/>; a plugin whose target
+	/// system rejects a worklog without one of them overrides it.
+	/// </summary>
+	public virtual WorklogFields RequiredFields => WorklogFields.None;
+
 	public abstract Task<PluginResult<bool>> TestConnectionAsync(IProgress<string>? progress, CancellationToken cancellationToken);
 
 	public abstract Task<PluginResult<bool>> UploadWorklogAsync(PluginWorklogEntry worklog, CancellationToken cancellationToken);
