@@ -19,7 +19,10 @@ public sealed class LocalizationService : ILocalizationService
 	/// </summary>
 	private const string IndexerPropertyName = "Item";
 
+	private const string MacOSSuffix = "_MacOS";
+
 	private readonly ResourceManager _resourceManager;
+	private readonly string? _platformSuffix;
 	private readonly CultureInfo _systemCulture;
 	private CultureInfo _currentCulture;
 	private string _currentLanguage = LanguageCatalog.SystemLanguage;
@@ -38,10 +41,18 @@ public sealed class LocalizationService : ILocalizationService
 	/// <see cref="CultureInfo.CurrentUICulture"/>.
 	/// </param>
 	public LocalizationService(CultureInfo systemCulture)
+		: this(systemCulture, PlatformDesign.Current)
+	{
+	}
+
+	/// <param name="systemCulture">What the "System" language option resolves to.</param>
+	/// <param name="platform">The system whose wording the texts take, where a text has one of its own.</param>
+	public LocalizationService(CultureInfo systemCulture, DesignPlatform platform)
 	{
 		_resourceManager = new ResourceManager(typeof(Strings));
 		_systemCulture = systemCulture;
 		_currentCulture = _systemCulture;
+		_platformSuffix = platform == DesignPlatform.MacOS ? MacOSSuffix : null;
 	}
 
 	/// <summary>
@@ -88,7 +99,9 @@ public sealed class LocalizationService : ILocalizationService
 	{
 		try
 		{
-			var value = _resourceManager.GetString(key, _currentCulture);
+			// A text that names things macOS calls differently has a second resource for it
+			var value = (_platformSuffix != null ? _resourceManager.GetString(key + _platformSuffix, _currentCulture) : null)
+				?? _resourceManager.GetString(key, _currentCulture);
 			return value ?? $"[{key}]";
 		}
 		catch

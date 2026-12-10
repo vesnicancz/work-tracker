@@ -60,8 +60,12 @@ public sealed class NotificationService : INotificationService
 				Text = message,
 				TextWrapping = TextWrapping.Wrap,
 				MaxWidth = 400,
+				Margin = new Thickness(10, 0, 0, 0),
 				VerticalAlignment = VerticalAlignment.Center
 			};
+
+			// A strip in the status color along the edge, where the platform's style shows one
+			var stripe = new Border { Classes = { "toastStripe" } };
 
 			// The look is the "toast" style's; only the status color is chosen here. Resource bindings
 			// rather than looked-up brushes, so a toast on screen follows a switch of the variant.
@@ -73,11 +77,11 @@ public sealed class NotificationService : INotificationService
 				Child = new StackPanel
 				{
 					Orientation = global::Avalonia.Layout.Orientation.Horizontal,
-					Spacing = 10,
-					Children = { statusIcon, text }
+					Children = { stripe, statusIcon, text }
 				}
 			};
 			statusIcon[!Icon.ForegroundProperty] = new DynamicResourceExtension(statusBrushKey);
+			stripe[!Border.BackgroundProperty] = new DynamicResourceExtension(statusBrushKey);
 
 			host.Children.Add(border);
 

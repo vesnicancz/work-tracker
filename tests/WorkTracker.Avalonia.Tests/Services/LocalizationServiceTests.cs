@@ -224,4 +224,27 @@ public class LocalizationServiceTests : IDisposable
 	}
 
 	#endregion
+
+	#region Platform wording
+
+	[Theory]
+	[InlineData(DesignPlatform.Windows, "Použít nastavení systému")]
+	[InlineData(DesignPlatform.Linux, "Použít nastavení systému")]
+	[InlineData(DesignPlatform.MacOS, "Automaticky")]
+	public void GetString_TextWithMacOSWording_TakesItOnlyOnMacOS(DesignPlatform platform, string expected)
+	{
+		var sut = new LocalizationService(new CultureInfo("cs"), platform);
+
+		sut.GetString("AppearanceModeSystem").Should().Be(expected);
+	}
+
+	[Fact]
+	public void GetString_TextWithoutMacOSWording_IsTheSameOnMacOS()
+	{
+		var sut = new LocalizationService(new CultureInfo("cs"), DesignPlatform.MacOS);
+
+		sut.GetString("AppearanceModeLight").Should().Be("Světlý");
+	}
+
+	#endregion
 }

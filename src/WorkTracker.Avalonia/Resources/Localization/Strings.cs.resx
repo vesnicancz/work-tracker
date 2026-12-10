@@ -532,7 +532,7 @@ Popis: {1}
     <value>Režim aplikace</value>
   </data>
   <data name="AppearanceModeSystem" xml:space="preserve">
-    <value>Podle systému</value>
+    <value>Použít nastavení systému</value>
   </data>
   <data name="AppearanceModeLight" xml:space="preserve">
     <value>Světlý</value>
@@ -544,7 +544,7 @@ Popis: {1}
     <value>Barva zvýraznění</value>
   </data>
   <data name="AccentColorSystem" xml:space="preserve">
-    <value>Podle systému</value>
+    <value>Použít nastavení systému</value>
   </data>
   <data name="AccentColorBlue" xml:space="preserve">
     <value>Modrá</value>
@@ -957,5 +957,27 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="PomodoroRemaining" xml:space="preserve">
     <value>zbývá {0}</value>
+  </data>
+  <!-- Wording for macOS: a key ending in _MacOS replaces the plain one there -->
+  <data name="AppearanceMode_MacOS" xml:space="preserve">
+    <value>Vzhled</value>
+  </data>
+  <data name="AppearanceModeSystem_MacOS" xml:space="preserve">
+    <value>Automaticky</value>
+  </data>
+  <data name="MinimizeToTray_MacOS" xml:space="preserve">
+    <value>Schovat do menu baru</value>
+  </data>
+  <data name="StartMinimized_MacOS" xml:space="preserve">
+    <value>Spustit jen v menu baru</value>
+  </data>
+  <data name="StartMinimizedDesc_MacOS" xml:space="preserve">
+    <value>Jen ikona v menu baru, bez okna</value>
+  </data>
+  <data name="AboutSystemTray_MacOS" xml:space="preserve">
+    <value>Menu bar</value>
+  </data>
+  <data name="AboutSystemTrayDesc_MacOS" xml:space="preserve">
+    <value>Běží na pozadí, spuštění a zastavení z ikony v menu baru</value>
   </data>
 </root>
