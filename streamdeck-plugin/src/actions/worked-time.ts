@@ -27,7 +27,7 @@ type DialState = {
 };
 
 /**
- * Shows the time worked today against the daily target from the plugin's configuration in WorkTracker.
+ * Shows the time worked today against the daily target from the settings of WorkTracker.
  * Pressing the dial or tapping the strip switches between the day and the week; the period is kept in
  * the settings of the dial. Rotating it goes back in time, a day or a week per tick, up to two weeks,
  * and the dial comes back to today on its own after a while.

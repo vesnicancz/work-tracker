@@ -40,6 +40,7 @@ public class ApplicationSettingsCloneTests
 		AccentColor = "Purple",
 		Language = "cs",
 		Timeline = new TimelineRange(6, 15),
+		DailyTargetHours = 7.5,
 		Pomodoro = new PomodoroSettings
 		{
 			Enabled = true,

@@ -39,10 +39,10 @@ public class RemoteControlProtocolFixtureTests
 			null,
 			new RemoteScheduledWork(null, "Standup", new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1)), new DateTimeOffset(2026, 11, 4, 10, 30, 0, TimeSpan.FromHours(1))),
 			new RemoteWorkItem("PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1))),
-			new RemoteWorkedTime(TimeSpan.FromMinutes(342), TimeSpan.FromMinutes(1935), true),
+			new RemoteWorkedTime(TimeSpan.FromMinutes(342), TimeSpan.FromMinutes(1935), true, TimeSpan.FromHours(8), TimeSpan.FromHours(40)),
 			new RemotePomodoroState(StatusIndicatorState.ShortBreak, TimeSpan.FromSeconds(90), 2, 4));
 
-		ShouldMatchFixture(RemoteStateMessage.From(state, new StreamDeckOptions(TimeSpan.FromDays(7), TimeSpan.FromHours(8))), "state");
+		ShouldMatchFixture(RemoteStateMessage.From(state), "state");
 	}
 
 	[Fact]
@@ -73,13 +73,13 @@ public class RemoteControlProtocolFixtureTests
 	[Fact]
 	public void WorkedTimeResult_MatchesTheFixture()
 	{
-		var summary = new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 8), TimeSpan.FromMinutes(2310));
+		var summary = new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 8), TimeSpan.FromMinutes(2310), TimeSpan.FromHours(40));
 
 		var response = new RemoteResponse(
 			5,
 			true,
 			null,
-			WorkedTime: RemoteWorkedTimeSummaryMessage.From(summary, RemoteWorkedTimePeriod.Week, new StreamDeckOptions(TimeSpan.FromDays(7), TimeSpan.FromHours(8))));
+			WorkedTime: RemoteWorkedTimeSummaryMessage.From(summary));
 
 		ShouldMatchFixture(response, "worked-time-result");
 	}

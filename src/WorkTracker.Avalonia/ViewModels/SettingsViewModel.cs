@@ -17,6 +17,7 @@ public class SettingsViewModel : ViewModelBase
 	private readonly ILogger<SettingsViewModel> _logger;
 	private CloseWindowBehavior _closeWindowBehavior;
 	private TrayIconClickBehavior _trayIconClickBehavior;
+	private double _dailyTargetHours;
 	private bool _startWithWindows;
 	private bool _startMinimized;
 	private bool _checkForUpdates;
@@ -39,6 +40,7 @@ public class SettingsViewModel : ViewModelBase
 		var settings = settingsService.Settings;
 		_closeWindowBehavior = settings.CloseWindowBehavior;
 		_trayIconClickBehavior = settings.TrayIconClickBehavior;
+		_dailyTargetHours = settings.DailyTargetHours;
 		_startWithWindows = autostartManager.IsEnabled;
 		_startMinimized = settings.StartMinimized;
 		_checkForUpdates = settings.CheckForUpdates;
@@ -93,6 +95,27 @@ public class SettingsViewModel : ViewModelBase
 			if (SetProperty(ref _trayIconClickBehavior, value))
 			{
 				Persist(stored => stored.TrayIconClickBehavior = value);
+			}
+		}
+	}
+
+	/// <summary>
+	/// A typed value is moved to the nearest one the settings allow.
+	/// </summary>
+	public double DailyTargetHours
+	{
+		get => _dailyTargetHours;
+		set
+		{
+			var hours = WorkTarget.Coerce(value);
+			if (SetProperty(ref _dailyTargetHours, hours))
+			{
+				Persist(stored => stored.DailyTargetHours = hours);
+			}
+			else if (hours != value)
+			{
+				// The box still shows what was typed
+				OnPropertyChanged();
 			}
 		}
 	}

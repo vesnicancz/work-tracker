@@ -292,6 +292,7 @@ public class SettingsViewModelTests
 		var harness = new Harness();
 		harness.SettingsModel.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
 		harness.SettingsModel.TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow;
+		harness.SettingsModel.DailyTargetHours = 7.5;
 		harness.SettingsModel.StartMinimized = true;
 		harness.SettingsModel.CheckForUpdates = false;
 		harness.SettingsModel.ShowRemoteControlNotifications = false;
@@ -305,6 +306,7 @@ public class SettingsViewModelTests
 
 		vm.CloseWindowBehavior.Should().Be(CloseWindowBehavior.ExitApplication);
 		vm.TrayIconClickBehavior.Should().Be(TrayIconClickBehavior.OpenWindow);
+		vm.DailyTargetHours.Should().Be(7.5);
 		vm.StartMinimized.Should().BeTrue();
 		vm.CheckForUpdates.Should().BeFalse();
 		vm.ShowRemoteControlNotifications.Should().BeFalse();
@@ -335,6 +337,49 @@ public class SettingsViewModelTests
 		vm.TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow;
 
 		harness.TheStoredChange().TrayIconClickBehavior.Should().Be(TrayIconClickBehavior.OpenWindow);
+	}
+
+	[Fact]
+	public void DailyTargetHours_Changed_IsStored()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.DailyTargetHours = 6.5;
+
+		harness.TheStoredChange().DailyTargetHours.Should().Be(6.5);
+	}
+
+	[Theory]
+	[InlineData(7.3, 7.5)]
+	[InlineData(7.2, 7)]
+	[InlineData(0, 0.5)]
+	[InlineData(-3, 0.5)]
+	[InlineData(30, 24)]
+	public void DailyTargetHours_OutsideTheSteps_IsMovedToTheNearestAllowed(double typed, double expected)
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.DailyTargetHours = typed;
+
+		vm.DailyTargetHours.Should().Be(expected);
+		harness.TheStoredChange().DailyTargetHours.Should().Be(expected);
+	}
+
+	[Fact]
+	public void DailyTargetHours_MovedBackToTheCurrentValue_TellsTheViewAndStoresNothing()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+		var changed = new List<string?>();
+		vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+		vm.DailyTargetHours = 8.1;
+
+		vm.DailyTargetHours.Should().Be(8);
+		changed.Should().Contain(nameof(SettingsViewModel.DailyTargetHours));
+		harness.Changes.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -369,6 +414,7 @@ public class SettingsViewModelTests
 		vm.StartMinimized = true;
 		vm.CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
 		vm.TrayIconClickBehavior = TrayIconClickBehavior.OpenPanel;
+		vm.DailyTargetHours = 8;
 
 		harness.Changes.Should().BeEmpty();
 	}

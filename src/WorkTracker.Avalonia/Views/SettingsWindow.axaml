@@ -119,6 +119,24 @@
                                             </ComboBox>
                                         </Grid>
                                     </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize SettingsWorkGroup}" />
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="target" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize DailyTarget}" />
+                                                <TextBlock Classes="settingDescription winOnly" Text="{markup:Localize DailyTargetDesc}" />
+                                            </StackPanel>
+                                            <TextBox Grid.Column="2" Classes="settingControl number"
+                                                     Text="{Binding DailyTargetHours, UpdateSourceTrigger=LostFocus, Converter={x:Static converters:HoursConverter.Instance}}"
+                                                     AutomationProperties.Name="{markup:Localize DailyTarget}" />
+                                        </Grid>
+                                    </Border>
                                     <Border Classes="formRow setting">
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
                                             <wt:Icon Symbol="schedule" />

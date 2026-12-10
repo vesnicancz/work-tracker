@@ -228,6 +228,24 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task GetStatus_HasTheTargets()
+	{
+		_host
+			.Setup(h => h.GetStateAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(new RemoteControlState(
+				null,
+				null,
+				null,
+				new RemoteWorkedTime(TimeSpan.FromHours(2), TimeSpan.FromHours(10), false, TimeSpan.FromHours(7.5), TimeSpan.FromHours(37.5)),
+				new RemotePomodoroState(StatusIndicatorState.Idle, TimeSpan.Zero, 0, 4)));
+		await AttachAsync();
+
+		var text = TextOf(await CallAsync("get_status", []));
+
+		text.Should().Contain("\"dailyTarget\":\"07:30:00\"").And.Contain("\"weeklyTarget\":\"1.13:30:00\"");
+	}
+
+	[Fact]
 	public async Task ListWorkEntries_PassesTheDaysAndReturnsTheEntries()
 	{
 		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
@@ -297,7 +315,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 				active ? new RemoteWorkItem("PROJ-1", null, now, null) : null,
 				scheduled ? new RemoteScheduledWork(null, "Meeting", now, now.AddHours(1)) : null,
 				null,
-				new RemoteWorkedTime(TimeSpan.Zero, TimeSpan.Zero, false),
+				new RemoteWorkedTime(TimeSpan.Zero, TimeSpan.Zero, false, TimeSpan.FromHours(8), TimeSpan.FromHours(40)),
 				new RemotePomodoroState(StatusIndicatorState.Idle, TimeSpan.Zero, 0, 4)));
 		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
 		await AttachAsync();

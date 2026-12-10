@@ -14,11 +14,9 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 
 	private static readonly RemotePomodoroState Pomodoro = new(StatusIndicatorState.ShortBreak, TimeSpan.FromSeconds(90), 2, 4);
 
-	private static readonly RemoteWorkedTime WorkedTime = new(TimeSpan.FromHours(2), TimeSpan.FromHours(10), true);
+	private static readonly RemoteWorkedTime WorkedTime = new(TimeSpan.FromHours(2), TimeSpan.FromHours(10), true, TimeSpan.FromHours(7.5), TimeSpan.FromHours(37.5));
 
 	private static readonly TimeSpan MaxAge = TimeSpan.FromDays(3);
-
-	private static readonly StreamDeckOptions Options = new(MaxAge, TimeSpan.FromHours(7.5));
 
 	// Short: on macOS the path of the socket behind the pipe can have at most 104 characters
 	private readonly string _pipeName = $"wt-{Guid.NewGuid():N}"[..11];
@@ -33,7 +31,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 		_timeout.CancelAfter(TimeSpan.FromSeconds(30));
 		SetState(new RemoteControlState(Work, null, null, WorkedTime, Pomodoro));
 
-		_server = new RemoteControlPipeServer(_pipeName, _host.Object, () => Options, NullLogger.Instance);
+		_server = new RemoteControlPipeServer(_pipeName, _host.Object, () => MaxAge, NullLogger.Instance);
 		_server.Start();
 		(_client, _reader) = await ConnectAsync();
 	}
@@ -131,7 +129,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	{
 		_host
 			.Setup(h => h.GetWorkedTimeAsync(new DateOnly(2026, 11, 4), RemoteWorkedTimePeriod.Week, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 8), TimeSpan.FromHours(20)));
+			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 8), TimeSpan.FromHours(20), TimeSpan.FromHours(37.5)));
 
 		var response = await SendAsync("""{"id":1,"command":"getWorkedTime","date":"2026-11-04","period":"week"}""");
 
@@ -148,7 +146,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	{
 		_host
 			.Setup(h => h.GetWorkedTimeAsync(It.IsAny<DateOnly>(), RemoteWorkedTimePeriod.Day, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 4), new DateOnly(2026, 11, 4), TimeSpan.FromHours(6)));
+			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 4), new DateOnly(2026, 11, 4), TimeSpan.FromHours(6), TimeSpan.FromHours(7.5)));
 
 		var response = await SendAsync("""{"id":1,"command":"getWorkedTime","date":"2026-11-04","period":"day"}""");
 
@@ -364,7 +362,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 		await ReadMessageAsync();
 
 		await _server.DisposeAsync();
-		_server = new RemoteControlPipeServer(_pipeName + "-unused", _host.Object, () => Options, NullLogger.Instance);
+		_server = new RemoteControlPipeServer(_pipeName + "-unused", _host.Object, () => MaxAge, NullLogger.Instance);
 
 		var line = await _reader.ReadLineAsync(_timeout.Token);
 		line.Should().BeNull();

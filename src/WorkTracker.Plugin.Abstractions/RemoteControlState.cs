@@ -39,7 +39,9 @@ public sealed record RemoteScheduledWork(string? TicketId, string? Description, 
 /// <param name="Today">The time worked since midnight.</param>
 /// <param name="Week">The time worked since Monday midnight.</param>
 /// <param name="IsRunning">Whether the time keeps growing: work is being tracked, or scheduled work is in progress.</param>
-public sealed record RemoteWorkedTime(TimeSpan Today, TimeSpan Week, bool IsRunning);
+/// <param name="DailyTarget">How much work a day the user aims for.</param>
+/// <param name="WeeklyTarget">How much work a week the user aims for.</param>
+public sealed record RemoteWorkedTime(TimeSpan Today, TimeSpan Week, bool IsRunning, TimeSpan DailyTarget, TimeSpan WeeklyTarget);
 
 public enum RemoteWorkedTimePeriod
 {
@@ -53,7 +55,8 @@ public enum RemoteWorkedTimePeriod
 /// The time worked from the start of <paramref name="FirstDay"/> to the end of <paramref name="LastDay"/>,
 /// or to this moment when that is sooner.
 /// </summary>
-public sealed record RemoteWorkedTimeSummary(DateOnly FirstDay, DateOnly LastDay, TimeSpan Worked);
+/// <param name="Target">How much work the user aims for in the day or the week.</param>
+public sealed record RemoteWorkedTimeSummary(DateOnly FirstDay, DateOnly LastDay, TimeSpan Worked, TimeSpan Target);
 
 /// <param name="Items">The suggestions of all plugins that answered.</param>
 /// <param name="FailedSources">The names of the plugins that could not provide their suggestions.</param>

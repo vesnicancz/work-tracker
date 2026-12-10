@@ -172,6 +172,22 @@ public class SettingsWindowSmokeTests
 	}, new ApplicationSettings { CloseWindowBehavior = CloseWindowBehavior.ExitApplication });
 
 	[Fact]
+	public Task DailyTarget_TypedHours_AreMovedToTheNearestHalfHour() => InWindow((window, viewModel) =>
+	{
+		var box = window.GetVisualDescendants().OfType<TextBox>()
+			.Single(b => AutomationProperties.GetName(b) == LocalizationService.Instance["DailyTarget"]);
+		box.IsEffectivelyVisible.Should().BeTrue();
+		box.Text.Should().Be("7.5");
+
+		box.Focus(NavigationMethod.Tab);
+		box.Text = "6.3";
+		window.FindControl<ListBoxItem>("NavGeneral")!.Focus(NavigationMethod.Tab);
+
+		viewModel.DailyTargetHours.Should().Be(6.5);
+		box.Text.Should().Be("6.5");
+	}, new ApplicationSettings { DailyTargetHours = 7.5 });
+
+	[Fact]
 	public Task TrayIconClickBehavior_IsTheChoiceOfTheDropDown() => InWindow((window, viewModel) =>
 	{
 		var dropDown = DropDown(window, "TrayIconClick");
