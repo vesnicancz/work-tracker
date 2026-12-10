@@ -86,9 +86,18 @@ internal static class Program
 			ObjC.Send(ObjC.Send(Button(item), ObjC.Selector("toolTip")), ObjC.Selector("UTF8String")));
 		Check($"the tooltip reads back (is '{actualToolTip}')", actualToolTip == toolTip);
 
+		Check("the button's font exists", ObjC.Send(Button(item), ObjC.Selector("font")) != IntPtr.Zero);
+		item.SetTitle("0:42");
+		Check($"the title reads back (is '{Title(item)}')", Title(item) == "0:42");
+		RunLoop(seconds: 1);
+		var widthWithTitle = item.Frame?.Width ?? 0;
+		item.SetTitle(string.Empty);
+		Check($"an empty title reads back (is '{Title(item)}')", Title(item) == string.Empty);
+
 		// The status bar lays the item out on the run loop
 		RunLoop(seconds: 1);
 		var frame = item.Frame;
+		Check($"the title makes the item wider ({widthWithTitle} against {frame?.Width})", widthWithTitle > (frame?.Width ?? 0));
 		Console.WriteLine($"frame: {frame}");
 		Check("the item has a frame", frame is { Width: > 0, Height: > 0 });
 		Check("the item sits in the menu bar at the top of the primary screen", frame is { Y: >= 0 and < 50 });
@@ -115,6 +124,12 @@ internal static class Program
 		Check("dispose lets go of the button", Button(item) == IntPtr.Zero && item.Frame == null);
 		item.Dispose();
 		Check("a second dispose does nothing", true);
+	}
+
+	[SupportedOSPlatform("macos")]
+	private static string? Title(StatusItem item)
+	{
+		return Marshal.PtrToStringUTF8(ObjC.Send(ObjC.Send(Button(item), ObjC.Selector("title")), ObjC.Selector("UTF8String")));
 	}
 
 	/// <summary>

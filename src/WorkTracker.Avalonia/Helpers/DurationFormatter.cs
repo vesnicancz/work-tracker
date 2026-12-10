@@ -37,4 +37,12 @@ public static class DurationFormatter
 	{
 		return string.Create(CultureInfo.InvariantCulture, $"{(long)elapsed.TotalHours}:{elapsed.Minutes:00}:{elapsed.Seconds:00}");
 	}
+
+	/// <summary>
+	/// Hours without padding, then minutes (<c>0:42</c>): a clock that changes once a minute.
+	/// </summary>
+	public static string FormatHoursMinutes(TimeSpan elapsed)
+	{
+		return string.Create(CultureInfo.InvariantCulture, $"{(long)elapsed.TotalHours}:{elapsed.Minutes:00}");
+	}
 }

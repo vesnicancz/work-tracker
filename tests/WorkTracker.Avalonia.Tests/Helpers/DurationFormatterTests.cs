@@ -39,4 +39,15 @@ public class DurationFormatterTests
 	{
 		DurationFormatter.FormatClock(TimeSpan.FromSeconds(seconds)).Should().Be(expected);
 	}
+
+	[Theory]
+	[InlineData(0, "0:00")]
+	[InlineData(59, "0:00")]
+	[InlineData(42 * 60 + 18, "0:42")]
+	[InlineData(3600, "1:00")]
+	[InlineData(27 * 3600 + 5 * 60, "27:05")]
+	public void FormatHoursMinutes_HasUnpaddedHoursAndNoSeconds(int seconds, string expected)
+	{
+		DurationFormatter.FormatHoursMinutes(TimeSpan.FromSeconds(seconds)).Should().Be(expected);
+	}
 }

@@ -29,6 +29,13 @@ internal sealed class StatusItem : IDisposable
 	// The height of the image in the menu bar, in points; Avalonia's TrayIcon uses the same.
 	private const double ImageHeight = 18;
 
+	// NSCellImagePosition: the image alone, or the image before the title.
+	private const long ImageOnly = 1;
+	private const long ImageLeading = 7;
+
+	// NSFontWeightRegular
+	private const double FontWeightRegular = 0;
+
 	// NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown: the panel opens on the press, as the
 	// system's own menu bar items do.
 	private const ulong ActionMask = (1UL << 1) | (1UL << 3);
@@ -79,6 +86,12 @@ internal sealed class StatusItem : IDisposable
 			ObjC.Send(_button, ObjC.Selector("setTarget:"), _target);
 			ObjC.Send(_button, ObjC.Selector("setAction:"), ObjC.Selector(ActionSelectorName));
 			ObjC.Send(_button, ObjC.Selector("sendActionOn:"), ActionMask);
+
+			// Digits of one width, so a title that is a clock does not move its neighbours as it runs
+			var fontSize = ObjC.SendDouble(ObjC.Send(_button, ObjC.Selector("font")), ObjC.Selector("pointSize"));
+			var font = ObjC.Send(
+				ObjC.Class("NSFont"), ObjC.Selector("monospacedDigitSystemFontOfSize:weight:"), fontSize, FontWeightRegular);
+			ObjC.Send(_button, ObjC.Selector("setFont:"), font);
 		}
 		finally
 		{
@@ -168,6 +181,17 @@ internal sealed class StatusItem : IDisposable
 		var toolTip = ObjC.Send(ObjC.Send(ObjC.Class("NSString"), ObjC.Selector("alloc")), ObjC.Selector("initWithUTF8String:"), text);
 		ObjC.Send(_button, ObjC.Selector("setToolTip:"), toolTip);
 		ObjC.Send(toolTip, ObjC.Selector("release"));
+	}
+
+	/// <summary>
+	/// Shows <paramref name="title"/> after the image; an empty one leaves the image alone.
+	/// </summary>
+	public void SetTitle(string title)
+	{
+		var text = ObjC.Send(ObjC.Send(ObjC.Class("NSString"), ObjC.Selector("alloc")), ObjC.Selector("initWithUTF8String:"), title);
+		ObjC.Send(_button, ObjC.Selector("setTitle:"), text);
+		ObjC.Send(text, ObjC.Selector("release"));
+		ObjC.SendInteger(_button, ObjC.Selector("setImagePosition:"), title.Length == 0 ? ImageOnly : ImageLeading);
 	}
 
 	public void SetVisible(bool visible)

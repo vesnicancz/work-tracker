@@ -698,7 +698,7 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 
 **Vzhled tray ikony:**
 
-- Ikona má **dvě varianty**: s šedým odznakem ❚❚, když nic neběží, a se zeleným odznakem ▶, když se pracuje, tedy když běží záznam nebo právě probíhá záznam s pevným časem od–do, třeba schůzka. Na macOS je ikona jednobarevná jako ostatní ikony v liště a stavy se liší tvarem odznaku.
+- Ikona má **dvě varianty**: s šedým odznakem ❚❚, když nic neběží, a se zeleným odznakem ▶, když se pracuje, tedy když běží záznam nebo právě probíhá záznam s pevným časem od–do, třeba schůzka. Na macOS je ikona jednobarevná jako ostatní ikony v liště a stavy se liší tvarem odznaku; při probíhající práci je vedle ní uběhlý čas v hodinách a minutách (`0:42`).
 - **Tooltip** (bublina po najetí myší) odpovídá stavu: neutrální název aplikace, text oznamující, že tracking běží, nebo u schůzky, do kdy probíhá.
 
 **Kliknutí levým tlačítkem na Windows** otevře **flyout**: panel nad pravým koncem hlavního panelu (u hlavního panelu nahoře nebo na boku u jeho konce s ikonami) na obrazovce, kde je myš. **Na macOS** otevře stejný panel klik na ikonu v menu baru (levým i pravým tlačítkem), a to přímo pod ikonou. Zavře ho druhý klik na ikonu, `Esc` nebo klik kamkoli mimo něj. Shora dolů obsahuje:
