@@ -217,20 +217,11 @@
   </data>
 
   <!-- Submit Worklog Dialog -->
-  <data name="SubmitDailyWorklogs" xml:space="preserve">
-    <value>Submit Daily Worklogs</value>
-  </data>
-  <data name="SubmitWeeklyWorklogs" xml:space="preserve">
-    <value>Submit Weekly Worklogs</value>
-  </data>
   <data name="SubmitEntireWeek" xml:space="preserve">
-    <value>Submit entire week</value>
+    <value>Whole week</value>
   </data>
   <data name="SubmitTo" xml:space="preserve">
     <value>Submit to</value>
-  </data>
-  <data name="SubmissionMode" xml:space="preserve">
-    <value>Mode</value>
   </data>
   <data name="SubmissionModeTimed" xml:space="preserve">
     <value>Timed</value>
@@ -241,29 +232,23 @@
   <data name="LoadingPreview" xml:space="preserve">
     <value>Loading preview...</value>
   </data>
-  <data name="TotalTime" xml:space="preserve">
-    <value>Total Time:</value>
-  </data>
   <data name="Reset" xml:space="preserve">
-    <value>RESET</value>
+    <value>Reset</value>
   </data>
   <data name="RestoreOriginalValues" xml:space="preserve">
     <value>Restore original values</value>
-  </data>
-  <data name="Submit" xml:space="preserve">
-    <value>SUBMIT</value>
   </data>
   <data name="Submitting" xml:space="preserve">
     <value>Submitting...</value>
   </data>
   <data name="RetryFailed" xml:space="preserve">
-    <value>RESEND FAILED ONLY</value>
+    <value>Resend failed only</value>
   </data>
   <data name="RetryFailedToolTip" xml:space="preserve">
-    <value>Sends only the rows marked in red that are still selected. The others are not sent again.</value>
+    <value>Sends only the rows with a warning icon that are still selected. The others are not sent again.</value>
   </data>
   <data name="ResubmitAll" xml:space="preserve">
-    <value>RESEND ALL</value>
+    <value>Resend all</value>
   </data>
   <data name="ResubmitAllToolTip" xml:space="preserve">
     <value>Sends every selected row again, including those that already went through. This can create duplicates in the target system.</value>
@@ -367,9 +352,6 @@ Time: {2}</value>
   </data>
   <data name="WorklogsResetToOriginal" xml:space="preserve">
     <value>Worklogs reset to original values</value>
-  </data>
-  <data name="ReadyToSubmit" xml:space="preserve">
-    <value>Ready to submit {0} work entries</value>
   </data>
   <data name="ErrorLoadingPreview" xml:space="preserve">
     <value>Error loading preview: {0}</value>
@@ -961,6 +943,87 @@ Neither is your timesheet.</value>
   <data name="PomodoroRemaining" xml:space="preserve">
     <value>{0} left</value>
   </data>
+  <data name="SubmitDayHeader" xml:space="preserve">
+    <value>{0:dddd, MMMM d}</value>
+  </data>
+  <data name="SubmitDayCaption" xml:space="preserve">
+    <value>{0:d}</value>
+  </data>
+  <data name="SubmitWeekCaption" xml:space="preserve">
+    <value>{0:MMM d}–{1:d, yyyy}</value>
+  </data>
+  <data name="SubmitWeekCaptionAcrossMonths" xml:space="preserve">
+    <value>{0:MMM d} – {1:MMM d, yyyy}</value>
+  </data>
+  <data name="SubmitNoteTimed" xml:space="preserve">
+    <value>Edits here go only to the target system; the entries in the app stay as they are.</value>
+  </data>
+  <data name="SubmitNoteAggregated" xml:space="preserve">
+    <value>Entries with the same ticket and description add up to one worklog per day. Edits go only to the target system.</value>
+  </data>
+  <data name="SubmitAggregationNote" xml:space="preserve">
+    <value>Entries with the same ticket and description add up to one worklog per day.</value>
+  </data>
+  <data name="MissingTicketCountOne" xml:space="preserve">
+    <value>{0} entry has no ticket.</value>
+  </data>
+  <data name="MissingTicketCountFew" xml:space="preserve">
+    <value>{0} entries have no ticket.</value>
+  </data>
+  <data name="MissingTicketCountMany" xml:space="preserve">
+    <value>{0} entries have no ticket.</value>
+  </data>
+  <data name="MissingTicketReasonOne" xml:space="preserve">
+    <value>{1} won't accept it, so it isn't selected.</value>
+  </data>
+  <data name="MissingTicketReasonFew" xml:space="preserve">
+    <value>{1} won't accept them, so they aren't selected.</value>
+  </data>
+  <data name="MissingTicketReasonMany" xml:space="preserve">
+    <value>{1} won't accept them, so they aren't selected.</value>
+  </data>
+  <data name="AddTicketInTable" xml:space="preserve">
+    <value>You can add a ticket right in the table.</value>
+  </data>
+  <data name="SubmitEntryCountOne" xml:space="preserve">
+    <value>Submit {0} entry</value>
+  </data>
+  <data name="SubmitEntryCountFew" xml:space="preserve">
+    <value>Submit {0} entries</value>
+  </data>
+  <data name="SubmitEntryCountMany" xml:space="preserve">
+    <value>Submit {0} entries</value>
+  </data>
+  <data name="SubmitWorklogCountOne" xml:space="preserve">
+    <value>Submit {0} worklog</value>
+  </data>
+  <data name="SubmitWorklogCountFew" xml:space="preserve">
+    <value>Submit {0} worklogs</value>
+  </data>
+  <data name="SubmitWorklogCountMany" xml:space="preserve">
+    <value>Submit {0} worklogs</value>
+  </data>
+  <data name="SelectedOfTotal" xml:space="preserve">
+    <value>{0} of {1} selected</value>
+  </data>
+  <data name="SelectedOfTotalZe" xml:space="preserve">
+    <value>{0} of {1} selected</value>
+  </data>
+  <data name="WithoutTicketCount" xml:space="preserve">
+    <value>{0} without a ticket</value>
+  </data>
+  <data name="NoEntriesForDay" xml:space="preserve">
+    <value>There are no entries for this day</value>
+  </data>
+  <data name="NoEntriesForWeek" xml:space="preserve">
+    <value>There are no entries in this week</value>
+  </data>
+  <data name="SelectedTotal" xml:space="preserve">
+    <value>selected</value>
+  </data>
+  <data name="AddTicket" xml:space="preserve">
+    <value>Add a ticket</value>
+  </data>
   <!-- Wording for macOS: a key ending in _MacOS replaces the plain one there -->
   <data name="AppearanceMode_MacOS" xml:space="preserve">
     <value>Appearance</value>
@@ -985,5 +1048,17 @@ Neither is your timesheet.</value>
   </data>
   <data name="EntryCountColumn" xml:space="preserve">
     <value>Entries</value>
+  </data>
+  <data name="SubmitDayCaption_MacOS" xml:space="preserve">
+    <value>{0:ddd} {0:d}</value>
+  </data>
+  <data name="SubmitWeekCaption_MacOS" xml:space="preserve">
+    <value>Week {0:MMM d}–{1:%d}</value>
+  </data>
+  <data name="SubmitWeekCaptionAcrossMonths_MacOS" xml:space="preserve">
+    <value>Week {0:MMM d} – {1:MMM d}</value>
+  </data>
+  <data name="Reset_MacOS" xml:space="preserve">
+    <value>Restore Original</value>
   </data>
 </root>

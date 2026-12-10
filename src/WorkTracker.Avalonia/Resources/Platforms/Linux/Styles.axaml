@@ -29,4 +29,7 @@
         <Setter Property="CornerRadius" Value="0" />
     </Style>
 
+    <Style Selector="Grid.submitBody">
+        <Setter Property="Margin" Value="24,16" />
+    </Style>
 </Styles>

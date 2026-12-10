@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using FluentAssertions;
 using WorkTracker.Avalonia.Tests.ViewModels;
 using WorkTracker.Avalonia.Views;
@@ -10,7 +11,7 @@ namespace WorkTracker.Avalonia.Tests.Smoke;
 /// The dialog lists every provider and disables the modes the selected one cannot do, so these
 /// bindings — not a filtered dropdown — are what keeps an unsupported mode out of reach.
 /// </summary>
-public class SubmitWorklogDialogModeSmokeTests
+public class SubmitWorklogModeSmokeTests
 {
 	[Fact]
 	public Task ModeRadioButtons_FollowWhatTheSelectedProviderSupports() => UiThread.Dispatch(() =>
@@ -18,14 +19,15 @@ public class SubmitWorklogDialogModeSmokeTests
 		var harness = new SubmitWorklogViewModelHarness();
 		using var viewModel = harness.CreateViewModel();
 
-		var dialog = new SubmitWorklogDialog { DataContext = viewModel };
+		var dialog = new SubmitWorklogWindow { DataContext = viewModel };
 		dialog.Show();
 
 		try
 		{
-			var timed = dialog.FindControl<RadioButton>("TimedModeRadio")!;
-			var aggregated = dialog.FindControl<RadioButton>("AggregatedModeRadio")!;
-			var providers = dialog.FindControl<ComboBox>("ProviderComboBox")!;
+			var form = dialog.GetVisualDescendants().OfType<SubmitWorklogForm>().Single();
+			var timed = form.FindControl<RadioButton>("TimedModeRadio")!;
+			var aggregated = form.FindControl<RadioButton>("AggregatedModeRadio")!;
+			var providers = form.FindControl<ComboBox>("ProviderComboBox")!;
 
 			// Tempo is Timed-only: it stays listed, and Aggregated is disabled rather than hidden.
 			viewModel.SelectedProvider.Should().Be(SubmitWorklogViewModelHarness.TimedOnlyProvider);

@@ -197,8 +197,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		get
 		{
 			var culture = _localization.CurrentCulture;
-			var text = SelectedDate.ToString("D", culture);
-			return text.Length == 0 ? text : char.ToUpper(text[0], culture) + text[1..];
+			return DisplayText.Capitalize(SelectedDate.ToString("D", culture), culture);
 		}
 	}
 
@@ -262,14 +261,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	{
 		get
 		{
-			var count = WorkEntries.Count;
-			var key = count switch
-			{
-				1 => "EntryCountOne",
-				>= 2 and <= 4 => "EntryCountFew",
-				_ => "EntryCountMany"
-			};
-			var summary = _localization.GetFormattedString(key, count);
+			var summary = DisplayText.FormatCount(_localization, "EntryCount", WorkEntries.Count);
 
 			var running = WorkEntries.Count(row => row.IsActive);
 			return running == 0

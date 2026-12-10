@@ -1,0 +1,290 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wt="using:WorkTracker.Avalonia.Controls"
+             xmlns:markup="using:WorkTracker.Avalonia.Markup"
+             xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+             x:Class="WorkTracker.Avalonia.Views.SubmitWorklogForm"
+             x:DataType="vm:SubmitWorklogViewModel"
+             Focusable="True"
+             KeyboardNavigation.IsTabStop="False">
+
+    <!-- One form for both looks: a sheet in the main window on macOS, the content of a window of its
+         own on Windows and Linux. The styles of the platform lay it out; where the platforms use
+         different controls, both are here and the styles hide one. -->
+    <Grid RowDefinitions="*,Auto">
+
+        <Grid Classes="submitBody" RowDefinitions="Auto,Auto,Auto,*">
+
+            <!-- macOS: the title and what the edits do; Windows has the title in the title bar -->
+            <StackPanel Grid.Row="0" Classes="submitHeader macOnly">
+                <TextBlock Classes="dialogTitle" Text="{markup:Localize SubmitWorklogs}" />
+                <TextBlock Classes="dialogNote" Text="{Binding DialogNote}" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Options: the day or the week, the mode, and where to -->
+            <Grid Grid.Row="1" Classes="submitOptions" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto"
+                  IsEnabled="{Binding !IsSending}">
+                <wt:CalendarFlyoutButton x:Name="DateButton" Classes="flat toolbar submitDate"
+                                   SelectedDate="{Binding SelectedDate}"
+                                   ToolTip.Tip="{markup:Localize SelectDate}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Classes="num" Text="{Binding DateCaption}" VerticalAlignment="Center" />
+                        <wt:Icon Symbol="calendar" VerticalAlignment="Center" />
+                    </StackPanel>
+                </wt:CalendarFlyoutButton>
+
+                <Panel Grid.Column="1" Classes="submitOption">
+                    <CheckBox x:Name="WeekCheckBox" Classes="winOnly"
+                              IsChecked="{Binding IsWeekly}"
+                              Content="{markup:Localize SubmitEntireWeek}" />
+                    <StackPanel Classes="macOnly" Orientation="Horizontal" Spacing="8">
+                        <ToggleSwitch Classes="setting" IsChecked="{Binding IsWeekly}"
+                                      AutomationProperties.Name="{markup:Localize SubmitEntireWeek}" />
+                        <TextBlock Text="{markup:Localize SubmitEntireWeek}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Panel>
+
+                <!-- Radio buttons on Windows, a segmented control on macOS -->
+                <Border Grid.Column="2" Classes="modeChoice submitOption">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="TimedModeRadio" Classes="mode"
+                                     IsChecked="{Binding IsTimedMode, Mode=TwoWay}"
+                                     IsEnabled="{Binding CanUseTimedMode}"
+                                     Content="{markup:Localize SubmissionModeTimed}" />
+                        <RadioButton x:Name="AggregatedModeRadio" Classes="mode"
+                                     IsChecked="{Binding IsAggregatedMode, Mode=TwoWay}"
+                                     IsEnabled="{Binding CanUseAggregatedMode}"
+                                     Content="{markup:Localize SubmissionModeAggregated}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Grid.Column="4" Classes="secondary submitToLabel" Text="{markup:Localize SubmitTo}" />
+                <ComboBox Grid.Column="5" x:Name="ProviderComboBox" Classes="popUp submitProvider"
+                          ItemsSource="{Binding AvailableProviders}"
+                          SelectedItem="{Binding SelectedProvider}"
+                          DisplayMemberBinding="{ReflectionBinding Name}"
+                          AutomationProperties.Name="{markup:Localize SubmitTo}" />
+            </Grid>
+
+            <!-- Windows: the rows the provider won't take. A panel around it, because the visibility
+                 bound on the bar itself would win over the platform style. -->
+            <Panel Grid.Row="2" Classes="infoBarRow winOnly">
+                <Border Classes="infoBar" IsVisible="{Binding HasMissingFields}">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <Panel Classes="infoBarIcon">
+                            <Ellipse />
+                            <TextBlock Text="!" />
+                        </Panel>
+                        <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center">
+                            <Run Text="{Binding MissingFieldsTitle}" FontWeight="SemiBold" />
+                            <Run Text="{Binding MissingFieldsHint}" />
+                        </TextBlock>
+                    </Grid>
+                </Border>
+            </Panel>
+
+            <!-- The rows: text until clicked, then a field. Enter keeps the edit, Escape drops it. -->
+            <Border Grid.Row="3" Classes="submitTable">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Classes="submitColumnHeader">
+                        <Grid Classes="submitColumns" ColumnDefinitions="44,15*,43*,10*,10*,17*">
+                            <Border Classes="selectionHeader" PointerPressed="SelectionHeader_PointerPressed">
+                                <wt:Icon Symbol="select-all" Size="13" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{markup:Localize Ticket}" />
+                            <TextBlock Grid.Column="2" Text="{markup:Localize Description}" />
+                            <TextBlock Grid.Column="3" Text="{markup:Localize Start}" IsVisible="{Binding !IsAggregatedMode}" />
+                            <TextBlock Grid.Column="4" Text="{markup:Localize End}" IsVisible="{Binding !IsAggregatedMode}" />
+                            <TextBlock Grid.Column="4" Classes="right" Text="{markup:Localize EntryCountColumn}"
+                                       IsVisible="{Binding IsAggregatedMode}" />
+                            <TextBlock Grid.Column="5" Classes="right" Text="{markup:Localize Duration}" />
+                        </Grid>
+                    </Border>
+
+                    <Panel Grid.Row="1">
+                        <StackPanel Classes="tableMessage" IsVisible="{Binding IsLoading}">
+                            <ProgressBar IsIndeterminate="True" />
+                            <TextBlock Classes="secondary" Text="{markup:Localize LoadingPreview}" />
+                        </StackPanel>
+                        <TextBlock Classes="secondary tableMessage" Text="{Binding EmptyMessage}"
+                                   IsVisible="{Binding IsEmpty}" />
+                        <TextBlock Classes="tableMessage loadError" Text="{Binding LoadError}"
+                                   IsVisible="{Binding HasLoadError}" TextWrapping="Wrap" />
+
+                        <ScrollViewer Classes="submitRows" IsVisible="{Binding !IsLoading}" IsEnabled="{Binding !IsSending}"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding PreviewItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:WorklogPreviewItem">
+                                        <Panel>
+                                            <Grid Classes="dayHeader" ColumnDefinitions="*,Auto" IsVisible="{Binding IsDateHeader}">
+                                                <TextBlock Classes="dayTitle" Text="{Binding DateDisplay}" />
+                                                <TextBlock Grid.Column="1" Classes="secondary daySelected">
+                                                    <Run Text="{markup:Localize SelectedTotal}" />
+                                                    <Run FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Text="{Binding SelectedTotalDisplay}" />
+                                                </TextBlock>
+                                            </Grid>
+
+                                            <Border Classes="submitRow" IsVisible="{Binding !IsDateHeader}"
+                                                    Classes.alternate="{Binding IsAlternate}"
+                                                    Classes.aggregated="{Binding IsAggregated}"
+                                                    Classes.unselected="{Binding !IsSelected}"
+                                                    Classes.missing="{Binding !CanBeSelected}"
+                                                    Classes.error="{Binding HasError}">
+                                                <Grid Classes="submitColumns" ColumnDefinitions="44,15*,43*,10*,10*,17*">
+                                                    <CheckBox Classes="rowCheck"
+                                                              IsChecked="{Binding IsSelected}"
+                                                              IsEnabled="{Binding CanBeSelected}"
+                                                              AutomationProperties.Name="{Binding Description}" />
+
+                                                    <Panel Grid.Column="1" Classes="cell ticketCell" ToolTip.Tip="{Binding ErrorMessage}">
+                                                        <StackPanel Classes="cellText" Orientation="Horizontal" Spacing="5">
+                                                            <wt:Icon Classes="rowWarning" Symbol="warning" Size="13" IsVisible="{Binding HasError}" />
+                                                            <TextBlock Classes="ticketText"
+                                                                       Classes.ticket="{Binding HasTicket}"
+                                                                       Classes.primary="{Binding IsPrimaryProject}"
+                                                                       Classes.second="{Binding IsSecondaryProject}"
+                                                                       Text="{Binding TicketIdDisplay}" />
+                                                        </StackPanel>
+                                                        <TextBox Classes="cellEditor ticket"
+                                                                 Text="{Binding TicketId, UpdateSourceTrigger=LostFocus}"
+                                                                 PlaceholderText="{markup:Localize AddTicket}"
+                                                                 MaxLength="50"
+                                                                 AutomationProperties.Name="{markup:Localize Ticket}" />
+                                                        <Border Classes="cellUnderline" />
+                                                    </Panel>
+
+                                                    <Panel Grid.Column="2" Classes="cell descriptionCell">
+                                                        <TextBlock Classes="cellText" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBox Classes="cellEditor"
+                                                                 Text="{Binding Description, UpdateSourceTrigger=LostFocus}"
+                                                                 AutomationProperties.Name="{markup:Localize Description}" />
+                                                        <Border Classes="cellUnderline" />
+                                                    </Panel>
+
+                                                    <Panel Grid.Column="3" Classes="cell" IsVisible="{Binding !IsAggregated}">
+                                                        <TextBlock Classes="cellText num" Text="{Binding StartTimeDisplay}" />
+                                                        <TextBox Classes="cellEditor num"
+                                                                 Text="{Binding StartTimeDisplay, UpdateSourceTrigger=LostFocus}"
+                                                                 AutomationProperties.Name="{markup:Localize Start}" />
+                                                        <Border Classes="cellUnderline" />
+                                                    </Panel>
+
+                                                    <Panel Grid.Column="4" Classes="cell" IsVisible="{Binding !IsAggregated}">
+                                                        <TextBlock Classes="cellText num" Text="{Binding EndTimeDisplay}" />
+                                                        <TextBox Classes="cellEditor num"
+                                                                 Text="{Binding EndTimeDisplay, UpdateSourceTrigger=LostFocus}"
+                                                                 AutomationProperties.Name="{markup:Localize End}" />
+                                                        <Border Classes="cellUnderline" />
+                                                    </Panel>
+
+                                                    <Panel Grid.Column="4" Classes="cell" IsVisible="{Binding IsAggregated}">
+                                                        <TextBlock Classes="cellText num entryCount" Classes.several="{Binding HasSeveralEntries}"
+                                                                   Text="{Binding EntryCountDisplay}" HorizontalAlignment="Right" />
+                                                    </Panel>
+
+                                                    <Panel Grid.Column="5" Classes="cell durationCell">
+                                                        <TextBlock Classes="cellText num" Text="{Binding DurationDisplay}" HorizontalAlignment="Right" />
+                                                        <TextBox Classes="cellEditor num"
+                                                                 Text="{Binding DurationDisplay, UpdateSourceTrigger=LostFocus}"
+                                                                 IsVisible="{Binding IsAggregated}"
+                                                                 HorizontalContentAlignment="Right"
+                                                                 AutomationProperties.Name="{markup:Localize Duration}" />
+                                                        <Border Classes="cellUnderline" />
+                                                    </Panel>
+                                                </Grid>
+                                            </Border>
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Panel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Footer: undo the edits and what is selected on the left, the total and the actions on the right -->
+        <Border Grid.Row="1" Classes="submitFooter">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                <Button Classes="flat submitReset" Command="{Binding ResetCommand}"
+                        IsEnabled="{Binding !IsSending}"
+                        ToolTip.Tip="{markup:Localize RestoreOriginalValues}">
+                    <StackPanel Orientation="Horizontal">
+                        <wt:Icon Symbol="restore" VerticalAlignment="Center" />
+                        <TextBlock Text="{markup:Localize Reset}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <!-- macOS counts the rows without a ticket here, Windows in the info bar above the table.
+                     After a failure the result takes the room; the table still marks the rows. -->
+                <DockPanel Grid.Column="1" Classes="submitStatus">
+                    <TextBlock DockPanel.Dock="Left" Classes="secondary"
+                               Text="{Binding StatusMessage}"
+                               ToolTip.Tip="{Binding StatusMessage}" />
+                    <Panel Classes="macOnly">
+                        <Panel IsVisible="{Binding !HasFailedItems}">
+                            <TextBlock Classes="secondary" IsVisible="{Binding HasMissingFields}"
+                                       Text="{Binding MissingFieldsStatus, StringFormat=' · {0}'}" />
+                        </Panel>
+                    </Panel>
+                </DockPanel>
+                <TextBlock Grid.Column="2" Classes="secondary num submitTotal" IsVisible="{Binding !HasFailedItems}">
+                    <Run Text="{markup:Localize Total}" />
+                    <Run FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Text="{Binding TotalTimeDisplay}" />
+                </TextBlock>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="dialogButton submitButton"
+                            Command="{Binding CancelCommand}"
+                            Content="{markup:Localize Close}" />
+
+                    <!-- After a failure this one sends every selected row again, so it gives up the accent -->
+                    <Button x:Name="SendButton" Classes="dialogButton submitButton"
+                            Classes.accent="{Binding !HasFailedItems}"
+                            Command="{Binding SendCommand}"
+                            ToolTip.Tip="{Binding SubmitToolTip}">
+                        <Panel>
+                            <StackPanel Classes="buttonContent">
+                                <StackPanel.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                        <Binding Path="!IsSending" />
+                                        <Binding Path="HasFailedItems" />
+                                    </MultiBinding>
+                                </StackPanel.IsVisible>
+                                <wt:Icon Symbol="cloud-upload" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding SubmitLabel}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Classes="buttonContent">
+                                <StackPanel.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="IsSending" />
+                                        <Binding Path="!HasFailedItems" />
+                                    </MultiBinding>
+                                </StackPanel.IsVisible>
+                                <ProgressBar Classes="busy" IsIndeterminate="True" VerticalAlignment="Center" />
+                                <TextBlock Text="{markup:Localize Submitting}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Panel>
+                    </Button>
+
+                    <!-- Retry goes last: after a failure the prominent far-right button must not be
+                         the one that sends the finished rows again. -->
+                    <Button x:Name="RetryButton" Classes="dialogButton submitButton accent"
+                            Command="{Binding RetryFailedCommand}"
+                            IsVisible="{Binding HasFailedItems}"
+                            ToolTip.Tip="{markup:Localize RetryFailedToolTip}">
+                        <Panel>
+                            <StackPanel Classes="buttonContent" IsVisible="{Binding !IsSending}">
+                                <wt:Icon Symbol="refresh" VerticalAlignment="Center" />
+                                <TextBlock Text="{markup:Localize RetryFailed}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Classes="buttonContent" IsVisible="{Binding IsSending}">
+                                <ProgressBar Classes="busy" IsIndeterminate="True" VerticalAlignment="Center" />
+                                <TextBlock Text="{markup:Localize Submitting}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Panel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

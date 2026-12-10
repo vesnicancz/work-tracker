@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:wt="using:WorkTracker.Avalonia.Controls">
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
+        xmlns:views="using:WorkTracker.Avalonia.Views">
 
     <!-- Native frame with the traffic lights over the client area, on the system's blurred
          backdrop (vibrancy). Only translucent surfaces, such as the sidebar, let it show. -->
@@ -251,6 +252,17 @@
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="CornerRadius" Value="15" />
     </Style>
+    <!-- A plain capsule: a faint fill, lighter than the Fluent theme's grey -->
+    <Style Selector="Button.dialogButton:not(.accent)">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.dialogButton:not(.accent):pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.dialogButton:not(.accent):pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+    </Style>
+    <Style Selector="Button.dialogButton:not(.accent):pressed">
+        <Setter Property="Opacity" Value="0.8" />
+    </Style>
 
     <!-- ===== Settings window =====
          The title of the page centred in the title bar, the tabs as a toolbar under it, and the page
@@ -382,7 +394,7 @@
         <Setter Property="Margin" Value="12,0,0,0" />
     </Style>
     <!-- Pop-up button -->
-    <Style Selector="Grid.setting ComboBox">
+    <Style Selector="Grid.setting ComboBox, ComboBox.popUp">
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Height" Value="24" />
@@ -392,7 +404,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
     </Style>
     <!-- Two chevrons, up and down, in place of the Fluent arrow -->
-    <Style Selector="Grid.setting ComboBox /template/ PathIcon#DropDownGlyph">
+    <Style Selector="Grid.setting ComboBox /template/ PathIcon#DropDownGlyph, ComboBox.popUp /template/ PathIcon#DropDownGlyph">
         <Setter Property="Data" Value="M6.4,8.4 L12,2.8 L17.6,8.4 L16.4,9.6 L12,5.2 L7.6,9.6 Z M6.4,15.6 L12,21.2 L17.6,15.6 L16.4,14.4 L12,18.8 L7.6,14.4 Z" />
         <Setter Property="Width" Value="8" />
         <Setter Property="Height" Value="13" />
@@ -551,4 +563,151 @@
         <Setter Property="Grid.ColumnSpan" Value="1" />
     </Style>
 
+    <!-- ===== Submit worklogs =====
+         A sheet nearly as wide as the window, the table with striped rows, the footer on the sheet -->
+    <Style Selector="views|SubmitWorklogForm">
+        <Setter Property="Width" Value="840" />
+    </Style>
+    <Style Selector="wt|DialogHost.wide /template/ Border#Card">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Margin" Value="0,46,0,24" />
+    </Style>
+    <Style Selector="Grid.submitBody">
+        <Setter Property="Margin" Value="20,20,20,14" />
+    </Style>
+    <Style Selector="Grid.submitBody > :is(Control)">
+        <Setter Property="Margin" Value="0,0,0,14" />
+    </Style>
+    <Style Selector="Grid.submitBody > Border.submitTable">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.submitHeader > TextBlock.dialogTitle">
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+
+    <Style Selector="Grid.submitOptions">
+        <Setter Property="ColumnSpacing" Value="16" />
+    </Style>
+    <Style Selector="Grid.submitOptions TextBlock">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.submitDate">
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.submitDate /template/ ContentPresenter#Presenter">
+        <Setter Property="BoxShadow" Value="0 0 0 0.5 #26000000, 0 1 2 0 #1F000000" />
+    </Style>
+    <Style Selector="Button.submitDate StackPanel">
+        <Setter Property="Spacing" Value="7" />
+    </Style>
+    <Style Selector="Button.submitDate wt|Icon">
+        <Setter Property="Size" Value="13" />
+    </Style>
+    <!-- The mode as a segmented control -->
+    <Style Selector="Border.modeChoice">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Padding" Value="1" />
+        <Setter Property="Height" Value="24" />
+    </Style>
+    <Style Selector="Border.modeChoice RadioButton.mode">
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Segment"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                    <ContentPresenter Name="Presenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Padding="{TemplateBinding Padding}"
+                                      VerticalContentAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Border.modeChoice RadioButton.mode:checked">
+        <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Border.modeChoice RadioButton.mode:checked /template/ Border#Segment">
+        <Setter Property="BoxShadow" Value="0 1 2 0 #1F000000" />
+    </Style>
+    <Style Selector="Border.modeChoice RadioButton.mode:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+    </Style>
+    <Style Selector="TextBlock.submitToLabel">
+        <Setter Property="Margin" Value="0,0,-8,0" />
+    </Style>
+    <Style Selector="ComboBox.submitProvider">
+        <Setter Property="MinWidth" Value="160" />
+    </Style>
+
+    <Style Selector="Border.submitTable">
+        <Setter Property="Background" Value="{DynamicResource AppBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FormGroupBorder}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="6,4,6,6" />
+    </Style>
+    <Style Selector="Border.submitColumnHeader">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.submitColumnHeader TextBlock">
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Grid.dayHeader">
+        <Setter Property="Margin" Value="13,10,13,4" />
+    </Style>
+    <Style Selector="TextBlock.dayTitle">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Border.submitRow">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="Border.submitRow.aggregated">
+        <Setter Property="Height" Value="30" />
+    </Style>
+    <Style Selector="Border.submitRow.alternate">
+        <Setter Property="Background" Value="{DynamicResource RowAlternateBackground}" />
+    </Style>
+    <Style Selector="CheckBox.rowCheck /template/ Border#NormalRectangle">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="TextBox.cellEditor">
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="5" />
+    </Style>
+
+    <Style Selector="Border.submitFooter">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="20,0,20,20" />
+    </Style>
+    <Style Selector="Border.submitFooter TextBlock">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.submitReset">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Button.submitButton">
+        <Setter Property="MinWidth" Value="84" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style Selector="Button.submitButton.accent">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
 </Styles>

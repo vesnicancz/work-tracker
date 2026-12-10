@@ -321,17 +321,12 @@
                                 </Border>
                                 <Border Classes="capsule">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button x:Name="CalendarButton" Classes="flat" Width="32"
-                                                ToolTip.Tip="{markup:Localize SelectDate}">
+                                        <wt:CalendarFlyoutButton x:Name="CalendarButton" Classes="flat" Width="32"
+                                                           SelectedDate="{Binding SelectedDate}"
+                                                           Placement="BottomEdgeAlignedRight"
+                                                           ToolTip.Tip="{markup:Localize SelectDate}">
                                             <wt:Icon Symbol="calendar" Size="16" />
-                                            <Button.Flyout>
-                                                <Flyout Placement="BottomEdgeAlignedRight">
-                                                    <Calendar IsWeekNumberVisible="True"
-                                                              Loaded="OnCalendarLoaded"
-                                                              SelectedDatesChanged="OnCalendarDatePicked" />
-                                                </Flyout>
-                                            </Button.Flyout>
-                                        </Button>
+                                        </wt:CalendarFlyoutButton>
                                         <Button Classes="flat" Width="32" Command="{Binding RefreshCommand}"
                                                 ToolTip.Tip="{markup:Localize Refresh}">
                                             <wt:Icon Symbol="refresh" Size="16" />

@@ -15,7 +15,8 @@ using WorkTracker.Avalonia.ViewModels;
 namespace WorkTracker.Avalonia.ViewModels;
 
 /// <summary>
-/// ViewModel for submitting worklogs to upload providers
+/// ViewModel for submitting worklogs to upload providers: the preview of one day or a week, its
+/// edits and selection, and what the dialog says about them.
 /// </summary>
 public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 {
@@ -23,6 +24,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	private readonly TimeProvider _timeProvider;
 	private readonly ILocalizationService _localization;
 	private readonly ISettingsService _settingsService;
+	private readonly IDateRangeService _dateRangeService;
 	private readonly ILogger<SubmitWorklogViewModel> _logger;
 	private readonly List<ProviderInfo> _allProviders;
 	private bool _suppressRecalculation;
@@ -36,6 +38,9 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	private ObservableCollection<ProviderInfo> _availableProviders = new();
 	private ProviderInfo? _selectedProvider;
 	private bool _hasFailedItems;
+	private int _selectedCount;
+	private string? _loadError;
+	private int _missingFieldsCount;
 	private WorklogSubmissionMode _selectedMode;
 	private bool _suppressSelectionSync;
 	private CancellationTokenSource? _loadPreviewCts;
@@ -44,19 +49,22 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		IWorklogSubmissionOrchestrator orchestrator,
 		ILocalizationService localization,
 		ISettingsService settingsService,
+		IDateRangeService dateRangeService,
 		TimeProvider timeProvider,
 		ILogger<SubmitWorklogViewModel> logger)
 	{
 		_orchestrator = orchestrator;
 		_localization = localization;
 		_settingsService = settingsService;
+		_dateRangeService = dateRangeService;
 		_timeProvider = timeProvider;
 		_logger = logger;
 		_selectedDate = _timeProvider.GetLocalNow().Date;
 
 		SendCommand = new AsyncRelayCommand(SendAsync, CanSend);
 		RetryFailedCommand = new AsyncRelayCommand(RetryFailedAsync, CanRetryFailed);
-		CancelCommand = new RelayCommand(Cancel);
+		// A running submission keeps the dialog open: closing it would dispose this under the upload
+		CancelCommand = new RelayCommand(Cancel, () => !IsSending);
 		ResetCommand = new RelayCommand(ResetToOriginal);
 		InvertSelectionCommand = new RelayCommand(InvertSelection);
 		SelectAllCommand = new RelayCommand(SelectAll);
@@ -148,6 +156,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		{
 			if (SetProperty(ref _selectedDate, value))
 			{
+				OnPropertyChanged(nameof(DateCaption));
 				_ = LoadPreviewAsync();
 			}
 		}
@@ -160,6 +169,8 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		{
 			if (SetProperty(ref _isWeekly, value))
 			{
+				OnPropertyChanged(nameof(DateCaption));
+				OnPropertyChanged(nameof(EmptyMessage));
 				_ = LoadPreviewAsync();
 			}
 		}
@@ -172,6 +183,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		{
 			if (SetProperty(ref _isLoading, value))
 			{
+				OnPropertyChanged(nameof(IsEmpty));
 				SendCommand.NotifyCanExecuteChanged();
 				RetryFailedCommand.NotifyCanExecuteChanged();
 			}
@@ -185,6 +197,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		{
 			if (SetProperty(ref _isSending, value))
 			{
+				CancelCommand.NotifyCanExecuteChanged();
 				SendCommand.NotifyCanExecuteChanged();
 				RetryFailedCommand.NotifyCanExecuteChanged();
 			}
@@ -200,7 +213,115 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	public ObservableCollection<WorklogPreviewItem> PreviewItems
 	{
 		get => _previewItems;
-		set => SetProperty(ref _previewItems, value);
+		set
+		{
+			if (SetProperty(ref _previewItems, value))
+			{
+				OnPropertyChanged(nameof(IsEmpty));
+			}
+		}
+	}
+
+	/// <summary>
+	/// Nothing to send: the day or the week has no finished work entries.
+	/// </summary>
+	public bool IsEmpty => !IsLoading && LoadError == null && !WorklogRows.Any();
+
+	/// <summary>
+	/// Why the preview could not be loaded, shown in place of the rows; null when it loaded.
+	/// </summary>
+	public string? LoadError
+	{
+		get => _loadError;
+		private set
+		{
+			if (SetProperty(ref _loadError, value))
+			{
+				OnPropertyChanged(nameof(HasLoadError));
+				OnPropertyChanged(nameof(IsEmpty));
+			}
+		}
+	}
+
+	public bool HasLoadError => LoadError != null;
+
+	public string EmptyMessage => IsWeekly ? _localization["NoEntriesForWeek"] : _localization["NoEntriesForDay"];
+
+	/// <summary>
+	/// The day or the week the preview is of, such as "9. 12. 2026" or "7.–13. 12. 2026".
+	/// </summary>
+	public string DateCaption
+	{
+		get
+		{
+			var culture = _localization.CurrentCulture;
+			string caption;
+			if (IsWeekly)
+			{
+				var (start, end) = _dateRangeService.GetWeekRange(SelectedDate);
+				var key = start.Month == end.Month ? "SubmitWeekCaption" : "SubmitWeekCaptionAcrossMonths";
+				caption = string.Format(culture, _localization[key], start, end);
+			}
+			else
+			{
+				caption = string.Format(culture, _localization["SubmitDayCaption"], SelectedDate);
+			}
+
+			return DisplayText.Capitalize(caption, culture);
+		}
+	}
+
+	/// <summary>
+	/// What happens to the worklogs of the selected mode, and that the edits stay out of the application.
+	/// </summary>
+	public string DialogNote => IsAggregatedMode ? _localization["SubmitNoteAggregated"] : _localization["SubmitNoteTimed"];
+
+	/// <summary>
+	/// How many rows lack a field the selected provider requires, and so can't be selected.
+	/// </summary>
+	public int MissingFieldsCount
+	{
+		get => _missingFieldsCount;
+		private set
+		{
+			if (SetProperty(ref _missingFieldsCount, value))
+			{
+				OnPropertyChanged(nameof(HasMissingFields));
+				OnMissingFieldsTextChanged();
+			}
+		}
+	}
+
+	public bool HasMissingFields => MissingFieldsCount > 0;
+
+	/// <summary>
+	/// The count of the rows without a ticket for a status line: "2 bez ticketu".
+	/// </summary>
+	public string MissingFieldsStatus => _localization.GetFormattedString("WithoutTicketCount", MissingFieldsCount);
+
+	/// <summary>
+	/// The count of the rows without a ticket, as a sentence: "2 záznamy nemají ticket."
+	/// </summary>
+	public string MissingFieldsTitle => DisplayText.FormatCount(_localization, "MissingTicketCount", MissingFieldsCount);
+
+	/// <summary>
+	/// Why those rows are not selected, then what to do about it in the timed mode, or how the rows
+	/// add up in the aggregated one.
+	/// </summary>
+	public string MissingFieldsHint
+	{
+		get
+		{
+			var reason = DisplayText.FormatCount(_localization, "MissingTicketReason", MissingFieldsCount, SelectedProvider?.Name ?? string.Empty);
+			return $"{reason} {_localization[IsAggregatedMode ? "SubmitAggregationNote" : "AddTicketInTable"]}";
+		}
+	}
+
+	private void OnMissingFieldsTextChanged()
+	{
+		OnPropertyChanged(nameof(MissingFieldsStatus));
+		OnPropertyChanged(nameof(MissingFieldsTitle));
+		OnPropertyChanged(nameof(MissingFieldsHint));
 	}
 
 	private IEnumerable<WorklogPreviewItem> WorklogRows => PreviewItems.Where(i => !i.IsDateHeader);
@@ -229,27 +350,18 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 
 			OnPropertyChanged(nameof(CanUseTimedMode));
 			OnPropertyChanged(nameof(CanUseAggregatedMode));
+			OnMissingFieldsTextChanged();
 
-			var selectionChanged = false;
 			WithSuppressedRecalculation(() =>
 			{
 				foreach (var row in WorklogRows)
 				{
-					var wasSelected = row.IsSelected;
 					ApplyRequiredFields(row);
-					selectionChanged |= row.IsSelected != wasSelected;
 				}
 			});
 
-			if (selectionChanged)
-			{
-				RecalculateTotals();
-			}
-			else
-			{
-				SendCommand.NotifyCanExecuteChanged();
-				RetryFailedCommand.NotifyCanExecuteChanged();
-			}
+			// The rows without a required field count, also when no selection changed
+			RecalculateTotals();
 
 			// The selection made while restoring must not rewrite settings; its mode is already set.
 			if (_suppressSelectionSync || value == null)
@@ -282,14 +394,15 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	}
 
 	/// <summary>
-	/// Submit always sends every selected row. Once some rows have failed the others are already in
-	/// the target system, so the label has to say that sending them again is what this button does.
+	/// Submit always sends every selected row, and says how many: entries in the timed mode, worklogs
+	/// in the aggregated one. Once some rows have failed the others are already in the target system,
+	/// so the label has to say that sending them again is what this button does.
 	/// </summary>
-	public string SubmitLabel => HasFailedItems ? _localization["ResubmitAll"] : _localization["Submit"];
+	public string SubmitLabel => HasFailedItems
+		? _localization["ResubmitAll"]
+		: DisplayText.FormatCount(_localization, IsAggregatedMode ? "SubmitWorklogCount" : "SubmitEntryCount", _selectedCount);
 
 	public string? SubmitToolTip => HasFailedItems ? _localization["ResubmitAllToolTip"] : null;
-
-	public string DialogTitle => IsWeekly ? _localization["SubmitWeeklyWorklogs"] : _localization["SubmitDailyWorklogs"];
 
 	public WorklogSubmissionMode SelectedMode
 	{
@@ -322,6 +435,9 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		OnPropertyChanged(nameof(SelectedMode));
 		OnPropertyChanged(nameof(IsTimedMode));
 		OnPropertyChanged(nameof(IsAggregatedMode));
+		OnPropertyChanged(nameof(DialogNote));
+		OnPropertyChanged(nameof(SubmitLabel));
+		OnMissingFieldsTextChanged();
 
 		_ = LoadPreviewAsync();
 	}
@@ -405,7 +521,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 
 	public IAsyncRelayCommand SendCommand { get; }
 	public IAsyncRelayCommand RetryFailedCommand { get; }
-	public ICommand CancelCommand { get; }
+	public IRelayCommand CancelCommand { get; }
 	public ICommand ResetCommand { get; }
 	public ICommand InvertSelectionCommand { get; }
 	public ICommand SelectAllCommand { get; }
@@ -418,7 +534,8 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		OnPropertyChanged(nameof(SelectedDate));
 		_isWeekly = isWeek;
 		OnPropertyChanged(nameof(IsWeekly));
-		OnPropertyChanged(nameof(DialogTitle));
+		OnPropertyChanged(nameof(DateCaption));
+		OnPropertyChanged(nameof(EmptyMessage));
 		await LoadPreviewAsync();
 	}
 
@@ -438,6 +555,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		{
 			IsLoading = true;
 			HasFailedItems = false;
+			LoadError = null;
 			StatusMessage = _localization["LoadingPreview"];
 
 			var days = await _orchestrator.LoadPreviewAsync(SelectedDate, IsWeekly, _selectedMode, cancellationToken);
@@ -461,6 +579,7 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 				item.PropertyChanged += OnWorklogItemPropertyChanged;
 			}
 
+			RankProjects();
 			RecalculateTotals();
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -470,8 +589,15 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Failed to load worklog preview");
-			StatusMessage = _localization.GetFormattedString("ErrorLoadingPreview", ex.Message);
-			PreviewItems.Clear();
+			foreach (var item in WorklogRows)
+			{
+				item.PropertyChanged -= OnWorklogItemPropertyChanged;
+			}
+
+			PreviewItems = [];
+			RecalculateTotals();
+			LoadError = _localization.GetFormattedString("ErrorLoadingPreview", ex.Message);
+			StatusMessage = LoadError;
 		}
 		finally
 		{
@@ -486,16 +612,20 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	{
 		var rows = new List<WorklogPreviewItem>();
 		var isAggregated = _selectedMode == WorklogSubmissionMode.Aggregated;
-		var noTicketLabel = _localization["NoTicket"];
 
 		foreach (var day in days)
 		{
 			if (IsWeekly)
 			{
-				rows.Add(WorklogPreviewItem.DateHeader(day.SubmissionDate));
+				rows.Add(WorklogPreviewItem.DateHeader(day.SubmissionDate, _localization));
 			}
 
-			rows.AddRange(day.Worklogs.Select(worklog => WorklogPreviewItem.FromWorklog(worklog, day.SubmissionDate, isAggregated, noTicketLabel)));
+			rows.AddRange(day.Worklogs.Select((worklog, index) =>
+			{
+				var row = WorklogPreviewItem.FromWorklog(worklog, day.SubmissionDate, isAggregated, _localization);
+				row.IsAlternate = index % 2 == 1;
+				return row;
+			}));
 		}
 
 		return rows;
@@ -675,13 +805,59 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		}
 	}
 
+	/// <summary>
+	/// The totals of the selected rows, overall and per day, with the edits; the status line and the
+	/// label of the submit button that count them.
+	/// </summary>
 	private void RecalculateTotals()
 	{
-		var selectedItems = WorklogRows.Where(i => i.IsSelected);
-		TotalTimeDisplay = DurationFormatter.Format(selectedItems.Sum(i => i.Duration));
-		StatusMessage = _localization.GetFormattedString("ReadyToSubmit", selectedItems.Count());
+		var rows = WorklogRows.ToList();
+		var selected = rows.Where(i => i.IsSelected).ToList();
+		TotalTimeDisplay = FormatDuration(selected.Sum(i => i.Duration));
+		foreach (var header in PreviewItems.Where(i => i.IsDateHeader))
+		{
+			header.SelectedTotalDisplay = FormatDuration(selected.Where(i => i.Date == header.Date).Sum(i => i.Duration));
+		}
+
+		_selectedCount = selected.Count;
+		MissingFieldsCount = rows.Count(i => !i.CanBeSelected);
+		StatusMessage = SelectionSummary(selected.Count, rows.Count);
+		OnPropertyChanged(nameof(SubmitLabel));
 		SendCommand.NotifyCanExecuteChanged();
 		RetryFailedCommand.NotifyCanExecuteChanged();
+	}
+
+	/// <summary>
+	/// "5 ze 7 vybráno": Czech says "ze" before a number read with a consonant cluster.
+	/// </summary>
+	private string SelectionSummary(int selected, int total)
+	{
+		var key = DisplayText.TakesZe(total) ? "SelectedOfTotalZe" : "SelectedOfTotal";
+		return _localization.GetFormattedString(key, selected, total);
+	}
+
+	private string FormatDuration(int seconds) => DurationFormatter.FormatLong(TimeSpan.FromSeconds(seconds), _localization);
+
+	/// <summary>
+	/// Colors the tickets by project as the main window does: the project with the most time in the
+	/// preview first, the next one second.
+	/// </summary>
+	private void RankProjects()
+	{
+		var rows = WorklogRows.ToList();
+		var projects = rows
+			.Select(row => (Project: DayOverview.ProjectOf(row.TicketId), row.Duration))
+			.Where(item => item.Project is not null)
+			.GroupBy(item => item.Project!, StringComparer.Ordinal)
+			.OrderByDescending(group => group.Sum(item => item.Duration))
+			.ThenBy(group => group.Key, StringComparer.Ordinal)
+			.Select(group => group.Key)
+			.ToList();
+
+		foreach (var row in rows)
+		{
+			row.ProjectRank = DayOverview.ProjectOf(row.TicketId) is { } project ? projects.IndexOf(project) : -1;
+		}
 	}
 
 	private void OnWorklogItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -689,10 +865,11 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		if (e.PropertyName == nameof(WorklogPreviewItem.TicketId) && sender is WorklogPreviewItem row)
 		{
 			ApplyRequiredFields(row);
+			RankProjects();
 		}
 
 		if (!_suppressRecalculation &&
-			e.PropertyName is nameof(WorklogPreviewItem.Duration) or nameof(WorklogPreviewItem.IsSelected))
+			e.PropertyName is nameof(WorklogPreviewItem.Duration) or nameof(WorklogPreviewItem.IsSelected) or nameof(WorklogPreviewItem.CanBeSelected))
 		{
 			RecalculateTotals();
 		}

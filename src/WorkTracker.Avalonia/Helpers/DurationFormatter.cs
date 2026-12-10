@@ -5,20 +5,6 @@ namespace WorkTracker.Avalonia.Helpers;
 
 public static class DurationFormatter
 {
-	public static string Format(int seconds)
-	{
-		var timeSpan = TimeSpan.FromSeconds(seconds);
-		var hours = (int)timeSpan.TotalHours;
-		var minutes = timeSpan.Minutes;
-
-		if (hours > 0)
-		{
-			return minutes > 0 ? $"{hours}h {minutes}m" : $"{hours}h";
-		}
-
-		return $"{minutes}m";
-	}
-
 	/// <summary>
 	/// Minutes under an hour (<c>30 min</c>), otherwise hours and minutes (<c>1 h 45 min</c>). Seconds are dropped.
 	/// </summary>
