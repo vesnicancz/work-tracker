@@ -88,7 +88,7 @@ Na macOS zatím integrace na zařízení ověřená není, vyzkoušená je jen n
 
 ## Vývoj
 
-Testy spouštějí TypeScript přímo, použij proto Node.js 24 jako CI (manifest pro běh pluginu uvádí Node.js 20).
+Testy spouštějí TypeScript přímo, použij proto Node.js 24 jako CI; stejnou verzi uvádí manifest pro běh pluginu.
 
 ```bash
 cd streamdeck-plugin
