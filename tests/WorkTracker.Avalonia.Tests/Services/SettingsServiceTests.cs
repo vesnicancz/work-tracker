@@ -246,6 +246,46 @@ public class SettingsServiceTests : IDisposable
 
 	#endregion
 
+	#region Timeline
+
+	[Fact]
+	public async Task UpdateSettingsAsync_Timeline_RoundTrips()
+	{
+		var sut = CreateSut();
+
+		await sut.UpdateSettingsAsync(settings => settings.Timeline = new TimelineRange(6, 15), TestContext.Current.CancellationToken);
+
+		CreateSut().Settings.Timeline.Should().Be(new TimelineRange(6, 15));
+	}
+
+	[Fact]
+	public void Constructor_FileWithoutTimeline_UsesTheDefaultRange()
+	{
+		WriteRawSettingsFile("""{"Appearance": "Dark"}""");
+
+		var sut = CreateSut();
+
+		sut.Settings.Timeline.Should().Be(TimelineRange.Default);
+		sut.Settings.Appearance.Should().Be(AppearanceMode.Dark);
+	}
+
+	[Theory]
+	[InlineData("""{"StartHour": 18, "EndHour": 8}""")]
+	[InlineData("""{"StartHour": 8, "EndHour": 30}""")]
+	[InlineData("""{"StartHour": 6}""")]
+	[InlineData("null")]
+	public void Constructor_InvalidTimeline_FallsBackToTheDefaultRangeAndKeepsTheRest(string timeline)
+	{
+		WriteRawSettingsFile($$"""{"Appearance": "Dark", "Timeline": {{timeline}}}""");
+
+		var sut = CreateSut();
+
+		sut.Settings.Timeline.Should().Be(TimelineRange.Default);
+		sut.Settings.Appearance.Should().Be(AppearanceMode.Dark);
+	}
+
+	#endregion
+
 	#region Appearance
 
 	[Fact]

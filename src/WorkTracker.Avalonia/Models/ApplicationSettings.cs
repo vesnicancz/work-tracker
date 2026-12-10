@@ -95,6 +95,12 @@ public class ApplicationSettings : PluginSettings
 	public string Language { get; set; } = LanguageCatalog.SystemLanguage;
 
 	/// <summary>
+	/// The hours the day timeline in the main window always shows. An invalid value is normalized
+	/// back to <see cref="TimelineRange.Default"/> when read.
+	/// </summary>
+	public TimelineRange Timeline { get; set; } = TimelineRange.Default;
+
+	/// <summary>
 	/// Pomodoro timer settings
 	/// </summary>
 	public PomodoroSettings Pomodoro { get; set; } = new();
@@ -137,6 +143,7 @@ public class ApplicationSettings : PluginSettings
 		Appearance = Appearance,
 		AccentColor = AccentColor,
 		Language = Language,
+		Timeline = Timeline,
 		Pomodoro = new PomodoroSettings
 		{
 			Enabled = Pomodoro.Enabled,

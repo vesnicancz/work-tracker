@@ -38,6 +38,7 @@ public class ApplicationSettingsCloneTests
 		Appearance = AppearanceMode.Dark,
 		AccentColor = "Purple",
 		Language = "cs",
+		Timeline = new TimelineRange(6, 15),
 		Pomodoro = new PomodoroSettings
 		{
 			Enabled = true,

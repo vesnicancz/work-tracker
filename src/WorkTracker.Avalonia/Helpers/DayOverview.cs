@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Domain.Entities;
 
 namespace WorkTracker.Avalonia.Helpers;
@@ -25,13 +26,11 @@ public sealed record DayOverview(
 	IReadOnlyList<DayOverviewHour> Hours,
 	double? NowPosition)
 {
-	private const int DefaultAxisStartHour = 8;
-	private const int DefaultAxisEndHour = 18;
 	private const int NoProjectIndex = -1;
 
 	private static readonly Regex ProjectPrefix = new("^([A-Za-z0-9]+)-", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-	public static DayOverview Empty { get; } = Build([], DateTime.MinValue, DateTime.MaxValue);
+	public static DayOverview Empty { get; } = Build([], DateTime.MinValue, DateTime.MaxValue, TimelineRange.Default);
 
 	/// <summary>
 	/// The project a ticket belongs to: its prefix before the first dash, upper-cased.
@@ -50,10 +49,10 @@ public sealed record DayOverview(
 
 	/// <summary>
 	/// An entry counts until its end, or until <paramref name="now"/> while it is active.
-	/// The axis runs from 8:00 to 18:00 of <paramref name="day"/>, widened to whole hours to hold the entries
-	/// but never beyond the day.
+	/// The axis covers <paramref name="range"/> of <paramref name="day"/>, widened to whole hours to hold the entries
+	/// but never beyond the day. The range is taken as valid: the settings normalize it when they are read.
 	/// </summary>
-	public static DayOverview Build(IEnumerable<WorkEntry> entries, DateTime day, DateTime now)
+	public static DayOverview Build(IEnumerable<WorkEntry> entries, DateTime day, DateTime now, TimelineRange range)
 	{
 		var dayStart = day.Date;
 		var dayEnd = dayStart.AddDays(1);
@@ -62,8 +61,8 @@ public sealed record DayOverview(
 			.Select(entry => new Item(entry, ProjectOf(entry.TicketId), entry.StartTime, EffectiveEnd(entry, now)))
 			.ToList();
 
-		var axisStartHour = DefaultAxisStartHour;
-		var axisEndHour = DefaultAxisEndHour;
+		var axisStartHour = range.StartHour;
+		var axisEndHour = range.EndHour;
 		foreach (var item in items)
 		{
 			var start = Max(item.Start, dayStart);

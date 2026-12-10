@@ -868,6 +868,18 @@ Neither is your timesheet.</value>
   <data name="CloseWindowActionDesc" xml:space="preserve">
     <value>What happens when you click ×</value>
   </data>
+  <data name="TimelineRange" xml:space="preserve">
+    <value>Day timeline</value>
+  </data>
+  <data name="TimelineRangeDesc" xml:space="preserve">
+    <value>Hours the timeline always shows; entries outside them widen it</value>
+  </data>
+  <data name="TimelineRangeFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="TimelineRangeTo" xml:space="preserve">
+    <value>To</value>
+  </data>
   <data name="MinimizeToMenuBar" xml:space="preserve">
     <value>Hide in the menu bar</value>
   </data>

@@ -344,7 +344,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
   - ↻ **Obnovit** — znovu načte záznamy za zvolený den.
   - 💡 **Návrhy** (žárovka; vidět jen se zapnutým pluginem návrhů) — otevře dialog Work Suggestions (viz [Work Suggestions](#work-suggestions)).
   - **+ Nový záznam** — otevře dialog pro ruční vytvoření záznamu s plnými poli (ticket, popis, začátek, konec).
-- **Přehled dne**: celkový čas za zvolený den, součty podle projektu (prefix ticketu před pomlčkou, např. `DEMO`; záznamy bez ticketu zvlášť) a časová osa. Osa ukazuje 8–18 h a rozšíří se na celé hodiny, když záznamy začínají dřív nebo končí později. Každý záznam je na ní blok v barvě svého projektu, běžící záznam je zelený a u dneška svislá čára značí aktuální čas. Barvu zvýraznění má projekt s nejvíc časem za den, druhý je fialový, další berou barvy z pevné palety.
+- **Přehled dne**: celkový čas za zvolený den, součty podle projektu (prefix ticketu před pomlčkou, např. `DEMO`; záznamy bez ticketu zvlášť) a časová osa. Osa ukazuje 8–18 h (rozsah se mění v **Nastavení → Obecné → Časová osa dne**) a rozšíří se na celé hodiny, když záznamy začínají dřív nebo končí později. Každý záznam je na ní blok v barvě svého projektu, běžící záznam je zelený a u dneška svislá čára značí aktuální čas. Barvu zvýraznění má projekt s nejvíc časem za den, druhý je fialový, další berou barvy z pevné palety.
 - **Seznam záznamů** se sloupci:
   - **Ticket** — Jira kód záznamu (bez ticketu `—`), u dvou projektů s nejvíc časem v barvě z přehledu dne
   - **Popis**
@@ -397,6 +397,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 **Obecné** — základní chování aplikace, na všech systémech ve čtyřech skupinách: **Okno**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
 
 - **Při zavření okna** — rozbalovací seznam: **Schovat do oznamovací oblasti** (na macOS **Schovat do menu baru**; aplikace běží dál) nebo **Ukončit aplikaci**.
+- **Časová osa dne** — dva rozbalovací seznamy s celými hodinami, od kdy do kdy ukazuje osa v [přehledu dne](#hlavní-okno) vždy; výchozí 8:00–18:00. Začátek jde od 0:00 do 23:00, konec od 1:00 do 24:00 a mezi nimi zůstane aspoň hodina: když zvolíš začátek za koncem (nebo konec před začátkem), druhý se posune. Záznamy mimo rozsah osu dál roztáhnou.
 - **Spustit po přihlášení** — zaregistruje aplikaci do autostartu (Windows, Linux i macOS).
 - **Spustit minimalizovaný** (na macOS **Spustit jen v menu baru**) — okno se při startu neobjeví, aplikace jede rovnou do oznamovací oblasti.
 - **Akce z externích ovladačů** — přepínač je vidět jen se zapnutým pluginem externího ovladače. Výchozí zapnuto; potvrzuje akce spuštěné ze zařízení, jako je Stream Deck, nebo AI asistentem přes MCP. Chyby se zobrazují i při vypnutí. Viz [Notifikace](#notifikace).

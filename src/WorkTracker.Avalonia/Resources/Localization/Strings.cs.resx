@@ -868,6 +868,18 @@ Váš výkaz práce také ne.</value>
   <data name="CloseWindowActionDesc" xml:space="preserve">
     <value>Co se stane po kliknutí na ×</value>
   </data>
+  <data name="TimelineRange" xml:space="preserve">
+    <value>Časová osa dne</value>
+  </data>
+  <data name="TimelineRangeDesc" xml:space="preserve">
+    <value>Hodiny, které osa ukazuje vždy; záznamy mimo ně ji roztáhnou</value>
+  </data>
+  <data name="TimelineRangeFrom" xml:space="preserve">
+    <value>Od</value>
+  </data>
+  <data name="TimelineRangeTo" xml:space="preserve">
+    <value>Do</value>
+  </data>
   <data name="MinimizeToMenuBar" xml:space="preserve">
     <value>Schovat do menu baru</value>
   </data>

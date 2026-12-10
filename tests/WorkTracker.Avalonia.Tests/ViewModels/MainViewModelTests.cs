@@ -458,6 +458,20 @@ public class MainViewModelTests
 	});
 
 	[Fact]
+	public Task Overview_SpansTheStoredTimelineRange_AndFollowsItsChange() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.AppSettings.Timeline = new TimelineRange(6, 15);
+		using var vm = harness.CreateViewModel();
+		vm.Overview.Hours.Select(h => h.Hour).Should().Equal(Enumerable.Range(6, 10));
+
+		harness.AppSettings.Timeline = new TimelineRange(7, 20);
+		harness.Settings.Raise(s => s.SettingsChanged += null, harness.Settings.Object, EventArgs.Empty);
+
+		vm.Overview.Hours.Select(h => h.Hour).Should().Equal(Enumerable.Range(7, 14));
+	});
+
+	[Fact]
 	public Task Dispose_StopsListeningToSettingsChanges() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();

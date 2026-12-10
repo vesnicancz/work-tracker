@@ -104,6 +104,26 @@
                                             </ComboBox>
                                         </Grid>
                                     </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="schedule" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize TimelineRange}" />
+                                                <TextBlock Classes="settingDescription winOnly" Text="{markup:Localize TimelineRangeDesc}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Classes="settingControl hourRange">
+                                                <ComboBox SelectedItem="{Binding Timeline.Start}"
+                                                          ItemsSource="{Binding Timeline.StartHours}"
+                                                          DisplayMemberBinding="{ReflectionBinding DisplayName}"
+                                                          AutomationProperties.Name="{markup:Localize TimelineRangeFrom}" />
+                                                <TextBlock Text="–" />
+                                                <ComboBox SelectedItem="{Binding Timeline.End}"
+                                                          ItemsSource="{Binding Timeline.EndHours}"
+                                                          DisplayMemberBinding="{ReflectionBinding DisplayName}"
+                                                          AutomationProperties.Name="{markup:Localize TimelineRangeTo}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                 </StackPanel>
                             </Border>
 

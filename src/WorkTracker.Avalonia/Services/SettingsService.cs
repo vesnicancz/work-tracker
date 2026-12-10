@@ -69,6 +69,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
 			}
 
 			settings.AccentColor = AccentColorCatalog.Normalize(settings.AccentColor);
+			settings.Timeline = TimelineRange.Normalize(settings.Timeline);
 
 			_logger.LogInformation("Settings loaded successfully");
 			CaptureStoredPluginState(settings);
