@@ -39,11 +39,11 @@
                                Title="{markup:Localize WorkTracker}" ShowIcon="True" />
 
             <!-- Across from the traffic lights, where a window with a sidebar has the button that hides
-                 it. The sidebar always shows, so it is only the picture. -->
-            <wt:Icon Classes="macOnly" Grid.Row="0" Grid.Column="0" Symbol="panel-left" Size="16"
+                 it. The sidebar always shows and the icon does nothing, so it stays hidden. -->
+            <wt:Icon Grid.Row="0" Grid.Column="0" Symbol="panel-left" Size="16"
                      Foreground="{DynamicResource TextSecondary}"
                      HorizontalAlignment="Right" VerticalAlignment="Center"
-                     Margin="0,0,18,0" IsHitTestVisible="False" />
+                     Margin="0,0,18,0" IsHitTestVisible="False" IsVisible="False" />
 
             <!-- Loading state (visible before initialization completes) -->
             <ProgressBar x:Name="LoadingPanel" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
