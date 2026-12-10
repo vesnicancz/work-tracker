@@ -56,6 +56,9 @@ internal static class Program
 	{
 		Check("runs on the main thread", SendBool(ObjC.Class("NSThread"), ObjC.Selector("isMainThread")));
 
+		// In the app Avalonia has loaded AppKit by the time the item is created; here nothing else does
+		NativeLibrary.Load("/System/Library/Frameworks/AppKit.framework/AppKit");
+
 		var application = ObjC.Send(ObjC.Class("NSApplication"), ObjC.Selector("sharedApplication"));
 		Check("NSApplication exists", application != IntPtr.Zero);
 		ObjC.Send(application, ObjC.Selector("finishLaunching"));
