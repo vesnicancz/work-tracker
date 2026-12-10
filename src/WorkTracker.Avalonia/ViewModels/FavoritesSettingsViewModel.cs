@@ -11,6 +11,7 @@ namespace WorkTracker.Avalonia.ViewModels;
 public class FavoritesSettingsViewModel : ViewModelBase
 {
 	private FavoriteWorkItem? _selectedItem;
+	private FavoriteWorkItem? _selectedBeforeAdding;
 	private string _editingName = string.Empty;
 	private string _editingTicket = string.Empty;
 	private string _editingDescription = string.Empty;
@@ -145,6 +146,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 
 	private void Add()
 	{
+		_selectedBeforeAdding = SelectedItem;
 		IsAdding = true;
 		SelectedItem = null;
 		ClearEditingFields();
@@ -183,6 +185,12 @@ public class FavoritesSettingsViewModel : ViewModelBase
 
 	private void CancelEdit()
 	{
+		if (IsAdding)
+		{
+			// Back to the row that was selected before; nothing else can change the list while adding
+			SelectedItem = _selectedBeforeAdding;
+		}
+
 		IsAdding = false;
 		if (SelectedItem != null)
 		{

@@ -418,6 +418,32 @@ public class SettingsWindowSmokeTests
 	}, ThreeFavorites());
 
 	[Fact]
+	public Task DraggingARow_ShowsNoLineWhereItWouldStayInPlace() => InWindow((window, _) =>
+	{
+		var list = FavoritesList(window);
+		var start = OnRow(window, list, 1, 0.5);
+		bool LineShown() => global::Avalonia.Controls.Primitives.AdornerLayer.GetAdornerLayer(list)!.Children
+			.Any(child => child.Classes.Contains("dropIndicator"));
+
+		window.MouseDown(start, MouseButton.Left);
+		window.MouseMove(OnRow(window, list, 1, 0.9));
+		LineShown().Should().BeFalse("above its own row the item stays where it is");
+
+		window.MouseMove(OnRow(window, list, 2, 0.2));
+		LineShown().Should().BeFalse("right below its own row too");
+
+		window.MouseMove(OnRow(window, list, 2, 0.8));
+		LineShown().Should().BeTrue();
+
+		window.MouseMove(OnRow(window, list, 0, 0.8));
+		LineShown().Should().BeFalse("back at its own upper edge");
+
+		window.MouseMove(OnRow(window, list, 0, 0.2));
+		LineShown().Should().BeTrue();
+		window.MouseUp(OnRow(window, list, 0, 0.2), MouseButton.Left);
+	}, ThreeFavorites());
+
+	[Fact]
 	public Task Escape_DuringADrag_CancelsIt_AndKeepsTheWindowOpen() => InWindow((window, viewModel, context) =>
 	{
 		var closed = false;

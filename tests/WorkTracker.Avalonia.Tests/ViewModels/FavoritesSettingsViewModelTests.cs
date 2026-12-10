@@ -87,6 +87,22 @@ public class FavoritesSettingsViewModelTests
 	}
 
 	[Fact]
+	public void CancellingAnAddition_ReturnsToTheRowSelectedBefore()
+	{
+		var (vm, _) = Create("First", "Second");
+		vm.SelectedItem = vm.Items[1];
+
+		vm.AddCommand.Execute(null);
+		vm.EditingName = "Unfinished";
+		vm.CancelEditCommand.Execute(null);
+
+		vm.SelectedItem.Should().BeSameAs(vm.Items[1]);
+		vm.IsAdding.Should().BeFalse();
+		vm.IsEditFormVisible.Should().BeTrue();
+		vm.EditingName.Should().Be("Second");
+	}
+
+	[Fact]
 	public void Changed_NotRaisedByCancellingTheEditOrStartingToAdd()
 	{
 		var (vm, raised) = Create("First");

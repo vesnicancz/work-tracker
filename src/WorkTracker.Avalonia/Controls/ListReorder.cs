@@ -215,6 +215,13 @@ public static class ListReorder
 			}
 
 			_insertAt = insertAt;
+			// Above or below its own row the item would stay where it is, so no line offers that
+			if (insertAt == _pressedIndex || insertAt == _pressedIndex + 1)
+			{
+				RemoveIndicator();
+				return;
+			}
+
 			if (lineAt is not { } line || AdornerLayer.GetAdornerLayer(_list) is not { } layer)
 			{
 				return;
@@ -230,17 +237,22 @@ public static class ListReorder
 			_indicator.Margin = new Thickness(0, line - _indicator.Height / 2, 0, 0);
 		}
 
+		private void RemoveIndicator()
+		{
+			if (_indicator != null)
+			{
+				(_indicator.Parent as AdornerLayer)?.Children.Remove(_indicator);
+				_indicator = null;
+			}
+		}
+
 		private void EndDrag()
 		{
 			var wasDragging = _dragging;
 			_dragging = false;
 			_pressedIndex = -1;
 			_insertAt = -1;
-			if (_indicator != null)
-			{
-				(_indicator.Parent as AdornerLayer)?.Children.Remove(_indicator);
-				_indicator = null;
-			}
+			RemoveIndicator();
 
 			if (wasDragging && _pointer?.Captured == _list)
 			{
