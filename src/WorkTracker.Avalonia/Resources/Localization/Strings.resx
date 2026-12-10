@@ -119,15 +119,6 @@
   <data name="WorkInputHint" xml:space="preserve">
     <value>PROJ-123 What are you working on?</value>
   </data>
-  <data name="Detected" xml:space="preserve">
-    <value>Detected: </value>
-  </data>
-  <data name="StartWorkButton" xml:space="preserve">
-    <value>START WORK</value>
-  </data>
-  <data name="QuickActions" xml:space="preserve">
-    <value>Quick Actions</value>
-  </data>
   <data name="SubmitWorklogs" xml:space="preserve">
     <value>Submit worklogs</value>
   </data>
@@ -162,9 +153,6 @@
   <!-- Settings Window -->
   <data name="General" xml:space="preserve">
     <value>General</value>
-  </data>
-  <data name="WhenClosingMainWindow" xml:space="preserve">
-    <value>When closing the main window:</value>
   </data>
   <data name="MinimizeToTray" xml:space="preserve">
     <value>Hide in the notification area</value>
@@ -365,9 +353,6 @@ Time: {2}</value>
   <data name="Plugins" xml:space="preserve">
     <value>Plugins</value>
   </data>
-  <data name="PluginConfiguration" xml:space="preserve">
-    <value>Plugin Configuration</value>
-  </data>
   <data name="PluginName" xml:space="preserve">
     <value>Name</value>
   </data>
@@ -394,9 +379,6 @@ Time: {2}</value>
   </data>
   <data name="EnablePlugin" xml:space="preserve">
     <value>Enable Plugin</value>
-  </data>
-  <data name="EnablePluginDesc" xml:space="preserve">
-    <value>Enable or disable this plugin. Disabled plugins will not be loaded or used by the application</value>
   </data>
   <data name="NoPluginsAvailable" xml:space="preserve">
     <value>No plugins available</value>
@@ -453,23 +435,11 @@ Time: {2}</value>
   <data name="RemoveFavorite" xml:space="preserve">
     <value>Remove</value>
   </data>
-  <data name="TrayFavorites" xml:space="preserve">
-    <value>Favorites</value>
-  </data>
-  <data name="NoFavorites" xml:space="preserve">
-    <value>(No favorites)</value>
-  </data>
-  <data name="FavoriteNameRequired" xml:space="preserve">
-    <value>Name is required</value>
-  </data>
   <data name="MoveUp" xml:space="preserve">
     <value>Move up</value>
   </data>
   <data name="MoveDown" xml:space="preserve">
     <value>Move down</value>
-  </data>
-  <data name="FavoritesDescription" xml:space="preserve">
-    <value>Define favorite work items for quick access from the system tray menu</value>
   </data>
   <data name="NewFavorite" xml:space="preserve">
     <value>New favorite</value>
@@ -482,9 +452,6 @@ Time: {2}</value>
   </data>
   <data name="FavoriteShowAsTemplateDesc" xml:space="preserve">
     <value>Opens the entry dialog with pre-filled values instead of starting immediately</value>
-  </data>
-  <data name="FavoriteStarted" xml:space="preserve">
-    <value>Started tracking: {0}</value>
   </data>
   <data name="ButtonYes" xml:space="preserve">
     <value>Yes</value>

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 dotnet build                    # Build entire solution
-dotnet test                     # Run all tests (~1290 tests, xUnit v3 + Moq + FluentAssertions)
+dotnet test                     # Run all tests (~1980 tests, xUnit v3 + Moq + FluentAssertions)
 dotnet test -- --filter-method "*MethodName*"     # Run single test (MTP runner, xUnit v3 filters)
 dotnet test --project tests/WorkTracker.Domain.Tests   # Run one test project
 ```

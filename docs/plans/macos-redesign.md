@@ -1,6 +1,6 @@
 # macOS nativní vzhled
 
-**Stav:** rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den, implementace běží po částech (pořadí viz [windows-redesign.md](windows-redesign.md), *Pořadí dodávky*). Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den. Všechny části *Pořadí dodávky* (viz [windows-redesign.md](windows-redesign.md)) jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z menu baru, kulaté tlačítko stop a akcentový hover v panelu a zvýraznění položky menu baru, dokud je její panel otevřený. Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude.ai/artifact/7H7qgBVZef2dpZu3MNn7rk. Pro implementaci máš v [`macos-redesign/`](macos-redesign/) totéž ve dvou podobách:
 
@@ -201,7 +201,12 @@ U pluginu, který ticket nevyžaduje, zůstávají řádky bez ticketu vybrané 
 
 ## Zjištění
 
-*(doplní implementace po F0)*
+Spike F0 jako samostatný krok neproběhl. Body 2, 6 a 7 jsou ověřené čtením zdrojáků Avalonie níže; zbytek kód řeší takto a na Macu je neověřený:
+
+- **1 — vibrancy:** okna mají `TransparencyLevelHint="AcrylicBlur"` (styl `Window` v `Resources/Platforms/MacOS/Styles.axaml`), sidebar má poloprůhledný `SidebarBackground` a obsah neprůhledný `AppBackground`. Neaktivní okno a „Snížit průhlednost“ se nezkoušely.
+- **3 — `+tnum`:** číslice stejné šířky nastavuje třída `TextBlock.num` ve sdílených stylech, písmo těla je `.AppleSystemUIFont`.
+- **4 — barva zvýraznění:** `AppearanceService` bere `PlatformSettings.GetColorValues().AccentColor1` a překreslí akcent při `ColorValuesChanged`; když systém barvu nedá, použije výchozí modrou macOS.
+- **5 — sheet:** nativní sheet se nezkoušel. Úprava záznamu i odeslání worklogů jsou v `DialogHost` hlavního okna (záložní řešení z F3), list u horního okraje je věc stylů macOS.
 
 ### F6: dialog odeslání worklogů
 

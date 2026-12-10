@@ -5,6 +5,7 @@ using Moq;
 using WorkTracker.Application.Services;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services;
+using WorkTracker.Plugin.Abstractions;
 
 namespace WorkTracker.Avalonia.Tests.Services;
 
@@ -269,6 +270,106 @@ public class SettingsServiceTests : IDisposable
 		WriteRawSettingsFile("""{"Theme": "Abyss", "FollowSystemTheme": true}""");
 
 		CreateSut().Settings.Appearance.Should().Be(AppearanceMode.System);
+	}
+
+	/// <summary>
+	/// A whole file as the version with named themes wrote it, every value off its default, so a
+	/// property the conversion dropped or reset would show.
+	/// </summary>
+	[Theory]
+	[InlineData(false, AppearanceMode.Dark)]
+	[InlineData(true, AppearanceMode.System)]
+	public async Task Constructor_CompleteFileFromBeforeTheAppearanceMode_KeepsEverythingElse(bool followSystemTheme, string expectedAppearance)
+	{
+		var favoriteId = Guid.NewGuid();
+		WriteRawSettingsFile($$"""
+			{
+			  "LastSubmissionMode": 2,
+			  "LastSubmissionProviderId": "tempo",
+			  "SubmissionModeByProvider": {
+			    "tempo": 2,
+			    "goran": 1
+			  },
+			  "LastExpandedSuggestionPluginId": "jira",
+			  "CloseWindowBehavior": 1,
+			  "StartWithWindows": true,
+			  "StartMinimized": true,
+			  "CheckForUpdates": false,
+			  "ShowRemoteControlNotifications": false,
+			  "FavoriteWorkItems": [
+			    {
+			      "Id": "{{favoriteId}}",
+			      "Name": "Standup",
+			      "TicketId": "PROJ-1",
+			      "Description": "Daily standup",
+			      "ShowAsTemplate": true
+			    }
+			  ],
+			  "Theme": "Abyss",
+			  "FollowSystemTheme": {{(followSystemTheme ? "true" : "false")}},
+			  "LightTheme": "Sandstone",
+			  "DarkTheme": "Midnight",
+			  "Language": "cs",
+			  "Pomodoro": {
+			    "Enabled": true,
+			    "WorkMinutes": 50,
+			    "ShortBreakMinutes": 10,
+			    "LongBreakMinutes": 30,
+			    "PomodorosBeforeLongBreak": 3,
+			    "AutoStartWorkTracking": true,
+			    "AutoStopWorkTracking": true,
+			    "ShowSystemNotifications": false
+			  },
+			  "PluginConfigurations": {
+			    "tempo": {
+			      "ApiUrl": "https://api.tempo.io"
+			    }
+			  },
+			  "EnabledPlugins": {
+			    "tempo": true,
+			    "jira": false
+			  }
+			}
+			""");
+		var expected = new ApplicationSettings
+		{
+			LastSubmissionMode = WorklogSubmissionMode.Aggregated,
+			LastSubmissionProviderId = "tempo",
+			SubmissionModeByProvider = new() { ["tempo"] = WorklogSubmissionMode.Aggregated, ["goran"] = WorklogSubmissionMode.Timed },
+			LastExpandedSuggestionPluginId = "jira",
+			CloseWindowBehavior = CloseWindowBehavior.ExitApplication,
+			StartWithWindows = true,
+			StartMinimized = true,
+			CheckForUpdates = false,
+			ShowRemoteControlNotifications = false,
+			FavoriteWorkItems =
+			[
+				new FavoriteWorkItem { Id = favoriteId, Name = "Standup", TicketId = "PROJ-1", Description = "Daily standup", ShowAsTemplate = true }
+			],
+			Appearance = expectedAppearance,
+			AccentColor = AccentColorCatalog.System,
+			Language = "cs",
+			Pomodoro = new PomodoroSettings
+			{
+				Enabled = true,
+				WorkMinutes = 50,
+				ShortBreakMinutes = 10,
+				LongBreakMinutes = 30,
+				PomodorosBeforeLongBreak = 3,
+				AutoStartWorkTracking = true,
+				AutoStopWorkTracking = true,
+				ShowSystemNotifications = false
+			},
+			PluginConfigurations = new() { ["tempo"] = new() { ["ApiUrl"] = "https://api.tempo.io" } },
+			EnabledPlugins = new() { ["tempo"] = true, ["jira"] = false }
+		};
+
+		var sut = CreateSut();
+		sut.Settings.Should().BeEquivalentTo(expected);
+
+		// Saved in the new form and read back, still nothing is lost
+		await sut.UpdateSettingsAsync(_ => { }, TestContext.Current.CancellationToken);
+		CreateSut().Settings.Should().BeEquivalentTo(expected);
 	}
 
 	[Fact]

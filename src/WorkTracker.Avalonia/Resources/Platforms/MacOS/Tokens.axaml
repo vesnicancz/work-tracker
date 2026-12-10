@@ -31,7 +31,6 @@
 
             <!-- Status -->
             <SolidColorBrush x:Key="SuccessText" Color="#1F7A35" />
-            <SolidColorBrush x:Key="DangerRed" Color="#FF3B30" />
             <SolidColorBrush x:Key="DangerText" Color="#C70013" />
             <SolidColorBrush x:Key="DangerTint" Color="#1FFF3B30" />
             <SolidColorBrush x:Key="WarningText" Color="#A05A00" />
@@ -111,7 +110,6 @@
             <SolidColorBrush x:Key="TextTertiary" Color="#94949A" />
 
             <SolidColorBrush x:Key="SuccessText" Color="#4BE07A" />
-            <SolidColorBrush x:Key="DangerRed" Color="#FF453A" />
             <SolidColorBrush x:Key="DangerText" Color="#FF7B72" />
             <SolidColorBrush x:Key="DangerTint" Color="#2EFF453A" />
             <SolidColorBrush x:Key="WarningText" Color="#FFB340" />
@@ -168,10 +166,10 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <!-- Typography: $Default is the system font (San Francisco), which must not be bundled -->
-    <!-- The system font by the name the system gives it. The framework's own default here is
-         Helvetica, which has no Medium or SemiBold, so those came out bold. Inter stands in
-         where the system name does not resolve. -->
+    <!-- Typography: the system font (San Francisco), which must not be bundled, by the name the
+         system gives it. The framework's own default ($Default) here is Helvetica, which has no
+         Medium or SemiBold, so those came out bold. Inter stands in where the system name does
+         not resolve. -->
     <FontFamily x:Key="FontFamilyBody">.AppleSystemUIFont, fonts:Inter#Inter, $Default</FontFamily>
     <FontFamily x:Key="FontFamilyMono">SF Mono, Menlo, avares://WorkTracker.Avalonia/Resources/Fonts/JetBrainsMono-Regular.ttf#JetBrains Mono, monospace</FontFamily>
     <x:Double x:Key="FontSizeBody">13</x:Double>

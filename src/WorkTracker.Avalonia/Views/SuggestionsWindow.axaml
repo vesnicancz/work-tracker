@@ -25,16 +25,36 @@
         <Style Selector="Button.suggestionItem">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
             <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.suggestionItem.past">
-            <Setter Property="Opacity" Value="0.45" />
         </Style>
         <Style Selector="Button.suggestionItem:pointerover">
             <Setter Property="Background" Value="{DynamicResource InputBackground}" />
         </Style>
-        <Style Selector="Button.suggestionItem.past:pointerover">
-            <Setter Property="Opacity" Value="1.0" />
+        <Style Selector="TextBlock.timeBadge">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
+        <Style Selector="TextBlock.ticketBadge">
+            <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+        </Style>
+        <Style Selector="TextBlock.itemTitle">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        </Style>
+        <!-- Items that are over recede, still readable, until the pointer is on them -->
+        <Style Selector="Button.suggestionItem.past:not(:pointerover) TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+        </Style>
+        <Style Selector="Border.countBadge">
+            <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="MinWidth" Value="18" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Padding" Value="6,0" />
+        </Style>
+        <Style Selector="Border.groupError">
+            <Setter Property="Background" Value="{DynamicResource DangerTint}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Padding" Value="8,6" />
         </Style>
         <Style Selector="Button.accordionHeader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
@@ -85,14 +105,14 @@
                                         HorizontalContentAlignment="Stretch"
                                         Padding="0" Cursor="Hand">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Width="12" FontSize="10"
-                                                   Foreground="{DynamicResource TextSecondary}"
-                                                   VerticalAlignment="Center"
-                                                   Text="▼" IsVisible="{Binding IsExpanded}" />
-                                        <TextBlock Width="12" FontSize="10"
-                                                   Foreground="{DynamicResource TextSecondary}"
-                                                   VerticalAlignment="Center"
-                                                   Text="▶" IsVisible="{Binding !IsExpanded}" />
+                                        <wt:Icon Symbol="chevron-down" Size="14"
+                                                 Foreground="{DynamicResource TextSecondary}"
+                                                 VerticalAlignment="Center"
+                                                 IsVisible="{Binding IsExpanded}" />
+                                        <wt:Icon Symbol="chevron-right" Size="14"
+                                                 Foreground="{DynamicResource TextSecondary}"
+                                                 VerticalAlignment="Center"
+                                                 IsVisible="{Binding !IsExpanded}" />
                                         <wt:Icon Size="18"
                                                  Foreground="{DynamicResource AccentText}"
                                                  VerticalAlignment="Center"
@@ -101,11 +121,11 @@
                                         <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimary}"
                                                    VerticalAlignment="Center" />
-                                        <Border Background="{DynamicResource InputBackground}"
-                                                CornerRadius="8" Padding="6,2"
-                                                VerticalAlignment="Center">
+                                        <Border Classes="countBadge" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Count}"
                                                        FontSize="11" FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
                                                        Foreground="{DynamicResource TextSecondary}" />
                                         </Border>
                                         <ProgressBar IsIndeterminate="True"
@@ -120,8 +140,7 @@
                                             IsVisible="{Binding IsExpanded}">
 
                                     <!-- Error -->
-                                    <Border Background="{DynamicResource DangerTint}" CornerRadius="4" Padding="8,6"
-                                            IsVisible="{Binding HasError}">
+                                    <Border Classes="groupError" IsVisible="{Binding HasError}">
                                         <TextBlock Text="{Binding Error}"
                                                    Foreground="{DynamicResource DangerText}"
                                                    FontSize="12" TextWrapping="Wrap" />
@@ -151,35 +170,31 @@
                                                             Classes="suggestionItem"
                                                             Classes.past="{Binding IsPast}"
                                                             Padding="8,6" Margin="0,1"
-                                                            CornerRadius="4"
                                                             HorizontalAlignment="Stretch"
                                                             HorizontalContentAlignment="Stretch"
                                                             Command="{Binding $parent[ItemsControl].DataContext.SelectCommand}"
                                                             CommandParameter="{Binding}">
                                                         <Grid ColumnDefinitions="Auto,*">
                                                             <!-- Time badge (calendar) -->
-                                                            <TextBlock Grid.Column="0"
+                                                            <TextBlock Grid.Column="0" Classes="timeBadge"
                                                                        Text="{Binding BadgeText}"
                                                                        VerticalAlignment="Center"
                                                                        Margin="0,0,10,0"
                                                                        FontSize="12"
                                                                        FontFamily="{DynamicResource FontFamilyMono}"
-                                                                       Foreground="{DynamicResource TextSecondary}"
                                                                        IsVisible="{Binding HasTimeSlot}" />
                                                             <!-- Ticket badge (Jira) -->
-                                                            <TextBlock Grid.Column="0"
+                                                            <TextBlock Grid.Column="0" Classes="ticketBadge"
                                                                        Text="{Binding BadgeText}"
                                                                        VerticalAlignment="Center"
                                                                        Margin="0,0,10,0"
                                                                        FontSize="12"
                                                                        FontWeight="SemiBold"
-                                                                       Foreground="{DynamicResource AccentText}"
                                                                        IsVisible="{Binding IsBadgeAccent}" />
-                                                            <TextBlock Grid.Column="1"
+                                                            <TextBlock Grid.Column="1" Classes="itemTitle"
                                                                        Text="{Binding Title}"
                                                                        FontSize="12"
                                                                        TextTrimming="CharacterEllipsis"
-                                                                       Foreground="{DynamicResource TextPrimary}"
                                                                        VerticalAlignment="Center" />
                                                         </Grid>
                                                     </Button>

@@ -106,32 +106,20 @@
 
     <!-- Filled buttons keep their color under the pointer and only fade, so one fill token per
          color is enough for any accent the user picks. -->
-    <Style Selector="Button.accent, Button.danger">
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
-    <Style Selector="Button.accent:pointerover, Button.danger:pointerover">
-        <Setter Property="Opacity" Value="0.9" />
-    </Style>
-    <Style Selector="Button.accent:pressed, Button.danger:pressed">
-        <Setter Property="Opacity" Value="0.8" />
-    </Style>
-
     <Style Selector="Button.accent">
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="{DynamicResource Accent}" />
         <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="Button.accent:pointerover">
+        <Setter Property="Opacity" Value="0.9" />
+    </Style>
+    <Style Selector="Button.accent:pressed">
+        <Setter Property="Opacity" Value="0.8" />
     </Style>
     <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Accent}" />
         <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
-    </Style>
-
-    <Style Selector="Button.danger">
-        <Setter Property="Background" Value="{DynamicResource DangerRed}" />
-        <Setter Property="Foreground" Value="White" />
-    </Style>
-    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource DangerRed}" />
-        <Setter Property="Foreground" Value="White" />
     </Style>
 
     <!-- Warning button: soft warning surface -->
@@ -542,6 +530,18 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Height" Value="{DynamicResource ControlHeight}" />
+    </Style>
+
+    <!-- Message box: the text, and buttons as wide as their label needs but no narrower than this.
+         A platform with smaller buttons (macOS) sizes them through its dialogButton style, which
+         comes later. -->
+    <Style Selector="TextBlock.messageText">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="20" />
+    </Style>
+    <Style Selector="Button.messageButton">
+        <Setter Property="MinWidth" Value="96" />
+        <Setter Property="Padding" Value="12,0" />
     </Style>
 
     <!-- ===== Submit worklogs =====
