@@ -420,6 +420,9 @@
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
         <Setter Property="Padding" Value="14,10" />
     </Style>
+    <Style Selector="Border.toastStripe">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
 
     <!-- ===== Dialog inside the window ===== -->
     <!-- The dimmed layer is a drag area, so the window can still be moved while a dialog is open -->

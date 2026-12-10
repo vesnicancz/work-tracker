@@ -21,6 +21,7 @@
             <SolidColorBrush x:Key="InputBorder" Color="#14000000" />
             <SolidColorBrush x:Key="SeparatorColor" Color="#14000000" />
             <SolidColorBrush x:Key="ToastBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ToastGlassBackground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="RowHoverBackground" Color="#0A000000" />
             <SolidColorBrush x:Key="RowSelectedBackground" Color="#0B000000" />
 
@@ -96,6 +97,7 @@
             <SolidColorBrush x:Key="InputBorder" Color="#14FFFFFF" />
             <SolidColorBrush x:Key="SeparatorColor" Color="#14FFFFFF" />
             <SolidColorBrush x:Key="ToastBackground" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="ToastGlassBackground" Color="#2C2C2C" />
             <SolidColorBrush x:Key="RowHoverBackground" Color="#12FFFFFF" />
             <SolidColorBrush x:Key="RowSelectedBackground" Color="#12FFFFFF" />
 

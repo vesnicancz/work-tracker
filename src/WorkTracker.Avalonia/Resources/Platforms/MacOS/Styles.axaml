@@ -160,8 +160,9 @@
         <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
 
-    <!-- Toasts as pills -->
+    <!-- Toasts as pills that let the window show through -->
     <Style Selector="Border.toast">
+        <Setter Property="Background" Value="{DynamicResource ToastGlassBackground}" />
         <Setter Property="CornerRadius" Value="18" />
         <Setter Property="BoxShadow" Value="0 2 10 0 #30000000" />
     </Style>
