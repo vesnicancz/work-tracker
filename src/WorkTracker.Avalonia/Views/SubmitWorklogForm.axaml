@@ -6,6 +6,7 @@
              x:Class="WorkTracker.Avalonia.Views.SubmitWorklogForm"
              x:DataType="vm:SubmitWorklogViewModel"
              Focusable="True"
+             FocusAdorner="{x:Null}"
              KeyboardNavigation.IsTabStop="False">
 
     <!-- One form for both looks: a sheet in the main window on macOS, the content of a window of its

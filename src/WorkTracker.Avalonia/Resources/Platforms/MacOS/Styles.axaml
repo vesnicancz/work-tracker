@@ -692,6 +692,10 @@
         <Setter Property="Height" Value="24" />
         <Setter Property="CornerRadius" Value="5" />
     </Style>
+    <!-- The Fluent theme paints the focused field on the border inside the template -->
+    <Style Selector="TextBox.cellEditor:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource AppBackground}" />
+    </Style>
 
     <Style Selector="Border.submitFooter">
         <Setter Property="BorderThickness" Value="0" />

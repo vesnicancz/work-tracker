@@ -613,7 +613,8 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		var rows = new List<WorklogPreviewItem>();
 		var isAggregated = _selectedMode == WorklogSubmissionMode.Aggregated;
 
-		foreach (var day in days)
+		// A day with nothing to send gets no heading either
+		foreach (var day in days.Where(day => day.Worklogs.Count != 0))
 		{
 			if (IsWeekly)
 			{

@@ -472,7 +472,7 @@ Otevře se po stisku **Odeslat záznamy práce** (v levém panelu dole). Na Wind
 **Volby nad tabulkou** (na jednom řádku):
 
 - **Datum** — tlačítko s vybraným dnem (výchozí: den vybraný v hlavním okně), v týdenním režimu s rozsahem týdne (`7.–13. 12. 2026`, na macOS `Týden 7.–13. 12.`). Kliknutí rozbalí kalendář; den potvrdíš kliknutím nebo šipkami a `Enter`, `Esc` nechá den, jaký byl.
-- **Celý týden** — zaškrtávátko (na macOS přepínač) mezi denním a týdenním režimem. V týdenním režimu jsou záznamy seskupené podle dnů; nadpis dne ukazuje vpravo, kolik času je v něm vybráno.
+- **Celý týden** — zaškrtávátko (na macOS přepínač) mezi denním a týdenním režimem. V týdenním režimu jsou záznamy seskupené podle dnů; nadpis dne ukazuje vpravo, kolik času je v něm vybráno. Den bez záznamů v seznamu není.
 - **Mód** (Časový / Agregovaný; na Windows radio buttony, na macOS segmentový přepínač) — viz níže. Mód, který vybraný plugin nepodporuje, je zašedlý. Volba se pamatuje zvlášť pro každý plugin: dialog se otevře na pluginu, kam jsi odesílal naposledy, v módu, který jsi u něj naposledy měl, a přepnutí pluginu rovnou přehodí i mód na ten jeho.
 - **Odeslat do** — plugin, kam se záznamy odešlou (např. „Tempo Timesheets“). Jsou v něm vždycky všechny dostupné pluginy, nezávisle na zvoleném módu — plugin je hlavní volba a mód se mu přizpůsobí.
 

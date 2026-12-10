@@ -383,6 +383,26 @@ public class SubmitWorklogViewModelTests
 	}
 
 	[Fact]
+	public async Task Preview_Weekly_LeavesOutADayWithoutWorklogs()
+	{
+		var monday = new DateTime(2025, 1, 13);
+		var tuesday = new DateTime(2025, 1, 14);
+		var harness = new SubmitWorklogViewModelHarness();
+		harness.Orchestrator
+			.Setup(o => o.LoadPreviewAsync(It.IsAny<DateTime>(), true, It.IsAny<WorklogSubmissionMode>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(
+			[
+				new WorklogSubmissionDto { SubmissionDate = monday, Worklogs = [] },
+				new WorklogSubmissionDto { SubmissionDate = tuesday, Worklogs = [Worklog("A-2", 30)] }
+			]);
+		using var vm = harness.CreateViewModel();
+
+		await vm.InitializeAsync(monday, isWeek: true);
+
+		vm.PreviewItems.Select(i => (i.IsDateHeader, i.Date)).Should().Equal((true, tuesday), (false, tuesday));
+	}
+
+	[Fact]
 	public async Task Preview_Weekly_PutsADateHeaderBeforeEachDay()
 	{
 		var monday = new DateTime(2025, 1, 13);
