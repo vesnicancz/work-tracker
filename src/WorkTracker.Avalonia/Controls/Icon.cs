@@ -182,7 +182,8 @@ public class Icon : Control
 		["copy"]          = "copy",
 		["check"]         = "check",
 		["select-all"]    = "list-checks",
-		["undo"]          = "undo-2",
+		["restore"]       = "rotate-ccw",
+		["warning"]       = "triangle-alert",
 		["success"]       = "circle-check",
 		["alert"]         = "circle-exclamation-point",
 		["error"]         = "circle-x"

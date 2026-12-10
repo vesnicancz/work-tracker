@@ -14,8 +14,6 @@ public partial class MainWindow : Window
 {
 	private ITrayIconService? _trayIconService;
 	private ISettingsService? _settingsService;
-	private Calendar? _toolbarCalendar;
-	private bool _calendarUsesKeyboard;
 
 	public MainWindow()
 	{
@@ -147,6 +145,14 @@ public partial class MainWindow : Window
 			return;
 		}
 
+		// A running submission keeps its sheet, and with it the window, open
+		if (e.CloseReason == WindowCloseReason.WindowClosing
+			&& DialogHost.Content is SubmitWorklogForm { DataContext: SubmitWorklogViewModel { IsSending: true } })
+		{
+			e.Cancel = true;
+			return;
+		}
+
 		// Whoever waits for an open dialog gets its answer: not saved
 		DialogHost.Close();
 
@@ -182,66 +188,5 @@ public partial class MainWindow : Window
 		{
 			vm.EditWorkEntryCommand.Execute(row);
 		}
-	}
-
-	/// <summary>
-	/// The calendar that drops down from the toolbar shows the selected day each time it opens and
-	/// hands a day back only when the user confirms one: a click on it, or Enter after walking
-	/// through the days with the arrow keys. Closing it any other way changes nothing.
-	/// </summary>
-	private void OnCalendarLoaded(object? sender, RoutedEventArgs e)
-	{
-		if (sender is not Calendar calendar)
-		{
-			return;
-		}
-
-		if (DataContext is MainViewModel vm)
-		{
-			calendar.SelectedDate = vm.SelectedDate.Date;
-			calendar.DisplayDate = vm.SelectedDate.Date;
-		}
-
-		if (ReferenceEquals(calendar, _toolbarCalendar))
-		{
-			return;
-		}
-
-		// The calendar handles its own keys and clicks, so the handlers listen on the way down
-		_toolbarCalendar = calendar;
-		calendar.AddHandler(PointerPressedEvent, (_, _) => _calendarUsesKeyboard = false, RoutingStrategies.Tunnel);
-		calendar.AddHandler(KeyDownEvent, OnCalendarKeyDown, RoutingStrategies.Tunnel);
-	}
-
-	private void OnCalendarKeyDown(object? sender, KeyEventArgs e)
-	{
-		_calendarUsesKeyboard = true;
-		if (e.Key == Key.Enter && sender is Calendar calendar)
-		{
-			e.Handled = true;
-			ConfirmCalendarDate(calendar);
-		}
-	}
-
-	/// <summary>
-	/// The arrow keys select each day on the way, and so does showing the selected day when the
-	/// calendar opens; only a day selected with the pointer is a choice.
-	/// </summary>
-	private void OnCalendarDatePicked(object? sender, SelectionChangedEventArgs e)
-	{
-		if (sender is Calendar { IsPointerOver: true } calendar && !_calendarUsesKeyboard)
-		{
-			ConfirmCalendarDate(calendar);
-		}
-	}
-
-	private void ConfirmCalendarDate(Calendar calendar)
-	{
-		if (calendar.SelectedDate is { } date && DataContext is MainViewModel vm)
-		{
-			vm.SelectedDate = date;
-		}
-
-		CalendarButton.Flyout?.Hide();
 	}
 }

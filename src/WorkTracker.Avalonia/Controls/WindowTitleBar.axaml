@@ -6,7 +6,7 @@
     <StackPanel Orientation="Horizontal" Spacing="10"
                 Margin="{DynamicResource TitleBarContentMargin}"
                 VerticalAlignment="Center">
-        <wt:Icon Symbol="app" Size="16"
+        <wt:Icon Symbol="{Binding $parent[wt:WindowTitleBar].IconSymbol}" Size="16"
                  Foreground="{DynamicResource AccentText}"
                  VerticalAlignment="Center"
                  IsVisible="{Binding $parent[wt:WindowTitleBar].ShowIcon}" />

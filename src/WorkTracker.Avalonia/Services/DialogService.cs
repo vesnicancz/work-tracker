@@ -111,6 +111,22 @@ public sealed class DialogService : IDialogService
 	}
 
 	/// <summary>
+	/// Brings forward a dialog already open over the main window or inside it, if there is one.
+	/// </summary>
+	private bool ActivateOpenDialog(Controls.DialogHost host)
+	{
+		if (host.IsOpen)
+		{
+			_logger.LogDebug("A dialog is already open in the main window, bringing it forward");
+			_mainWindowAccessor.BringForward();
+			host.FocusContent();
+			return true;
+		}
+
+		return ActivateOpenModal();
+	}
+
+	/// <summary>
 	/// A modal window over the main one (settings, suggestions, a question) keeps the main window
 	/// disabled, and whoever asks for another dialog from outside it (the tray, a hotkey, a remote
 	/// control) gets the open one instead.
@@ -127,9 +143,20 @@ public sealed class DialogService : IDialogService
 		return true;
 	}
 
+	/// <summary>
+	/// On macOS the form is a sheet in the main window, elsewhere it has a modal window of its own over
+	/// the main one. Either way the main window comes up first.
+	/// </summary>
 	public async Task ShowSubmitWorklogDialogAsync(DateTime? date = null, bool isWeek = false)
 	{
-		if (ActivateOpenModal())
+		if (_mainWindowAccessor.MainWindow is not MainWindow mainWindow)
+		{
+			_logger.LogWarning("Submit worklog dialog requested before the main window exists");
+			return;
+		}
+
+		var host = mainWindow.DialogHost;
+		if (ActivateOpenDialog(host))
 		{
 			return;
 		}
@@ -138,11 +165,39 @@ public sealed class DialogService : IDialogService
 		var viewModel = scope.ServiceProvider.GetRequiredService<SubmitWorklogViewModel>();
 		await viewModel.InitializeAsync(date, isWeek);
 
-		var dialog = new SubmitWorklogDialog { DataContext = viewModel };
-		var mainWindow = _mainWindowAccessor.MainWindow;
-		if (mainWindow != null)
+		// Another dialog may have opened while the preview loaded: it wins, the loaded one is dropped
+		if (ActivateOpenDialog(host))
 		{
-			await dialog.ShowDialog(mainWindow);
+			return;
+		}
+
+		_mainWindowAccessor.BringForward();
+		if (PlatformDesign.Current == DesignPlatform.MacOS)
+		{
+			var form = new SubmitWorklogForm { DataContext = viewModel };
+			viewModel.CloseAction = () =>
+			{
+				if (ReferenceEquals(host.Content, form))
+				{
+					host.Close();
+				}
+			};
+			// A sheet nearly as wide as the window dims less of it
+			host.Classes.Add("wide");
+			try
+			{
+				await host.ShowAsync(form);
+			}
+			finally
+			{
+				host.Classes.Remove("wide");
+			}
+		}
+		else
+		{
+			var window = new SubmitWorklogWindow { DataContext = viewModel };
+			viewModel.CloseAction = window.Close;
+			await window.ShowDialog(mainWindow);
 		}
 	}
 
@@ -195,6 +250,15 @@ public sealed class DialogService : IDialogService
 	{
 		if (ActivateOpenModal())
 		{
+			return;
+		}
+
+		// Settings can replace a plugin, so they wait while the submit sheet (macOS) is open, as they
+		// do while the submit window is
+		if (_mainWindowAccessor.MainWindow is MainWindow { DialogHost: { IsOpen: true, Content: SubmitWorklogForm } host })
+		{
+			_mainWindowAccessor.BringForward();
+			host.FocusContent();
 			return;
 		}
 

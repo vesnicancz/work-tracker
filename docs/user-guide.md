@@ -441,7 +441,7 @@ Okno nemá tlačítka Uložit a Zrušit: každá změna se uloží a projeví hn
 
 Stejný dialog se používá pro **vytvoření nového záznamu** (tlačítko **+ Nový záznam**, `Ctrl+Shift+W`) i pro **editaci existujícího** (ikona ✎ v akcích, dvojklik na řádek, `Enter` na vybraném řádku). Titulek říká, o který případ jde.
 
-Dialog není samostatné okno: otevře se **uvnitř hlavního okna** nad ztmaveným obsahem, na Windows a Linuxu uprostřed, na macOS u horního okraje. Dokud je otevřený, zbytek okna nereaguje na myš ani na klávesnici (`Tab` obíhá jen pole dialogu); okno samotné jde dál přesouvat tažením za ztmavenou plochu. Když je hlavní okno schované (globální zkratka, tray menu, Stream Deck), nejdřív se ukáže. Druhý požadavek na dialog, dokud je jeden otevřený, jen přenese okno do popředí. Když je nad hlavním oknem otevřené jiné okno (Nastavení, Návrhy, odeslání záznamů, dotaz), dialog se neotevře a do popředí přijde to okno. Zavřeš-li aplikaci s otevřeným dialogem, rozpracovaný záznam se neuloží.
+Dialog není samostatné okno: otevře se **uvnitř hlavního okna** nad ztmaveným obsahem, na Windows a Linuxu uprostřed, na macOS u horního okraje. Dokud je otevřený, zbytek okna nereaguje na myš ani na klávesnici (`Tab` obíhá jen pole dialogu); okno samotné jde dál přesouvat tažením za ztmavenou plochu. Když je hlavní okno schované (globální zkratka, tray menu, Stream Deck), nejdřív se ukáže. Druhý požadavek na dialog, dokud je jeden otevřený, jen přenese okno do popředí. Když je nad hlavním oknem otevřené jiné okno (Nastavení, Návrhy, odeslání worklogů na Windows a Linuxu, dotaz), dialog se neotevře a do popředí přijde to okno. Zavřeš-li aplikaci s otevřeným dialogem, rozpracovaný záznam se neuloží.
 
 **Pole formuláře** (seshora dolů):
 
@@ -467,14 +467,14 @@ Viz [Work Suggestions](#work-suggestions).
 
 ![Dialog odeslání záznamů](images/submit-dialog.png)
 
-Otevře se po stisku **Odeslat záznamy práce** (v levém panelu dole).
+Otevře se po stisku **Odeslat záznamy práce** (v levém panelu dole). Na Windows a Linuxu je to samostatné okno nad hlavním (s týdnem vyšší, nikdy vyšší než obrazovka; velikost jde měnit, tabulka se posouvá uvnitř), na macOS list, který vyjede z horního okraje hlavního okna. Hlavní okno se v obou případech nejdřív ukáže, i když bylo schované v trayi nebo v menu baru. Na macOS je pod nadpisem poznámka, co se s úpravami stane (jdou jen do cílového systému).
 
-**Horní panel s volbami** (vše na jednom řádku vedle sebe):
+**Volby nad tabulkou** (na jednom řádku):
 
-- **Date picker** — vybrané datum (výchozí: datum vybrané v hlavním okně).
-- **Checkbox „Odeslat celý týden“** — přepne mezi denním a týdenním režimem. V týdenním režimu dialog zobrazí záznamy seskupené podle dnů s barevně zvýrazněnými date headery.
-- **Mód** (radio buttony „Časový / Agregovaný“) — přepíná mezi dvěma režimy odesílání (viz níže). Mód, který vybraný plugin nepodporuje, je zašedlý. Volba se pamatuje zvlášť pro každý plugin: dialog se otevře na pluginu, kam jsi odesílal naposledy, v módu, který jsi u něj naposledy měl, a přepnutí pluginu v dropdownu rovnou přehodí i mód na ten jeho.
-- **Dropdown s pluginem** (vpravo) — vybere provider, kam se záznamy odešlou (např. „Tempo Timesheets“). Jsou v něm vždycky všechny dostupné pluginy, nezávisle na zvoleném módu — plugin je hlavní volba a mód se mu přizpůsobí. Placeholder „Odeslat do“ se zobrazí, dokud nic nevybereš — obvykle ho ale neuvidíš, protože dialog rovnou předvybere naposledy použitý plugin.
+- **Datum** — tlačítko s vybraným dnem (výchozí: den vybraný v hlavním okně), v týdenním režimu s rozsahem týdne (`7.–13. 12. 2026`, na macOS `Týden 7.–13. 12.`). Kliknutí rozbalí kalendář; den potvrdíš kliknutím nebo šipkami a `Enter`, `Esc` nechá den, jaký byl.
+- **Celý týden** — zaškrtávátko (na macOS přepínač) mezi denním a týdenním režimem. V týdenním režimu jsou záznamy seskupené podle dnů; nadpis dne ukazuje vpravo, kolik času je v něm vybráno. Den bez záznamů v seznamu není.
+- **Mód** (Časový / Agregovaný; na Windows radio buttony, na macOS segmentový přepínač) — viz níže. Mód, který vybraný plugin nepodporuje, je zašedlý. Volba se pamatuje zvlášť pro každý plugin: dialog se otevře na pluginu, kam jsi odesílal naposledy, v módu, který jsi u něj naposledy měl, a přepnutí pluginu rovnou přehodí i mód na ten jeho.
+- **Odeslat do** — plugin, kam se záznamy odešlou (např. „Tempo Timesheets“). Jsou v něm vždycky všechny dostupné pluginy, nezávisle na zvoleném módu — plugin je hlavní volba a mód se mu přizpůsobí.
 
 #### Časový vs. Agregovaný mód
 
@@ -483,30 +483,25 @@ Otevře se po stisku **Odeslat záznamy práce** (v levém panelu dole).
   - V tomto módu Tempo payload **vynechá `startTime`** úplně (posílá jen `startDate` + `timeSpentSeconds`).
   - Aktuálně podporuje jen **Tempo Timesheets**. GoranG3 umí jen časový mód: když ho vybereš, přepínač Agregovaný zešedne.
 
-**Seznam záznamů k odeslání** je editovatelný — můžeš upravit hodnoty předtím, než je předáš pluginu. Každý řádek obsahuje:
+**Tabulka záznamů k odeslání** je editovatelná — hodnoty můžeš upravit předtím, než je předáš pluginu. Buňka je text; kliknutím nebo `Tab` se z ní stane pole. `Enter` úpravu potvrdí a `Esc` ji zahodí, obojí vrátí fokus na zaškrtávátko řádku. Úprava se do řádku zapíše i tím, že pole opustíš. Každý řádek obsahuje:
 
-- **Checkbox** na začátku — odznačením záznam vyloučíš z odeslání. Ikona v hlavičce sloupce reaguje na dvě gesta: **jednoklik invertuje výběr** (označené → neoznačené a naopak), **dvojklik označí všechny**.
-- **Ticket**, **Popis** — textboxy, hodnoty můžeš přímo přepsat.
-- V **Časovém** módu: **Začátek**, **Konec** (textboxy) a **Trvání** (read-only, přepočítává se automaticky z časů).
-- V **Agregovaném** módu: sloupce Začátek/Konec zmizí (nejsou u skupinového záznamu smysluplné), sloupec **Záznamů** ukazuje, kolik záznamů se do řádku sečetlo (např. „3×“), a **Trvání se stává editovatelným** textboxem — akceptuje formáty `H:MM`, `Xh Ym`, `Xh`, `Ym` nebo prosté číslo v minutách.
-- Záznamy s chybou mají červený rámeček; tooltip ukazuje důvod.
-- Když vybraný plugin vyžaduje ticket (Tempo), řádek bez ticketu je chybný už v náhledu („Bez ticketu, cílový systém ho vyžaduje.“), není zaškrtnutý a zaškrtnout nejde; hromadné označení i invertování ho přeskočí. Jakmile ticket doplníš, chyba zmizí a řádek dostane zpět zaškrtnutí, které měl předtím: řádek, který jsi sám/sama odškrtl/a, zůstane odškrtnutý. Totéž platí v agregovaném módu i pro všechny dny týdne. Stejně se zaškrtnutí vrátí po přepnutí na plugin, který ticket nevyžaduje (Goran G3).
+- **Zaškrtávátko** na začátku — odznačením záznam vyloučíš z odeslání (`Mezerník` na zaškrtávátku ho přepne). Text nevybraného řádku je světlejší. Ikona v hlavičce sloupce reaguje na dvě gesta: **jednoklik invertuje výběr** (označené → neoznačené a naopak), **dvojklik označí všechny**.
+- **Ticket** (barevně podle projektu jako v hlavním okně: projekt s nejvíc časem modře, druhý fialově) a **Popis**. Řádek bez ticketu má místo něj pomlčku.
+- V **Časovém** módu: **Začátek**, **Konec** (`9:05`) a **Trvání** (jen pro čtení, přepočítává se z časů, `1 h 45 min`).
+- V **Agregovaném** módu: sloupce Začátek/Konec zmizí (nejsou u skupinového záznamu smysluplné), sloupec **Záznamů** ukazuje, kolik záznamů se do řádku sečetlo (`3×`), a **Trvání** jde upravit — akceptuje `1 h 30 min`, `H:MM`, `Xh Ym`, `Xh`, `Ym` nebo prosté číslo v minutách.
+- Když vybraný plugin vyžaduje ticket (Tempo), řádek bez ticketu není zaškrtnutý a zaškrtnout nejde; hromadné označení i invertování ho přeskočí. Na Windows a Linuxu má místo ticketu prázdné pole s červeným rámečkem „Doplň ticket“ a nad tabulkou žlutý pruh s počtem takových řádků („2 záznamy nemají ticket. Tempo Timesheets je nepřijme…“); na macOS je v buňce oranžové „⚠ Bez ticketu“ a počet je ve stavovém řádku. Jakmile ticket doplníš, řádek dostane zpět zaškrtnutí, které měl předtím: řádek, který jsi sám/sama odškrtl/a, zůstane odškrtnutý. Totéž platí v agregovaném módu i pro všechny dny týdne. Stejně se zaškrtnutí vrátí po přepnutí na plugin, který ticket nevyžaduje (Goran G3).
+- Řádek, který plugin při odeslání odmítl, má u ticketu výstražnou ikonu a ticket v barvě varování; tooltip ukazuje důvod.
 
-> **Změny v dialogu se do databáze nepropisují.** Upravené hodnoty putují jen do pluginu při stisku **Odeslat** — původní záznamy v hlavním seznamu zůstanou beze změn. Tlačítkem **Obnovit** kdykoli vrátíš všechny úpravy zpátky na původní hodnoty z DB. Pokud chceš změnit záznam trvale, uprav ho v hlavním okně (ikona ✎ v akcích nebo dvojklikem na řádek).
+> **Změny v dialogu se do databáze nepropisují.** Upravené hodnoty putují jen do pluginu při odeslání — původní záznamy v hlavním seznamu zůstanou beze změn. Tlačítkem **Obnovit** (na macOS **Obnovit původní**) kdykoli vrátíš všechny úpravy zpátky na původní hodnoty z DB. Pokud chceš změnit záznam trvale, uprav ho v hlavním okně (ikona ✎ v akcích nebo dvojklikem na řádek).
 
-Během načítání preview je místo seznamu vidět progress bar s textem „Načítání náhledu...“.
+Během načítání je místo řádků progress bar s textem „Načítání náhledu...“. Den nebo týden bez ukončených záznamů ukáže „Na tento den nejsou žádné záznamy“ (resp. „V tomto týdnu…“) a odeslat nejde. Když se náhled načíst nepodaří, je místo řádků červeně „Chyba při načítání náhledu“ s důvodem.
 
-**Status bar** pod seznamem:
+**Spodní lišta:**
 
-- Vlevo: stavová zpráva (např. počet vybraných záznamů, výsledek posledního submitu).
-- Vpravo: **Celkový čas:** — součet délky vybraných záznamů ve formátu `Xh Ym`, výrazně zvýrazněný.
-
-**Tlačítka dole:**
-
-- **OBNOVIT** (vlevo, s ikonou undo) — vrátí všechny editace zpátky na původní hodnoty (tooltip: „Obnovit původní hodnoty“).
-- **Zavřít** — zruší dialog bez odeslání.
-- **ODESLAT JEN NEÚSPĚŠNÉ** — zobrazí se **pouze** tehdy, když po prvním odeslání část záznamů selhala. Odešle jen neúspěšné položky, které jsou pořád zaškrtnuté.
-- **ODESLAT** (primary tlačítko s ikonou cloud upload) — zahájí upload všech zaškrtnutých položek. Během odesílání se mění na „Odesílání...“ s progress barem. Když část záznamů selže, změní se na **ODESLAT VŠE ZNOVU**: pošle i záznamy, které už se odeslaly, takže v cílovém systému můžou vzniknout duplicity. Výrazné je v tu chvíli **ODESLAT JEN NEÚSPĚŠNÉ** úplně vpravo. Po změně dne, přepnutí týdne, změně módu nebo Resetu se obě tlačítka vrátí do původní podoby.
+- Vlevo **Obnovit** a stavový řádek: kolik řádků je vybráno („5 ze 7 vybráno“, na macOS s počtem řádků bez ticketu „· 2 bez ticketu“), po odeslání výsledek posledního submitu. Výsledek s chybami má až dva řádky a místo součtu.
+- **Celkem** — součet vybraných záznamů (`5 h 45 min`).
+- **Zavřít** — zavře dialog bez odeslání. Totéž udělá `Esc`, i když nic nemá fokus; v upravované buňce a v rozbaleném kalendáři ale `Esc` jen zruší úpravu nebo kalendář. Během odesílání dialog nezavře nic, ani `Esc`, ani zavírací tlačítko okna nebo `Alt+F4`. `Enter` dialog neodešle.
+- **Odeslat 5 záznamů** (v agregovaném módu **Odeslat 8 worklogů**; primární tlačítko s ikonou cloud upload) — odešle všechny zaškrtnuté řádky. Během odesílání ukazuje „Odesílání...“ a zbytek dialogu nejde měnit. Když se odešle všechno, tlačítko zůstane neaktivní, aby se totéž neodeslalo dvakrát; znovu se zapne, jakmile změníš datum, režim, plugin, výběr nebo některou hodnotu. Když část záznamů selže, změní se na **Odeslat vše znovu**: pošle i záznamy, které už se odeslaly, takže v cílovém systému můžou vzniknout duplicity. Výrazné je v tu chvíli **Odeslat jen neúspěšné** úplně vpravo, které pošle jen neúspěšné položky, které jsou pořád zaškrtnuté. Po změně dne, přepnutí týdne, změně módu nebo Obnovení se tlačítka vrátí do původní podoby.
 
 ---
 
@@ -621,8 +616,8 @@ Kliknutím na hlavičku skupinu rozbalíš nebo sbalíš (`ToggleGroupCommand`).
 
 1. V levém panelu hlavního okna klikni na **Odeslat záznamy práce**.
 2. Otevře se dialog s editovatelným seznamem záznamů pro zvolený den — viz [Dialog odeslání záznamů](#dialog-odeslání-záznamů).
-3. Volitelně přepni na týdenní režim (checkbox **Odeslat celý týden**), vyber **mód odesílání** (Časový / Agregovaný — viz [Časový vs. Agregovaný mód](#časový-vs-agregovaný-mód)), uprav záznamy, odznač ty, které odesílat nechceš, a vyber provider.
-4. Stiskni **ODESLAT**.
+3. Volitelně přepni na týdenní režim (**Celý týden**), vyber **mód odesílání** (Časový / Agregovaný — viz [Časový vs. Agregovaný mód](#časový-vs-agregovaný-mód)), uprav záznamy, odznač ty, které odesílat nechceš, a vyber provider.
+4. Stiskni **Odeslat N záznamů** (v agregovaném módu **Odeslat N worklogů**).
 5. Aplikace zavolá `IWorklogSubmissionService.SubmitCustomWorklogsAsync(worklogs, providerId, mode)` s upravenými hodnotami z dialogu a zvoleným módem.
 
 Interně pipeline:
@@ -638,7 +633,7 @@ Interně pipeline:
 
 Po úspěšném odeslání dialog zůstane otevřený a výsledek ukáže ve stavovém řádku, takže můžeš rovnou pokračovat dalším dnem.
 
-Pokud některé záznamy selžou (typicky kvůli síti nebo dočasnému 5xx), v dialogu se zobrazí tlačítko **ODESLAT JEN NEÚSPĚŠNÉ**. Po jeho stisku aplikace znovu odešle jen záznamy, které předtím selhaly a jsou pořád zaškrtnuté. Navíc některé pluginy mohou mít **vlastní interní retry logiku** na úrovni jednoho odeslání — například `tempo.worklog` automaticky opakuje odeslání při 429 a 503 s exponenciálním backoffem (až 2 opakování, tedy 3 pokusy celkem). Při 408, 500, 502 a 504 záznam na serveru už může existovat, takže než ho odešleš znovu, zkontroluj to v Tempu. Chování je plně plugin‑specifické a není garantované u všech dodávaných pluginů (např. `gorang3.worklog` automatický retry nedělá kvůli chybějící server‑side idempotenci).
+Pokud některé záznamy selžou (typicky kvůli síti nebo dočasnému 5xx), v dialogu se zobrazí tlačítko **Odeslat jen neúspěšné**. Po jeho stisku aplikace znovu odešle jen záznamy, které předtím selhaly a jsou pořád zaškrtnuté. Navíc některé pluginy mohou mít **vlastní interní retry logiku** na úrovni jednoho odeslání — například `tempo.worklog` automaticky opakuje odeslání při 429 a 503 s exponenciálním backoffem (až 2 opakování, tedy 3 pokusy celkem). Při 408, 500, 502 a 504 záznam na serveru už může existovat, takže než ho odešleš znovu, zkontroluj to v Tempu. Chování je plně plugin‑specifické a není garantované u všech dodávaných pluginů (např. `gorang3.worklog` automatický retry nedělá kvůli chybějící server‑side idempotenci).
 
 ### Z CLI
 

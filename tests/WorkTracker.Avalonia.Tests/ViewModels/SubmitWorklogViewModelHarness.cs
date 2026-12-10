@@ -1,6 +1,8 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using WorkTracker.Application.DTOs;
+using WorkTracker.Application.Services;
 using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Plugin.Abstractions;
 using WorkTracker.Avalonia.Models;
@@ -55,21 +57,23 @@ public sealed class SubmitWorklogViewModelHarness
 			.ReturnsAsync(() => [new WorklogSubmissionDto { SubmissionDate = LocalNow.Date, Worklogs = Worklogs }]);
 	}
 
+	/// <summary>
+	/// The English texts of the Windows look unless a test asks for others, so that the tests read
+	/// what the dialog shows.
+	/// </summary>
+	public ILocalizationService Localization { get; init; } = new LocalizationService(CultureInfo.GetCultureInfo("en"), DesignPlatform.Windows);
+
 	public SubmitWorklogViewModel CreateViewModel()
 	{
-		var localization = new Mock<ILocalizationService>();
-		localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
-		localization.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
-			.Returns((string key, object[] _) => key);
-
 		var timeProvider = new Mock<TimeProvider>();
 		timeProvider.Setup(t => t.GetUtcNow()).Returns(new DateTimeOffset(LocalNow, TimeSpan.Zero));
 		timeProvider.SetupGet(t => t.LocalTimeZone).Returns(TimeZoneInfo.Utc);
 
 		return new SubmitWorklogViewModel(
 			Orchestrator.Object,
-			localization.Object,
+			Localization,
 			Settings.Object,
+			new DateRangeService(),
 			timeProvider.Object,
 			NullLogger<SubmitWorklogViewModel>.Instance);
 	}

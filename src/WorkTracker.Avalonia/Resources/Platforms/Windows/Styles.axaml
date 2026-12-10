@@ -75,4 +75,46 @@
         <Setter Property="BoxShadow" Value="0 32 64 0 #8F000000, 0 2 21 0 #8C000000" />
     </Style>
 
+    <!-- ===== Submit worklogs =====
+         A row without a ticket the provider requires shows the empty field, framed as an error -->
+    <!-- Room for the scroll bar, which the Fluent theme lays over the content -->
+    <Style Selector="ScrollViewer.submitRows ItemsControl">
+        <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="Border.submitColumnHeader">
+        <Setter Property="Padding" Value="0,0,12,0" />
+    </Style>
+    <!-- The edited cell: a quiet frame and the accent line under it, as a WinUI text box has -->
+    <Style Selector="Panel.cell:focus-within > Border.cellUnderline">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="TextBox.cellEditor:focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.submitRow.missing Panel.ticketCell > TextBox.cellEditor">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.submitRow.missing Panel.ticketCell > TextBox.cellEditor /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerText}" />
+    </Style>
+    <Style Selector="Border.submitRow.missing Panel.ticketCell > :is(Control).cellText">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- A plain dialog button as WinUI draws it: a light fill with a hairline border. The Fluent
+         theme's default is a grey fill that reads as disabled. -->
+    <Style Selector="Button.dialogButton:not(.accent)">
+        <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.dialogButton:not(.accent):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+    </Style>
+    <Style Selector="Button.dialogButton:not(.accent):pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+    </Style>
 </Styles>

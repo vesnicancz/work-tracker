@@ -217,20 +217,11 @@
   </data>
 
   <!-- Dialog odeslání záznamů -->
-  <data name="SubmitDailyWorklogs" xml:space="preserve">
-    <value>Odeslat denní záznamy</value>
-  </data>
-  <data name="SubmitWeeklyWorklogs" xml:space="preserve">
-    <value>Odeslat týdenní záznamy</value>
-  </data>
   <data name="SubmitEntireWeek" xml:space="preserve">
-    <value>Odeslat celý týden</value>
+    <value>Celý týden</value>
   </data>
   <data name="SubmitTo" xml:space="preserve">
     <value>Odeslat do</value>
-  </data>
-  <data name="SubmissionMode" xml:space="preserve">
-    <value>Mód</value>
   </data>
   <data name="SubmissionModeTimed" xml:space="preserve">
     <value>Časový</value>
@@ -241,29 +232,23 @@
   <data name="LoadingPreview" xml:space="preserve">
     <value>Načítání náhledu...</value>
   </data>
-  <data name="TotalTime" xml:space="preserve">
-    <value>Celkový čas:</value>
-  </data>
   <data name="Reset" xml:space="preserve">
-    <value>OBNOVIT</value>
+    <value>Obnovit</value>
   </data>
   <data name="RestoreOriginalValues" xml:space="preserve">
     <value>Obnovit původní hodnoty</value>
-  </data>
-  <data name="Submit" xml:space="preserve">
-    <value>ODESLAT</value>
   </data>
   <data name="Submitting" xml:space="preserve">
     <value>Odesílání...</value>
   </data>
   <data name="RetryFailed" xml:space="preserve">
-    <value>ODESLAT JEN NEÚSPĚŠNÉ</value>
+    <value>Odeslat jen neúspěšné</value>
   </data>
   <data name="RetryFailedToolTip" xml:space="preserve">
-    <value>Odešle jen červeně označené záznamy, které jsou pořád zaškrtnuté. Ostatní se znovu neodešlou.</value>
+    <value>Odešle jen záznamy s výstražnou ikonou, které jsou pořád zaškrtnuté. Ostatní se znovu neodešlou.</value>
   </data>
   <data name="ResubmitAll" xml:space="preserve">
-    <value>ODESLAT VŠE ZNOVU</value>
+    <value>Odeslat vše znovu</value>
   </data>
   <data name="ResubmitAllToolTip" xml:space="preserve">
     <value>Odešle znovu všechny zaškrtnuté záznamy, včetně těch, které už se odeslaly. V cílovém systému tak mohou vzniknout duplicity.</value>
@@ -353,11 +338,17 @@ Popis: {1}
   <data name="SubmittingTo" xml:space="preserve">
     <value>Odesílání záznamů do {0}...</value>
   </data>
-  <data name="SubmissionSuccess" xml:space="preserve">
+  <data name="SubmissionSuccessOne" xml:space="preserve">
+    <value>Úspěch! Odeslán {0} záznam do {1}.</value>
+  </data>
+  <data name="SubmissionSuccessFew" xml:space="preserve">
+    <value>Úspěch! Odeslány {0} záznamy do {1}.</value>
+  </data>
+  <data name="SubmissionSuccessMany" xml:space="preserve">
     <value>Úspěch! Odesláno {0} záznamů do {1}.</value>
   </data>
   <data name="SubmissionPartial" xml:space="preserve">
-    <value>Odesláno {0} záznamů do {1}, ale {2} selhalo.</value>
+    <value>Odesláno do {1}: {0}, selhalo: {2}.</value>
   </data>
   <data name="SubmissionAllFailed" xml:space="preserve">
     <value>Všech {0} záznamů se nepodařilo odeslat do {1}.</value>
@@ -367,9 +358,6 @@ Popis: {1}
   </data>
   <data name="WorklogsResetToOriginal" xml:space="preserve">
     <value>Záznamy obnoveny na původní hodnoty</value>
-  </data>
-  <data name="ReadyToSubmit" xml:space="preserve">
-    <value>Připraveno k odeslání {0} záznamů</value>
   </data>
   <data name="ErrorLoadingPreview" xml:space="preserve">
     <value>Chyba při načítání náhledu: {0}</value>
@@ -961,6 +949,87 @@ Váš výkaz práce také ne.</value>
   <data name="PomodoroRemaining" xml:space="preserve">
     <value>zbývá {0}</value>
   </data>
+  <data name="SubmitDayHeader" xml:space="preserve">
+    <value>{0:dddd d. MMMM}</value>
+  </data>
+  <data name="SubmitDayCaption" xml:space="preserve">
+    <value>{0:d. M. yyyy}</value>
+  </data>
+  <data name="SubmitWeekCaption" xml:space="preserve">
+    <value>{0:d.}–{1:d. M. yyyy}</value>
+  </data>
+  <data name="SubmitWeekCaptionAcrossMonths" xml:space="preserve">
+    <value>{0:d. M.}–{1:d. M. yyyy}</value>
+  </data>
+  <data name="SubmitNoteTimed" xml:space="preserve">
+    <value>Úpravy tady jdou jen do cílového systému, záznamy v aplikaci se nezmění.</value>
+  </data>
+  <data name="SubmitNoteAggregated" xml:space="preserve">
+    <value>Stejný ticket a popis se za každý den sečte do jednoho worklogu. Úpravy jdou jen do cílového systému.</value>
+  </data>
+  <data name="SubmitAggregationNote" xml:space="preserve">
+    <value>Stejný ticket a popis se za každý den sečte do jednoho worklogu.</value>
+  </data>
+  <data name="MissingTicketCountOne" xml:space="preserve">
+    <value>{0} záznam nemá ticket.</value>
+  </data>
+  <data name="MissingTicketCountFew" xml:space="preserve">
+    <value>{0} záznamy nemají ticket.</value>
+  </data>
+  <data name="MissingTicketCountMany" xml:space="preserve">
+    <value>{0} záznamů nemá ticket.</value>
+  </data>
+  <data name="MissingTicketReasonOne" xml:space="preserve">
+    <value>{1} ho nepřijme, proto není vybraný.</value>
+  </data>
+  <data name="MissingTicketReasonFew" xml:space="preserve">
+    <value>{1} je nepřijme, proto nejsou vybrané.</value>
+  </data>
+  <data name="MissingTicketReasonMany" xml:space="preserve">
+    <value>{1} je nepřijme, proto nejsou vybrané.</value>
+  </data>
+  <data name="AddTicketInTable" xml:space="preserve">
+    <value>Ticket můžeš doplnit přímo v tabulce.</value>
+  </data>
+  <data name="SubmitEntryCountOne" xml:space="preserve">
+    <value>Odeslat {0} záznam</value>
+  </data>
+  <data name="SubmitEntryCountFew" xml:space="preserve">
+    <value>Odeslat {0} záznamy</value>
+  </data>
+  <data name="SubmitEntryCountMany" xml:space="preserve">
+    <value>Odeslat {0} záznamů</value>
+  </data>
+  <data name="SubmitWorklogCountOne" xml:space="preserve">
+    <value>Odeslat {0} worklog</value>
+  </data>
+  <data name="SubmitWorklogCountFew" xml:space="preserve">
+    <value>Odeslat {0} worklogy</value>
+  </data>
+  <data name="SubmitWorklogCountMany" xml:space="preserve">
+    <value>Odeslat {0} worklogů</value>
+  </data>
+  <data name="SelectedOfTotal" xml:space="preserve">
+    <value>{0} z {1} vybráno</value>
+  </data>
+  <data name="SelectedOfTotalZe" xml:space="preserve">
+    <value>{0} ze {1} vybráno</value>
+  </data>
+  <data name="WithoutTicketCount" xml:space="preserve">
+    <value>{0} bez ticketu</value>
+  </data>
+  <data name="NoEntriesForDay" xml:space="preserve">
+    <value>Na tento den nejsou žádné záznamy</value>
+  </data>
+  <data name="NoEntriesForWeek" xml:space="preserve">
+    <value>V tomto týdnu nejsou žádné záznamy</value>
+  </data>
+  <data name="SelectedTotal" xml:space="preserve">
+    <value>vybráno</value>
+  </data>
+  <data name="AddTicket" xml:space="preserve">
+    <value>Doplň ticket</value>
+  </data>
   <!-- Wording for macOS: a key ending in _MacOS replaces the plain one there -->
   <data name="AppearanceMode_MacOS" xml:space="preserve">
     <value>Vzhled</value>
@@ -985,5 +1054,17 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="EntryCountColumn" xml:space="preserve">
     <value>Záznamů</value>
+  </data>
+  <data name="SubmitDayCaption_MacOS" xml:space="preserve">
+    <value>{0:ddd d. M. yyyy}</value>
+  </data>
+  <data name="SubmitWeekCaption_MacOS" xml:space="preserve">
+    <value>Týden {0:d.}–{1:d. M.}</value>
+  </data>
+  <data name="SubmitWeekCaptionAcrossMonths_MacOS" xml:space="preserve">
+    <value>Týden {0:d. M.}–{1:d. M.}</value>
+  </data>
+  <data name="Reset_MacOS" xml:space="preserve">
+    <value>Obnovit původní</value>
   </data>
 </root>

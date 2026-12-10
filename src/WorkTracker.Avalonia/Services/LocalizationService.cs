@@ -115,8 +115,9 @@ public sealed class LocalizationService : ILocalizationService
 	{
 		try
 		{
+			// Dates and numbers in the arguments follow the language of the texts
 			var format = GetString(key);
-			return string.Format(format, args);
+			return string.Format(_currentCulture, format, args);
 		}
 		catch
 		{

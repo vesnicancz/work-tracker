@@ -28,6 +28,8 @@
             <!-- Text -->
             <SolidColorBrush x:Key="TextPrimary" Color="#1A1A1A" />
             <SolidColorBrush x:Key="TextSecondary" Color="#5E5E5E" />
+            <!-- Text of what is left out, such as an unselected row: still 4.5:1 on the content -->
+            <SolidColorBrush x:Key="TextTertiary" Color="#707070" />
 
             <!-- Status: the plain name is a fill, *Text is readable on the surfaces above, *Tint is a soft background -->
             <SolidColorBrush x:Key="SuccessText" Color="#0F7B0F" />
@@ -36,6 +38,7 @@
             <SolidColorBrush x:Key="DangerTint" Color="#FDE7E9" />
             <SolidColorBrush x:Key="WarningText" Color="#9D5D00" />
             <SolidColorBrush x:Key="WarningTint" Color="#FFF4CE" />
+            <SolidColorBrush x:Key="WarningIconForeground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="InfoText" Color="#005FB8" />
 
             <!-- Pomodoro phases -->
@@ -67,10 +70,14 @@
 
             <!-- Dialog inside the window -->
             <SolidColorBrush x:Key="DialogSmoke" Color="#6B000000" />
+            <!-- Unused here: a dialog as wide as most of the window is a window of its own -->
+            <SolidColorBrush x:Key="WideDialogSmoke" Color="#6B000000" />
             <SolidColorBrush x:Key="DialogBackground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="DialogBorder" Color="#33757575" />
             <SolidColorBrush x:Key="DialogFooterBackground" Color="#F3F3F3" />
             <SolidColorBrush x:Key="DialogFooterBorder" Color="#14000000" />
+            <!-- The strip under a dialog window, on the backdrop -->
+            <SolidColorBrush x:Key="WindowFooterBackground" Color="#E8ECF2" />
             <SolidColorBrush x:Key="FormGroupBackground" Color="Transparent" />
             <SolidColorBrush x:Key="FormGroupBorder" Color="Transparent" />
 
@@ -103,6 +110,7 @@
 
             <SolidColorBrush x:Key="TextPrimary" Color="#FFFFFF" />
             <SolidColorBrush x:Key="TextSecondary" Color="#C5C5C5" />
+            <SolidColorBrush x:Key="TextTertiary" Color="#9A9A9A" />
 
             <SolidColorBrush x:Key="SuccessText" Color="#6CCB5F" />
             <SolidColorBrush x:Key="DangerRed" Color="#C42B1C" />
@@ -110,6 +118,7 @@
             <SolidColorBrush x:Key="DangerTint" Color="#442726" />
             <SolidColorBrush x:Key="WarningText" Color="#FCE100" />
             <SolidColorBrush x:Key="WarningTint" Color="#433519" />
+            <SolidColorBrush x:Key="WarningIconForeground" Color="#000000" />
             <SolidColorBrush x:Key="InfoText" Color="#60CDFF" />
 
             <SolidColorBrush x:Key="PomodoroWorkForeground" Color="#FFB066" />
@@ -140,10 +149,12 @@
 
             <!-- Dialog inside the window -->
             <SolidColorBrush x:Key="DialogSmoke" Color="#6B000000" />
+            <SolidColorBrush x:Key="WideDialogSmoke" Color="#6B000000" />
             <SolidColorBrush x:Key="DialogBackground" Color="#2B2B2B" />
             <SolidColorBrush x:Key="DialogBorder" Color="#14FFFFFF" />
             <SolidColorBrush x:Key="DialogFooterBackground" Color="#202020" />
             <SolidColorBrush x:Key="DialogFooterBorder" Color="#0FFFFFFF" />
+            <SolidColorBrush x:Key="WindowFooterBackground" Color="#191C23" />
             <SolidColorBrush x:Key="FormGroupBackground" Color="Transparent" />
             <SolidColorBrush x:Key="FormGroupBorder" Color="Transparent" />
 

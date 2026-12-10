@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using FluentAssertions;
 using Moq;
 using WorkTracker.Application.Common;
@@ -16,9 +17,9 @@ namespace WorkTracker.Avalonia.Tests.Smoke;
 /// rows, because the other one sends the finished rows again and creates duplicates. Moving on to
 /// other data has to bring back the plain submit button.
 /// </summary>
-public class SubmitWorklogDialogButtonsSmokeTests
+public class SubmitWorklogButtonsSmokeTests
 {
-	private static (SubmitWorklogViewModel ViewModel, SubmitWorklogDialog Dialog, Button Send, Button Retry) CreateDialog()
+	private static (SubmitWorklogViewModel ViewModel, SubmitWorklogWindow Dialog, Button Send, Button Retry) CreateDialog()
 	{
 		var harness = new SubmitWorklogViewModelHarness();
 		harness.Worklogs.Add(new WorklogDto { TicketId = "PROJ-1", DurationMinutes = 60 });
@@ -27,17 +28,18 @@ public class SubmitWorklogDialogButtonsSmokeTests
 			.ReturnsAsync(new SubmissionOutcome(true, "1 failed", [new SubmissionError { ErrorMessage = "Conflict", WorklogIndex = 0 }]));
 
 		var viewModel = harness.CreateViewModel();
-		var dialog = new SubmitWorklogDialog { DataContext = viewModel };
+		var dialog = new SubmitWorklogWindow { DataContext = viewModel };
 		dialog.Show();
 
-		return (viewModel, dialog, dialog.FindControl<Button>("SendButton")!, dialog.FindControl<Button>("RetryButton")!);
+		var form = dialog.GetVisualDescendants().OfType<SubmitWorklogForm>().Single();
+		return (viewModel, dialog, form.FindControl<Button>("SendButton")!, form.FindControl<Button>("RetryButton")!);
 	}
 
 	private static void ShouldOfferPlainSubmit(SubmitWorklogViewModel viewModel, Button send, Button retry)
 	{
 		retry.IsVisible.Should().BeFalse();
 		send.Classes.Should().Contain("accent");
-		viewModel.SubmitLabel.Should().Be("Submit");
+		viewModel.SubmitLabel.Should().Be(viewModel.IsAggregatedMode ? "Submit 1 worklog" : "Submit 1 entry");
 		viewModel.SubmitToolTip.Should().BeNull();
 	}
 

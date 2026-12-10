@@ -2,14 +2,16 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WorkTracker.Application.DTOs;
 using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.ViewModels;
 
 /// <summary>
-/// Preview item for worklog submission
+/// A row of the submission preview: a worklog to send, or the heading of a day in a week.
 /// </summary>
 public class WorklogPreviewItem : ObservableObject
 {
+	private readonly ILocalizationService _localization;
 	private string? _ticketId;
 	private string? _description;
 	private int _duration;
@@ -21,6 +23,8 @@ public class WorklogPreviewItem : ObservableObject
 
 	private string _endTimeDisplay = string.Empty;
 	private string _durationDisplay = string.Empty;
+	private int _projectRank = -1;
+	private string _selectedTotalDisplay = string.Empty;
 
 	// Selection state
 	private bool _isSelected = true;
@@ -41,17 +45,22 @@ public class WorklogPreviewItem : ObservableObject
 	private DateTime _originalStartTime;
 	private DateTime _originalEndTime;
 
+	/// <param name="localization">The texts and the language the row is shown in.</param>
+	public WorklogPreviewItem(ILocalizationService localization)
+	{
+		_localization = localization;
+	}
+
 	/// <summary>
 	/// A row for a worklog from the preview, remembering its values for a reset.
 	/// </summary>
-	public static WorklogPreviewItem FromWorklog(WorklogDto worklog, DateTime date, bool isAggregated, string noTicketLabel)
+	public static WorklogPreviewItem FromWorklog(WorklogDto worklog, DateTime date, bool isAggregated, ILocalizationService localization)
 	{
-		var item = new WorklogPreviewItem
+		var item = new WorklogPreviewItem(localization)
 		{
 			Date = date,
 			IsAggregated = isAggregated,
 			TicketId = worklog.TicketId,
-			NoTicketLabel = noTicketLabel,
 			Description = worklog.Description ?? string.Empty,
 			Duration = worklog.DurationMinutes * 60,
 			StartTime = worklog.StartTime,
@@ -62,12 +71,19 @@ public class WorklogPreviewItem : ObservableObject
 		return item;
 	}
 
-	public static WorklogPreviewItem DateHeader(DateTime date) => new()
+	/// <summary>
+	/// The heading of <paramref name="date"/> above its rows, such as "Úterý 8. prosince".
+	/// </summary>
+	public static WorklogPreviewItem DateHeader(DateTime date, ILocalizationService localization)
 	{
-		Date = date,
-		IsDateHeader = true,
-		DateDisplay = date.ToString("dddd, MMMM dd, yyyy")
-	};
+		var culture = localization.CurrentCulture;
+		return new WorklogPreviewItem(localization)
+		{
+			Date = date,
+			IsDateHeader = true,
+			DateDisplay = DisplayText.Capitalize(string.Format(culture, localization["SubmitDayHeader"], date), culture)
+		};
+	}
 
 	public WorklogDto ToWorklog() => new()
 	{
@@ -83,7 +99,21 @@ public class WorklogPreviewItem : ObservableObject
 
 	public bool IsDateHeader { get; set; }
 
+	/// <summary>
+	/// Every other row of a day, counted from its first: the rows a striped table shades.
+	/// </summary>
+	public bool IsAlternate { get; set; }
+
 	public string? DateDisplay { get; set; }
+
+	/// <summary>
+	/// On a day heading: how long the selected rows of the day are, with their edits.
+	/// </summary>
+	public string SelectedTotalDisplay
+	{
+		get => _selectedTotalDisplay;
+		set => SetProperty(ref _selectedTotalDisplay, value);
+	}
 
 	/// <summary>
 	/// Whether this row represents an aggregated submission entry (grouped by code+description
@@ -98,6 +128,31 @@ public class WorklogPreviewItem : ObservableObject
 	public int EntryCount { get; private init; } = 1;
 
 	public string EntryCountDisplay => $"{EntryCount}×";
+
+	/// <summary>
+	/// Whether the row stands for more work entries than one, which the count of entries points out.
+	/// </summary>
+	public bool HasSeveralEntries => EntryCount > 1;
+
+	/// <summary>
+	/// Where the project of the ticket ranks by its time in the preview (0 is the longest), -1 without a project.
+	/// </summary>
+	public int ProjectRank
+	{
+		get => _projectRank;
+		set
+		{
+			if (SetProperty(ref _projectRank, value))
+			{
+				OnPropertyChanged(nameof(IsPrimaryProject));
+				OnPropertyChanged(nameof(IsSecondaryProject));
+			}
+		}
+	}
+
+	public bool IsPrimaryProject => ProjectRank == 0;
+
+	public bool IsSecondaryProject => ProjectRank == 1;
 
 	/// <summary>
 	/// Whether the row is to be sent. A row that can't be selected stays unselected.
@@ -169,6 +224,7 @@ public class WorklogPreviewItem : ObservableObject
 
 		_missingFieldsError = message;
 		OnPropertyChanged(nameof(CanBeSelected));
+		OnPropertyChanged(nameof(TicketIdDisplay));
 		OnErrorChanged();
 
 		if (message != null)
@@ -195,17 +251,18 @@ public class WorklogPreviewItem : ObservableObject
 		{
 			if (SetProperty(ref _ticketId, value))
 			{
+				OnPropertyChanged(nameof(HasTicket));
 				OnPropertyChanged(nameof(TicketIdDisplay));
 			}
 		}
 	}
 
-	/// <summary>
-	/// Display-only ticket ID that shows a placeholder for entries without a ticket.
-	/// </summary>
-	public string? NoTicketLabel { get; set; }
+	public bool HasTicket => !string.IsNullOrWhiteSpace(TicketId);
 
-	public string TicketIdDisplay => TicketId ?? NoTicketLabel ?? string.Empty;
+	/// <summary>
+	/// The ticket as shown: without one, a dash, or a word that says it is missing when the provider requires it.
+	/// </summary>
+	public string TicketIdDisplay => HasTicket ? TicketId! : CanBeSelected ? "—" : _localization["NoTicket"];
 
 	public string? Description
 	{
@@ -294,10 +351,10 @@ public class WorklogPreviewItem : ObservableObject
 		}
 	}
 
-	// Anchored whole-string match: optional "Xh", optional whitespace, optional "Ym".
+	// Anchored whole-string match: optional "Xh", optional whitespace, optional "Ym" or "Y min".
 	// Must consume the entire input — rejects garbage like "1h -5m", "2h foo", "blah 3m".
 	private static readonly System.Text.RegularExpressions.Regex HoursMinutesRegex = new(
-		@"^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?$",
+		@"^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?$",
 		System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
 	private static bool TryParseDuration(string? text, out int seconds)
@@ -323,7 +380,7 @@ public class WorklogPreviewItem : ObservableObject
 			return true;
 		}
 
-		// "Xh Ym", "Xh", "Ym" form (matches DurationFormatter output)
+		// "Xh Ym", "Xh", "Ym" form, and "X h Y min" as the row shows it
 		var match = HoursMinutesRegex.Match(trimmed);
 		if (match.Success && (match.Groups[1].Success || match.Groups[2].Success))
 		{
@@ -372,19 +429,19 @@ public class WorklogPreviewItem : ObservableObject
 
 	private void UpdateStartTimeDisplayCache()
 	{
-		_startTimeDisplay = StartTime.ToString("HH:mm");
+		_startTimeDisplay = StartTime.ToString("H:mm", CultureInfo.InvariantCulture);
 		OnPropertyChanged(nameof(StartTimeDisplay));
 	}
 
 	private void UpdateEndTimeDisplayCache()
 	{
-		_endTimeDisplay = EndTime.ToString("HH:mm");
+		_endTimeDisplay = EndTime.ToString("H:mm", CultureInfo.InvariantCulture);
 		OnPropertyChanged(nameof(EndTimeDisplay));
 	}
 
 	private void UpdateDurationDisplayCache()
 	{
-		_durationDisplay = DurationFormatter.Format(Duration);
+		_durationDisplay = DurationFormatter.FormatLong(TimeSpan.FromSeconds(Duration), _localization);
 		OnPropertyChanged(nameof(DurationDisplay));
 	}
 

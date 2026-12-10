@@ -862,7 +862,7 @@ public sealed class RemoteControlHostTests : IDisposable
 		result.Value!.Successful.Should().Be(1);
 		_submission.Verify(s => s.PreviewAsync(SubmissionPeriod.WeekOf(Now.Date), WorklogSubmissionMode.Timed, It.IsAny<CancellationToken>()), Times.Once);
 		_submission.Verify(s => s.SubmitCustomWorklogsAsync(It.Is<IEnumerable<WorklogDto>>(w => w.Single() == worklog), "tempo", WorklogSubmissionMode.Timed, It.IsAny<CancellationToken>()), Times.Once);
-		VerifySuccessReported("SubmissionSuccess: 1, Tempo");
+		VerifySuccessReported("SubmissionSuccessOne: 1, Tempo");
 	}
 
 	[Fact]

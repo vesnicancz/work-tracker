@@ -17,6 +17,9 @@ public partial class WindowTitleBar : UserControl
 	public static readonly StyledProperty<bool> ShowIconProperty =
 		AvaloniaProperty.Register<WindowTitleBar, bool>(nameof(ShowIcon));
 
+	public static readonly StyledProperty<string> IconSymbolProperty =
+		AvaloniaProperty.Register<WindowTitleBar, string>(nameof(IconSymbol), "app");
+
 	public WindowTitleBar()
 	{
 		InitializeComponent();
@@ -29,12 +32,21 @@ public partial class WindowTitleBar : UserControl
 	}
 
 	/// <summary>
-	/// Shows the application icon before the title.
+	/// Shows an icon before the title.
 	/// </summary>
 	public bool ShowIcon
 	{
 		get => GetValue(ShowIconProperty);
 		set => SetValue(ShowIconProperty, value);
+	}
+
+	/// <summary>
+	/// The icon shown with <see cref="ShowIcon"/>: the application's own, or what the window is for.
+	/// </summary>
+	public string IconSymbol
+	{
+		get => GetValue(IconSymbolProperty);
+		set => SetValue(IconSymbolProperty, value);
 	}
 
 	/// <summary>

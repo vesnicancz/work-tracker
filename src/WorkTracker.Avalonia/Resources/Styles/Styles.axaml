@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:wt="using:WorkTracker.Avalonia.Controls">
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
+        xmlns:views="using:WorkTracker.Avalonia.Views">
 
     <!-- Window: base foreground and font. The frame and the background are the platform's:
          see Resources/Platforms. -->
@@ -428,13 +429,13 @@
     <!-- The dimmed layer is a drag area, so the window can still be moved while a dialog is open -->
     <Style Selector="wt|DialogHost">
         <Setter Property="IsVisible" Value="False" />
+        <Setter Property="Background" Value="{DynamicResource DialogSmoke}" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Panel>
-                    <wt:WindowDragArea Background="{DynamicResource DialogSmoke}" />
+                    <wt:WindowDragArea Background="{TemplateBinding Background}" />
                     <!-- Two borders: the outer one casts the shadow, the inner one clips the content to the corners -->
                     <Border Name="Card"
-                            Width="{DynamicResource DialogWidth}"
                             CornerRadius="{DynamicResource DialogCornerRadius}"
                             Background="{DynamicResource DialogBackground}"
                             BorderBrush="{DynamicResource DialogBorder}"
@@ -450,6 +451,14 @@
     <Style Selector="wt|DialogHost /template/ Border#Card">
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- A sheet nearly as wide as the window dims less of it -->
+    <Style Selector="wt|DialogHost.wide">
+        <Setter Property="Background" Value="{DynamicResource WideDialogSmoke}" />
+    </Style>
+    <!-- The card takes the width of its form -->
+    <Style Selector="views|WorkEntryEditForm">
+        <Setter Property="Width" Value="{DynamicResource DialogWidth}" />
     </Style>
 
     <!-- Form of a dialog: the label above its control, one field under another -->
@@ -533,6 +542,295 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Height" Value="{DynamicResource ControlHeight}" />
+    </Style>
+
+    <!-- ===== Submit worklogs =====
+         A window of its own, its form under the title bar, the footer across the bottom. A platform
+         that shows the form as a sheet (macOS) sizes and spaces it with its own styles. -->
+    <Style Selector="Window.submit">
+        <Setter Property="Width" Value="880" />
+        <Setter Property="Height" Value="600" />
+        <Setter Property="MinWidth" Value="650" />
+        <Setter Property="MinHeight" Value="450" />
+    </Style>
+    <Style Selector="Window.submit.week">
+        <Setter Property="Height" Value="720" />
+    </Style>
+    <!-- Spaced by margins rather than RowSpacing, so that a part another platform shows leaves no gap -->
+    <Style Selector="Grid.submitBody">
+        <Setter Property="Margin" Value="24,0,24,16" />
+    </Style>
+    <Style Selector="Grid.submitBody > :is(Control)">
+        <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style Selector="Grid.submitBody > Border.submitTable">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.submitHeader">
+        <Setter Property="Spacing" Value="2" />
+    </Style>
+
+    <!-- Options -->
+    <Style Selector="Grid.submitOptions">
+        <Setter Property="ColumnSpacing" Value="20" />
+    </Style>
+    <Style Selector="Grid.submitOptions > :is(Control)">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.submitDate">
+        <Setter Property="Padding" Value="11,0" />
+    </Style>
+    <Style Selector="Button.submitDate StackPanel">
+        <Setter Property="Spacing" Value="10" />
+    </Style>
+    <Style Selector="Button.submitDate wt|Icon">
+        <Setter Property="Size" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Border.modeChoice RadioButton.mode">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Margin" Value="0,0,16,0" />
+    </Style>
+    <Style Selector="TextBlock.submitToLabel">
+        <Setter Property="Margin" Value="0,0,-12,0" />
+    </Style>
+    <Style Selector="ComboBox.submitProvider">
+        <Setter Property="MinWidth" Value="190" />
+    </Style>
+
+    <!-- The rows the provider won't take -->
+    <!-- The margin is the bar's own, so that the hidden bar leaves no gap -->
+    <Style Selector="Grid.submitBody > Panel.infoBarRow">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="Border.infoBar">
+        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Background" Value="{DynamicResource WarningTint}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Panel.infoBarIcon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Margin" Value="0,0,12,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.infoBarIcon > Ellipse">
+        <Setter Property="Fill" Value="{DynamicResource WarningText}" />
+    </Style>
+    <Style Selector="Panel.infoBarIcon > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource WarningIconForeground}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- The table -->
+    <!-- A sheet sized to its content still leaves room for the loading and empty messages -->
+    <Style Selector="Border.submitTable">
+        <Setter Property="MinHeight" Value="160" />
+        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="8,4,8,8" />
+    </Style>
+    <Style Selector="Border.submitColumnHeader">
+        <Setter Property="Height" Value="34" />
+    </Style>
+    <Style Selector="Border.submitColumnHeader TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="13,0" />
+    </Style>
+    <Style Selector="Border.submitColumnHeader TextBlock.right">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <!-- A click inverts the selection, a double click selects all -->
+    <Style Selector="Border.selectionHeader">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.selectionHeader > wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(Control).tableMessage">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.tableMessage.loadError">
+        <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="Margin" Value="24,0" />
+    </Style>
+    <Style Selector="StackPanel.tableMessage">
+        <Setter Property="Spacing" Value="10" />
+    </Style>
+    <Style Selector="StackPanel.tableMessage > ProgressBar">
+        <Setter Property="Width" Value="160" />
+    </Style>
+
+    <Style Selector="Grid.dayHeader">
+        <Setter Property="Margin" Value="13,14,13,6" />
+    </Style>
+    <Style Selector="Grid.dayHeader > TextBlock">
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="TextBlock.dayTitle">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.daySelected">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <Style Selector="Border.submitRow">
+        <Setter Property="Height" Value="36" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RowSeparator}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.submitRow.aggregated">
+        <Setter Property="Height" Value="34" />
+    </Style>
+    <Style Selector="CheckBox.rowCheck">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.cell">
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.cell > :is(Control).cellText">
+        <Setter Property="Margin" Value="9,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.ticketText">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.ticketText.ticket">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="TextBlock.ticketText.ticket.primary">
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+    </Style>
+    <Style Selector="TextBlock.ticketText.ticket.second">
+        <Setter Property="Foreground" Value="{DynamicResource AccentSecondaryText}" />
+    </Style>
+    <Style Selector="TextBlock.entryCount">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.entryCount.several">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+
+    <!-- A cell is its text until it has the focus, then a field. The field stays in place, only
+         unseen, so that a click or Tab reaches it. -->
+    <Style Selector="TextBox.cellEditor">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.cellEditor.num">
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="TextBox.cellEditor.ticket">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <!-- An accent line under the edited field, where a platform draws one -->
+    <Style Selector="Border.cellUnderline">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Height" Value="2" />
+        <Setter Property="Margin" Value="1,0" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="CornerRadius" Value="0,0,2,2" />
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Panel.cell:focus-within > TextBox.cellEditor">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Panel.cell:focus-within > :is(Control).cellText">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- Rows that won't be sent: their text recedes, still readable -->
+    <Style Selector="Border.submitRow.unselected TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+    </Style>
+    <!-- A row the provider rejected, or one without a field it requires -->
+    <Style Selector="Border.submitRow.error TextBlock.ticketText">
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+    <Style Selector="Border.submitRow.error wt|Icon.rowWarning">
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+    <Style Selector="Border.submitRow.missing TextBlock.ticketText">
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <!-- Footer -->
+    <Style Selector="Border.submitFooter">
+        <Setter Property="Background" Value="{DynamicResource WindowFooterBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="24,16" />
+    </Style>
+    <Style Selector="Border.submitFooter TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.submitReset">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Button.submitReset StackPanel">
+        <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="Button.submitReset wt|Icon">
+        <Setter Property="Size" Value="14" />
+    </Style>
+    <Style Selector="DockPanel.submitStatus">
+        <Setter Property="Margin" Value="12,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- The result of a submission can be long: two lines before it is cut -->
+    <Style Selector="DockPanel.submitStatus TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="MaxLines" Value="2" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.submitTotal">
+        <Setter Property="Margin" Value="0,0,16,0" />
+    </Style>
+    <Style Selector="Button.submitButton">
+        <Setter Property="MinWidth" Value="110" />
+        <Setter Property="Padding" Value="12,0" />
+    </Style>
+    <Style Selector="StackPanel.buttonContent">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.buttonContent > wt|Icon">
+        <Setter Property="Size" Value="14" />
+    </Style>
+    <Style Selector="ProgressBar.busy">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Width" Value="24" />
     </Style>
 
     <!-- ===== Settings window =====

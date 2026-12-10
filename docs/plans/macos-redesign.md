@@ -203,6 +203,12 @@ U pluginu, který ticket nevyžaduje, zůstávají řádky bez ticketu vybrané 
 
 *(doplní implementace po F0)*
 
+### F6: dialog odeslání worklogů
+
+Obsah je stejný `SubmitWorklogForm` jako na Windows (viz *Zjištění* v [windows-redesign.md](windows-redesign.md)); na macOS ho `DialogService` dá do `DialogHost` hlavního okna s třídou `wide` (sheet 840, zaoblení 16, slabší ztmavení `WideDialogSmoke`) a hlavní okno předtím přenese do popředí. Dokud je sheet otevřený, `ShowSettingsDialogAsync` Nastavení neotevře (mohla by vyměnit plugin uprostřed odesílání). Segment módu je `RadioButton` s vlastní šablonou, pop-up pluginu sdílí styl s Nastavením (`ComboBox.popUp`). Počet řádků bez ticketu ve stavovém řádku je zvláštní vlastnost `MissingFieldsStatus`, `StatusMessage` je jen počet vybraných (Windows ho má v InfoBaru). `WarningText` je nově `#A05A00` / `#FFB340`: kontrast 5,3:1 na bílé a 4,8:1 na `DialogBackground`. `TextTertiary` je ve světlém vzhledu `#707075`, ať má kontrast aspoň 4,5:1 i na střídavém řádku: 4,9:1 na bílé a 4,5:1 na `#F5F5F7` (předtím `#737378` jen 4,3:1); tmavé `#94949A` má 5,5:1 na `#1E1E21` a 4,9:1 na střídavém řádku. Focus ring 3 px kolem editované buňky není, pole má akcentový okraj Fluent tématu. Sheet odesílání má odsazení shora 46 (ostatní sheety 60), obyčejná tlačítka dialogů mají slabou výplň jako `--btn` v prototypu (`RowSelectedBackground`). Dokud odesílání běží, sheet nezavře `Esc` ani zavření hlavního okna. Tučnost ticketů je v prototypu 600 a tak je i ve stylu; vypadá-li ticket tučněji, je to písmo: bez SF Mono (mimo Mac) se bere JetBrains Mono, které má jen Regular a Bold.
+
+Neověřeno, ověř na Macu: sheet v reálném okně (výška podle obsahu, dlouhý týden se posouvá v tabulce), vzhled segmentu a pop-upu proti `Submit.png`, klávesnice (Tab, mezerník, Enter/Esc v buňce, Esc zavře sheet), `⌘,` při otevřeném sheetu.
+
 ### Bod 2: výška titlebaru a semafor
 
 Ověřeno čtením zdrojáků Avalonie na tagu `release/12.2.1`: `ExtendClientAreaTitleBarHeightHint` jen řekne obsahu, jak vysoký má titlebar být (`AutoFitContentView SetTitleBarHeightHint`); tlačítka semaforu Avalonia neposouvá a zůstávají ve výšce běžného titlebaru. Hlavní okno si proto po otevření nastaví prázdný `NSToolbar` ve stylu `NSWindowToolbarStyleUnified` bez oddělovací linky (`Services/MacOS/UnifiedTitleBar.cs`): titlebar s unified toolbarem je vysoký 52 bodů a semafor v něm vystředí systém.
