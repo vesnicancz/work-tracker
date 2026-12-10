@@ -24,6 +24,37 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
+    <!-- ===== Panel of the menu bar =====
+         A frame without traffic lights or a title: a borderless window would have square corners
+         and no shadow, and the blur would fill its corners. The system rounds the frame's corners. -->
+    <Style Selector="Window.trayFlyout">
+        <Setter Property="Width" Value="340" />
+        <Setter Property="WindowDecorations" Value="BorderOnly" />
+    </Style>
+    <!-- The actions as the rows of a menu, with their shortcuts -->
+    <Style Selector="Border.trayMenu">
+        <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Margin" Value="10,0" />
+        <Setter Property="Padding" Value="0,6" />
+    </Style>
+    <Style Selector="Button.flat.trayMenuItem">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.flat.trayMenuItem TextBlock.shortcut">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Margin" Value="12,0,0,0" />
+    </Style>
+    <Style Selector="Border.trayMenuSeparator">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="0,5" />
+        <Setter Property="Background" Value="{DynamicResource SeparatorColor}" />
+    </Style>
+
     <!-- ===== Main window =====
          The sidebar runs the full height with the traffic lights in it, and the content beside it
          starts at the top of the window with a toolbar the window can be moved by. -->

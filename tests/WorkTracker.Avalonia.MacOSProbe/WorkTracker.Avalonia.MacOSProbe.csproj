@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs the app's macOS interop on the main thread of a process of its own, which AppKit
+       requires and a test host does not offer. StatusItemProbeTests starts it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\WorkTracker.Avalonia\WorkTracker.Avalonia.csproj" />
+  </ItemGroup>
+
+</Project>

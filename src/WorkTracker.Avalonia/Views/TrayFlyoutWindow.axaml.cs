@@ -5,13 +5,14 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using WorkTracker.Avalonia.Services;
+using WorkTracker.Avalonia.Services.MacOS;
 using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Views;
 
 /// <summary>
-/// The flyout the left click on the icon in the notification area opens on Windows, by the
-/// taskbar's tray end. It closes when it loses the focus, on Escape and on a second click.
+/// The panel a click on the tray icon opens: on Windows by the taskbar's tray end, on macOS right
+/// below the item in the menu bar. It closes when it loses the focus, on Escape and on a second click.
 /// Its data context is the main view model.
 /// </summary>
 public partial class TrayFlyoutWindow : Window
@@ -24,6 +25,11 @@ public partial class TrayFlyoutWindow : Window
 
 	private long _closedAt = long.MinValue / 2;
 	private Screen? _screen;
+
+	// Whether the panel hangs below an item of the menu bar, and the item's place. Without the place
+	// the panel goes to the right end of the menu bar.
+	private bool _belowMenuBar;
+	private PixelRect? _menuBarItem;
 
 	public TrayFlyoutWindow()
 	{
@@ -42,7 +48,7 @@ public partial class TrayFlyoutWindow : Window
 		if (e.CloseReason == WindowCloseReason.WindowClosing && !e.IsProgrammatic)
 		{
 			e.Cancel = true;
-			Dismiss();
+			DismissAndHandBackFocus();
 		}
 
 		base.OnClosing(e);
@@ -53,25 +59,63 @@ public partial class TrayFlyoutWindow : Window
 	/// </summary>
 	public void Toggle()
 	{
-		if (IsVisible)
+		if (!CloseOrWait())
 		{
-			Dismiss();
-			return;
+			Open();
 		}
-
-		if (Environment.TickCount64 - _closedAt < ReopenGuardMilliseconds)
-		{
-			return;
-		}
-
-		Open();
 	}
 
 	/// <summary>
-	/// Shows the flyout with its lists brought up to date, the clock running and the focus in the
-	/// quick start field.
+	/// Opens the panel below <paramref name="menuBarItem"/>, or closes it when it is open.
+	/// </summary>
+	public void ToggleBelow(PixelRect? menuBarItem)
+	{
+		if (!CloseOrWait())
+		{
+			OpenBelow(menuBarItem);
+		}
+	}
+
+	/// <summary>
+	/// Shows the flyout at the tray end of the taskbar of the screen with the pointer.
 	/// </summary>
 	public void Open()
+	{
+		_belowMenuBar = false;
+		_screen = (CursorPosition() is { } cursor ? Screens.ScreenFromPoint(cursor) : null) ?? Screens.Primary;
+		ShowPlaced();
+	}
+
+	/// <summary>
+	/// Shows the panel below <paramref name="menuBarItem"/>, in Avalonia's screen coordinates.
+	/// </summary>
+	public void OpenBelow(PixelRect? menuBarItem)
+	{
+		_belowMenuBar = true;
+		_menuBarItem = menuBarItem;
+		_screen = (menuBarItem is { } item ? Screens.ScreenFromPoint(item.Center) : null) ?? Screens.Primary;
+		ShowPlaced();
+	}
+
+	/// <summary>
+	/// Closes an open panel, and holds back the click right after a close. True when the click is used up.
+	/// </summary>
+	private bool CloseOrWait()
+	{
+		if (IsVisible)
+		{
+			DismissAndHandBackFocus();
+			return true;
+		}
+
+		return Environment.TickCount64 - _closedAt < ReopenGuardMilliseconds;
+	}
+
+	/// <summary>
+	/// Shows the panel with its lists brought up to date, the clock running and the focus in the
+	/// quick start field.
+	/// </summary>
+	private void ShowPlaced()
 	{
 		if (DataContext is MainViewModel viewModel)
 		{
@@ -79,9 +123,13 @@ public partial class TrayFlyoutWindow : Window
 			_ = viewModel.RefreshRecentWorkAsync();
 		}
 
-		_screen = (CursorPosition() is { } cursor ? Screens.ScreenFromPoint(cursor) : null) ?? Screens.Primary;
 		PlaceAtTray();
 		Show();
+		if (OperatingSystem.IsMacOS())
+		{
+			MenuBarPanel.ShowOnActiveSpace(this);
+		}
+
 		Activate();
 		TrayContent.FocusWorkInput();
 	}
@@ -106,19 +154,39 @@ public partial class TrayFlyoutWindow : Window
 		}
 	}
 
+	/// <summary>
+	/// Closes the panel on the user's wish with nothing to follow it. On macOS, with the main window
+	/// away, the app would stay active without a window, so it hides and the app used before gets the
+	/// keyboard back.
+	/// </summary>
+	private void DismissAndHandBackFocus()
+	{
+		if (!IsVisible)
+		{
+			return;
+		}
+
+		Dismiss();
+
+		if (OperatingSystem.IsMacOS() && new MainWindowAccessor().MainWindow is not { IsVisible: true })
+		{
+			MenuBarPanel.HideApplication(this);
+		}
+	}
+
 	private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
 	{
 		if (e.Key == Key.Escape)
 		{
 			e.Handled = true;
-			Dismiss();
+			DismissAndHandBackFocus();
 		}
 	}
 
 	/// <summary>
 	/// Puts the flyout at the tray end of the taskbar on the screen it was opened on, the one with
-	/// the pointer then, and keeps it within that screen. Again whenever its height changes, so it
-	/// grows away from the taskbar.
+	/// the pointer then, or below the item in the menu bar, and keeps it within that screen. Again
+	/// whenever its height changes, so it grows away from the taskbar.
 	/// </summary>
 	private void PlaceAtTray()
 	{
@@ -127,7 +195,15 @@ public partial class TrayFlyoutWindow : Window
 			return;
 		}
 
-		MaxHeight = Math.Max(0, screen.WorkingArea.Height / screen.Scaling - 2 * TrayFlyoutPlacement.Margin);
+		// Without the item's place the panel goes to the right end of the menu bar
+		var menuBarItem = _menuBarItem ?? new PixelRect(screen.WorkingArea.Right, screen.WorkingArea.Y, 0, 0);
+
+		// Below the menu bar the room starts at the panel's top, which a menu bar that hides itself
+		// leaves inside the working area
+		var room = _belowMenuBar
+			? screen.WorkingArea.Bottom - TrayFlyoutPlacement.PlaceBelow(menuBarItem, screen.WorkingArea, Width).Y - TrayFlyoutPlacement.Margin
+			: screen.WorkingArea.Height / screen.Scaling - 2 * TrayFlyoutPlacement.Margin;
+		MaxHeight = Math.Max(0, room);
 		var height = ClientSize.Height;
 		if (!IsVisible)
 		{
@@ -135,7 +211,15 @@ public partial class TrayFlyoutWindow : Window
 			height = TrayContent.DesiredSize.Height;
 		}
 
-		Position = TrayFlyoutPlacement.Place(screen.Bounds, screen.WorkingArea, new Size(Width, height), screen.Scaling);
+		var size = new Size(Width, height);
+		if (_belowMenuBar)
+		{
+			Position = TrayFlyoutPlacement.PlaceBelow(menuBarItem, screen.WorkingArea, Width);
+		}
+		else
+		{
+			Position = TrayFlyoutPlacement.Place(screen.Bounds, screen.WorkingArea, size, screen.Scaling);
+		}
 	}
 
 	private static PixelPoint? CursorPosition()

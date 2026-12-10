@@ -20,40 +20,54 @@ public static class AppIconProvider
 	}
 
 	/// <summary>
-	/// On macOS a template image: only its shape counts, the system tints it to match the menu bar.
+	/// The icon in the notification area on Windows and Linux.
 	/// </summary>
-	public static bool IsTrayIconTemplate => OperatingSystem.IsMacOS();
-
 	public static WindowIcon? GetTrayIcon(bool isActive)
 	{
 		if (isActive)
 		{
-			return _trayActiveIcon ??= LoadIcon(IsTrayIconTemplate ? TrayActiveTemplateResource : TrayActiveIconResource);
+			return _trayActiveIcon ??= LoadIcon(TrayActiveIconResource);
 		}
 
-		return _trayInactiveIcon ??= LoadIcon(IsTrayIconTemplate ? TrayInactiveTemplateResource : TrayInactiveIconResource);
+		return _trayInactiveIcon ??= LoadIcon(TrayInactiveIconResource);
+	}
+
+	/// <summary>
+	/// The PNG of the item in the macOS menu bar. It is a template image: only its shape counts, the
+	/// system tints it to match the menu bar.
+	/// </summary>
+	public static byte[]? GetTrayTemplatePng(bool isActive)
+	{
+		return ReadResource(isActive ? TrayActiveTemplateResource : TrayInactiveTemplateResource)?.ToArray();
 	}
 
 	private static WindowIcon? LoadIcon(string resourceName)
 	{
 		try
 		{
-			using var resourceStream = typeof(AppIconProvider).Assembly.GetManifestResourceStream(resourceName);
-			if (resourceStream == null)
-			{
-				return null;
-			}
-
-			// Copy to MemoryStream so the manifest resource stream can be disposed
-			var memoryStream = new MemoryStream();
-			resourceStream.CopyTo(memoryStream);
-			memoryStream.Position = 0;
-
-			return new WindowIcon(memoryStream);
+			var memoryStream = ReadResource(resourceName);
+			return memoryStream == null ? null : new WindowIcon(memoryStream);
 		}
 		catch
 		{
 			return null;
 		}
+	}
+
+	/// <summary>
+	/// Copied to a MemoryStream so the manifest resource stream can be disposed.
+	/// </summary>
+	private static MemoryStream? ReadResource(string resourceName)
+	{
+		using var resourceStream = typeof(AppIconProvider).Assembly.GetManifestResourceStream(resourceName);
+		if (resourceStream == null)
+		{
+			return null;
+		}
+
+		var memoryStream = new MemoryStream();
+		resourceStream.CopyTo(memoryStream);
+		memoryStream.Position = 0;
+		return memoryStream;
 	}
 }

@@ -1,0 +1,150 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using Microsoft.Extensions.Logging.Abstractions;
+using WorkTracker.Avalonia.Services;
+using WorkTracker.Avalonia.Services.MacOS;
+
+namespace WorkTracker.Avalonia.MacOSProbe;
+
+/// <summary>
+/// Puts the app's item in the menu bar and checks every native call it makes, on the main thread
+/// AppKit requires. Prints each step, then PASS with exit code 0, or what failed with exit code 1.
+/// Exit code 2 means it was started off macOS.
+/// </summary>
+internal static class Program
+{
+	private const string ObjCLibrary = "/usr/lib/libobjc.A.dylib";
+
+	[DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
+	[return: MarshalAs(UnmanagedType.I1)]
+	private static extern bool SendBool(IntPtr receiver, IntPtr selector);
+
+	private static int Main()
+	{
+		if (!OperatingSystem.IsMacOS())
+		{
+			Console.Error.WriteLine("The probe runs on macOS only.");
+			return 2;
+		}
+
+		var pool = ObjC.objc_autoreleasePoolPush();
+		try
+		{
+			Run();
+			Console.WriteLine("PASS");
+			return 0;
+		}
+		catch (ProbeFailure failure)
+		{
+			Console.Error.WriteLine($"FAIL: {failure.Message}");
+			return 1;
+		}
+		catch (Exception ex)
+		{
+			Console.Error.WriteLine($"ERROR: {ex}");
+			return 1;
+		}
+		finally
+		{
+			ObjC.objc_autoreleasePoolPop(pool);
+		}
+	}
+
+	[SupportedOSPlatform("macos")]
+	private static void Run()
+	{
+		Check("runs on the main thread", SendBool(ObjC.Class("NSThread"), ObjC.Selector("isMainThread")));
+
+		// In the app Avalonia has loaded AppKit by the time the item is created; here nothing else does
+		NativeLibrary.Load("/System/Library/Frameworks/AppKit.framework/AppKit");
+
+		var application = ObjC.Send(ObjC.Class("NSApplication"), ObjC.Selector("sharedApplication"));
+		Check("NSApplication exists", application != IntPtr.Zero);
+		ObjC.Send(application, ObjC.Selector("finishLaunching"));
+
+		// As the app runs while it lives in the menu bar: no Dock icon
+		DockIcon.SetVisible(false);
+
+		using var item = new StatusItem(NullLogger.Instance);
+		Check("the item has a button", Button(item) != IntPtr.Zero);
+
+		item.SetImage(AppIconProvider.GetTrayTemplatePng(false) ?? throw new ProbeFailure("the idle template image is missing"));
+		var idleImage = ObjC.Send(Button(item), ObjC.Selector("image"));
+		Check("the button shows the idle image", idleImage != IntPtr.Zero);
+		Check("the image is a template", SendBool(idleImage, ObjC.Selector("isTemplate")));
+		var size = ObjC.SendSize(idleImage, ObjC.Selector("size"));
+		Check($"the image is 18 points tall (is {size.Width}x{size.Height})", Math.Abs(size.Height - 18) < 0.01 && size.Width > 0);
+
+		item.SetImage(AppIconProvider.GetTrayTemplatePng(true) ?? throw new ProbeFailure("the working template image is missing"));
+		var workingImage = ObjC.Send(Button(item), ObjC.Selector("image"));
+		Check("the button switches to the working image", workingImage != IntPtr.Zero && workingImage != idleImage);
+
+		const string toolTip = "WorkTracker – probe";
+		item.SetToolTip(toolTip);
+		var actualToolTip = Marshal.PtrToStringUTF8(
+			ObjC.Send(ObjC.Send(Button(item), ObjC.Selector("toolTip")), ObjC.Selector("UTF8String")));
+		Check($"the tooltip reads back (is '{actualToolTip}')", actualToolTip == toolTip);
+
+		// The status bar lays the item out on the run loop
+		RunLoop(seconds: 1);
+		var frame = item.Frame;
+		Console.WriteLine($"frame: {frame}");
+		Check("the item has a frame", frame is { Width: > 0, Height: > 0 });
+		Check("the item sits in the menu bar at the top of the primary screen", frame is { Y: >= 0 and < 50 });
+
+		var target = ObjC.Send(Button(item), ObjC.Selector("target"));
+		var action = ObjC.Send(Button(item), ObjC.Selector("action"));
+		Check("the button has a target", target != IntPtr.Zero);
+		Check("the button's action is statusItemClicked:", action == ObjC.Selector("statusItemClicked:"));
+
+		var clicks = 0;
+		item.Clicked += () => clicks++;
+		ObjC.Send(target, action, Button(item));
+		Check($"sending the action raises Clicked once (raised {clicks} times)", clicks == 1);
+
+		// How a hidden item looks from outside is not documented; the probe only reports it
+		item.SetVisible(false);
+		RunLoop(seconds: 0.3);
+		Console.WriteLine($"hidden: window visible = {SendBool(ObjC.Send(Button(item), ObjC.Selector("window")), ObjC.Selector("isVisible"))}");
+		item.SetVisible(true);
+		RunLoop(seconds: 0.3);
+		Check("the item is back in the menu bar after hiding", item.Frame is { Width: > 0, Height: > 0 });
+
+		item.Dispose();
+		Check("dispose lets go of the button", Button(item) == IntPtr.Zero && item.Frame == null);
+		item.Dispose();
+		Check("a second dispose does nothing", true);
+	}
+
+	/// <summary>
+	/// The item's <c>NSStatusBarButton</c>, which the item keeps to itself.
+	/// </summary>
+	[SupportedOSPlatform("macos")]
+	private static IntPtr Button(StatusItem item)
+	{
+		var field = typeof(StatusItem).GetField("_button", BindingFlags.Instance | BindingFlags.NonPublic)
+			?? throw new ProbeFailure("StatusItem no longer keeps its button in _button");
+		return (IntPtr)field.GetValue(item)!;
+	}
+
+	[SupportedOSPlatform("macos")]
+	private static void RunLoop(double seconds)
+	{
+		var runLoop = ObjC.Send(ObjC.Class("NSRunLoop"), ObjC.Selector("currentRunLoop"));
+		var until = ObjC.Send(ObjC.Class("NSDate"), ObjC.Selector("dateWithTimeIntervalSinceNow:"), seconds);
+		ObjC.Send(runLoop, ObjC.Selector("runUntilDate:"), until);
+	}
+
+	private static void Check(string step, bool passed)
+	{
+		if (!passed)
+		{
+			throw new ProbeFailure(step);
+		}
+
+		Console.WriteLine($"ok: {step}");
+	}
+
+	private sealed class ProbeFailure(string message) : Exception(message);
+}

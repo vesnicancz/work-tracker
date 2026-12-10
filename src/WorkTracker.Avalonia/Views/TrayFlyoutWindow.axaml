@@ -5,7 +5,6 @@
         x:Class="WorkTracker.Avalonia.Views.TrayFlyoutWindow"
         Classes="trayFlyout"
         Title="{markup:Localize WorkTracker}"
-        Width="360"
         SizeToContent="Height"
         CanResize="False"
         CanMinimize="False"
@@ -13,15 +12,15 @@
         ShowInTaskbar="False"
         Topmost="True"
         WindowStartupLocation="Manual"
-        WindowDecorations="None"
         ExtendClientAreaToDecorationsHint="False"
         TransparencyLevelHint="AcrylicBlur"
         Background="{DynamicResource FlyoutTint}"
         TransparencyBackgroundFallback="{DynamicResource FlyoutBackground}"
         Win32Properties.WindowCornerPreference="Round">
 
-    <!-- On Windows only: the left click on the icon in the notification area opens it. The system
-         rounds the corners and draws the border. The acrylic follows the system's light or dark
-         mode, so the tint over it is the application's. -->
+    <!-- On Windows the left click on the icon in the notification area opens it, on macOS a click on
+         the item in the menu bar. The width and the frame are the platform's styles. The system
+         rounds the corners and draws the border. The blur follows the system's light or dark mode,
+         so the tint over it is the application's. -->
     <views:TrayPanel x:Name="TrayContent" />
 </Window>

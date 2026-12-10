@@ -38,6 +38,13 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
+    <!-- Flyout of the notification area: a window without a frame, whose corners and border the
+         system draws -->
+    <Style Selector="Window.trayFlyout">
+        <Setter Property="Width" Value="360" />
+        <Setter Property="WindowDecorations" Value="None" />
+    </Style>
+
     <!-- ===== Main window ===== -->
     <Style Selector="Grid.sidebar">
         <Setter Property="Margin" Value="{DynamicResource SidebarPadding}" />

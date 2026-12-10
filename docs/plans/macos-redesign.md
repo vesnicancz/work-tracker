@@ -171,3 +171,23 @@ Data pro přehled dne počítá `MainViewModel` (nebo nový malý helper v `Help
 ## Zjištění
 
 *(doplní implementace po F0)*
+
+### Body 6 a 7: menu bar
+
+Ověřeno čtením zdrojáků Avalonie na tagu `release/12.2.1` (`native/Avalonia.Native/src/OSX/`) a dekompilací `Avalonia.Native.dll` 12.2.1. Na Macu zatím nic z toho neběželo.
+
+- **6 — klik a pozice:** `AvnTrayIcon` (`trayicon.mm`) vytvoří `NSStatusItem` s `NSSquareStatusItemLength` a nastavuje mu jen obrázek, menu, viditelnost, tooltip a příznak šablony (`IAvnTrayIcon`: `SetIcon`, `SetMenu`, `SetIsVisible`, `SetToolTipText`, `SetIsTemplateIcon`). Tlačítku nenastaví target ani action, takže `TrayIcon.Clicked` na macOS nepřijde, a pozici ikony ani nativní handle Avalonia nevydá. Proto vlastní `NSStatusItem` přes Objective-C runtime (`Services/MacOS/StatusItem.cs`) a `TrayIcon` se na macOS vůbec nevytváří (`MenuBarIconService`).
+- **7 — text vedle ikony:** přes `TrayIcon` nejde, rozhraní žádný titulek nemá. Vlastní `NSStatusItem` ho umí (`button.title`), položka má proměnnou šířku (`NSVariableStatusItemLength`); samotný text je mimo tuto část a neověřený.
+- **Souřadnice:** Avalonia.Native má obrazovky i polohu oken v bodech: `Screens.mm` vrací `frame`/`visibleFrame` s osou Y otočenou podle `NSMaxY` první obrazovky z `[NSScreen screens]` a `Scaling = 1`, `TopLevelImpl.DesktopScaling` je `1.0` a `SetPosition` volá `setFrameTopLeftPoint` se stejným převodem. Rámeček položky (`button.window.frame`) se proto převede jen otočením osy Y (`TrayFlyoutPlacement.FromCocoaScreen`).
+- **Rámeček okna panelu:** `WindowDecorations="None"` dává okno `NSWindowStyleMaskBorderless` s `setHasShadow:NO` (hranaté rohy, rozmazání by vyplnilo i rohy), `BorderOnly` okno s titulkem a `NSWindowStyleMaskFullSizeContentView`, se stínem, skrytým titulkem a bez semaforu. `AcrylicBlur` ukáže pod obsahem `NSVisualEffectView` s `NSVisualEffectBlendingModeBehindWindow` a materiálem `NSVisualEffectMaterialHUDWindow`. Panel proto používá `BorderOnly`; zaoblení pak dělá systém, takže poloměr 14 ze specifikace platí jen přibližně.
+
+Neověřeno, ověř na Macu:
+
+- Položka se objeví v menu baru s šablonovým obrázkem 18 bodů, přepíná ikonu podle běžící práce a ukazuje tooltip.
+- Klik (levý i pravý, na stisk) otevře panel přímo pod ikonou, vodorovně na jejím středu a uvnitř obrazovky; na druhém monitoru pod jeho menu barem. Druhý klik ho zavře a hned znovu neotevře.
+- Panel dostane fokus do pole rychlého startu, zavře ho `Esc` a klik mimo něj; `⌘,` otevře Nastavení. `⌘Q` panel sám neobsluhuje: výchozí aplikační menu Avalonie má položku Quit s touto zkratkou (`AvaloniaNativeMenuExporter`), ověř, že aplikaci ukončí.
+- Okno s `BorderOnly`: zaoblené rohy, stín, sklo ořízlé do rohů, bez titulku; nejde přetáhnout za horní pruh, kde by byl titulek.
+- Materiál `HUDWindow` pod `FlyoutTint` ve světlém i tmavém vzhledu odpovídá `MenuBar.png` / `MenuBar-Dark.png`.
+- Po zavření panelu klávesou `Esc` nebo druhým klikem se skrytým hlavním oknem se aplikace skryje (`[NSApp hide:]`), aby klávesnici dostala zpět předchozí aplikace; ověř, že se to stane a že další klik na ikonu panel zase otevře.
+- Panel nad aplikací na celé obrazovce a na jiné ploše (Spaces): Avalonia nastavuje `NSWindowCollectionBehaviorCanJoinAllSpaces | FullScreenAuxiliary` jen dialogům, panel si po zobrazení nastaví `MoveToActiveSpace | FullScreenAuxiliary` (`Services/MacOS/MenuBarPanel.cs`). Ověř, že se otevře na aktuální ploše a nepřepne na plochu hlavního okna.
+- `StatusItemProbeTests` na `macos-latest` (vlastní proces kvůli hlavnímu vláknu) projde: položka, obrázek, tooltip, rámeček, akce, skrytí a uvolnění.

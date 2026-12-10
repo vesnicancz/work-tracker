@@ -9,7 +9,7 @@
              x:DataType="vm:MainViewModel"
              Classes="trayPanel">
 
-    <!-- The content of the flyout of the notification area. Its window is the host's: the panel
+    <!-- The content of the panel of the tray icon or the menu bar item. Its window is the host's: the panel
          only asks for the actions that need the main window. -->
     <!-- The footer stays in place; what is above it scrolls where the screen is too short for it -->
     <Grid RowDefinitions="*,Auto">
@@ -171,8 +171,8 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Actions that need the main window -->
-        <Border Grid.Row="1" Classes="trayFooter">
+        <!-- Actions that need the main window: icons in a footer on Windows, the rows of a menu on macOS -->
+        <Border Grid.Row="1" Classes="trayFooter winOnly">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <Button Grid.Column="0" Classes="flat toolbar" Padding="12,0"
                         Tag="{x:Static views:TrayPanelAction.NewEntry}" Click="OnActionClick">
@@ -200,6 +200,41 @@
                     </Button>
                 </StackPanel>
             </Grid>
+        </Border>
+        <Border Grid.Row="1" Classes="trayMenu macOnly">
+            <StackPanel>
+                <Button Classes="flat trayMenuItem" Tag="{x:Static views:TrayPanelAction.NewEntry}" Click="OnActionClick">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" VerticalAlignment="Center">
+                            <Run Text="{markup:Localize NewEntry}" /><Run Text="…" />
+                        </TextBlock>
+                        <TextBlock Grid.Column="1" Classes="shortcut" Text="⌃⇧W" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+                <Button Classes="flat trayMenuItem" Tag="{x:Static views:TrayPanelAction.SubmitWorklogs}" Click="OnActionClick">
+                    <TextBlock VerticalAlignment="Center">
+                        <Run Text="{markup:Localize SubmitWorklogs}" /><Run Text="…" />
+                    </TextBlock>
+                </Button>
+                <Button Classes="flat trayMenuItem" Tag="{x:Static views:TrayPanelAction.OpenMainWindow}" Click="OnActionClick">
+                    <TextBlock Text="{markup:Localize OpenWorkTracker}" VerticalAlignment="Center" />
+                </Button>
+                <Button Classes="flat trayMenuItem" Tag="{x:Static views:TrayPanelAction.Settings}" Click="OnActionClick">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" VerticalAlignment="Center">
+                            <Run Text="{markup:Localize Settings}" /><Run Text="…" />
+                        </TextBlock>
+                        <TextBlock Grid.Column="1" Classes="shortcut" Text="⌘," VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+                <Border Classes="trayMenuSeparator" />
+                <Button Classes="flat trayMenuItem" Tag="{x:Static views:TrayPanelAction.Quit}" Click="OnActionClick">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{markup:Localize QuitWorkTracker}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="shortcut" Text="⌘Q" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+            </StackPanel>
         </Border>
     </Grid>
 </UserControl>

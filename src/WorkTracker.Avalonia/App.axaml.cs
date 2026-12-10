@@ -354,7 +354,7 @@ public partial class App : global::Avalonia.Application
 		services.AddSingleton<IMainWindowAccessor, MainWindowAccessor>();
 		services.AddSingleton<IDialogService, DialogService>();
 		services.AddSingleton<INotificationService, NotificationService>();
-		services.AddSingleton<ITrayIconService, TrayIconService>();
+		services.AddSingleton(typeof(ITrayIconService), TrayIconServiceType(PlatformDesign.Current));
 		services.AddSingleton<ISystemNotificationService, SystemNotificationService>();
 		services.AddSingleton<IAutostartManager, AutostartManager>();
 		services.AddSingleton(appearance);
@@ -366,6 +366,15 @@ public partial class App : global::Avalonia.Application
 		services.AddTransient<WorkEntryEditViewModel>();
 		services.AddTransient<SubmitWorklogViewModel>();
 		services.AddTransient<SettingsViewModel>();
+	}
+
+	/// <summary>
+	/// macOS gets its own item in the menu bar, which opens the panel below it; Windows and Linux
+	/// keep Avalonia's tray icon.
+	/// </summary>
+	internal static Type TrayIconServiceType(DesignPlatform platform)
+	{
+		return platform == DesignPlatform.MacOS ? typeof(MenuBarIconService) : typeof(TrayIconService);
 	}
 
 	private async void OnHotkeyPressed(object? sender, EventArgs e)
