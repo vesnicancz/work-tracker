@@ -70,7 +70,7 @@ Plugins load in isolated `AssemblyLoadContext` from the `Plugins:Directories` co
 
 **Plugin configuration** is primarily persisted in the user settings file, with `appsettings.json` (under the `Plugins` section) used only as an initial fallback.
 
-Existing plugins: `Plugin.Atlassian` (Tempo + Jira), `Plugin.Office365Calendar`, `Plugin.GoranG3`, `Plugin.Luxafor`, `Plugin.Mcp` (MCP server on localhost inside the GUI), `Plugin.StreamDeck` (its Stream Deck app counterpart is the TypeScript project in `streamdeck-plugin/`, connected over a named pipe).
+Existing plugins: `Plugin.Atlassian` (Tempo + Jira), `Plugin.Office365Calendar`, `Plugin.GoranG3`, `Plugin.Luxafor`, `Plugin.FileDump` (worklogs into a file, for development only, not released), `Plugin.Mcp` (MCP server on localhost inside the GUI), `Plugin.StreamDeck` (its Stream Deck app counterpart is the TypeScript project in `streamdeck-plugin/`, connected over a named pipe).
 
 ## Conventions
 

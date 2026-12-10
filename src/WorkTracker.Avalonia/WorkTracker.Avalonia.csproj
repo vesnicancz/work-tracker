@@ -35,6 +35,7 @@
        so a run from an IDE that builds just the startup project still finds them. -->
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.Atlassian\WorkTracker.Plugin.Atlassian.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.FileDump\WorkTracker.Plugin.FileDump.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.GoranG3\WorkTracker.Plugin.GoranG3.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.Luxafor\WorkTracker.Plugin.Luxafor.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.Mcp\WorkTracker.Plugin.Mcp.csproj" ReferenceOutputAssembly="false" Private="false" />

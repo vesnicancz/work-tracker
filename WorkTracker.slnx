@@ -39,6 +39,7 @@
   </Folder>
   <Folder Name="/plugins/">
     <Project Path="plugins/WorkTracker.Plugin.Atlassian/WorkTracker.Plugin.Atlassian.csproj" />
+    <Project Path="plugins/WorkTracker.Plugin.FileDump/WorkTracker.Plugin.FileDump.csproj" />
     <Project Path="plugins/WorkTracker.Plugin.GoranG3/WorkTracker.Plugin.GoranG3.csproj" />
     <Project Path="plugins/WorkTracker.Plugin.Luxafor/WorkTracker.Plugin.Luxafor.csproj" />
     <Project Path="plugins/WorkTracker.Plugin.Mcp/WorkTracker.Plugin.Mcp.csproj" />
@@ -54,6 +55,7 @@
     <Project Path="tests/WorkTracker.Domain.Tests/WorkTracker.Domain.Tests.csproj" />
     <Project Path="tests/WorkTracker.Infrastructure.Tests/WorkTracker.Infrastructure.Tests.csproj" />
     <Project Path="tests/WorkTracker.Plugin.Atlassian.Tests/WorkTracker.Plugin.Atlassian.Tests.csproj" />
+    <Project Path="tests/WorkTracker.Plugin.FileDump.Tests/WorkTracker.Plugin.FileDump.Tests.csproj" />
     <Project Path="tests/WorkTracker.Plugin.GoranG3.Tests/WorkTracker.Plugin.GoranG3.Tests.csproj" />
     <Project Path="tests/WorkTracker.Plugin.Luxafor.Tests/WorkTracker.Plugin.Luxafor.Tests.csproj" />
     <Project Path="tests/WorkTracker.Plugin.Office365Calendar.Tests/WorkTracker.Plugin.Office365Calendar.Tests.csproj" />
