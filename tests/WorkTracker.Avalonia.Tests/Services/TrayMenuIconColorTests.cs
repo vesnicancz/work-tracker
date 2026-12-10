@@ -12,7 +12,7 @@ public class TrayMenuIconColorTests
 	[InlineData("plus")]
 	[InlineData("stop")]
 	[InlineData("star")]
-	[InlineData("edit")]
+	[InlineData("template")]
 	[InlineData("power")]
 	public void MenuIconColor_ItemsThatAct_HaveTheirOwnColor(string symbol)
 	{

@@ -286,6 +286,25 @@ public class SettingsServiceTests : IDisposable
 
 	#endregion
 
+	#region Pomodoro
+
+	[Fact]
+	public void Constructor_PomodoroIntervalsOutOfRange_AreMovedIntoTheLimitsAndTheRestIsKept()
+	{
+		WriteRawSettingsFile(
+			"""{"Pomodoro": {"Enabled": true, "WorkMinutes": 2000000000, "ShortBreakMinutes": 0, "LongBreakMinutes": 20, "PomodorosBeforeLongBreak": 1000000000}}""");
+
+		var sut = CreateSut();
+
+		sut.Settings.Pomodoro.Enabled.Should().BeTrue();
+		sut.Settings.Pomodoro.WorkMinutes.Should().Be(PomodoroSettings.MaxMinutes);
+		sut.Settings.Pomodoro.ShortBreakMinutes.Should().Be(PomodoroSettings.MinMinutes);
+		sut.Settings.Pomodoro.LongBreakMinutes.Should().Be(20);
+		sut.Settings.Pomodoro.PomodorosBeforeLongBreak.Should().Be(PomodoroSettings.MaxPomodoros);
+	}
+
+	#endregion
+
 	#region Tray icon click
 
 	[Fact]

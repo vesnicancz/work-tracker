@@ -87,6 +87,22 @@ public class FavoritesSettingsViewModelTests
 	}
 
 	[Fact]
+	public void CancellingAnAddition_ReturnsToTheRowSelectedBefore()
+	{
+		var (vm, _) = Create("First", "Second");
+		vm.SelectedItem = vm.Items[1];
+
+		vm.AddCommand.Execute(null);
+		vm.EditingName = "Unfinished";
+		vm.CancelEditCommand.Execute(null);
+
+		vm.SelectedItem.Should().BeSameAs(vm.Items[1]);
+		vm.IsAdding.Should().BeFalse();
+		vm.IsEditFormVisible.Should().BeTrue();
+		vm.EditingName.Should().Be("Second");
+	}
+
+	[Fact]
 	public void Changed_NotRaisedByCancellingTheEditOrStartingToAdd()
 	{
 		var (vm, raised) = Create("First");
@@ -99,6 +115,49 @@ public class FavoritesSettingsViewModelTests
 
 		raised().Should().Be(0);
 		vm.Items[0].Name.Should().Be("First");
+	}
+
+	[Theory]
+	[InlineData(0, 2, new[] { "Second", "Third", "First" })]
+	[InlineData(2, 0, new[] { "Third", "First", "Second" })]
+	[InlineData(1, 2, new[] { "First", "Third", "Second" })]
+	public void Move_PutsTheItemAtTheIndex_AndKeepsItSelected(int from, int to, string[] expected)
+	{
+		var (vm, raised) = Create("First", "Second", "Third");
+		var moved = vm.Items[from];
+
+		vm.MoveCommand.Execute(new ListMove(from, to));
+
+		vm.Items.Select(f => f.Name).Should().Equal(expected);
+		vm.SelectedItem.Should().BeSameAs(moved);
+		raised().Should().Be(1);
+	}
+
+	[Theory]
+	[InlineData(0, 0)]
+	[InlineData(-1, 0)]
+	[InlineData(0, 3)]
+	[InlineData(3, 1)]
+	public void Move_ToTheSamePlaceOrOutOfTheList_CannotRun(int from, int to)
+	{
+		var (vm, _) = Create("First", "Second", "Third");
+
+		vm.MoveCommand.CanExecute(new ListMove(from, to)).Should().BeFalse();
+		vm.MoveCommand.CanExecute(null).Should().BeFalse();
+	}
+
+	[Fact]
+	public void MoveUpAndDown_CannotRunPastTheEnds()
+	{
+		var (vm, _) = Create("First", "Second");
+
+		vm.SelectedItem = vm.Items[0];
+		vm.MoveUpCommand.CanExecute(null).Should().BeFalse();
+		vm.MoveDownCommand.CanExecute(null).Should().BeTrue();
+
+		vm.SelectedItem = vm.Items[1];
+		vm.MoveUpCommand.CanExecute(null).Should().BeTrue();
+		vm.MoveDownCommand.CanExecute(null).Should().BeFalse();
 	}
 
 	[Fact]

@@ -87,7 +87,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 			{
 				var menuItem = new NativeMenuItem(favorite.Name);
 				menuItem.Icon = favorite.ShowAsTemplate
-					? RenderMenuIcon("edit", filled: false)
+					? RenderMenuIcon("template", filled: false)
 					: RenderMenuIcon("star", filled: true);
 				menuItem.Click += async (_, _) => await StartFavoriteWorkAsync(favorite);
 				_menu.Items.Insert(insertIndex, menuItem);
@@ -291,7 +291,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 		["plus"] = Color.FromRgb(0x3F, 0xA3, 0x4D),
 		["stop"] = Color.FromRgb(0xF0, 0x6A, 0x2B),
 		["star"] = Color.FromRgb(0xE5, 0xA5, 0x0A),
-		["edit"] = Color.FromRgb(0x3B, 0x8E, 0xEA),
+		["template"] = Color.FromRgb(0x3B, 0x8E, 0xEA),
 		["power"] = Color.FromRgb(0xD9, 0x3A, 0x4A),
 	};
 

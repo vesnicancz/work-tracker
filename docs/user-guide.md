@@ -332,7 +332,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 - **Karta běžící práce** (jen když běží záznam nebo probíhá schůzka) — odznak „Běží od 16:30“, uběhlý čas (`H:MM:SS`), ticket, popis a tlačítko **Zastavit práci**. U schůzky je pod časem i její konec („do 11:00“) a tlačítko ji ukončí teď.
 - **Nová práce** — jednořádkové pole s nápovědou `PROJ-123 Na čem pracuješ?` a na Windows a Linuxu tlačítko **Zahájit práci**; na macOS práci spustí Enter. Stejné rozpoznání ticketu jako v CLI `start` (čas na konci se ale nerozpoznává a zůstane v popisu): pokud text začíná Jira kódem (`^([a-zA-Z0-9]+-[0-9]+)` — písmena/číslice, bez underscore), rozpozná se jako ticket; zbytek je popis. Pokud už jiný záznam běží, automaticky se na začátku nového zastaví.
 - **Pomodoro** (jen když je zapnuté v **Nastavení → Pomodoro**) — kroužek s průběhem fáze. V klidu tlačítko ▶ **Spustit Pomodoro**; když běží, fáze, zbývající čas, počet pomodor a ikony **Přeskočit** a **Zastavit**.
-- **Oblíbené** (jen když nějaké máš v **Nastavení → Oblíbené**) — klik na položku s hvězdou hned spustí práci, klik na šablonu (ikona tužky) otevře dialog nového záznamu s předvyplněnými hodnotami. Stejné položky nabízí i menu ikony v oznamovací oblasti.
+- **Oblíbené** (jen když nějaké máš v **Nastavení → Oblíbené**) — klik na položku s hvězdou hned spustí práci, klik na šablonu (ikona dokumentu s tužkou) otevře dialog nového záznamu s předvyplněnými hodnotami. Stejné položky nabízí i menu ikony v oznamovací oblasti.
 - **Spodní sekce**:
   - **Odeslat záznamy práce** — otevře dialog s náhledem worklogu a výběrem pluginu pro odeslání.
   - **Nastavení** — otevře Settings okno. Na macOS totéž udělá `⌘,`.
@@ -395,13 +395,13 @@ Aplikace se portálu představí sama přes `org.freedesktop.host.portal.Registr
 
 ### Okno Nastavení
 
-Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Má pět stránek: **Obecné**, **Oblíbené**, **Pomodoro**, **Pluginy** a **O aplikaci**. Na Windows a Linuxu je jejich seznam v navigaci vlevo a každé nastavení je karta s ikonou, popisem a ovládacím prvkem vpravo. Na macOS jsou stránky ikonami v liště nahoře, titulek okna je název otevřené stránky a nastavení jsou řádky ve skupinách. Mezi stránkami přepínáš šipkami, když je navigace v fokusu; `Tab` projde všechny prvky stránky a `Esc` okno zavře, jen ne z textového pole, kde by se ztratilo, co právě píšeš.
+Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Má pět stránek: **Obecné**, **Oblíbené**, **Pomodoro**, **Pluginy** a **O aplikaci**. Na Windows a Linuxu je jejich seznam v navigaci vlevo a každé nastavení je karta s ikonou, popisem a ovládacím prvkem vpravo. Na macOS jsou stránky ikonami v liště nahoře, titulek okna je název otevřené stránky, výška okna se řídí stránkou a nastavení jsou řádky ve skupinách, také s popisem pod názvem. Mezi stránkami přepínáš šipkami, když je navigace v fokusu; `Tab` projde všechny prvky stránky a `Esc` okno zavře, jen ne z textového pole, kde by se ztratilo, co právě píšeš.
 
 **Obecné** — základní chování aplikace, na všech systémech v pěti skupinách: **Okno**, **Práce**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
 
 - **Při zavření okna** — rozbalovací seznam: **Schovat do oznamovací oblasti** (na macOS **Schovat do menu baru**; aplikace běží dál) nebo **Ukončit aplikaci**.
 - **Klik na ikonu** (jen Windows a macOS) — co otevře kliknutí na ikonu v oznamovací oblasti nebo v menu baru: **Rychlý panel** (výchozí, viz [System tray](#system-tray)) nebo **Okno aplikace**. Projeví se hned. Na Windows zůstane panel dostupný z kontextového menu ikony, na macOS otevře klik se stisknutou `⌥` vždy to druhé. Na Linuxu řádek chybí, klik tam okno vždy ukáže nebo schová.
-- **Denní cíl** (na macOS **Denní cíl (h)**) — kolik hodin chceš za den odpracovat; výchozí 8. Zadává se od 0,5 do 24 po půlhodinách, s desetinnou čárkou i tečkou (`7,5` i `7.5`); jiné číslo se posune na nejbližší povolené. Týdenní cíl je pětinásobek denního. Cíl ukazuje [přehled dne](#hlavní-okno) v hlavním okně a používá ho ovladač Worked time na [Stream Decku](plugins/stream-deck.md) a MCP server; změna se na připojený Stream Deck dostane hned.
+- **Denní cíl** — kolik hodin chceš za den odpracovat; výchozí 8. Zadává se od 0,5 do 24 po půlhodinách, s desetinnou čárkou i tečkou (`7,5` i `7.5`); jiné číslo se posune na nejbližší povolené. Týdenní cíl je pětinásobek denního. Cíl ukazuje [přehled dne](#hlavní-okno) v hlavním okně a používá ho ovladač Worked time na [Stream Decku](plugins/stream-deck.md) a MCP server; změna se na připojený Stream Deck dostane hned.
 - **Zobrazovat denní cíl** — přepínač, výchozí zapnuto: průběh a splnění cíle v přehledu dne. Vypnutý cíl se v hlavním okně neukazuje, hodnota cíle ale zůstává a Stream Deck i MCP server ji dostávají dál.
 - **Časová osa dne** — dva rozbalovací seznamy s celými hodinami, od kdy do kdy ukazuje osa v [přehledu dne](#hlavní-okno) vždy; výchozí 8:00–18:00. Začátek jde od 0:00 do 23:00, konec od 1:00 do 24:00 a mezi nimi zůstane aspoň hodina: když zvolíš začátek za koncem (nebo konec před začátkem), druhý se posune. Záznamy mimo rozsah osu dál roztáhnou.
 - **Spustit po přihlášení** — zaregistruje aplikaci do autostartu (Windows, Linux i macOS).
@@ -414,14 +414,15 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 
 **Oblíbené** — správa oblíbených položek (viz [Oblíbené položky](#oblíbené-položky)):
 
-- Seznam existujících oblíbených; nad ním tlačítka pro posun nahoru/dolů, odstranění a **Přidat**.
-- Formulář pro přidání/editaci s poli **Název**, **Tiket**, **Popis** a přepínačem **Zobrazit jako šablonu** — položka pak místo okamžitého spuštění otevře dialog záznamu s předvyplněnými hodnotami. Formulář má vlastní tlačítka **Uložit** a **Zrušit**.
+- **Položky** — seznam oblíbených s hvězdou, nebo s ikonou šablony, a s tiketem vpravo (bez tiketu „—“). Prázdný seznam ukáže „Zatím žádné oblíbené položky.“. Na Windows a Linuxu jsou nad seznamem ikony **Posunout nahoru**, **Posunout dolů** a **Odebrat** a tlačítko **Přidat**; na macOS je pod seznamem lišta s **+** a **−** a poznámkou o přetahování.
+- **Pořadí** — řádek přetáhni myší na nové místo; kam dopadne, ukazuje čára. `Esc` během tažení ho zruší a pouhý klik řádek jen vybere. Vybraný řádek posune i `Alt+↑`/`Alt+↓` (na macOS `⌥⌘↑`/`⌥⌘↓`). Stejné pořadí mají oblíbené v hlavním okně, v menu ikony a v rychlém panelu.
+- Přidání, odebrání i změna pořadí se uloží hned. Vybraná nebo přidávaná položka se upravuje ve formuláři pod seznamem (**Upravit · Název**, na macOS **Upravit „Název“**, u nové **Nová oblíbená položka**) s poli **Název**, **Tiket**, **Popis** a přepínačem **Zobrazit jako šablonu** — položka pak místo okamžitého spuštění otevře dialog záznamu s předvyplněnými hodnotami. Změny ve formuláři uloží **Uložit**, **Zrušit** je zahodí. Bez výběru formulář není vidět.
 
 **Pomodoro**:
 
 - Přepínač **Povolit Pomodoro časovač** zobrazí Pomodoro kartu v hlavním okně.
-- **Intervaly** — čtyři pole (aktivní jen se zapnutým Pomodorem, hodnota se uloží po opuštění pole): **Délka práce (min)**, **Krátká pauza (min)**, **Dlouhá pauza (min)** a **Pomodor před dlouhou pauzou**.
-- **Při změně fáze** — přepínače **Auto-start sledování práce** a **Auto-stop sledování při pauze** pro napojení Pomodoro fází na sledování práce a **Systémová oznámení o změně fáze** (výchozí zapnuto) — OS notifikace při začátku práce nebo pauzy. Viz [Notifikace](#notifikace).
+- **Intervaly** — čtyři číselná pole se šipkami (aktivní jen se zapnutým Pomodorem): **Délka práce**, **Krátká pauza** a **Dlouhá pauza** v minutách (1–999) a **Pomodor před dlouhou pauzou** (1–99). Hodnota se uloží hned při psaní, číslo mimo rozsah se posune na nejbližší povolené. Pod nimi je náhled jednoho cyklu: pruh s fázemi v poměru jejich délek, legenda **Práce / Krátká pauza / Dlouhá pauza** a celková délka („Jeden cyklus 2 h 10 min“); mění se hned s čísly.
+- **Při změně fáze** — přepínače **Spustit sledování práce s pracovní fází** (když nic neběží, obnoví naposledy sledovanou práci), **Zastavit sledování při pauze** (pauza se nezapočítá do odpracovaného času) a **Systémová oznámení** (výchozí zapnuto) — OS notifikace při začátku práce nebo pauzy, i když je okno skryté. Viz [Notifikace](#notifikace).
 
 **Pluginy**:
 
@@ -646,13 +647,13 @@ Volitelný Pomodoro timer. Nastavení v **Nastavení → Pomodoro**:
 | Parametr | Výchozí |
 |----------|---------|
 | Povolit Pomodoro časovač | vypnuto (bez něj se Pomodoro karta v hlavním okně vůbec nezobrazí) |
-| Délka práce (min) | 25 min |
-| Krátká pauza (min) | 5 min |
-| Dlouhá pauza (min) | 15 min |
+| Délka práce | 25 min |
+| Krátká pauza | 5 min |
+| Dlouhá pauza | 15 min |
 | Pomodor před dlouhou pauzou | 4 |
-| Auto-start sledování práce | vypnuto |
-| Auto-stop sledování při pauze | vypnuto |
-| Systémová oznámení o změně fáze | zapnuto |
+| Spustit sledování práce s pracovní fází | vypnuto |
+| Zastavit sledování při pauze | vypnuto |
+| Systémová oznámení | zapnuto |
 
 ### Průběh
 
@@ -699,7 +700,7 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 
 1. **Kartu běžící práce** — „Běží od“, ubíhající čas, ticket s popisem a červené tlačítko **Zastavit**. Když nic neběží, karta ukáže „Nic neběží“ a kolik jsi dnes celkem odpracoval/a.
 2. **Rychlý start** — pole stejné jako *Nová práce* v hlavním okně; práci spustí `Enter`, na Windows i tlačítko ▶ vedle pole. Po otevření flyoutu je kurzor rovnou v něm.
-3. **Oblíbené** — hvězda práci rovnou spustí, tužka (šablona) otevře dialog nového záznamu v hlavním okně.
+3. **Oblíbené** — hvězda práci rovnou spustí, dokument s tužkou (šablona) otevře dialog nového záznamu v hlavním okně.
 4. **Pokračovat** — až tři naposledy dokončené práce za posledních 7 dní, každá s jiným ticketem a popisem a jiná než ta, která právě běží. Klik ji spustí znovu.
 5. **Pomodoro** (jen když je zapnuté) — fáze, zbývající čas a počet pomodor; tlačítko fázi přeskočí, nebo Pomodoro spustí.
 6. **Spodní lišta** — na Windows **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat záznamy práce**, **Nastavení** a **Ukončit WorkTracker**. Na macOS jsou tytéž akce řádky jako v menu: **Nový záznam…** (`⌃⇧W`), **Odeslat záznamy práce…**, **Otevřít WorkTracker** (`⌘O`), **Nastavení…** (`⌘,`) a **Ukončit WorkTracker** (`⌘Q`); zkratky fungují v otevřeném panelu.

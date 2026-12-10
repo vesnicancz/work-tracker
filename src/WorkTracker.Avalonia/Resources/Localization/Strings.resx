@@ -432,9 +432,6 @@ Time: {2}</value>
   <data name="AddFavorite" xml:space="preserve">
     <value>Add</value>
   </data>
-  <data name="EditFavorite" xml:space="preserve">
-    <value>Edit</value>
-  </data>
   <data name="RemoveFavorite" xml:space="preserve">
     <value>Remove</value>
   </data>
@@ -447,14 +444,11 @@ Time: {2}</value>
   <data name="NewFavorite" xml:space="preserve">
     <value>New favorite</value>
   </data>
-  <data name="SelectFavoriteToEdit" xml:space="preserve">
-    <value>Select a favorite to edit or click Add to create a new one</value>
-  </data>
   <data name="FavoriteShowAsTemplate" xml:space="preserve">
     <value>Show as template</value>
   </data>
   <data name="FavoriteShowAsTemplateDesc" xml:space="preserve">
-    <value>Opens the entry dialog with pre-filled values instead of starting immediately</value>
+    <value>Opens the entry dialog with pre-filled values before starting</value>
   </data>
   <data name="ButtonYes" xml:space="preserve">
     <value>Yes</value>
@@ -662,28 +656,28 @@ Neither is your timesheet.</value>
     <value>Break is over! Time to work.</value>
   </data>
   <data name="PomodoroWorkMinutes" xml:space="preserve">
-    <value>Work duration (min)</value>
+    <value>Work duration</value>
   </data>
   <data name="PomodoroShortBreakMinutes" xml:space="preserve">
-    <value>Short break (min)</value>
+    <value>Short break</value>
   </data>
   <data name="PomodoroLongBreakMinutes" xml:space="preserve">
-    <value>Long break (min)</value>
+    <value>Long break</value>
   </data>
   <data name="PomodorosBeforeLongBreak" xml:space="preserve">
     <value>Pomodoros before long break</value>
   </data>
   <data name="PomodoroAutoStartTracking" xml:space="preserve">
-    <value>Auto-start work tracking</value>
+    <value>Start tracking with a work phase</value>
   </data>
   <data name="PomodoroAutoStartTrackingDesc" xml:space="preserve">
-    <value>Automatically resume work tracking when a work phase starts</value>
+    <value>When nothing is running, resumes the work tracked last</value>
   </data>
   <data name="PomodoroAutoStopTracking" xml:space="preserve">
-    <value>Auto-stop tracking on break</value>
+    <value>Stop tracking on a break</value>
   </data>
   <data name="PomodoroAutoStopTrackingDesc" xml:space="preserve">
-    <value>Automatically stop work tracking when a break phase starts</value>
+    <value>A break doesn't count as time worked</value>
   </data>
   <data name="PomodoroWorkPhaseStarted" xml:space="preserve">
     <value>Back to work!</value>
@@ -735,10 +729,10 @@ Neither is your timesheet.</value>
     <value>Confirm actions started from a device such as Stream Deck. Errors are always shown.</value>
   </data>
   <data name="PomodoroShowSystemNotifications" xml:space="preserve">
-    <value>System notifications for phase changes</value>
+    <value>System notifications</value>
   </data>
   <data name="PomodoroShowSystemNotificationsDesc" xml:space="preserve">
-    <value>Alerts you when a work phase or a break begins, even while the application window is hidden.</value>
+    <value>Alerts you when work or a break begins, even while the window is hidden</value>
   </data>
   <data name="RemoteWorkStarted" xml:space="preserve">
     <value>Work started: {0}</value>
@@ -958,12 +952,6 @@ Neither is your timesheet.</value>
   <data name="TimelineRangeTo" xml:space="preserve">
     <value>To</value>
   </data>
-  <data name="MinimizeToMenuBar" xml:space="preserve">
-    <value>Hide in the menu bar</value>
-  </data>
-  <data name="StartInMenuBar" xml:space="preserve">
-    <value>Start in the menu bar only</value>
-  </data>
   <data name="CheckForUpdatesOnStartup" xml:space="preserve">
     <value>Check for updates at startup</value>
   </data>
@@ -1087,6 +1075,18 @@ Neither is your timesheet.</value>
   <data name="AddTicket" xml:space="preserve">
     <value>Add a ticket</value>
   </data>
+  <data name="EditFavoriteTitle" xml:space="preserve">
+    <value>Edit · {0}</value>
+  </data>
+  <data name="FavoritesReorderHint" xml:space="preserve">
+    <value>Drag to reorder · the main window and the menu bar panel use the same order</value>
+  </data>
+  <data name="PomodoroCycleLength" xml:space="preserve">
+    <value>One cycle {0}</value>
+  </data>
+  <data name="MinutesUnit" xml:space="preserve">
+    <value>min</value>
+  </data>
   <!-- Wording for macOS: a key ending in _MacOS replaces the plain one there -->
   <data name="AppearanceMode_MacOS" xml:space="preserve">
     <value>Appearance</value>
@@ -1096,9 +1096,6 @@ Neither is your timesheet.</value>
   </data>
   <data name="MinimizeToTray_MacOS" xml:space="preserve">
     <value>Hide to the menu bar</value>
-  </data>
-  <data name="DailyTarget_MacOS" xml:space="preserve">
-    <value>Daily target (h)</value>
   </data>
   <data name="StartMinimized_MacOS" xml:space="preserve">
     <value>Start in the menu bar only</value>
@@ -1129,5 +1126,14 @@ Neither is your timesheet.</value>
   </data>
   <data name="SuggestionsDate_MacOS" xml:space="preserve">
     <value>{0:ddd M/d}</value>
+  </data>
+  <data name="EditFavoriteTitle_MacOS" xml:space="preserve">
+    <value>Edit “{0}”</value>
+  </data>
+  <data name="CloseWindowActionDesc_MacOS" xml:space="preserve">
+    <value>What happens when you click the window's close button</value>
+  </data>
+  <data name="TrayIconClickDesc_MacOS" xml:space="preserve">
+    <value>What a click on the icon in the menu bar opens</value>
   </data>
 </root>

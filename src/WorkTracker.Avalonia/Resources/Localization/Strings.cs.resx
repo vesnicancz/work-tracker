@@ -432,9 +432,6 @@ Popis: {1}
   <data name="AddFavorite" xml:space="preserve">
     <value>Přidat</value>
   </data>
-  <data name="EditFavorite" xml:space="preserve">
-    <value>Upravit</value>
-  </data>
   <data name="RemoveFavorite" xml:space="preserve">
     <value>Odebrat</value>
   </data>
@@ -447,14 +444,11 @@ Popis: {1}
   <data name="NewFavorite" xml:space="preserve">
     <value>Nová oblíbená položka</value>
   </data>
-  <data name="SelectFavoriteToEdit" xml:space="preserve">
-    <value>Vyberte oblíbenou položku k úpravě nebo klikněte na Přidat</value>
-  </data>
   <data name="FavoriteShowAsTemplate" xml:space="preserve">
     <value>Zobrazit jako šablonu</value>
   </data>
   <data name="FavoriteShowAsTemplateDesc" xml:space="preserve">
-    <value>Otevře dialog pro zadání záznamu s předvyplněnými hodnotami místo okamžitého spuštění</value>
+    <value>Před spuštěním otevře dialog s předvyplněnými hodnotami</value>
   </data>
   <data name="ButtonYes" xml:space="preserve">
     <value>Ano</value>
@@ -543,7 +537,7 @@ Popis: {1}
     <value>Nový záznam práce (globální zkratka)</value>
   </data>
   <data name="AboutEnterKeyDesc" xml:space="preserve">
-    <value>Spustit sledování z vstupního pole</value>
+    <value>Spustit sledování ze vstupního pole</value>
   </data>
   <data name="QuickReference" xml:space="preserve">
     <value>Stručný přehled</value>
@@ -662,28 +656,28 @@ Váš výkaz práce také ne.</value>
     <value>Pauza skončila! Čas na práci.</value>
   </data>
   <data name="PomodoroWorkMinutes" xml:space="preserve">
-    <value>Délka práce (min)</value>
+    <value>Délka práce</value>
   </data>
   <data name="PomodoroShortBreakMinutes" xml:space="preserve">
-    <value>Krátká pauza (min)</value>
+    <value>Krátká pauza</value>
   </data>
   <data name="PomodoroLongBreakMinutes" xml:space="preserve">
-    <value>Dlouhá pauza (min)</value>
+    <value>Dlouhá pauza</value>
   </data>
   <data name="PomodorosBeforeLongBreak" xml:space="preserve">
     <value>Pomodor před dlouhou pauzou</value>
   </data>
   <data name="PomodoroAutoStartTracking" xml:space="preserve">
-    <value>Auto-start sledování práce</value>
+    <value>Spustit sledování práce s pracovní fází</value>
   </data>
   <data name="PomodoroAutoStartTrackingDesc" xml:space="preserve">
-    <value>Automaticky obnoví sledování práce při zahájení pracovní fáze</value>
+    <value>Když nic neběží, obnoví naposledy sledovanou práci</value>
   </data>
   <data name="PomodoroAutoStopTracking" xml:space="preserve">
-    <value>Auto-stop sledování při pauze</value>
+    <value>Zastavit sledování při pauze</value>
   </data>
   <data name="PomodoroAutoStopTrackingDesc" xml:space="preserve">
-    <value>Automaticky zastaví sledování práce při zahájení pauzy</value>
+    <value>Pauza se nezapočítá do odpracovaného času</value>
   </data>
   <data name="PomodoroWorkPhaseStarted" xml:space="preserve">
     <value>Zpět do práce!</value>
@@ -735,10 +729,10 @@ Váš výkaz práce také ne.</value>
     <value>Potvrzovat akce spuštěné ze zařízení, jako je Stream Deck. Chyby se zobrazují vždy.</value>
   </data>
   <data name="PomodoroShowSystemNotifications" xml:space="preserve">
-    <value>Systémová oznámení o změně fáze</value>
+    <value>Systémová oznámení</value>
   </data>
   <data name="PomodoroShowSystemNotificationsDesc" xml:space="preserve">
-    <value>Upozorní na začátek práce nebo pauzy, i když je okno aplikace skryté.</value>
+    <value>Upozorní na začátek práce nebo pauzy, i když je okno skryté</value>
   </data>
   <data name="RemoteWorkStarted" xml:space="preserve">
     <value>Práce spuštěna: {0}</value>
@@ -958,12 +952,6 @@ Váš výkaz práce také ne.</value>
   <data name="TimelineRangeTo" xml:space="preserve">
     <value>Do</value>
   </data>
-  <data name="MinimizeToMenuBar" xml:space="preserve">
-    <value>Schovat do menu baru</value>
-  </data>
-  <data name="StartInMenuBar" xml:space="preserve">
-    <value>Spustit jen v menu baru</value>
-  </data>
   <data name="CheckForUpdatesOnStartup" xml:space="preserve">
     <value>Kontrolovat aktualizace při spuštění</value>
   </data>
@@ -1087,6 +1075,18 @@ Váš výkaz práce také ne.</value>
   <data name="AddTicket" xml:space="preserve">
     <value>Doplň ticket</value>
   </data>
+  <data name="EditFavoriteTitle" xml:space="preserve">
+    <value>Upravit · {0}</value>
+  </data>
+  <data name="FavoritesReorderHint" xml:space="preserve">
+    <value>Pořadí změníš přetažením · stejné pořadí mají hlavní okno i panel v menu baru</value>
+  </data>
+  <data name="PomodoroCycleLength" xml:space="preserve">
+    <value>Jeden cyklus {0}</value>
+  </data>
+  <data name="MinutesUnit" xml:space="preserve">
+    <value>min</value>
+  </data>
   <!-- Wording for macOS: a key ending in _MacOS replaces the plain one there -->
   <data name="AppearanceMode_MacOS" xml:space="preserve">
     <value>Vzhled</value>
@@ -1096,9 +1096,6 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="MinimizeToTray_MacOS" xml:space="preserve">
     <value>Schovat do menu baru</value>
-  </data>
-  <data name="DailyTarget_MacOS" xml:space="preserve">
-    <value>Denní cíl (h)</value>
   </data>
   <data name="StartMinimized_MacOS" xml:space="preserve">
     <value>Spustit jen v menu baru</value>
@@ -1129,5 +1126,14 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="SuggestionsDate_MacOS" xml:space="preserve">
     <value>{0:ddd d. M.}</value>
+  </data>
+  <data name="EditFavoriteTitle_MacOS" xml:space="preserve">
+    <value>Upravit „{0}“</value>
+  </data>
+  <data name="CloseWindowActionDesc_MacOS" xml:space="preserve">
+    <value>Co se stane po kliknutí na zavírací tlačítko okna</value>
+  </data>
+  <data name="TrayIconClickDesc_MacOS" xml:space="preserve">
+    <value>Co otevře kliknutí na ikonu v menu baru</value>
   </data>
 </root>

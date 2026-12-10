@@ -1,12 +1,15 @@
 using System.Globalization;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.VisualTree;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
@@ -100,14 +103,24 @@ public class SettingsWindowSmokeTests
 		}
 	});
 
-	private static TextBox WorkMinutesBox(SettingsWindow window)
+	private static NumericUpDown NumberBox(SettingsWindow window, string nameKey)
 	{
 		window.FindControl<ListBoxItem>("NavPomodoro")!.IsSelected = true;
 		window.UpdateLayout();
-		return window.GetVisualDescendants().OfType<TextBox>().First(box => box.Classes.Contains("number") && box.IsEffectivelyVisible);
+		return window.GetVisualDescendants().OfType<NumericUpDown>()
+			.Single(box => AutomationProperties.GetName(box) == LocalizationService.Instance[nameKey]);
 	}
 
-	private static ApplicationSettings PomodoroEnabled() => new() { Pomodoro = new PomodoroSettings { Enabled = true, WorkMinutes = 25 } };
+	/// <summary>
+	/// The text box inside the work minutes box, where the user types.
+	/// </summary>
+	private static TextBox WorkMinutesBox(SettingsWindow window) =>
+		NumberBox(window, "PomodoroWorkMinutes").GetVisualDescendants().OfType<TextBox>().Single();
+
+	private static ApplicationSettings PomodoroEnabled() => new()
+	{
+		Pomodoro = new PomodoroSettings { Enabled = true, WorkMinutes = 25, ShortBreakMinutes = 5, LongBreakMinutes = 15, PomodorosBeforeLongBreak = 4 }
+	};
 
 	private static List<ScrollViewer> VisiblePages(SettingsWindow window) =>
 		window.GetVisualDescendants().OfType<ScrollViewer>()
@@ -248,31 +261,76 @@ public class SettingsWindowSmokeTests
 	}, PomodoroEnabled());
 
 	[Fact]
-	public Task ClosingTheWindow_StoresTheNumberBeingTyped() => InWindow((window, viewModel) =>
+	public Task TypingANumber_StoresItAtOnce() => InWindow((window, viewModel, context) =>
 	{
 		var box = WorkMinutesBox(window);
 		box.Focus(NavigationMethod.Tab);
+
 		box.Text = "40";
-		viewModel.Pomodoro.WorkMinutes.Should().Be(25, "the box stores its value when it loses focus");
 
-		window.Close();
-
-		viewModel.Pomodoro.WorkMinutes.Should().Be(40);
+		viewModel.Pomodoro.WorkMinutes.Should().Be(40, "the preview of the cycle follows the box as it is typed");
+		viewModel.Pomodoro.Cycle.Total.Should().Be(TimeSpan.FromMinutes(4 * 40 + 3 * 5 + 15));
+		context.Stored.Should().Contain("settings");
 	}, PomodoroEnabled());
 
 	[Fact]
-	public Task Escape_AfterTypingANumber_StoresIt() => InWindow((window, viewModel) =>
+	public Task TypingANumberOutOfRange_StoresTheNearestAllowed() => InWindow((window, viewModel) =>
 	{
 		var box = WorkMinutesBox(window);
 		box.Focus(NavigationMethod.Tab);
-		box.Text = "40";
-		viewModel.Pomodoro.WorkMinutes.Should().Be(25, "the box stores its value when it loses focus");
-		window.FindControl<ListBoxItem>("NavPomodoro")!.Focus(NavigationMethod.Tab);
 
-		window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+		box.Text = "0";
 
-		viewModel.Pomodoro.WorkMinutes.Should().Be(40);
+		viewModel.Pomodoro.WorkMinutes.Should().Be(PomodoroSettings.MinMinutes);
 	}, PomodoroEnabled());
+
+	[Theory]
+	[InlineData("PomodoroWorkMinutes", PomodoroSettings.MinMinutes, PomodoroSettings.MaxMinutes)]
+	[InlineData("PomodoroShortBreakMinutes", PomodoroSettings.MinMinutes, PomodoroSettings.MaxMinutes)]
+	[InlineData("PomodoroLongBreakMinutes", PomodoroSettings.MinMinutes, PomodoroSettings.MaxMinutes)]
+	[InlineData("PomodorosBeforeLongBreak", PomodoroSettings.MinPomodoros, PomodoroSettings.MaxPomodoros)]
+	public Task PomodoroNumberBoxes_HaveTheLimitsOfTheViewModel(string nameKey, int minimum, int maximum) => InWindow((window, _) =>
+	{
+		var box = NumberBox(window, nameKey);
+
+		box.Minimum.Should().Be(minimum);
+		box.Maximum.Should().Be(maximum);
+		box.Increment.Should().Be(1);
+	}, PomodoroEnabled());
+
+	[Fact]
+	public Task SwitchingPomodoroOff_DisablesItsGroups() => InWindow((window, viewModel) =>
+	{
+		var box = NumberBox(window, "PomodoroWorkMinutes");
+		box.IsEffectivelyEnabled.Should().BeTrue();
+
+		viewModel.Pomodoro.Enabled = false;
+
+		box.IsEffectivelyEnabled.Should().BeFalse();
+	}, PomodoroEnabled());
+
+	[Theory]
+	[InlineData("NavGeneral")]
+	[InlineData("NavPomodoro")]
+	public Task SettingDescriptions_ShowOnEveryLook(string page) => InWindow((window, _) =>
+	{
+		window.FindControl<ListBoxItem>(page)!.IsSelected = true;
+		window.UpdateLayout();
+		Descriptions(window).Should().NotBeEmpty().And.OnlyContain(text => text.IsEffectivelyVisible);
+
+		// The other look on top: whichever one runs, each hides the parts of the other platform
+		var otherLook = PlatformDesign.Current == DesignPlatform.MacOS ? "Windows" : "MacOS";
+		var styles = new Uri($"avares://WorkTracker.Avalonia/Resources/Platforms/{otherLook}/Styles.axaml");
+		window.Styles.Add(new StyleInclude(styles) { Source = styles });
+		window.UpdateLayout();
+
+		Descriptions(window).Should().OnlyContain(text => text.IsEffectivelyVisible);
+	});
+
+	private static List<TextBlock> Descriptions(SettingsWindow window) =>
+		VisiblePages(window).Single().GetVisualDescendants().OfType<TextBlock>()
+			.Where(text => text.Classes.Contains("settingDescription") && text.FindAncestorOfType<Border>() is { IsEffectivelyVisible: true })
+			.ToList();
 
 	[Fact]
 	public Task RefusedSwitch_OfACollapsedCard_ShowsWhy() => InWindow((window, viewModel, context) =>
@@ -292,4 +350,191 @@ public class SettingsWindowSmokeTests
 		card.GetVisualDescendants().OfType<TextBlock>()
 			.Should().Contain(text => text.IsEffectivelyVisible && text.Text != null && text.Text.Contains("Url is required"));
 	});
+
+	private static ApplicationSettings ThreeFavorites() => new()
+	{
+		FavoriteWorkItems =
+		[
+			new FavoriteWorkItem { Name = "First", TicketId = "A-1" },
+			new FavoriteWorkItem { Name = "Second" },
+			new FavoriteWorkItem { Name = "Third", ShowAsTemplate = true }
+		]
+	};
+
+	private static ListBox FavoritesList(SettingsWindow window)
+	{
+		window.FindControl<ListBoxItem>("NavFavorites")!.IsSelected = true;
+		window.UpdateLayout();
+		return window.FindControl<ListBox>("FavoritesList")!;
+	}
+
+	private static IEnumerable<string> Names(SettingsViewModel viewModel) => viewModel.Favorites.Items.Select(item => item.Name);
+
+	/// <summary>
+	/// A point on a row of the list in the window's coordinates, <paramref name="fraction"/> of the way down the row.
+	/// </summary>
+	private static Point OnRow(SettingsWindow window, ListBox list, int index, double fraction)
+	{
+		var row = list.ContainerFromIndex(index)!;
+		return row.TranslatePoint(new Point(40, row.Bounds.Height * fraction), window)!.Value;
+	}
+
+	private static void PressMoveKey(SettingsWindow window, Key key)
+	{
+		var physicalKey = key == Key.Up ? PhysicalKey.ArrowUp : PhysicalKey.ArrowDown;
+		window.KeyPress(key, (RawInputModifiers)ListReorder.MoveModifiers, physicalKey, null);
+	}
+
+	[Fact]
+	public Task DraggingARow_MovesItWhereTheLineShows_AndStoresTheList() => InWindow((window, viewModel, context) =>
+	{
+		var list = FavoritesList(window);
+		var first = viewModel.Favorites.Items[0];
+		var start = OnRow(window, list, 0, 0.5);
+
+		window.MouseDown(start, MouseButton.Left);
+		window.MouseMove(start + new Vector(0, 10));
+		window.MouseMove(OnRow(window, list, 2, 0.8));
+		window.MouseUp(OnRow(window, list, 2, 0.8), MouseButton.Left);
+
+		Names(viewModel).Should().Equal("Second", "Third", "First");
+		viewModel.Favorites.SelectedItem.Should().BeSameAs(first, "the dragged row stays selected");
+		list.SelectedIndex.Should().Be(2);
+		context.Stored.Should().Contain("settings");
+	}, ThreeFavorites());
+
+	[Fact]
+	public Task DraggingARowUp_PutsItAboveTheRowItIsDroppedOnTheTopHalfOf() => InWindow((window, viewModel) =>
+	{
+		var list = FavoritesList(window);
+		var start = OnRow(window, list, 2, 0.5);
+
+		window.MouseDown(start, MouseButton.Left);
+		window.MouseMove(start - new Vector(0, 10));
+		window.MouseMove(OnRow(window, list, 1, 0.2));
+		window.MouseUp(OnRow(window, list, 1, 0.2), MouseButton.Left);
+
+		Names(viewModel).Should().Equal("First", "Third", "Second");
+	}, ThreeFavorites());
+
+	[Fact]
+	public Task DraggingARow_ShowsNoLineWhereItWouldStayInPlace() => InWindow((window, _) =>
+	{
+		var list = FavoritesList(window);
+		var start = OnRow(window, list, 1, 0.5);
+		bool LineShown() => global::Avalonia.Controls.Primitives.AdornerLayer.GetAdornerLayer(list)!.Children
+			.Any(child => child.Classes.Contains("dropIndicator"));
+
+		window.MouseDown(start, MouseButton.Left);
+		window.MouseMove(OnRow(window, list, 1, 0.9));
+		LineShown().Should().BeFalse("above its own row the item stays where it is");
+
+		window.MouseMove(OnRow(window, list, 2, 0.2));
+		LineShown().Should().BeFalse("right below its own row too");
+
+		window.MouseMove(OnRow(window, list, 2, 0.8));
+		LineShown().Should().BeTrue();
+
+		window.MouseMove(OnRow(window, list, 0, 0.8));
+		LineShown().Should().BeFalse("back at its own upper edge");
+
+		window.MouseMove(OnRow(window, list, 0, 0.2));
+		LineShown().Should().BeTrue();
+		window.MouseUp(OnRow(window, list, 0, 0.2), MouseButton.Left);
+	}, ThreeFavorites());
+
+	[Fact]
+	public Task Escape_DuringADrag_CancelsIt_AndKeepsTheWindowOpen() => InWindow((window, viewModel, context) =>
+	{
+		var closed = false;
+		window.Closed += (_, _) => closed = true;
+		var list = FavoritesList(window);
+		var start = OnRow(window, list, 0, 0.5);
+
+		window.MouseDown(start, MouseButton.Left);
+		window.MouseMove(OnRow(window, list, 2, 0.8));
+		window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+		window.MouseUp(OnRow(window, list, 2, 0.8), MouseButton.Left);
+
+		Names(viewModel).Should().Equal("First", "Second", "Third");
+		closed.Should().BeFalse("Esc ends the drag first");
+		context.Stored.Should().BeEmpty();
+	}, ThreeFavorites());
+
+	[Fact]
+	public Task ClickingARow_SelectsIt_WithoutAMove() => InWindow((window, viewModel, context) =>
+	{
+		var list = FavoritesList(window);
+		var point = OnRow(window, list, 1, 0.5);
+
+		window.MouseDown(point, MouseButton.Left);
+		window.MouseMove(point + new Vector(1, 1));
+		window.MouseUp(point + new Vector(1, 1), MouseButton.Left);
+
+		Names(viewModel).Should().Equal("First", "Second", "Third");
+		viewModel.Favorites.SelectedItem.Should().BeSameAs(viewModel.Favorites.Items[1]);
+		context.Stored.Should().BeEmpty();
+	}, ThreeFavorites());
+
+	[Fact]
+	public Task MoveShortcut_MovesTheSelectedRow_AndStopsAtTheEnds() => InWindow((window, viewModel) =>
+	{
+		var list = FavoritesList(window);
+		viewModel.Favorites.SelectedItem = viewModel.Favorites.Items[0];
+		window.UpdateLayout();
+		list.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+
+		PressMoveKey(window, Key.Up);
+		Names(viewModel).Should().Equal(["First", "Second", "Third"], "the first row cannot go higher");
+		list.SelectedIndex.Should().Be(0, "the shortcut is not a plain arrow that moves the selection");
+
+		PressMoveKey(window, Key.Down);
+		PressMoveKey(window, Key.Down);
+		Names(viewModel).Should().Equal("Second", "Third", "First");
+
+		PressMoveKey(window, Key.Down);
+		Names(viewModel).Should().Equal(["Second", "Third", "First"], "the last row cannot go lower");
+		viewModel.Favorites.SelectedItem!.Name.Should().Be("First");
+		list.SelectedIndex.Should().Be(2);
+	}, ThreeFavorites());
+
+	[Fact]
+	public Task Favorites_WithoutASelection_ShowNoForm() => InWindow((window, _) =>
+	{
+		var list = FavoritesList(window);
+
+		list.IsEffectivelyVisible.Should().BeTrue();
+		EmptyNote(window).IsEffectivelyVisible.Should().BeFalse();
+		FavoriteForm(window).IsEffectivelyVisible.Should().BeFalse("there is nothing to edit");
+	}, ThreeFavorites());
+
+	[Fact]
+	public Task Favorites_WhenEmpty_SayIt_AndCanStillAdd() => InWindow((window, viewModel) =>
+	{
+		var list = FavoritesList(window);
+
+		list.IsEffectivelyVisible.Should().BeFalse();
+		EmptyNote(window).IsEffectivelyVisible.Should().BeTrue();
+		FavoriteForm(window).IsEffectivelyVisible.Should().BeFalse();
+		viewModel.Favorites.AddCommand.CanExecute(null).Should().BeTrue();
+	});
+
+	[Fact]
+	public Task Favorites_SelectedRow_IsEditedInTheFormBelow() => InWindow((window, viewModel) =>
+	{
+		FavoritesList(window);
+		viewModel.Favorites.SelectedItem = viewModel.Favorites.Items[2];
+		window.UpdateLayout();
+
+		FavoriteForm(window).IsEffectivelyVisible.Should().BeTrue();
+		var title = string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["EditFavoriteTitle"], "Third");
+		VisiblePages(window).Single().GetVisualDescendants().OfType<TextBlock>()
+			.Should().Contain(text => text.IsEffectivelyVisible && text.Text == title);
+	}, ThreeFavorites());
+
+	private static TextBlock EmptyNote(SettingsWindow window) =>
+		window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Classes.Contains("listEmpty"));
+
+	private static StackPanel FavoriteForm(SettingsWindow window) =>
+		window.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Classes.Contains("favoriteEditor"));
 }

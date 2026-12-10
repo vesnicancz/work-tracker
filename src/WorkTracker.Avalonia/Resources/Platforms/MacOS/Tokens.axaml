@@ -46,6 +46,8 @@
             <SolidColorBrush x:Key="StopButtonBackground" Color="#1FFF3B30" />
             <SolidColorBrush x:Key="StopButtonForeground" Color="#C70013" />
             <SolidColorBrush x:Key="PomodoroWorkFill" Color="#FF9500" />
+            <!-- The short break in the preview of a Pomodoro cycle; the long one is SuccessFill -->
+            <SolidColorBrush x:Key="PomodoroShortBreakFill" Color="#7CC9A0" />
             <SolidColorBrush x:Key="SuccessFill" Color="#34C759" />
             <SolidColorBrush x:Key="SuccessTint" Color="#2E34C759" />
             <SolidColorBrush x:Key="AccentSecondaryText" Color="#4B49C4" />
@@ -130,6 +132,8 @@
             <SolidColorBrush x:Key="StopButtonBackground" Color="#2EFF453A" />
             <SolidColorBrush x:Key="StopButtonForeground" Color="#FF7B72" />
             <SolidColorBrush x:Key="PomodoroWorkFill" Color="#FF9F0A" />
+            <!-- The short break in the preview of a Pomodoro cycle; the long one is SuccessFill -->
+            <SolidColorBrush x:Key="PomodoroShortBreakFill" Color="#4FAE7F" />
             <SolidColorBrush x:Key="SuccessFill" Color="#30D158" />
             <SolidColorBrush x:Key="SuccessTint" Color="#2E30D158" />
             <SolidColorBrush x:Key="AccentSecondaryText" Color="#9D9BFF" />

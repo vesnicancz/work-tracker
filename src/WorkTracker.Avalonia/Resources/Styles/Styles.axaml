@@ -1031,6 +1031,284 @@
     <Style Selector="TextBlock.saveError">
         <Setter Property="Margin" Value="28,0,28,12" />
     </Style>
+    <!-- A setting whose control is taller than a line: the icon and the name at its top -->
+    <Style Selector="Grid.setting.top > wt|Icon">
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,6,16,0" />
+    </Style>
+    <Style Selector="Grid.setting.top > TextBlock.settingTitle">
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+
+    <!-- Favorites: the list on a card of its own with its actions above it, then the form of the
+         selected one -->
+    <Style Selector="StackPanel.listActions">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="2" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="Button.flat.icon.listAction">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    </Style>
+    <Style Selector="Button.addFavorite">
+        <Setter Property="Margin" Value="8,0,0,0" />
+    </Style>
+    <Style Selector="Border.listGroup">
+        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ListBox.favorites">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0,4" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem">
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <Panel>
+                        <Border Name="Mark" Classes="selectionMark" />
+                        <ContentPresenter Name="Presenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Panel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+    </Style>
+    <Style Selector="ListBox.favorites ListBoxItem:selected /template/ Border#Mark">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Grid.favoriteRow">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Margin" Value="12,0" />
+    </Style>
+    <Style Selector="Panel.favoriteIcon">
+        <Setter Property="Margin" Value="0,0,12,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.favoriteIcon > wt|Icon">
+        <Setter Property="Size" Value="16" />
+    </Style>
+    <Style Selector="ListBox.favorites wt|Icon.favoriteTemplate">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.favoriteName">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.favoriteTicket">
+        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="12,0,0,0" />
+    </Style>
+    <!-- Where a dragged row will land -->
+    <Style Selector="Border.dropIndicator">
+        <Setter Property="Height" Value="2" />
+        <Setter Property="CornerRadius" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <!-- An empty list: a note in the middle of the card -->
+    <Style Selector="TextBlock.listEmpty">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="16,20" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBox.favoriteField">
+        <Setter Property="Width" Value="280" />
+    </Style>
+    <Style Selector="TextBox.favoriteNotes">
+        <Setter Property="Height" Value="64" />
+    </Style>
+    <Style Selector="StackPanel.favoriteEditor">
+        <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="StackPanel.editorButtons">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+
+    <!-- Pomodoro: a number box with its spin buttons inside, and the unit after it -->
+    <Style Selector="StackPanel.numberWithUnit">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="10" />
+    </Style>
+    <Style Selector="StackPanel.numberWithUnit > TextBlock.unit">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="NumericUpDown.stepper">
+        <Setter Property="Width" Value="120" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        <Setter Property="Increment" Value="1" />
+        <Setter Property="FormatString" Value="0" />
+        <Setter Property="ParsingNumberStyle" Value="Integer" />
+        <Setter Property="ClipValueToMinMax" Value="True" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ButtonSpinner Name="PART_Spinner" Classes="stepper"
+                               Background="{TemplateBinding Background}"
+                               BorderBrush="{TemplateBinding BorderBrush}"
+                               BorderThickness="{TemplateBinding BorderThickness}"
+                               CornerRadius="{TemplateBinding CornerRadius}"
+                               IsTabStop="False"
+                               AllowSpin="{TemplateBinding AllowSpin}"
+                               ShowButtonSpinner="{TemplateBinding ShowButtonSpinner}">
+                    <TextBox Name="PART_TextBox" Classes="stepperField"
+                             Text="{TemplateBinding Text}"
+                             IsReadOnly="{TemplateBinding IsReadOnly}"
+                             AcceptsReturn="False"
+                             TextWrapping="NoWrap" />
+                </ButtonSpinner>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="NumericUpDown.stepper:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="ButtonSpinner.stepper">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                    <DockPanel>
+                        <StackPanel Name="PART_SpinnerPanel" DockPanel.Dock="Right" Orientation="Horizontal"
+                                    Spacing="2" Margin="0,0,4,0" VerticalAlignment="Center"
+                                    IsVisible="{TemplateBinding ShowButtonSpinner}">
+                            <RepeatButton Name="PART_IncreaseButton" Classes="spin" IsTabStop="False">
+                                <wt:Icon Symbol="chevron-up" Size="14" />
+                            </RepeatButton>
+                            <RepeatButton Name="PART_DecreaseButton" Classes="spin" IsTabStop="False">
+                                <wt:Icon Symbol="chevron-down" Size="14" />
+                            </RepeatButton>
+                        </StackPanel>
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          VerticalContentAlignment="Center" />
+                    </DockPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RepeatButton.spin">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="Presenter"
+                                  Background="{TemplateBinding Background}"
+                                  CornerRadius="{TemplateBinding CornerRadius}"
+                                  Content="{TemplateBinding Content}"
+                                  HorizontalContentAlignment="Center"
+                                  VerticalContentAlignment="Center" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RepeatButton.spin:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+    </Style>
+    <Style Selector="RepeatButton.spin:pressed">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+    </Style>
+    <Style Selector="RepeatButton.spin:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <!-- The text box inside draws nothing of its own; the number box is the frame -->
+    <Style Selector="TextBox.stepperField, TextBox.stepperField:pointerover, TextBox.stepperField:focus">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="10,0,4,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="TextBox.stepperField /template/ Border#PART_BorderElement, TextBox.stepperField:pointerover /template/ Border#PART_BorderElement, TextBox.stepperField:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <!-- The preview of one cycle: a bar of its phases, their legend and the length of the cycle -->
+    <Style Selector="Border.formRow.setting.cyclePreview">
+        <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <Style Selector="StackPanel.cyclePreview">
+        <Setter Property="Spacing" Value="10" />
+    </Style>
+    <Style Selector="wt|PomodoroCycleBar">
+        <Setter Property="Height" Value="8" />
+        <Setter Property="Gap" Value="3" />
+        <Setter Property="SegmentCornerRadius" Value="4" />
+        <Setter Property="WorkBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="ShortBreakBrush" Value="{DynamicResource PomodoroShortBreakFill}" />
+        <Setter Property="LongBreakBrush" Value="{DynamicResource SuccessFill}" />
+    </Style>
+    <Style Selector="StackPanel.legendItem">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="6" />
+        <Setter Property="Margin" Value="0,0,16,0" />
+    </Style>
+    <Style Selector="StackPanel.legendItem > TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.legendSwatch">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.legendSwatch.work">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Border.legendSwatch.shortBreak">
+        <Setter Property="Background" Value="{DynamicResource PomodoroShortBreakFill}" />
+    </Style>
+    <Style Selector="Border.legendSwatch.longBreak">
+        <Setter Property="Background" Value="{DynamicResource SuccessFill}" />
+    </Style>
+    <Style Selector="TextBlock.cycleLength">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
     <Style Selector="TextBlock.keys">
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
         <Setter Property="FontSize" Value="12" />

@@ -1,6 +1,6 @@
 # Windows 11 nativní vzhled
 
-**Stav:** F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10, zatím nedodané. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F9 (ostatní záložky Nastavení) a F10 (ikona) přidány 2026-12-10, zatím nedodané. F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Sesterský plán k [macos-redesign.md](macos-redesign.md). Obě platformy mají stejný obsah a stejné nové funkce, liší se jazykem ovládání. Co je společné, je popsané tam a tady se na to jen odkazuje — **implementuje se jednou pro obě platformy**.
 
@@ -20,6 +20,13 @@ Vizuální návrh je na canvasu na stránce *Windows* (soukromý, otevře ho jen
 | `Win-Goal.png`, `Win-Goal-Dark.png` | Denní cíl v přehledu dne, ještě nesplněný |
 | `Win-Goal-Done.png`, `Win-Goal-Done-Dark.png` | Denní cíl splněný, přesčas |
 | `Win-Sugg.png`, `Win-Sugg-Dark.png` | Návrhy práce ve flyoutu, Jira s hledáním / kalendář |
+| `Win-Settings-Fav.png`, `Win-Settings-Fav-Dark.png` | Nastavení → Oblíbené |
+| `Win-Settings-Pomo.png`, `Win-Settings-Pomo-Dark.png` | Nastavení → Pomodoro s náhledem cyklu |
+| `Win-Settings-Plug.png`, `Win-Settings-Plug-Dark.png` | Nastavení → Pluginy, seznam |
+| `Win-Settings-Plug-Tempo.png` | Nastavení → Pluginy › Tempo, výsledek testu připojení |
+| `Win-Settings-Plug-Mcp-Dark.png` | Nastavení → Pluginy › MCP Server, údaje pro připojení |
+| `Win-Settings-About.png`, `Win-Settings-About-Dark.png` | Nastavení → O aplikaci |
+| `Win-Icon.png` | Ikona aplikace, hlavní panel a oznamovací oblast |
 
 ## Proč
 
@@ -168,6 +175,34 @@ Podle `Win-Sugg.png` (Jira s hledáním) a `Win-Sugg-Dark.png` (kalendář). Obs
 - **Řádky** 38 px, zaoblení 4, písmo 14; sloupec vlevo 100 px; vybraný řádek má jemnou výplň (`RowHoverBackground`) a akcentový proužek 3×16 vlevo jako navigace (ne plnou akcentovou výplň jako na Macu).
 - Patička 12 px.
 
+### F9 — Ostatní záložky Nastavení
+
+Podle `Win-Settings-Fav*.png`, `Win-Settings-Pomo*.png`, `Win-Settings-Plug*.png` a `Win-Settings-About*.png`. Obsah, data a nové funkce (náhled cyklu Pomodora, seskupení pluginů, kopírování verze, texty) popisuje F9 v [macos-redesign.md](macos-redesign.md); tady jen rozdíly vzhledu. Stránky používají stejné karty (`SettingsCard`, min. výška 56–64, ikona 20, titulek 14 a popis 12) jako *Obecné*.
+
+- **Oblíbené**
+  - Nad seznamem vpravo ikonová tlačítka 32×32 Posunout nahoru, Posunout dolů, Odebrat (`arrow-up`, `arrow-down`, `trash-2`) a akcentové „Přidat“ s `plus`. Na Windows tlačítka pro pořadí zůstávají (přetažení funguje taky, `Alt+↑/↓` jako zkratka).
+  - Seznam v kartě, řádek 40, vybraný řádek má jemnou výplň a akcentový proužek 3×16 vlevo jako navigace.
+  - Úprava jako karty: Název, Tiket (monospace), Popis (víceřádkový 64), přepínač šablony se stavem „Zapnuto“. TextBox 280 px, fokus akcentovou spodní linkou 2 px. Zrušit a Uložit pod kartami vpravo.
+- **Pomodoro:** `NumberBox` 120 px se spin tlačítky uvnitř (inline), jednotka „min“ za ním. Náhled cyklu jako samostatná karta pod intervaly (segmenty výšky 8 se zaoblením 4, legenda 12 px, souhrn 14 px vpravo).
+- **Pluginy** (seznam a podstránka jako Nastavení Windows 11)
+  - Úvodní stránka: karty seskupené pod nadpisy druhů. Karta 64: dlaždice 32×32 se zaoblením 6, název a popis, vpravo „Zapnuto/Vypnuto“ s přepínačem (platí hned) a `chevron-right`. Chyba zapnutí nahrazuje popis: `triangle-alert` a text ve `WarningText`.
+  - Klik na kartu (mimo přepínač) otevře podstránku: nadpis jako BreadcrumbBar „Pluginy › Tempo Timesheets“ (28 px, „Pluginy“ sekundárně a klikací zpět). `Esc` a `Alt+←` vrací na seznam. Volba jiné záložky v navigaci podstránku zavře.
+  - Podstránka: hlavička karty (dlaždice 40, název 16 semibold, popis, verze a autor, přepínač) a pod ní spojená karta s poli (řádek 56, popisek s případným popisem vlevo, TextBox / PasswordBox s tlačítkem odhalení 280 px vpravo). Výsledek testu jako InfoBar (úspěch: `okBg` a `circle-check`, chyba: InfoBar Error). Patička: „Otestovat připojení“ vlevo, „Neuložené změny“ a „Použít“ vpravo.
+  - Údaje pro připojení: karta s řádky, hodnota monospace, vpravo tlačítko „Kopírovat“ s `copy`; po kopírování na 2 s „✓ Zkopírováno“ v zelené. Pod kartou 12 px „Token se nikdy nezobrazuje, jen kopíruje.“
+- **O aplikaci:** karta s ikonou 56 px (F10), „WorkTracker“ 20 semibold Display, „Verze 1.6.0 · .NET 10.0.1 · Windows 11 Pro 24H2“ a vpravo tlačítko „Kopírovat“ (jako O systému ve Windows). Pod ní spojený řádek „Související odkazy“ s odkazem „Uživatelská příručka“. Klávesové zkratky jako karty s klávesami (`kbd` 26 px, spodní okraj 2 px): Ctrl Shift W a Enter. Stručný přehled jako jedna karta s řádky 56; „Oznamovací oblast“ místo „Systémová lišta“.
+
+### F10 — Ikona aplikace a ikona v oznamovací oblasti
+
+Podle `Win-Icon.png`. Koncept a stav výběru popisuje F10 v [macos-redesign.md](macos-redesign.md).
+
+- **Zdroje** v [`windows-redesign/icons/`](windows-redesign/icons/):
+  - `app.svg` — Fluent ikona bez podkladu (mřížka 48). Z ní `app-ico.ico` ve všech velikostech z `render.py` (každá velikost zvlášť, jako dnes).
+  - `tray-active-light.svg`, `tray-inactive-light.svg`, `tray-active-dark.svg`, `tray-inactive-dark.svg` — jednobarevný znak jako ikony systému, ve světlé a tmavé verzi podle motivu hlavního panelu. Neběží: prázdné stopky. Běží: vyplněný oblouk a zelená tečka vpravo dole (`#0F7B0F` / `#6CCB5F`, obrys v barvě panelu).
+- Dnešní barevné ikony s odznakem (`tray-active.svg`, `tray-inactive.svg`, `app-ico-active/inactive.ico`) se nahrazují. Motiv hlavního panelu je `SystemUsesLightTheme` v `HKCU\…\Themes\Personalize` (ne `AppsUseLightTheme`); při změně (`WM_SETTINGCHANGE` „ImmersiveColorSet“) se ikona vymění bez restartu.
+- Tooltip ikony: „WorkTracker · DEMO-151 · 1:25“, když běží práce, jinak „WorkTracker“.
+- Linux používá `app.svg` (hicolor) a ikonu v liště ve světlé verzi.
+- **Ověřit:** měřítko 100/125/150/200 % (16, 20, 24, 32 px), světlý a tmavý hlavní panel, přepnutí motivu za běhu.
+
 ## Akceptační kritéria
 
 - Windows 11: světlý i tmavý vzhled odpovídá screenshotům (rozměry ±2 px, barvy z tokenů). Přepnutí režimu i barvy zvýraznění ve Windows se projeví bez restartu.
@@ -186,6 +221,7 @@ Podle `Win-Sugg.png` (Jira s hledáním) a `Win-Sugg-Dark.png` (kalendář). Obs
 - Maximalizace a změna velikosti okna, Snap Layouts.
 - Widgety, Jump List, notifikace s tlačítky.
 - Jakékoli změny v Application, Domain, Infrastructure a pluginech, kromě R6 a R7 z macOS plánu.
+- Lokalizace textů pluginů (viz *Mimo rozsah* v macOS plánu).
 
 ## Pořadí dodávky
 
@@ -200,6 +236,8 @@ Společné pro oba plány, každý bod je samostatný PR:
 7. Dialog odeslání worklogů na obou platformách (F6 v obou plánech). R6 a R7 každé jako samostatný PR před ním.
 8. Denní cíl v přehledu dne na obou platformách (F7). Nastavení cíle už je hotové (#240).
 9. Návrhy práce jako popover / flyout na obou platformách (F8), včetně odstranění `SuggestionsWindow`.
+10. Ostatní záložky Nastavení na obou platformách (F9), Pluginy jako samostatný PR.
+11. Ikona aplikace a ikony v menu baru / oznamovací oblasti (F10), až Petr vybere koncept.
 
 ## Zjištění
 
