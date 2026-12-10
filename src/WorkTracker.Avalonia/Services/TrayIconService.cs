@@ -275,8 +275,19 @@ public sealed class TrayIconService : TrayIconServiceBase
 	private static readonly ConcurrentDictionary<(string, bool), Bitmap> s_iconCache = new();
 
 	// A native menu takes only a bitmap and draws it as it is on a light or a dark menu, so the
-	// icons are one mid grey that reads on both.
-	private static readonly IBrush MenuIconBrush = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80));
+	// icons are in mid tones that read on both. The colour says what the item does; the rest are grey.
+	private static readonly Color DefaultMenuIconColor = Color.FromRgb(0x80, 0x80, 0x80);
+
+	private static readonly Dictionary<string, Color> s_menuIconColors = new()
+	{
+		["plus"] = Color.FromRgb(0x3F, 0xA3, 0x4D),
+		["stop"] = Color.FromRgb(0xF0, 0x6A, 0x2B),
+		["star"] = Color.FromRgb(0xE5, 0xA5, 0x0A),
+		["edit"] = Color.FromRgb(0x3B, 0x8E, 0xEA),
+		["power"] = Color.FromRgb(0xD9, 0x3A, 0x4A),
+	};
+
+	internal static Color MenuIconColor(string symbol) => s_menuIconColors.GetValueOrDefault(symbol, DefaultMenuIconColor);
 
 	private const int MenuIconSize = 16;
 
@@ -295,7 +306,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 				var scale = MenuIconSize / Icon.GridSize;
 				using (context.PushTransform(Matrix.CreateScale(scale, scale)))
 				{
-					Icon.Draw(context, geometry, MenuIconBrush, filled);
+					Icon.Draw(context, geometry, new SolidColorBrush(MenuIconColor(symbol)), filled);
 				}
 			}
 
