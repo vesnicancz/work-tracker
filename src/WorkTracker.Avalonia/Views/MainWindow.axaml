@@ -7,6 +7,7 @@
         xmlns:converters="using:WorkTracker.Avalonia.Converters"
         xmlns:models="using:WorkTracker.Avalonia.Models"
         xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+        xmlns:views="using:WorkTracker.Avalonia.Views"
         x:Class="WorkTracker.Avalonia.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         mc:Ignorable="d"
@@ -285,7 +286,7 @@
                                         ToolTip.Tip="{markup:Localize Refresh}">
                                     <wt:Icon Symbol="refresh" Size="18" />
                                 </Button>
-                                <Button Classes="flat icon" Command="{Binding OpenSuggestionsCommand}"
+                                <Button x:Name="SuggestionsButton" Classes="flat icon" Command="{Binding OpenSuggestionsCommand}"
                                         IsVisible="{Binding HasSuggestionPlugins}"
                                         ToolTip.Tip="{markup:Localize Suggestions}">
                                     <wt:Icon Symbol="lightbulb" Size="18" />
@@ -331,7 +332,7 @@
                                                 ToolTip.Tip="{markup:Localize Refresh}">
                                             <wt:Icon Symbol="refresh" Size="16" />
                                         </Button>
-                                        <Button Classes="flat" Width="32" Command="{Binding OpenSuggestionsCommand}"
+                                        <Button x:Name="MacSuggestionsButton" Classes="flat" Width="32" Command="{Binding OpenSuggestionsCommand}"
                                                 IsVisible="{Binding HasSuggestionPlugins}"
                                                 ToolTip.Tip="{markup:Localize Suggestions}">
                                             <wt:Icon Symbol="lightbulb" Size="16" />
@@ -344,6 +345,16 @@
                                 </Button>
                             </StackPanel>
                         </Grid>
+
+                        <!-- Work suggestions, dropped down from the light-bulb button of the toolbar shown -->
+                        <!-- In the window's overlay layer, so the arrow can find the button. It slides sideways to
+                             stay in the window but never up over the button: the list shrinks to the room below -->
+                        <Popup x:Name="SuggestionsPopup" Classes="suggestions" Placement="Bottom"
+                               PlacementConstraintAdjustment="SlideX"
+                               IsLightDismissEnabled="True" ShouldUseOverlayLayer="True"
+                               WindowManagerAddShadowHint="False">
+                            <views:SuggestionsPopover x:Name="SuggestionsPopover" />
+                        </Popup>
                     </Panel>
 
                     <!-- Day overview -->

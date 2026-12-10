@@ -109,7 +109,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 		PreviousDayCommand = new RelayCommand(PreviousDay);
 		NextDayCommand = new RelayCommand(NextDay);
 		GoToTodayCommand = new RelayCommand(GoToToday);
-		OpenSuggestionsCommand = new AsyncRelayCommand(OpenSuggestionsAsync);
+		// The button stays enabled while the suggestions are open, its pressed look says they are
+		OpenSuggestionsCommand = new AsyncRelayCommand(OpenSuggestionsAsync, AsyncRelayCommandOptions.AllowConcurrentExecutions);
 
 		_ = InitializeAsync()
 			.SafeFireAndForgetAsync(ex => _logger.LogError(ex, "MainViewModel initialization failed"));
@@ -810,7 +811,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	{
 		try
 		{
-			var selected = await _dialogService.ShowSuggestionsDialogAsync(SelectedDate);
+			var selected = await _dialogService.ShowSuggestionsAsync(SelectedDate, Overview.Categories);
 			if (selected == null)
 			{
 				return;

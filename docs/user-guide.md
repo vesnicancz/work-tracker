@@ -342,7 +342,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 - **Záhlaví**: titulek **Záznamy práce** a pod ním zvolený den slovy („Středa 9. prosince 2026“). Vpravo navigace datem a akce:
   - `‹` předchozí den, `›` následující den, **Dnes** skočí na dnešek. Datum vybereš na Windows a Linuxu v poli mezi šipkami, na macOS v kalendáři, který otevře ikona kalendáře.
   - ↻ **Obnovit** — znovu načte záznamy za zvolený den.
-  - 💡 **Návrhy** (žárovka; vidět jen se zapnutým pluginem návrhů) — otevře dialog Work Suggestions (viz [Work Suggestions](#work-suggestions)).
+  - 💡 **Návrhy** (žárovka; vidět jen se zapnutým pluginem návrhů) — otevře pod tlačítkem panel s návrhy (viz [Work Suggestions](#work-suggestions)).
   - **+ Nový záznam** — otevře dialog pro ruční vytvoření záznamu s plnými poli (ticket, popis, začátek, konec).
 - **Přehled dne**: celkový čas za zvolený den, pod ním součty podle projektu (prefix ticketu před pomlčkou, např. `DEMO`; záznamy bez ticketu zvlášť) a časová osa. Osa ukazuje 8–18 h (rozsah se mění v **Nastavení → Obecné → Časová osa dne**) a rozšíří se na celé hodiny, když záznamy začínají dřív nebo končí později. Každý záznam je na ní blok v barvě svého projektu, běžící záznam je zelený a u dneška svislá čára v červené značí aktuální čas. Barvu zvýraznění má projekt s nejvíc časem za den, druhý je fialový, další berou barvy z pevné palety.
   - **Denní cíl** (z **Nastavení → Obecné → Denní cíl**): vedle celkového času je „z 8 h“. Dokud cíl splněný není, ukazuje lišta, kolik z něj máš, a text „zbývá **18 min**“; když dnes něco běží, přibude „· cíl kolem 17:30“ (teď plus zbývající čas). U minulého dne je místo toho „chybělo …“, pokud v něm už nic neběží; záznam běžící přes půlnoc ukazuje u předchozího dne dál „zbývá …“, jen bez odhadu. Splněný cíl ukáže štítek „Splněno v 17:30“ — kdy součet záznamů dne cíl dosáhl — a čas navíc „+25 min přesčas“. Oba časy jsou zaokrouhlené na celé minuty.
@@ -448,7 +448,7 @@ Okno nemá tlačítka Uložit a Zrušit: každá změna se uloží a projeví hn
 
 Stejný dialog se používá pro **vytvoření nového záznamu** (tlačítko **+ Nový záznam**, `Ctrl+Shift+W`) i pro **editaci existujícího** (ikona ✎ v akcích, dvojklik na řádek, `Enter` na vybraném řádku). Titulek říká, o který případ jde.
 
-Dialog není samostatné okno: otevře se **uvnitř hlavního okna** nad ztmaveným obsahem, na Windows a Linuxu uprostřed, na macOS u horního okraje. Dokud je otevřený, zbytek okna nereaguje na myš ani na klávesnici (`Tab` obíhá jen pole dialogu); okno samotné jde dál přesouvat tažením za ztmavenou plochu. Když je hlavní okno schované (globální zkratka, tray menu, Stream Deck), nejdřív se ukáže. Druhý požadavek na dialog, dokud je jeden otevřený, jen přenese okno do popředí. Když je nad hlavním oknem otevřené jiné okno (Nastavení, Návrhy, odeslání worklogů na Windows a Linuxu, dotaz), dialog se neotevře a do popředí přijde to okno. Zavřeš-li aplikaci s otevřeným dialogem, rozpracovaný záznam se neuloží.
+Dialog není samostatné okno: otevře se **uvnitř hlavního okna** nad ztmaveným obsahem, na Windows a Linuxu uprostřed, na macOS u horního okraje. Dokud je otevřený, zbytek okna nereaguje na myš ani na klávesnici (`Tab` obíhá jen pole dialogu); okno samotné jde dál přesouvat tažením za ztmavenou plochu. Když je hlavní okno schované (globální zkratka, tray menu, Stream Deck), nejdřív se ukáže. Druhý požadavek na dialog, dokud je jeden otevřený, jen přenese okno do popředí. Když je nad hlavním oknem otevřené jiné okno (Nastavení, odeslání worklogů na Windows a Linuxu, dotaz), dialog se neotevře a do popředí přijde to okno. Zavřeš-li aplikaci s otevřeným dialogem, rozpracovaný záznam se neuloží.
 
 **Pole formuláře** (seshora dolů):
 
@@ -465,10 +465,6 @@ Dialog není samostatné okno: otevře se **uvnitř hlavního okna** nad ztmaven
 - **Zrušit** — zavře dialog bez uložení. Totéž udělá `Esc`.
 
 Validace „alespoň ticket nebo popis“ platí i tady — dialog ji hlídá průběžně („Je vyžadováno ID ticketu nebo popis“) a bez ticketu i popisu nejde uložit.
-
-### Dialog návrhů práce (Suggestions)
-
-Viz [Work Suggestions](#work-suggestions).
 
 ### Dialog odeslání záznamů
 
@@ -575,39 +571,34 @@ Pluginy implementující `IWorkSuggestionPlugin` mohou aplikaci dodat návrhy ú
 - **Jira Suggestions** — issues přiřazené tobě, filtrované přes JQL
 - **Office 365 Calendar** — události z kalendáře pro daný den
 
-### Dialog návrhů
+### Panel návrhů
 
-Otevřeš ho kliknutím na ikonu **žárovky** v pravém horním rohu hlavního okna (vedle tlačítka `+`). Dialog zdědí **aktuálně vybrané datum** z navigace v hlavním okně — pokud tedy v hlavním seznamu listuješ v minulém týdnu, Suggestions ti nabídne návrhy pro ten samý den, ne pro dnešek. Chceš‑li jiné datum, zavři dialog, přepni datum v hlavním okně a otevři dialog znovu.
+Otevřeš ho kliknutím na ikonu **žárovky** v toolbaru hlavního okna. Panel se rozbalí přímo pod tlačítkem, na macOS jako popover se šipkou mířící na tlačítko, na Windows a Linuxu jako flyout bez šipky. Dokud je otevřený, tlačítko vypadá stisknuté. Zavře ho `Esc`, klik mimo panel, výběr návrhu nebo dialog, který se mezitím otevře (třeba nový záznam z globální zkratky); dokud je nějaký dialog otevřený, panel se neotevře. Nevejde-li se na nízké okno celý, zůstane pod tlačítkem a seznam se zkrátí. Panel zdědí **aktuálně vybrané datum** z navigace v hlavním okně — pokud tedy v hlavním seznamu listuješ v minulém týdnu, nabídne návrhy pro ten samý den, ne pro dnešek. Chceš‑li jiné datum, zavři panel, přepni datum v hlavním okně a otevři ho znovu. Návrhy načtené pro stejný den v posledních 5 minutách se při otevření vezmou z mezipaměti, starší se načtou znovu; čerstvé hned načte **Obnovit**.
 
-Dialog má titulek **Návrhy** a je rozdělen svisle na:
+Panel má shora dolů:
 
-- Tlačítko **Obnovit** vpravo nahoře (znovu načte návrhy ze všech pluginů). Okno se zavírá systémovým tlačítkem v titulku.
-- **Tenký progress bar** pod titulkem, viditelný během načítání.
-- **Seznam skupin** — každý aktivní `IWorkSuggestionPlugin` se zobrazí jako samostatná **akordeónová karta**.
-
-**Skupina (karta pluginu):**
-
-Hlavička skupiny obsahuje:
-
-- Šipku **▶ / ▼** indikující, jestli je skupina sbalená nebo rozbalená.
-- Ikonu pluginu (z `PluginMetadata.IconName`, fallback žárovka).
-- Název pluginu (např. „Jira Suggestions“, „Office 365 Calendar“).
-- **Badge s počtem** nalezených návrhů.
-- Malý progress bar, když plugin právě zpracovává search dotaz.
-
-Kliknutím na hlavičku skupinu rozbalíš nebo sbalíš (`ToggleGroupCommand`). Rozbalená je vždy právě jedna skupina a aplikace si ji pamatuje — ukládá se do `settings.json` jako `LastExpandedSuggestionPluginId`, takže dialog se příště otevře na té samé skupině, i po restartu. Když plugin mezitím zmizí, rozbalí se první skupina v pořadí. Obsah rozbalené skupiny:
-
-- **Chybová hláška** v červeném panelu, pokud plugin vrátil `PluginResult.Failure` (např. 401, síť nedostupná, neplatná konfigurace). Selhání vyhledávání se takhle neukáže, skončí jako prázdný seznam.
-- **Vyhledávací pole** — zobrazuje se **pouze** u pluginů s `SupportsSearch = true` (typicky Jira). Při psaní zavolá po 300 ms `SearchAsync(query)` toho konkrétního pluginu. Hledá se od 3 znaků, prázdné pole vrátí výchozí seznam.
-- **Seznam položek** ve scrollovaném panelu (výška se přizpůsobí oknu). Každá položka je klikatelný řádek s:
+- **Záhlaví** — titulek **Návrhy**, krátké datum vybraného dne a vpravo tlačítko **Obnovit** (znovu načte návrhy ze všech pluginů). Během načítání se místo ikony točí kolečko a tlačítko nereaguje.
+- **Záložky zdrojů** — každý aktivní `IWorkSuggestionPlugin` má jednu záložku s ikonou pluginu (fallback žárovka), názvem a počtem návrhů. Na macOS je to segmentový přepínač, na Windows a Linuxu záložky: otevřená má výrazný text a pod ikonou s názvem akcentovou linku, ostatní jsou tlumené. Záložky se vejdou do šířky panelu; dlouhý název se zkrátí výpustkou (celý je v tooltipu), počet zůstane vidět. Se zapnutým jediným pluginem se záložky neukazují. Zdroj, který vybereš, si aplikace pamatuje — ukládá se do `settings.json` jako `LastExpandedSuggestionPluginId` (název zůstal z dřívější podoby panelu), takže panel se příště otevře na stejném zdroji, i po restartu. Když plugin zrovna neběží, otevře se první zdroj v pořadí, a zapamatovaný zůstane na příště.
+- **Vyhledávací pole** — zobrazuje se **pouze** u pluginů s `SupportsSearch = true` (typicky Jira). Při psaní zavolá po 300 ms `SearchAsync(query)` toho konkrétního pluginu. Hledá se od 3 znaků, prázdné pole vrátí výchozí seznam. Od prvního úhozu do příchodu výsledků se v poli točí kolečko a `Enter` nic nevybere, křížek pole vymaže. Počet v záložce zůstává počtem návrhů zdroje, ne výsledků hledání.
+- **Seznam návrhů** — od deseti řádků se posouvá, do té doby se výška panelu řídí obsahem. Každý řádek má:
   - **Badge vlevo**:
-    - Pro kalendářové události — **čas** ve formátu `HH:mm – HH:mm`, bez konce jen `HH:mm` (monospace, muted).
-    - Pro Jira issues — **ticket key** (bold, v barvě zvýraznění).
-  - **Title** návrhu (s ellipsis, když je delší než šířka dialogu).
-  - Dnešní události, které už skončily, jsou ztlumené, dokud na ně nenajedeš.
-- **„Žádné návrhy“** — prázdný stav, když plugin nevrátil žádné položky.
+    - Pro kalendářové události — **čas** ve formátu `HH:mm–HH:mm`, bez konce jen `HH:mm` (tabulkové číslice, tlumeně).
+    - Pro Jira issues — **ticket key** (monospace, v barvě projektu jako v tabulce záznamů: projekt s nejvíc časem za den barvou zvýraznění, druhý fialovou).
+  - **Title** návrhu (s ellipsis, když je delší než šířka panelu).
+  - Dnešní události, které už skončily, jsou ztlumené, dokud nejsou vybrané.
+- **Nápověda** dole: klik nebo Enter otevře nový záznam s předvyplněnými údaji. Ukazuje se, jen když je co vybrat.
 
-**Kliknutí na položku** zavolá `SelectCommand` s daným návrhem a dialog ho předá dál — otevře se dialog [vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu) s předvyplněnými poli z `WorkSuggestion`:
+Místo seznamu se může ukázat:
+
+- **„Načítání návrhů…“** — při prvním načtení, dokud není co ukázat. Obnovení nechá dosavadní návrhy na místě a točí se jen kolečko v záhlaví.
+- **„Návrhy se nepodařilo načíst“** s tlačítkem **Zkusit znovu**, když načtení selže celé (podrobnosti jsou v logu), a **„Žádné návrhy“**, když žádný plugin nic nevrátil.
+- **Chybová hláška** s tlačítkem **Zkusit znovu**, pokud plugin vrátil `PluginResult.Failure` (např. 401, síť nedostupná, neplatná konfigurace). Vyhledávací pole se u něj schová.
+- **„Žádné návrhy“** — plugin nevrátil žádné položky.
+- **„Nic nenalezeno“** — hledání nic nenašlo. Selhání hledání skončí stejně.
+
+**Klávesnice:** po otevření je kurzor ve vyhledávacím poli, pokud ho zdroj má, jinak v seznamu. `↑` / `↓` posouvá výběr (i z vyhledávacího pole) a na konci seznamu se zastaví, nepřeskočí na druhý konec. `←` / `→` přepíná zdroj, ve vyhledávacím poli jen když je prázdné (s textem posouvá kurzor). `Enter` vybere označený návrh (na tlačítku ho stiskne), `Esc` panel zavře. Najetí myší výběr přesune na řádek pod ní.
+
+**Kliknutí na položku** nebo `Enter` panel zavře a otevře dialog [vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu) s předvyplněnými poli z `WorkSuggestion`:
 
 - `TicketId` → pole Ticket
 - `Title` → pole Popis (`Description` návrhu se nepoužije)

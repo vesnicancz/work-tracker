@@ -1,4 +1,5 @@
 using WorkTracker.Domain.Entities;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Services;
@@ -59,9 +60,10 @@ public interface IDialogService
 	Task ShowSettingsDialogAsync();
 
 	/// <summary>
-	/// Shows the suggestions dialog with work suggestions grouped by plugin
+	/// Drops the work suggestions down from the toolbar of the main window, a tab per plugin
 	/// </summary>
 	/// <param name="selectedDate">Date to load suggestions for</param>
-	/// <returns>The selected suggestion, or null if cancelled</returns>
-	Task<WorkSuggestionViewModel?> ShowSuggestionsDialogAsync(DateTime selectedDate);
+	/// <param name="projects">The projects of that day, which color the tickets as the entries list does</param>
+	/// <returns>The picked suggestion, or null if they closed without one</returns>
+	Task<WorkSuggestionViewModel?> ShowSuggestionsAsync(DateTime selectedDate, IReadOnlyList<DayOverviewCategory> projects);
 }

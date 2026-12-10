@@ -34,7 +34,6 @@
             <!-- Status: the plain name is a fill, *Text is readable on the surfaces above, *Tint is a soft background -->
             <SolidColorBrush x:Key="SuccessText" Color="#0F7B0F" />
             <SolidColorBrush x:Key="DangerText" Color="#C42B1C" />
-            <SolidColorBrush x:Key="DangerTint" Color="#FDE7E9" />
             <SolidColorBrush x:Key="WarningText" Color="#9D5D00" />
             <SolidColorBrush x:Key="WarningTint" Color="#FFF4CE" />
             <SolidColorBrush x:Key="WarningIconForeground" Color="#FFFFFF" />
@@ -93,6 +92,10 @@
             <SolidColorBrush x:Key="FlyoutTint" Color="#DBF3F5F9" />
             <SolidColorBrush x:Key="FlyoutBackground" Color="#F3F5F9" />
             <SolidColorBrush x:Key="FlyoutFooterBackground" Color="#08000000" />
+
+            <!-- Flyout from the toolbar (work suggestions): the acrylic's color, opaque, as a popup in the window cannot blur what lies under it -->
+            <SolidColorBrush x:Key="PopoverBackground" Color="#F3F5F9" />
+            <SolidColorBrush x:Key="PopoverBorder" Color="#1A000000" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -116,7 +119,6 @@
 
             <SolidColorBrush x:Key="SuccessText" Color="#6CCB5F" />
             <SolidColorBrush x:Key="DangerText" Color="#FF99A4" />
-            <SolidColorBrush x:Key="DangerTint" Color="#442726" />
             <SolidColorBrush x:Key="WarningText" Color="#FCE100" />
             <SolidColorBrush x:Key="WarningTint" Color="#433519" />
             <SolidColorBrush x:Key="WarningIconForeground" Color="#000000" />
@@ -170,6 +172,9 @@
             <SolidColorBrush x:Key="FlyoutTint" Color="#DB242830" />
             <SolidColorBrush x:Key="FlyoutBackground" Color="#242830" />
             <SolidColorBrush x:Key="FlyoutFooterBackground" Color="#2E000000" />
+
+            <SolidColorBrush x:Key="PopoverBackground" Color="#242830" />
+            <SolidColorBrush x:Key="PopoverBorder" Color="#1AFFFFFF" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

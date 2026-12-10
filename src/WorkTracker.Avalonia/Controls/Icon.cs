@@ -188,6 +188,9 @@ public class Icon : Control
 		["warning"]       = "triangle-alert",
 		["success"]       = "circle-check",
 		["alert"]         = "circle-exclamation-point",
-		["error"]         = "circle-x"
+		["error"]         = "circle-x",
+		["search"]        = "search",
+		["close"]         = "x",
+		["clear"]         = "circle-x"
 	};
 }

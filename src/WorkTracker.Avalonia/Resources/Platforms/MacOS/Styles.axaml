@@ -714,4 +714,161 @@
     <Style Selector="Button.submitButton.accent">
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+
+    <!-- ===== Work suggestions =====
+         A popover whose arrow points at the light-bulb button, its tip at the button's lower edge;
+         the sources as a segmented control and the selected row in the accent -->
+    <Style Selector="Popup.suggestions">
+        <Setter Property="VerticalOffset" Value="0" />
+    </Style>
+    <Style Selector="Panel.popoverRoot">
+        <Setter Property="Margin" Value="20,0,20,70" />
+    </Style>
+    <Style Selector="Border.popover">
+        <Setter Property="Width" Value="460" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="10,12,10,8" />
+        <!-- The arrow lies over the top edge -->
+        <Setter Property="Margin" Value="0,9,0,0" />
+        <Setter Property="BoxShadow" Value="0 18 50 0 #471E1E46, 0 2 8 0 #14000000" />
+    </Style>
+    <Style Selector="Path.popoverArrow">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="10" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Fill" Value="{DynamicResource PopoverBackground}" />
+        <Setter Property="Stroke" Value="{DynamicResource PopoverBorder}" />
+        <Setter Property="StrokeThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.popoverTitle">
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBlock.popoverDate">
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Button.flat.popoverRefresh">
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Button.flat.popoverRefresh wt|Icon">
+        <Setter Property="Size" Value="15" />
+    </Style>
+    <Style Selector="Button.flat.popoverRefresh wt|ProgressRing.busy">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+    </Style>
+    <Style Selector="ListBox.sourceTabs">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Padding" Value="1" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <UniformGrid Rows="1" />
+            </ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.sourceTabs ListBoxItem">
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ListBox.sourceTabs ListBoxItem:pointerover">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.sourceTabs ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="ListBox.sourceTabs ListBoxItem:selected /template/ Border#Segment">
+        <Setter Property="BoxShadow" Value="0 0 0 0.5 #26000000, 0 1 2 0 #1F000000" />
+    </Style>
+    <Style Selector="ListBox.sourceTabs ListBoxItem:selected Border.tabMark">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.sourceTab">
+        <Setter Property="ColumnSpacing" Value="6" />
+    </Style>
+    <Style Selector="wt|Icon.sourceIcon">
+        <Setter Property="Size" Value="13" />
+    </Style>
+    <Style Selector="TextBlock.sourceCount">
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <!-- Search: the magnifier at the start, the clear button at the end and an accent ring around the focused field -->
+    <Style Selector="TextBox.suggestionSearch">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Padding" Value="0,0,4,0" />
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBox.suggestionSearch:pointerover /template/ Border#PART_BorderElement, TextBox.suggestionSearch:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBox.suggestionSearch wt|Icon.searchIcon">
+        <Setter Property="Size" Value="14" />
+        <Setter Property="Margin" Value="8,0,6,0" />
+    </Style>
+    <Style Selector="Button.flat.clearSearch">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+    </Style>
+    <Style Selector="Border.focusRing">
+        <Setter Property="Margin" Value="-3" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Panel.searchField:focus-within > Border.focusRing">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ScrollViewer.suggestionList">
+        <Setter Property="MaxHeight" Value="350" />
+    </Style>
+    <Style Selector="StackPanel.suggestionRows">
+        <Setter Property="Spacing" Value="1" />
+    </Style>
+    <Style Selector="Button.flat.suggestionRow">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Button.flat.suggestionRow.selected, Button.flat.suggestionRow.selected:pointerover, Button.flat.suggestionRow.selected:pressed">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Button.suggestionRow.selected TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="Button.suggestionRow.selected wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+        <Setter Property="Opacity" Value="0.85" />
+    </Style>
+    <Style Selector="Button.suggestionRow.selected TextBlock.time">
+        <Setter Property="Opacity" Value="0.85" />
+    </Style>
+    <Style Selector="TextBlock.suggestionBadge">
+        <Setter Property="Width" Value="96" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style Selector="Border.popoverFooter TextBlock">
+        <Setter Property="FontSize" Value="11" />
+    </Style>
 </Styles>

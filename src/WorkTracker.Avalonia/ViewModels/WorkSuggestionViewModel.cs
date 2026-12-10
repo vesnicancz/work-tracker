@@ -1,10 +1,14 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace WorkTracker.Avalonia.ViewModels;
 
 /// <summary>
 /// ViewModel for a single work suggestion item
 /// </summary>
-public class WorkSuggestionViewModel
+public class WorkSuggestionViewModel : ObservableObject
 {
+	private bool _isSelected;
+
 	public required string Title { get; init; }
 	public string? TicketId { get; init; }
 	public string? Description { get; init; }
@@ -24,10 +28,29 @@ public class WorkSuggestionViewModel
 	/// </summary>
 	public bool IsPast { get; init; }
 
+	/// <summary>
+	/// The rank by duration of the ticket's project on the selected day, as the entries list colors
+	/// its tickets; -1 when the day has no time on that project or there is no ticket.
+	/// </summary>
+	public int ProjectRank { get; init; } = -1;
+
+	public bool IsPrimaryProject => ProjectRank == 0;
+
+	public bool IsSecondaryProject => ProjectRank == 1;
+
+	/// <summary>
+	/// The row Enter would pick, moved by the arrow keys and the pointer.
+	/// </summary>
+	public bool IsSelected
+	{
+		get => _isSelected;
+		set => SetProperty(ref _isSelected, value);
+	}
+
 	public bool HasTimeSlot => StartTime.HasValue;
 
 	public string TimeDisplay => HasTimeSlot
-		? EndTime.HasValue ? $"{StartTime:HH:mm} – {EndTime:HH:mm}" : $"{StartTime:HH:mm}"
+		? EndTime.HasValue ? $"{StartTime:HH:mm}–{EndTime:HH:mm}" : $"{StartTime:HH:mm}"
 		: string.Empty;
 
 	/// <summary>
@@ -36,7 +59,7 @@ public class WorkSuggestionViewModel
 	public string? BadgeText => HasTimeSlot ? TimeDisplay : TicketId;
 
 	/// <summary>
-	/// Whether badge should use accent color (ticket ID) vs muted (time).
+	/// Whether the badge is a ticket, in the color of its project, rather than a time.
 	/// </summary>
 	public bool IsBadgeAccent => TicketId != null && !HasTimeSlot;
 }

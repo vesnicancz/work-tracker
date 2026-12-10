@@ -123,6 +123,7 @@ public partial class MainWindow : Window
 	public void HideToTray()
 	{
 		(DataContext as MainViewModel)?.PauseTimer();
+		SuggestionsPopup.Close();
 		Hide();
 		_trayIconService?.Show();
 	}
@@ -155,6 +156,7 @@ public partial class MainWindow : Window
 
 		// Whoever waits for an open dialog gets its answer: not saved
 		DialogHost.Close();
+		SuggestionsPopup.Close();
 
 		(DataContext as IDisposable)?.Dispose();
 		_trayIconService?.Dispose();
@@ -169,6 +171,69 @@ public partial class MainWindow : Window
 		{
 			Dispatcher.UIThread.Post(new MainWindowAccessor().RequestShutdown);
 		}
+	}
+
+	internal bool IsSuggestionsOpen => SuggestionsPopup.IsOpen;
+
+	/// <summary>
+	/// Closes the suggestions without a pick, for a dialog that opens over them.
+	/// </summary>
+	internal void CloseSuggestions() => SuggestionsPopup.Close();
+
+	/// <summary>
+	/// Drops the suggestions down from the light-bulb button of the toolbar shown, with the button
+	/// pressed while they are open. Ends when they close: with the picked suggestion, or <c>null</c>
+	/// when they closed otherwise (Esc, a click outside, a dialog that opened) or were open already.
+	/// </summary>
+	internal async Task<WorkSuggestionViewModel?> ShowSuggestionsAsync(SuggestionsViewModel viewModel)
+	{
+		if (SuggestionsPopup.IsOpen)
+		{
+			return null;
+		}
+
+		var anchor = MacSuggestionsButton.IsEffectivelyVisible ? MacSuggestionsButton : SuggestionsButton;
+		WorkSuggestionViewModel? picked = null;
+		var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		void OnPicked(WorkSuggestionViewModel suggestion)
+		{
+			picked = suggestion;
+			SuggestionsPopup.Close();
+		}
+
+		void OnCloseRequested(object? sender, EventArgs e) => SuggestionsPopup.Close();
+
+		void OnClosed(object? sender, EventArgs e) => closed.TrySetResult();
+
+		viewModel.SuggestionSelected += OnPicked;
+		SuggestionsPopover.CloseRequested += OnCloseRequested;
+		SuggestionsPopup.Closed += OnClosed;
+		SuggestionsPopover.DataContext = viewModel;
+		SuggestionsPopup.PlacementTarget = anchor;
+		SuggestionsPopover.PointArrowAt(anchor);
+		anchor.Classes.Add("open");
+		try
+		{
+			SuggestionsPopup.Open();
+			SuggestionsPopover.FocusInitial();
+			await closed.Task;
+		}
+		finally
+		{
+			viewModel.SuggestionSelected -= OnPicked;
+			SuggestionsPopover.CloseRequested -= OnCloseRequested;
+			SuggestionsPopup.Closed -= OnClosed;
+			anchor.Classes.Remove("open");
+			// Esc or a click outside hands the focus back to the button; a pick moves on to the form
+			if (picked == null && IsVisible)
+			{
+				anchor.Focus();
+			}
+			SuggestionsPopover.DataContext = null;
+		}
+
+		return picked;
 	}
 
 	/// <summary>

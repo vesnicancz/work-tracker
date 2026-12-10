@@ -9,11 +9,6 @@ public partial class DesignTokensSmokeTests
 {
 	private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
-	/// <summary>
-	/// Keys a view defines for itself instead of taking them from the tokens.
-	/// </summary>
-	private static readonly string[] LocallyDefinedKeys = ["ItemsScrollMaxHeight"];
-
 	[GeneratedRegex(@"\{DynamicResource\s+(\w+)\s*\}")]
 	private static partial Regex DynamicResourceUse();
 
@@ -104,7 +99,6 @@ public partial class DesignTokensSmokeTests
 				var uses = path.EndsWith(".cs") ? DynamicResourceUseInCode() : DynamicResourceUse();
 				return uses.Matches(File.ReadAllText(path)).Select(m => (File: Path.GetFileName(path), Key: m.Groups[1].Value));
 			})
-			.Where(use => !LocallyDefinedKeys.Contains(use.Key))
 			.Distinct()
 			.ToList();
 		used.Should().Contain(use => use.File.EndsWith(".axaml"));
@@ -124,14 +118,4 @@ public partial class DesignTokensSmokeTests
 
 		unresolved.Should().BeEmpty("every DynamicResource key must come from the tokens, from the accent or from Fluent");
 	});
-
-	[Fact]
-	public void LocallyDefinedKeys_AreDefinedBySomeView()
-	{
-		var definitions = Directory.EnumerateFiles(Path.Combine(AvaloniaProjectDirectory(), "Views"), "*.axaml")
-			.SelectMany(path => KeysIn(XDocument.Load(path).Descendants()))
-			.ToList();
-
-		definitions.Should().Contain(LocallyDefinedKeys);
-	}
 }

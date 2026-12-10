@@ -5,7 +5,7 @@ using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Avalonia;
-using WorkTracker.Avalonia.Orchestrators;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Services;
@@ -96,6 +96,7 @@ public sealed class DialogService : IDialogService
 		_openWorkEntryForm = form;
 		try
 		{
+			mainWindow.CloseSuggestions();
 			_mainWindowAccessor.BringForward();
 			await host.ShowAsync(form);
 		}
@@ -127,7 +128,7 @@ public sealed class DialogService : IDialogService
 	}
 
 	/// <summary>
-	/// A modal window over the main one (settings, suggestions, a question) keeps the main window
+	/// A modal window over the main one (settings, a question) keeps the main window
 	/// disabled, and whoever asks for another dialog from outside it (the tray, a hotkey, a remote
 	/// control) gets the open one instead.
 	/// </summary>
@@ -171,6 +172,7 @@ public sealed class DialogService : IDialogService
 			return;
 		}
 
+		mainWindow.CloseSuggestions();
 		_mainWindowAccessor.BringForward();
 		if (PlatformDesign.Current == DesignPlatform.MacOS)
 		{
@@ -229,6 +231,7 @@ public sealed class DialogService : IDialogService
 		var owner = GetVisibleMainWindow();
 		if (owner != null)
 		{
+			(owner as MainWindow)?.CloseSuggestions();
 			await dialog.ShowDialog(owner);
 			return dialog.Result;
 		}
@@ -269,6 +272,7 @@ public sealed class DialogService : IDialogService
 		var mainWindow = _mainWindowAccessor.MainWindow;
 		if (mainWindow != null)
 		{
+			(mainWindow as MainWindow)?.CloseSuggestions();
 			await dialog.ShowDialog(mainWindow);
 
 			// A plugin switched on just before closing may still be starting, and the caller looks
@@ -277,38 +281,32 @@ public sealed class DialogService : IDialogService
 		}
 	}
 
-	public async Task<WorkSuggestionViewModel?> ShowSuggestionsDialogAsync(DateTime selectedDate)
+	/// <summary>
+	/// The suggestions drop down from the toolbar of the main window, so they open only while it is
+	/// shown and nothing is open over it; a dialog that opens later closes them. Each time they load
+	/// afresh, through the short-lived cache of the suggestions.
+	/// </summary>
+	public async Task<WorkSuggestionViewModel?> ShowSuggestionsAsync(DateTime selectedDate, IReadOnlyList<DayOverviewCategory> projects)
 	{
+		if (GetVisibleMainWindow() is not MainWindow mainWindow)
+		{
+			_logger.LogWarning("Suggestions requested while the main window is not shown");
+			return null;
+		}
+
+		if (mainWindow.IsSuggestionsOpen || ActivateOpenDialog(mainWindow.DialogHost))
+		{
+			return null;
+		}
+
 		using var scope = _scopeFactory.CreateScope();
-		var orchestrator = scope.ServiceProvider.GetRequiredService<IWorkSuggestionOrchestrator>();
-		var cache = scope.ServiceProvider.GetRequiredService<IWorkSuggestionCache>();
-		var viewState = scope.ServiceProvider.GetRequiredService<ISuggestionsViewState>();
-		var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
-		using var viewModel = new SuggestionsViewModel(orchestrator, cache, viewState, timeProvider);
+		using var viewModel = scope.ServiceProvider.GetRequiredService<SuggestionsViewModel>();
 
-		var dialog = new SuggestionsWindow();
-		dialog.BindViewModel(viewModel);
-
-		// Show dialog immediately with loading indicator, load data in background.
-		_ = viewModel.InitializeAsync(selectedDate)
+		// Open at once with the loading state, the suggestions follow
+		_ = viewModel.InitializeAsync(selectedDate, projects)
 			.SafeFireAndForgetAsync(ex => _logger.LogWarning(ex, "Suggestions initialization failed"));
 
-		var mainWindow = GetVisibleMainWindow();
-		if (mainWindow != null)
-		{
-			await dialog.ShowDialog(mainWindow);
-		}
-		else
-		{
-			// Main window hidden (e.g. minimized to tray) — show as standalone window
-			var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-			dialog.Closed += (_, _) => tcs.TrySetResult(true);
-			dialog.Show();
-			dialog.Activate();
-			await tcs.Task;
-		}
-
-		return dialog.SelectedSuggestion;
+		return await mainWindow.ShowSuggestionsAsync(viewModel);
 	}
 
 	private Window? GetVisibleMainWindow()

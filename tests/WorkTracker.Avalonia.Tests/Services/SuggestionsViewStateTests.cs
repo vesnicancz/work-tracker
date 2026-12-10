@@ -30,23 +30,23 @@ public class SuggestionsViewStateTests
 	}
 
 	[Fact]
-	public void LastExpandedPluginId_ReadsTheStoredSetting()
+	public void LastSelectedPluginId_ReadsTheStoredSetting()
 	{
 		_settings.LastExpandedSuggestionPluginId = "jira-suggestions";
 
-		_sut.LastExpandedPluginId.Should().Be("jira-suggestions");
+		_sut.LastSelectedPluginId.Should().Be("jira-suggestions");
 	}
 
 	[Fact]
-	public void LastExpandedPluginId_IsNullWhenNothingWasStored()
+	public void LastSelectedPluginId_IsNullWhenNothingWasStored()
 	{
-		_sut.LastExpandedPluginId.Should().BeNull();
+		_sut.LastSelectedPluginId.Should().BeNull();
 	}
 
 	[Fact]
-	public void SettingLastExpandedPluginId_PersistsIt()
+	public void SettingLastSelectedPluginId_PersistsIt()
 	{
-		_sut.LastExpandedPluginId = "o365-calendar";
+		_sut.LastSelectedPluginId = "o365-calendar";
 
 		_settings.LastExpandedSuggestionPluginId.Should().Be("o365-calendar");
 		_settingsService.Verify(
@@ -57,8 +57,8 @@ public class SuggestionsViewStateTests
 	[Fact]
 	public void SettingTheSameValueAgain_DoesNotWriteTheSettingsFile()
 	{
-		_sut.LastExpandedPluginId = "o365-calendar";
-		_sut.LastExpandedPluginId = "o365-calendar";
+		_sut.LastSelectedPluginId = "o365-calendar";
+		_sut.LastSelectedPluginId = "o365-calendar";
 
 		_settingsService.Verify(
 			s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()),
@@ -72,9 +72,9 @@ public class SuggestionsViewStateTests
 			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
 			.ThrowsAsync(new IOException("settings file is locked"));
 
-		var expanding = () => _sut.LastExpandedPluginId = "o365-calendar";
+		var selecting = () => _sut.LastSelectedPluginId = "o365-calendar";
 
-		expanding.Should().NotThrow();
-		_sut.LastExpandedPluginId.Should().BeNull("a save that failed leaves the stored value as it was");
+		selecting.Should().NotThrow();
+		_sut.LastSelectedPluginId.Should().BeNull("a save that failed leaves the stored value as it was");
 	}
 }

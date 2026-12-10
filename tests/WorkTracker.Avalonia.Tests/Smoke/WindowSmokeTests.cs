@@ -365,37 +365,12 @@ public class WindowSmokeTests
 		window.Result.Should().BeFalse();
 	});
 
-	/// <summary>
-	/// The suggestions window has no footer, so its Refresh button is the only way to reload. It sits
-	/// in the content, because the title bar belongs to the system's caption buttons, and has to stay
-	/// reachable in every variant and on every platform look.
-	/// </summary>
-	[Fact]
-	public Task SuggestionsWindow_RefreshButtonIsVisibleInEveryVariant() => UiThread.Dispatch(() =>
-	{
-		InEveryVariant(variant =>
-		{
-			var window = new SuggestionsWindow();
-			window.Show();
-
-			try
-			{
-				window.FindControl<Button>("RefreshButton")!.IsEffectivelyVisible
-					.Should().BeTrue($"the {variant} variant must leave the window refreshable");
-			}
-			finally
-			{
-				window.Close();
-			}
-		});
-	});
-
 	[Fact]
 	public Task Dialogs_OpenInEveryVariant() => UiThread.Dispatch(() =>
 	{
 		InEveryVariant(variant =>
 		{
-			foreach (var window in new Window[] { new MessageBoxWindow("Title", "Message"), new SuggestionsWindow() })
+			foreach (var window in new Window[] { new MessageBoxWindow("Title", "Message") })
 			{
 				window.Show();
 				try

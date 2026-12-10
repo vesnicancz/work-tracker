@@ -366,6 +366,7 @@ public partial class App : global::Avalonia.Application
 		services.AddTransient<WorkEntryEditViewModel>();
 		services.AddTransient<SubmitWorklogViewModel>();
 		services.AddTransient<SettingsViewModel>();
+		services.AddTransient<SuggestionsViewModel>();
 	}
 
 	/// <summary>

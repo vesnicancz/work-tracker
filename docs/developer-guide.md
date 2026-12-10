@@ -557,7 +557,9 @@ Ikony kreslí `wt:Icon` (`Controls/Icon.cs`) jako čáry z ikon Lucide. Registr 
 
 - nový a upravovaný záznam (`WorkEntryEditForm`) — v `DialogHost` na všech platformách,
 - odeslání worklogů (`SubmitWorklogForm`) — na macOS v `DialogHost` s třídou `wide`, jinde v samostatném okně `SubmitWorklogWindow`,
-- Nastavení, Návrhy a `MessageBoxWindow` — samostatná modální okna.
+- Nastavení a `MessageBoxWindow` — samostatná modální okna.
+
+Návrhy práce dialog nejsou: `SuggestionsPopover` je v `Popup` hlavního okna (`ShouldUseOverlayLayer`, takže zůstane uvnitř okna a vykreslí se i v headless testech) pod tlačítkem se žárovkou. `MainWindow.ShowSuggestionsAsync` ho otevře a vrátí vybraný návrh, nebo `null`, když se zavřel bez výběru. Popup ořezává obsah na své hranice, proto má `Panel.popoverRoot` dole a po stranách okraj pro stín. Do okna se popup posouvá jen do stran (`PlacementConstraintAdjustment="SlideX"`); výšku karty popover sám omezí na místo pod tlačítkem a seznam se posouvá ve zbytku. Šipku na macOS kreslí popover sám (`Path` přes horní hranu) a posouvá ji nad střed tlačítka po každém layoutu i posunu hostitele popupu. Polohu bere z `Bounds` předků, ne z `TranslatePoint`, který hned po posunu hostitele vracel starou. `DialogService` popover zavře, než otevře jakýkoli dialog, a neotevře ho, dokud nějaký dialog je otevřený.
 
 ---
 

@@ -117,4 +117,15 @@
         <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
     </Style>
+
+    <!-- The light-bulb button while the suggestions are open: framed like the buttons beside it -->
+    <Style Selector="Button.flat.icon.open">
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- The focused suggestions search: an accent line under the field, as in Fluent -->
+    <Style Selector="Panel.searchField:focus-within > Border.focusLine">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
 </Styles>
