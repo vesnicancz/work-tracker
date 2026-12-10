@@ -89,6 +89,10 @@
             <!-- Unused here: the navigation lies on the backdrop, and the Fluent theme paints the switch -->
             <SolidColorBrush x:Key="SettingsBarBackground" Color="Transparent" />
             <SolidColorBrush x:Key="SwitchOffBackground" Color="Transparent" />
+            <!-- A key of a shortcut, and the strip of links under a card -->
+            <SolidColorBrush x:Key="KeycapBackground" Color="#E6FFFFFF" />
+            <SolidColorBrush x:Key="KeycapBorder" Color="#1F000000" />
+            <SolidColorBrush x:Key="CardFooterBackground" Color="#99F6F6F6" />
 
             <!-- Flyout of the notification area: the tint over the acrylic, and the background where the system has none -->
             <SolidColorBrush x:Key="FlyoutTint" Color="#DBF3F5F9" />
@@ -171,6 +175,9 @@
             <SolidColorBrush x:Key="SettingsBackground" Color="#272A31" />
             <SolidColorBrush x:Key="SettingsBarBackground" Color="Transparent" />
             <SolidColorBrush x:Key="SwitchOffBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="KeycapBackground" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="KeycapBorder" Color="#24FFFFFF" />
+            <SolidColorBrush x:Key="CardFooterBackground" Color="#06FFFFFF" />
 
             <!-- Flyout of the notification area: the tint over the acrylic, and the background where the system has none -->
             <SolidColorBrush x:Key="FlyoutTint" Color="#DB242830" />

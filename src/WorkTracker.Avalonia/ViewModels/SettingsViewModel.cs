@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
@@ -32,7 +33,9 @@ public class SettingsViewModel : ViewModelBase
 		ILogger<SettingsViewModel> logger,
 		IAutostartManager autostartManager,
 		ILocalizationService localization,
-		IAppearanceService appearanceService)
+		IAppearanceService appearanceService,
+		IClipboardService clipboard,
+		TimeProvider timeProvider)
 	{
 		_orchestrator = orchestrator;
 		_logger = logger;
@@ -74,6 +77,7 @@ public class SettingsViewModel : ViewModelBase
 			Persist(stored => stored.Pomodoro = pomodoro);
 		};
 		Plugins = new PluginSettingsViewModel(orchestrator, localization, logger);
+		About = new AboutSettingsViewModel(AboutInfo.Current, localization, clipboard, timeProvider, logger);
 	}
 
 	public AppearanceSettingsViewModel Appearance { get; }
@@ -81,6 +85,7 @@ public class SettingsViewModel : ViewModelBase
 	public TimelineSettingsViewModel Timeline { get; }
 	public PomodoroSettingsViewModel Pomodoro { get; }
 	public PluginSettingsViewModel Plugins { get; }
+	public AboutSettingsViewModel About { get; }
 
 	public CloseWindowBehavior CloseWindowBehavior
 	{
@@ -187,10 +192,6 @@ public class SettingsViewModel : ViewModelBase
 		}
 	}
 
-	public string AppVersionDisplay => _localization.GetFormattedString("VersionFormat", Application.AppInfo.DisplayVersion);
-	public string RuntimeVersion => $".NET {Environment.Version}";
-	public string PlatformInfo => System.Runtime.InteropServices.RuntimeInformation.OSDescription;
-
 	/// <summary>
 	/// Why the last change could not be stored. Changes are saved as they are made, so without a
 	/// message the window would show a setting that is not in effect.
@@ -231,7 +232,7 @@ public class SettingsViewModel : ViewModelBase
 				Persist(stored => stored.Language = language);
 				break;
 			case null or "":
-				OnPropertyChanged(nameof(AppVersionDisplay));
+				About.RefreshTexts();
 				Pomodoro.RefreshTexts();
 				break;
 		}

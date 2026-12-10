@@ -1014,13 +1014,14 @@
         <Setter Property="CornerRadius" Value="3" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.settingButton">
+    <!-- :is, so a link drawn as a button (HyperlinkButton with the Button theme) takes it too -->
+    <Style Selector=":is(Button).settingButton">
         <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.settingButton:not(.accent)">
+    <Style Selector=":is(Button).settingButton:not(.accent)">
         <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -1309,10 +1310,125 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="FontFeatures" Value="+tnum" />
     </Style>
-    <Style Selector="TextBlock.keys">
-        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
+
+    <!-- About: the application on a card with Copy on the right, the links in a strip under it -->
+    <Style Selector="Border.aboutApp">
+        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6,6,0,0" />
+        <Setter Property="MinHeight" Value="96" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="Image.appIcon">
+        <Setter Property="Width" Value="56" />
+        <Setter Property="Height" Value="56" />
+        <Setter Property="Margin" Value="0,0,16,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.appInfo">
+        <Setter Property="Spacing" Value="2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.appName">
+        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyDisplay}" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="StackPanel.versionLine">
+        <Setter Property="Orientation" Value="Horizontal" />
+    </Style>
+    <Style Selector="StackPanel.versionLine > TextBlock">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="Button.copyVersion">
+        <Setter Property="Margin" Value="16,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.aboutLinks">
+        <Setter Property="Background" Value="{DynamicResource CardFooterBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1,0,1,1" />
+        <Setter Property="CornerRadius" Value="0,0,6,6" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="Padding" Value="16,0" />
+    </Style>
+    <!-- A link as Windows Settings draws one: accent text without an underline -->
+    <Style Selector="HyperlinkButton.link">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="TextBlock.TextDecorations" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- An icon and a text on a button; after a copy, a check in the color of success -->
+    <Style Selector="StackPanel.buttonContent">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="StackPanel.buttonContent > wt|Icon">
+        <Setter Property="Size" Value="16" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.buttonContent > TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.buttonContent.copied > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessText}" />
+    </Style>
+    <Style Selector="StackPanel.buttonContent.copied > wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessText}" />
+    </Style>
+    <!-- The keys of a shortcut as keycaps -->
+    <Style Selector="StackPanel.keys">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="4" />
+    </Style>
+    <Style Selector="Border.keycap">
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="BorderThickness" Value="1,1,1,2" />
+        <Setter Property="Background" Value="{DynamicResource KeycapBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource KeycapBorder}" />
+    </Style>
+    <Style Selector="Border.keycap > TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- A group whose rows share one card, divided by lines -->
+    <Style Selector="Border.formGroup.settings.joined">
+        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Border.formGroup.joined StackPanel.formRows.settings">
+        <Setter Property="Spacing" Value="0" />
+    </Style>
+    <Style Selector="Border.formGroup.joined Border.formRow.setting">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Border.formGroup.joined Border.formRow.setting:nth-child(1)">
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <!-- A row of the quick reference: an icon, a name and what it does, without a control -->
+    <Style Selector="Grid.overview">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.overview > wt|Icon">
+        <Setter Property="Size" Value="20" />
+        <Setter Property="Margin" Value="0,0,16,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.overview > StackPanel">
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- A switch with its On/Off text left of it. The parts keep the names of the Fluent template, so

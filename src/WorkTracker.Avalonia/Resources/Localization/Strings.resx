@@ -99,7 +99,7 @@
 
   <!-- Main Window -->
   <data name="WorkTracker" xml:space="preserve">
-    <value>Work Tracker</value>
+    <value>WorkTracker</value>
   </data>
   <data name="ScheduledWorkUntil" xml:space="preserve">
     <value>until {0}</value>
@@ -533,8 +533,11 @@ Time: {2}</value>
   <data name="KeyboardShortcuts" xml:space="preserve">
     <value>Keyboard Shortcuts</value>
   </data>
+  <data name="AboutGlobalHotkey" xml:space="preserve">
+    <value>New work entry</value>
+  </data>
   <data name="AboutGlobalHotkeyDesc" xml:space="preserve">
-    <value>New work entry (global hotkey)</value>
+    <value>Global shortcut, works even while the window is hidden</value>
   </data>
   <data name="AboutEnterKeyDesc" xml:space="preserve">
     <value>Start tracking from the input field</value>
@@ -546,47 +549,43 @@ Time: {2}</value>
     <value>Start tracking</value>
   </data>
   <data name="AboutStartTrackingDesc" xml:space="preserve">
-    <value>Type ticket ID + description, press Enter</value>
+    <value>Type a ticket, a description or both and press Enter</value>
   </data>
   <data name="AboutJiraFormat" xml:space="preserve">
     <value>Jira ticket format</value>
   </data>
   <data name="AboutJiraFormatDesc" xml:space="preserve">
-    <value>PROJ-123 is detected automatically from input</value>
+    <value>PROJ-123 at the start of the input is detected automatically</value>
   </data>
   <data name="AboutFavoritesDesc" xml:space="preserve">
-    <value>Quick-start frequent tasks from the tray menu</value>
+    <value>Quick-start frequent tasks from the notification area menu</value>
   </data>
   <data name="AboutSubmitWorklogs" xml:space="preserve">
     <value>Submit worklogs</value>
   </data>
   <data name="AboutSubmitWorklogsDesc" xml:space="preserve">
-    <value>Send a single day or entire week to Jira Tempo</value>
+    <value>Send a single day or a whole week to Tempo or another connected service</value>
   </data>
   <data name="AboutSystemTray" xml:space="preserve">
-    <value>System tray</value>
+    <value>Notification area</value>
   </data>
   <data name="AboutSystemTrayDesc" xml:space="preserve">
-    <value>Runs in background, start/stop from tray icon</value>
-  </data>
-  <data name="SystemInfo" xml:space="preserve">
-    <value>System</value>
-  </data>
-  <data name="Runtime" xml:space="preserve">
-    <value>Runtime</value>
-  </data>
-  <data name="PlatformLabel" xml:space="preserve">
-    <value>Platform</value>
-  </data>
-  <data name="UIFramework" xml:space="preserve">
-    <value>UI Framework</value>
+    <value>Start and stop tracking from the notification area icon, even while the window is hidden</value>
   </data>
   <data name="VersionFormat" xml:space="preserve">
     <value>Version {0}</value>
   </data>
-  <data name="AboutQuote" xml:space="preserve">
-    <value>"The universe is under no obligation to make sense to you." — Neil deGrasse Tyson
-Neither is your timesheet.</value>
+  <data name="CopyVersionInfo" xml:space="preserve">
+    <value>Copy version info</value>
+  </data>
+  <data name="VersionInfoCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="UserGuide" xml:space="preserve">
+    <value>User guide</value>
+  </data>
+  <data name="RelatedLinks" xml:space="preserve">
+    <value>Related links</value>
   </data>
 
   <!-- Suggestions -->
@@ -1107,7 +1106,7 @@ Neither is your timesheet.</value>
     <value>Menu bar</value>
   </data>
   <data name="AboutSystemTrayDesc_MacOS" xml:space="preserve">
-    <value>Runs in the background, start and stop from the menu bar icon</value>
+    <value>Start and stop tracking from the menu bar icon, even while the window is hidden</value>
   </data>
   <data name="EntryCountColumn" xml:space="preserve">
     <value>Entries</value>
@@ -1135,5 +1134,8 @@ Neither is your timesheet.</value>
   </data>
   <data name="TrayIconClickDesc_MacOS" xml:space="preserve">
     <value>What a click on the icon in the menu bar opens</value>
+  </data>
+  <data name="AboutFavoritesDesc_MacOS" xml:space="preserve">
+    <value>Quick-start frequent tasks from the menu bar panel</value>
   </data>
 </root>

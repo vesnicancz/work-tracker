@@ -7,6 +7,8 @@
         xmlns:converters="using:WorkTracker.Avalonia.Converters"
         xmlns:models="using:WorkTracker.Avalonia.Models"
         xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+        xmlns:helpers="using:WorkTracker.Avalonia.Helpers"
+        xmlns:services="using:WorkTracker.Avalonia.Services"
         xmlns:abstractions="using:WorkTracker.Plugin.Abstractions"
         x:Class="WorkTracker.Avalonia.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
@@ -786,108 +788,159 @@
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Classes="settingsPage">
 
-                            <Border Classes="formGroup settings">
-                                <StackPanel Classes="formRows settings">
-                                    <Border Classes="formRow setting">
-                                        <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,6">
-                                            <wt:Icon Symbol="app" Size="40" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" />
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{markup:Localize WorkTracker}" FontSize="20" FontWeight="SemiBold"
-                                                           FontFamily="{DynamicResource FontFamilyDisplay}" />
-                                                <TextBlock Classes="settingDescription" Text="{Binding AppVersionDisplay}" />
+                            <!-- The application and the system it runs on. Windows: a card with Copy and the
+                                 links under it, as About in the system settings; macOS: a header with two buttons. -->
+                            <StackPanel Classes="first">
+                                <Border Classes="aboutApp">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Image Classes="appIcon" Source="{x:Static services:AppIconProvider.AppImage}" />
+                                        <StackPanel Grid.Column="1" Classes="appInfo">
+                                            <TextBlock Classes="appName" Text="{x:Static helpers:AboutInfo.ProductName}" />
+                                            <StackPanel Classes="versionLine">
+                                                <TextBlock Text="{Binding About.VersionText}" />
+                                                <TextBlock Classes="winOnly" Text=" · " />
+                                                <TextBlock Classes="systemInfo" Text="{Binding About.SystemText}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="aboutButtons macOnly">
+                                                <HyperlinkButton Classes="settingButton" Theme="{StaticResource {x:Type Button}}"
+                                                                 NavigateUri="{Binding About.UserGuideUri}">
+                                                    <StackPanel Classes="buttonContent">
+                                                        <wt:Icon Symbol="book-open" />
+                                                        <TextBlock Text="{markup:Localize UserGuide}" />
+                                                    </StackPanel>
+                                                </HyperlinkButton>
+                                                <Button Classes="settingButton" Command="{Binding About.CopyVersionInfoCommand}"
+                                                        AutomationProperties.Name="{markup:Localize CopyVersionInfo}">
+                                                    <Panel>
+                                                        <StackPanel Classes="buttonContent" IsVisible="{Binding !About.IsVersionInfoCopied}">
+                                                            <wt:Icon Symbol="copy" />
+                                                            <TextBlock Text="{markup:Localize CopyVersionInfo}" />
+                                                        </StackPanel>
+                                                        <StackPanel Classes="buttonContent copied" IsVisible="{Binding About.IsVersionInfoCopied}">
+                                                            <wt:Icon Symbol="check" />
+                                                            <TextBlock Text="{markup:Localize VersionInfoCopied}" />
+                                                        </StackPanel>
+                                                    </Panel>
+                                                </Button>
                                             </StackPanel>
                                         </StackPanel>
-                                    </Border>
-                                </StackPanel>
-                            </Border>
+                                        <Button Grid.Column="2" Classes="settingButton copyVersion winOnly"
+                                                Command="{Binding About.CopyVersionInfoCommand}"
+                                                AutomationProperties.Name="{markup:Localize CopyVersionInfo}"
+                                                ToolTip.Tip="{markup:Localize CopyVersionInfo}">
+                                            <Panel>
+                                                <StackPanel Classes="buttonContent" IsVisible="{Binding !About.IsVersionInfoCopied}">
+                                                    <wt:Icon Symbol="copy" />
+                                                    <TextBlock Text="{markup:Localize Copy}" />
+                                                </StackPanel>
+                                                <StackPanel Classes="buttonContent copied" IsVisible="{Binding About.IsVersionInfoCopied}">
+                                                    <wt:Icon Symbol="check" />
+                                                    <TextBlock Text="{markup:Localize VersionInfoCopied}" />
+                                                </StackPanel>
+                                            </Panel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <Border Classes="aboutLinks winOnly">
+                                    <StackPanel Orientation="Horizontal" Spacing="16">
+                                        <TextBlock Text="{markup:Localize RelatedLinks}" VerticalAlignment="Center" />
+                                        <HyperlinkButton Classes="link" Content="{markup:Localize UserGuide}"
+                                                         NavigateUri="{Binding About.UserGuideUri}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
 
+                            <!-- The keys as the platform names them -->
                             <TextBlock Classes="sectionLabel" Text="{markup:Localize KeyboardShortcuts}" />
                             <Border Classes="formGroup settings">
                                 <StackPanel Classes="formRows settings">
                                     <Border Classes="formRow setting">
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
-                                            <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize AboutGlobalHotkeyDesc}"
-                                                       VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Classes="settingControl keys"
-                                                       Text="{OnPlatform 'Ctrl + Shift + W', macOS='⌃⇧W'}" />
+                                            <wt:Icon Symbol="keyboard" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutGlobalHotkey}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutGlobalHotkeyDesc}" />
+                                            </StackPanel>
+                                            <!-- The keys HotkeyService registers -->
+                                            <StackPanel Grid.Column="2" Classes="settingControl keys winOnly">
+                                                <Border Classes="keycap"><TextBlock Text="Ctrl" /></Border>
+                                                <Border Classes="keycap"><TextBlock Text="Shift" /></Border>
+                                                <Border Classes="keycap"><TextBlock Text="W" /></Border>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Classes="settingControl keys macOnly">
+                                                <Border Classes="keycap"><TextBlock Text="⌃" /></Border>
+                                                <Border Classes="keycap"><TextBlock Text="⇧" /></Border>
+                                                <Border Classes="keycap"><TextBlock Text="W" /></Border>
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                     <Border Classes="formRow setting">
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="return" />
                                             <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize AboutEnterKeyDesc}"
                                                        VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Classes="settingControl keys" Text="Enter" />
+                                            <StackPanel Grid.Column="2" Classes="settingControl keys winOnly">
+                                                <Border Classes="keycap"><TextBlock Text="Enter" /></Border>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Classes="settingControl keys macOnly">
+                                                <Border Classes="keycap"><TextBlock Text="↩" /></Border>
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                 </StackPanel>
                             </Border>
 
+                            <!-- One group with a row per feature -->
                             <TextBlock Classes="sectionLabel" Text="{markup:Localize QuickReference}" />
-                            <Border Classes="formGroup settings">
+                            <Border Classes="formGroup settings joined">
                                 <StackPanel Classes="formRows settings">
                                     <Border Classes="formRow setting">
-                                        <StackPanel>
-                                            <TextBlock Classes="settingTitle" Text="{markup:Localize AboutStartTracking}" />
-                                            <TextBlock Classes="settingDescription" Text="{markup:Localize AboutStartTrackingDesc}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="formRow setting">
-                                        <StackPanel>
-                                            <TextBlock Classes="settingTitle" Text="{markup:Localize AboutJiraFormat}" />
-                                            <TextBlock Classes="settingDescription" Text="{markup:Localize AboutJiraFormatDesc}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="formRow setting">
-                                        <StackPanel>
-                                            <TextBlock Classes="settingTitle" Text="{markup:Localize Favorites}" />
-                                            <TextBlock Classes="settingDescription" Text="{markup:Localize AboutFavoritesDesc}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="formRow setting">
-                                        <StackPanel>
-                                            <TextBlock Classes="settingTitle" Text="{markup:Localize AboutSubmitWorklogs}" />
-                                            <TextBlock Classes="settingDescription" Text="{markup:Localize AboutSubmitWorklogsDesc}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="formRow setting">
-                                        <StackPanel>
-                                            <TextBlock Classes="settingTitle" Text="{markup:Localize AboutSystemTray}" />
-                                            <TextBlock Classes="settingDescription" Text="{markup:Localize AboutSystemTrayDesc}" />
-                                        </StackPanel>
-                                    </Border>
-                                </StackPanel>
-                            </Border>
-
-                            <TextBlock Classes="sectionLabel" Text="{markup:Localize SystemInfo}" />
-                            <Border Classes="formGroup settings">
-                                <StackPanel Classes="formRows settings">
-                                    <Border Classes="formRow setting">
-                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
-                                            <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize Runtime}"
-                                                       VerticalAlignment="Center" />
-                                            <SelectableTextBlock Grid.Column="2" Classes="settingControl" Foreground="{DynamicResource TextSecondary}" Text="{Binding RuntimeVersion}" />
+                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
+                                            <wt:Icon Symbol="play" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutStartTracking}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutStartTrackingDesc}" />
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                     <Border Classes="formRow setting">
-                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
-                                            <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize PlatformLabel}"
-                                                       VerticalAlignment="Center" />
-                                            <SelectableTextBlock Grid.Column="2" Classes="settingControl" Foreground="{DynamicResource TextSecondary}" Text="{Binding PlatformInfo}" />
+                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
+                                            <wt:Icon Symbol="ticket" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutJiraFormat}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutJiraFormatDesc}" />
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                     <Border Classes="formRow setting">
-                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
-                                            <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize UIFramework}"
-                                                       VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Classes="settingControl" Foreground="{DynamicResource TextSecondary}" Text="Avalonia" />
+                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
+                                            <wt:Icon Symbol="star" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize Favorites}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutFavoritesDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
+                                            <wt:Icon Symbol="send" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutSubmitWorklogs}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutSubmitWorklogsDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
+                                            <wt:Icon Symbol="timer" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutSystemTray}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutSystemTrayDesc}" />
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                 </StackPanel>
                             </Border>
-
-                            <TextBlock Classes="settingDescription" FontStyle="Italic" TextAlignment="Center"
-                                       HorizontalAlignment="Center" Margin="0,12,0,0"
-                                       Text="{markup:Localize AboutQuote}" />
 
                         </StackPanel>
                     </ScrollViewer>

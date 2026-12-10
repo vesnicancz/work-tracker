@@ -1,16 +1,19 @@
 using Avalonia.Controls;
+using Avalonia.Media.Imaging;
 
 namespace WorkTracker.Avalonia.Services;
 
 public static class AppIconProvider
 {
 	private const string AppIconResource = "app-ico.ico";
+	private const string AppImageResource = "app-ico.png";
 	private const string TrayInactiveIconResource = "app-ico-inactive.ico";
 	private const string TrayActiveIconResource = "app-ico-active.ico";
 	private const string TrayInactiveTemplateResource = "tray-inactive-template.png";
 	private const string TrayActiveTemplateResource = "tray-active-template.png";
 
 	private static WindowIcon? _appIcon;
+	private static Bitmap? _appImage;
 	private static WindowIcon? _trayInactiveIcon;
 	private static WindowIcon? _trayActiveIcon;
 
@@ -18,6 +21,12 @@ public static class AppIconProvider
 	{
 		return _appIcon ??= LoadIcon(AppIconResource);
 	}
+
+	/// <summary>
+	/// The application icon as a picture, for a page that shows it larger than a window icon. Decoded
+	/// at a size that stays sharp on a high-density display.
+	/// </summary>
+	public static Bitmap? AppImage => _appImage ??= LoadBitmap(AppImageResource, 256);
 
 	/// <summary>
 	/// The icon in the notification area on Windows and Linux.
@@ -47,6 +56,19 @@ public static class AppIconProvider
 		{
 			var memoryStream = ReadResource(resourceName);
 			return memoryStream == null ? null : new WindowIcon(memoryStream);
+		}
+		catch
+		{
+			return null;
+		}
+	}
+
+	private static Bitmap? LoadBitmap(string resourceName, int width)
+	{
+		try
+		{
+			using var memoryStream = ReadResource(resourceName);
+			return memoryStream == null ? null : Bitmap.DecodeToWidth(memoryStream, width, BitmapInterpolationMode.HighQuality);
 		}
 		catch
 		{

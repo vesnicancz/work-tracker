@@ -99,7 +99,7 @@
 
   <!-- Hlavní okno -->
   <data name="WorkTracker" xml:space="preserve">
-    <value>Work Tracker</value>
+    <value>WorkTracker</value>
   </data>
   <data name="ScheduledWorkUntil" xml:space="preserve">
     <value>do {0}</value>
@@ -533,8 +533,11 @@ Popis: {1}
   <data name="KeyboardShortcuts" xml:space="preserve">
     <value>Klávesové zkratky</value>
   </data>
+  <data name="AboutGlobalHotkey" xml:space="preserve">
+    <value>Nový záznam práce</value>
+  </data>
   <data name="AboutGlobalHotkeyDesc" xml:space="preserve">
-    <value>Nový záznam práce (globální zkratka)</value>
+    <value>Globální zkratka, funguje i se skrytým oknem</value>
   </data>
   <data name="AboutEnterKeyDesc" xml:space="preserve">
     <value>Spustit sledování ze vstupního pole</value>
@@ -546,47 +549,43 @@ Popis: {1}
     <value>Zahájit sledování</value>
   </data>
   <data name="AboutStartTrackingDesc" xml:space="preserve">
-    <value>Zadejte ID ticketu + popis, stiskněte Enter</value>
+    <value>Napiš tiket, popis nebo obojí a stiskni Enter</value>
   </data>
   <data name="AboutJiraFormat" xml:space="preserve">
-    <value>Formát Jira ticketu</value>
+    <value>Formát Jira tiketu</value>
   </data>
   <data name="AboutJiraFormatDesc" xml:space="preserve">
-    <value>PROJ-123 je automaticky rozpoznáno ze vstupu</value>
+    <value>PROJ-123 na začátku vstupu se rozpozná automaticky</value>
   </data>
   <data name="AboutFavoritesDesc" xml:space="preserve">
-    <value>Rychlé spuštění častých úkolů z nabídky v systémové liště</value>
+    <value>Rychlé spuštění častých úkolů z nabídky v oznamovací oblasti</value>
   </data>
   <data name="AboutSubmitWorklogs" xml:space="preserve">
     <value>Odeslání záznamů</value>
   </data>
   <data name="AboutSubmitWorklogsDesc" xml:space="preserve">
-    <value>Odešlete jeden den nebo celý týden do Jira Tempo</value>
+    <value>Odešli jeden den nebo celý týden do Tempa či jiného napojeného systému</value>
   </data>
   <data name="AboutSystemTray" xml:space="preserve">
-    <value>Systémová lišta</value>
+    <value>Oznamovací oblast</value>
   </data>
   <data name="AboutSystemTrayDesc" xml:space="preserve">
-    <value>Běží na pozadí, spuštění/zastavení z ikony v liště</value>
-  </data>
-  <data name="SystemInfo" xml:space="preserve">
-    <value>Systém</value>
-  </data>
-  <data name="Runtime" xml:space="preserve">
-    <value>Běhové prostředí</value>
-  </data>
-  <data name="PlatformLabel" xml:space="preserve">
-    <value>Platforma</value>
-  </data>
-  <data name="UIFramework" xml:space="preserve">
-    <value>UI Framework</value>
+    <value>Z ikony v oznamovací oblasti spustíš a zastavíš sledování, i když je okno skryté</value>
   </data>
   <data name="VersionFormat" xml:space="preserve">
     <value>Verze {0}</value>
   </data>
-  <data name="AboutQuote" xml:space="preserve">
-    <value>„Vesmír nemá žádnou povinnost dávat vám smysl." — Neil deGrasse Tyson
-Váš výkaz práce také ne.</value>
+  <data name="CopyVersionInfo" xml:space="preserve">
+    <value>Kopírovat informace o verzi</value>
+  </data>
+  <data name="VersionInfoCopied" xml:space="preserve">
+    <value>Zkopírováno</value>
+  </data>
+  <data name="UserGuide" xml:space="preserve">
+    <value>Uživatelská příručka</value>
+  </data>
+  <data name="RelatedLinks" xml:space="preserve">
+    <value>Související odkazy</value>
   </data>
 
   <!-- Suggestions -->
@@ -1107,7 +1106,7 @@ Váš výkaz práce také ne.</value>
     <value>Menu bar</value>
   </data>
   <data name="AboutSystemTrayDesc_MacOS" xml:space="preserve">
-    <value>Běží na pozadí, spuštění a zastavení z ikony v menu baru</value>
+    <value>Z ikony v menu baru spustíš a zastavíš sledování, i když je okno skryté</value>
   </data>
   <data name="EntryCountColumn" xml:space="preserve">
     <value>Záznamů</value>
@@ -1135,5 +1134,8 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="TrayIconClickDesc_MacOS" xml:space="preserve">
     <value>Co otevře kliknutí na ikonu v menu baru</value>
+  </data>
+  <data name="AboutFavoritesDesc_MacOS" xml:space="preserve">
+    <value>Rychlé spuštění častých úkolů z panelu v menu baru</value>
   </data>
 </root>
