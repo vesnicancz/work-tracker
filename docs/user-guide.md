@@ -488,7 +488,7 @@ Otevře se po stisku **Odeslat záznamy práce** (v levém panelu dole).
 - **Checkbox** na začátku — odznačením záznam vyloučíš z odeslání. Ikona v hlavičce sloupce reaguje na dvě gesta: **jednoklik invertuje výběr** (označené → neoznačené a naopak), **dvojklik označí všechny**.
 - **Ticket**, **Popis** — textboxy, hodnoty můžeš přímo přepsat.
 - V **Časovém** módu: **Začátek**, **Konec** (textboxy) a **Trvání** (read-only, přepočítává se automaticky z časů).
-- V **Agregovaném** módu: sloupce Začátek/Konec zmizí (nejsou u skupinového záznamu smysluplné) a **Trvání se stává editovatelným** textboxem — akceptuje formáty `H:MM`, `Xh Ym`, `Xh`, `Ym` nebo prosté číslo v minutách.
+- V **Agregovaném** módu: sloupce Začátek/Konec zmizí (nejsou u skupinového záznamu smysluplné), sloupec **Záznamů** ukazuje, kolik záznamů se do řádku sečetlo (např. „3×“), a **Trvání se stává editovatelným** textboxem — akceptuje formáty `H:MM`, `Xh Ym`, `Xh`, `Ym` nebo prosté číslo v minutách.
 - Záznamy s chybou mají červený rámeček; tooltip ukazuje důvod.
 - Když vybraný plugin vyžaduje ticket (Tempo), řádek bez ticketu je chybný už v náhledu („Bez ticketu, cílový systém ho vyžaduje.“), není zaškrtnutý a zaškrtnout nejde; hromadné označení i invertování ho přeskočí. Jakmile ticket doplníš, chyba zmizí a řádek dostane zpět zaškrtnutí, které měl předtím: řádek, který jsi sám/sama odškrtl/a, zůstane odškrtnutý. Totéž platí v agregovaném módu i pro všechny dny týdne. Stejně se zaškrtnutí vrátí po přepnutí na plugin, který ticket nevyžaduje (Goran G3).
 

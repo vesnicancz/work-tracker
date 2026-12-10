@@ -1,4 +1,5 @@
 using FluentAssertions;
+using WorkTracker.Application.DTOs;
 using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Tests.ViewModels;
@@ -258,6 +259,21 @@ public class WorklogPreviewItemTests
 		item.RestoreOriginalValues();
 
 		item.TicketId.Should().BeNull(); // Original was never saved, so default (null)
+	}
+
+	#endregion
+
+	#region Entry count
+
+	[Fact]
+	public void FromWorklog_AggregatedWorklog_ShowsAndKeepsItsEntryCount()
+	{
+		var worklog = new WorklogDto { TicketId = "PROJ-1", DurationMinutes = 90, EntryCount = 3 };
+
+		var item = WorklogPreviewItem.FromWorklog(worklog, new DateTime(2025, 1, 15), isAggregated: true, "No ticket");
+
+		item.EntryCountDisplay.Should().Be("3×");
+		item.ToWorklog().EntryCount.Should().Be(3);
 	}
 
 	#endregion

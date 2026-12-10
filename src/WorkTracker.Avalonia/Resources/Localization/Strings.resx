@@ -983,4 +983,7 @@ Neither is your timesheet.</value>
   <data name="AboutSystemTrayDesc_MacOS" xml:space="preserve">
     <value>Runs in the background, start and stop from the menu bar icon</value>
   </data>
+  <data name="EntryCountColumn" xml:space="preserve">
+    <value>Entries</value>
+  </data>
 </root>

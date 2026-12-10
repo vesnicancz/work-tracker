@@ -105,6 +105,10 @@
                             <TextBlock Grid.Column="4" Text="{markup:Localize End}" FontSize="11"
                                        IsVisible="{Binding !IsAggregatedMode}"
                                        Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                            <TextBlock Grid.Column="4" Text="{markup:Localize EntryCountColumn}" FontSize="11"
+                                       IsVisible="{Binding IsAggregatedMode}"
+                                       Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" Margin="0,0,9,0" />
                             <TextBlock Grid.Column="5" Text="{markup:Localize Duration}" FontSize="11"
                                        Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right"
                                        VerticalAlignment="Center" />
@@ -184,6 +188,15 @@
                                                              BorderBrush="{DynamicResource InputBorder}"
                                                              BorderThickness="1" Padding="6,4"
                                                              Margin="0,0,3,0" />
+                                                    <TextBlock Grid.Column="4"
+                                                               Text="{Binding EntryCountDisplay}"
+                                                               IsVisible="{Binding IsAggregated}"
+                                                               FontSize="12"
+                                                               FontFamily="{DynamicResource FontFamilyMono}"
+                                                               Foreground="{DynamicResource TextSecondary}"
+                                                               HorizontalAlignment="Right"
+                                                               VerticalAlignment="Center"
+                                                               Margin="0,0,9,0" />
                                                     <TextBlock Grid.Column="5"
                                                                Text="{Binding DurationDisplay}"
                                                                IsVisible="{Binding !IsAggregated}"
