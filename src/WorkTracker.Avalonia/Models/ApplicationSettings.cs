@@ -48,7 +48,14 @@ public class ApplicationSettings : PluginSettings
 	/// <summary>
 	/// Behavior when closing the main window
 	/// </summary>
-	public CloseWindowBehavior CloseWindowBehavior { get; set; } = CloseWindowBehavior.MinimizeToTray;
+	public CloseWindowBehavior CloseWindowBehavior { get; set; } = DefaultCloseWindowBehavior(OperatingSystem.IsLinux());
+
+	/// <summary>
+	/// Many Linux desktops show no notification area, and a window hidden into one that is not there
+	/// can't be brought back. Closing the window exits there until the user chooses otherwise.
+	/// </summary>
+	internal static CloseWindowBehavior DefaultCloseWindowBehavior(bool isLinux)
+		=> isLinux ? CloseWindowBehavior.ExitApplication : CloseWindowBehavior.MinimizeToTray;
 
 	/// <summary>
 	/// What a click on the icon in the notification area or the menu bar opens. Linux has no

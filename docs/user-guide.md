@@ -399,7 +399,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 
 **Obecné** — základní chování aplikace, na všech systémech v pěti skupinách: **Okno**, **Práce**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
 
-- **Při zavření okna** — rozbalovací seznam: **Schovat do oznamovací oblasti** (na macOS **Schovat do menu baru**; aplikace běží dál) nebo **Ukončit aplikaci**.
+- **Při zavření okna** — rozbalovací seznam: **Schovat do oznamovací oblasti** (na macOS **Schovat do menu baru**; aplikace běží dál) nebo **Ukončit aplikaci**. Výchozí je schování, na Linuxu ukončení: řada linuxových desktopů oznamovací oblast neukazuje a schované okno by nebylo jak vrátit.
 - **Klik na ikonu** (jen Windows a macOS) — co otevře kliknutí na ikonu v oznamovací oblasti nebo v menu baru: **Rychlý panel** (výchozí, viz [System tray](#system-tray)) nebo **Okno aplikace**. Projeví se hned. Na Windows zůstane panel dostupný z kontextového menu ikony, na macOS otevře klik se stisknutou `⌥` vždy to druhé. Na Linuxu řádek chybí, klik tam okno vždy ukáže nebo schová.
 - **Zobrazovat denní cíl** — přepínač, výchozí zapnuto: průběh a splnění cíle v přehledu dne. Vypnutý cíl se v hlavním okně neukazuje, hodnota cíle ale zůstává a Stream Deck i MCP server ji dostávají dál.
 - **Denní cíl** — kolik hodin chceš za den odpracovat; výchozí 8. Zadává se od 0,5 do 24 po půlhodinách, s desetinnou čárkou i tečkou (`7,5` i `7.5`); jiné číslo se posune na nejbližší povolené. Týdenní cíl je pětinásobek denního. Cíl ukazuje [přehled dne](#hlavní-okno) v hlavním okně a používá ho ovladač Worked time na [Stream Decku](plugins/stream-deck.md) a MCP server; změna se na připojený Stream Deck dostane hned.
@@ -692,7 +692,7 @@ Luxafor integrace je dokumentovaná v [plugins/luxafor.md](plugins/luxafor.md).
 
 ### System tray
 
-WorkTracker je navržený jako **rezidentní aplikace v system tray** (oznamovací oblasti). Po spuštění přidá ikonu do trayové lišty a žije tam po celou dobu, dokud aplikaci explicitně neukončíš. Zavření hlavního okna aplikaci standardně neukončí — jen ji schová do tray (nastavitelné v **Nastavení → Obecné → Při zavření okna**). Běží vždy jen jedna instance: když aplikaci spustíš znovu, třeba zástupcem, nová instance se ukončí a běžící ukáže své okno.
+WorkTracker je navržený jako **rezidentní aplikace v system tray** (oznamovací oblasti). Po spuštění přidá ikonu do trayové lišty a žije tam po celou dobu, dokud aplikaci explicitně neukončíš. Zavření hlavního okna aplikaci na Windows a macOS standardně neukončí — jen ji schová do tray; na Linuxu ji ve výchozím nastavení ukončí (nastavitelné v **Nastavení → Obecné → Při zavření okna**). Běží vždy jen jedna instance: když aplikaci spustíš znovu, třeba zástupcem, nová instance se ukončí a běžící ukáže své okno.
 
 Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidíš v ikoně, novou práci nebo favorite spustíš jedním klikem, a hlavní okno otvíráš jen když potřebuješ detailní přehled.
 
