@@ -325,6 +325,7 @@ public class SettingsViewModelTests
 	public void CloseWindowBehavior_Changed_IsStored()
 	{
 		var harness = new Harness();
+		harness.SettingsModel.CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
 		var vm = harness.CreateViewModel();
 
 		vm.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
@@ -424,6 +425,7 @@ public class SettingsViewModelTests
 	{
 		var harness = new Harness();
 		harness.SettingsModel.StartMinimized = true;
+		harness.SettingsModel.CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
 		var vm = harness.CreateViewModel();
 
 		vm.StartMinimized = true;
