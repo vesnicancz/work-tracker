@@ -421,20 +421,11 @@ Time: {2}</value>
   <data name="TrayTooltipScheduled" xml:space="preserve">
     <value>WorkTracker - In progress until {0}</value>
   </data>
-  <data name="TrayShow" xml:space="preserve">
-    <value>Show</value>
-  </data>
   <data name="TrayOpenPanel" xml:space="preserve">
     <value>Open quick panel</value>
   </data>
-  <data name="TrayNewWorkEntry" xml:space="preserve">
-    <value>New Work Entry</value>
-  </data>
   <data name="TrayStopWork" xml:space="preserve">
     <value>Stop Work</value>
-  </data>
-  <data name="TrayExit" xml:space="preserve">
-    <value>Exit</value>
   </data>
   <data name="TrayOpenDialogError" xml:space="preserve">
     <value>Failed to open work entry dialog: {0}</value>
@@ -1012,7 +1003,7 @@ Time: {2}</value>
     <value>Open WorkTracker</value>
   </data>
   <data name="QuitWorkTracker" xml:space="preserve">
-    <value>Quit WorkTracker</value>
+    <value>Exit WorkTracker</value>
   </data>
   <data name="Stop" xml:space="preserve">
     <value>Stop</value>
@@ -1161,6 +1152,9 @@ Time: {2}</value>
   </data>
   <data name="MinimizeToTray_MacOS" xml:space="preserve">
     <value>Hide to the menu bar</value>
+  </data>
+  <data name="QuitWorkTracker_MacOS" xml:space="preserve">
+    <value>Quit WorkTracker</value>
   </data>
   <data name="StartMinimized_MacOS" xml:space="preserve">
     <value>Start in the menu bar only</value>

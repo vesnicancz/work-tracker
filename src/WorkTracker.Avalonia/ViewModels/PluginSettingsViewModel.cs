@@ -16,7 +16,8 @@ public enum ConnectionTestState
 }
 
 /// <summary>
-/// The Plugins tab of the Settings window. Enabling or disabling a plugin applies it at once; edited
+/// The Plugins tab of the Settings window. Enabling a plugin applies it at once with the fields as
+/// they are, because that is what it starts with; disabling it stores only that. Otherwise edited
 /// fields wait for Apply, because every change of configuration restarts the plugin.
 /// </summary>
 /// <remarks>
@@ -38,6 +39,7 @@ public class PluginSettingsViewModel : ViewModelBase
 	private string? _testProgress;
 	private bool _revertingSwitch;
 	private readonly List<Task> _applying = [];
+	private Task _lastApply = Task.CompletedTask;
 
 	public PluginSettingsViewModel(ISettingsOrchestrator orchestrator, ILocalizationService localization, ClipboardCopy clipboard, ILogger logger)
 	{
@@ -264,7 +266,8 @@ public class PluginSettingsViewModel : ViewModelBase
 
 	private async Task ApplyAsync(PluginViewModel plugin, bool switched)
 	{
-		var applying = ApplyCoreAsync(plugin, switched);
+		var applying = ApplyCoreAsync(plugin, switched, _lastApply);
+		_lastApply = applying;
 		_applying.Add(applying);
 		try
 		{
@@ -276,10 +279,18 @@ public class PluginSettingsViewModel : ViewModelBase
 		}
 	}
 
-	private async Task ApplyCoreAsync(PluginViewModel plugin, bool switched)
+	private async Task ApplyCoreAsync(PluginViewModel plugin, bool switched, Task previous)
 	{
 		// What is sent, not what the plugin holds once the call returns: the user can keep editing meanwhile
 		var entry = plugin.ToEntry();
+
+		// One at a time, in the order asked for: each starts from what the one before it stored
+		await previous;
+
+		if (switched && !entry.IsEnabled)
+		{
+			entry = plugin.ToDisabledEntry();
+		}
 
 		try
 		{

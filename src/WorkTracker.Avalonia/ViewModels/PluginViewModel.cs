@@ -146,6 +146,11 @@ public class PluginViewModel : ObservableObject
 
 	public PluginSettingsEntry ToEntry() => new(Plugin, IsEnabled, new Dictionary<string, string>(Configuration));
 
+	/// <summary>
+	/// The plugin turned off with the configuration that is stored, so the edited fields stay pending.
+	/// </summary>
+	public PluginSettingsEntry ToDisabledEntry() => new(Plugin, false, new Dictionary<string, string>(_applied?.Configuration ?? Configuration));
+
 	public string Name => Plugin.Metadata.Name;
 	public string Description => Plugin.Metadata.Description ?? string.Empty;
 	public string Version => Plugin.Metadata.Version.ToString();

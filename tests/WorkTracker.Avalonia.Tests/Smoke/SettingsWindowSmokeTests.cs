@@ -29,6 +29,17 @@ public class SettingsWindowSmokeTests
 {
 	private static readonly string[] NavItems = ["NavGeneral", "NavFavorites", "NavPomodoro", "NavPlugins", "NavAbout"];
 
+	[Theory]
+	[InlineData(Key.W, KeyModifiers.Meta, DesignPlatform.MacOS, true)]
+	[InlineData(Key.W, KeyModifiers.Control, DesignPlatform.MacOS, false)]
+	[InlineData(Key.W, KeyModifiers.None, DesignPlatform.MacOS, false)]
+	[InlineData(Key.W, KeyModifiers.Meta, DesignPlatform.Windows, false)]
+	[InlineData(Key.W, KeyModifiers.Meta, DesignPlatform.Linux, false)]
+	public void CommandW_ClosesTheWindow_OnlyOnMacOS(Key key, KeyModifiers modifiers, DesignPlatform platform, bool expected)
+	{
+		SettingsWindow.IsMacCloseKey(key, modifiers, platform).Should().Be(expected);
+	}
+
 	/// <summary>
 	/// The window over a real view model whose orchestrator records what it is asked to store.
 	/// </summary>

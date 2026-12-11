@@ -21,7 +21,10 @@ public class ApplicationSettingsCloneTests
 			["tempo"] = WorklogSubmissionMode.Timed
 		},
 		LastExpandedSuggestionPluginId = "jira-suggestions",
-		CloseWindowBehavior = CloseWindowBehavior.ExitApplication,
+		// The default depends on the system the tests run on
+		CloseWindowBehavior = new ApplicationSettings().CloseWindowBehavior == CloseWindowBehavior.ExitApplication
+			? CloseWindowBehavior.MinimizeToTray
+			: CloseWindowBehavior.ExitApplication,
 		TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow,
 		StartWithWindows = true,
 		StartMinimized = true,

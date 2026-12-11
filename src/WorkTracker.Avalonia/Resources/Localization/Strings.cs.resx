@@ -114,13 +114,13 @@
     <value>Zastavit práci</value>
   </data>
   <data name="StartWork" xml:space="preserve">
-    <value>Zahájit práci</value>
+    <value>Spustit práci</value>
   </data>
   <data name="WorkInputHint" xml:space="preserve">
     <value>PROJ-123 Na čem pracuješ?</value>
   </data>
   <data name="SubmitWorklogs" xml:space="preserve">
-    <value>Odeslat záznamy práce</value>
+    <value>Odeslat worklogy</value>
   </data>
   <data name="WorkEntries" xml:space="preserve">
     <value>Záznamy práce</value>
@@ -250,10 +250,10 @@
     <value>Je vyžadováno ID ticketu nebo popis</value>
   </data>
   <data name="EndTimeMustBeAfterStartTime" xml:space="preserve">
-    <value>Čas ukončení nesmí být před časem zahájení</value>
+    <value>Konec nesmí být před začátkem</value>
   </data>
   <data name="WorkTrackingStarted" xml:space="preserve">
-    <value>Sledování práce zahájeno</value>
+    <value>Sledování práce spuštěno</value>
   </data>
   <data name="WorkTrackingStopped" xml:space="preserve">
     <value>Sledování práce zastaveno</value>
@@ -277,7 +277,7 @@
     <value>Nepodařilo se načíst záznamy práce</value>
   </data>
   <data name="FailedToStartWork" xml:space="preserve">
-    <value>Nepodařilo se zahájit sledování práce: {0}</value>
+    <value>Nepodařilo se spustit sledování práce: {0}</value>
   </data>
   <data name="FailedToStopWork" xml:space="preserve">
     <value>Nepodařilo se zastavit sledování práce: {0}</value>
@@ -295,7 +295,7 @@
     <value>Nepodařilo se restartovat práci: {0}</value>
   </data>
   <data name="FailedToSubmitWorklogs" xml:space="preserve">
-    <value>Nepodařilo se odeslat záznamy práce: {0}</value>
+    <value>Nepodařilo se odeslat worklogy: {0}</value>
   </data>
   <data name="FailedToOpenSettings" xml:space="preserve">
     <value>Nepodařilo se otevřít nastavení: {0}</value>
@@ -324,7 +324,7 @@ Popis: {1}
     <value>Vyber poskytovatele</value>
   </data>
   <data name="SubmittingTo" xml:space="preserve">
-    <value>Odesílání záznamů do {0}…</value>
+    <value>Odesílání worklogů do {0}…</value>
   </data>
   <data name="SubmissionSuccessOne" xml:space="preserve">
     <value>Úspěch! Odeslán {0} záznam do {1}.</value>
@@ -421,20 +421,11 @@ Popis: {1}
   <data name="TrayTooltipScheduled" xml:space="preserve">
     <value>WorkTracker - Probíhá do {0}</value>
   </data>
-  <data name="TrayShow" xml:space="preserve">
-    <value>Zobrazit</value>
-  </data>
   <data name="TrayOpenPanel" xml:space="preserve">
     <value>Otevřít rychlý panel</value>
   </data>
-  <data name="TrayNewWorkEntry" xml:space="preserve">
-    <value>Nový záznam práce</value>
-  </data>
   <data name="TrayStopWork" xml:space="preserve">
     <value>Zastavit práci</value>
-  </data>
-  <data name="TrayExit" xml:space="preserve">
-    <value>Ukončit</value>
   </data>
   <data name="TrayOpenDialogError" xml:space="preserve">
     <value>Nepodařilo se otevřít dialog záznamu práce: {0}</value>
@@ -573,7 +564,7 @@ Popis: {1}
     <value>Stručný přehled</value>
   </data>
   <data name="AboutStartTracking" xml:space="preserve">
-    <value>Zahájit sledování</value>
+    <value>Spustit sledování</value>
   </data>
   <data name="AboutStartTrackingDesc" xml:space="preserve">
     <value>Napiš ticket, popis nebo obojí a stiskni Enter</value>
@@ -1161,6 +1152,9 @@ Popis: {1}
   </data>
   <data name="MinimizeToTray_MacOS" xml:space="preserve">
     <value>Schovat do menu baru</value>
+  </data>
+  <data name="QuitWorkTracker_MacOS" xml:space="preserve">
+    <value>Ukončit WorkTracker</value>
   </data>
   <data name="StartMinimized_MacOS" xml:space="preserve">
     <value>Spustit jen v menu baru</value>

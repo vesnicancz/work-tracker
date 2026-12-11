@@ -102,7 +102,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 		_menu = new NativeMenu();
 
 		// Show window
-		_showItem = new NativeMenuItem(LocalizationService["TrayShow"]);
+		_showItem = new NativeMenuItem(LocalizationService["OpenWorkTracker"]);
 		_showItem.Icon = RenderMenuIcon("window", filled: false);
 		_showItem.Click += (_, _) => MainWindowAccessor.BringForward();
 		_menu.Items.Add(_showItem);
@@ -117,7 +117,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 		}
 
 		// New work entry
-		_newEntryItem = new NativeMenuItem(LocalizationService["TrayNewWorkEntry"]);
+		_newEntryItem = new NativeMenuItem(LocalizationService["NewEntry"]);
 		_newEntryItem.Icon = RenderMenuIcon("plus", filled: false);
 		_newEntryItem.Click += async (_, _) => await OpenNewWorkEntryAsync();
 		_menu.Items.Add(_newEntryItem);
@@ -139,7 +139,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 		_menu.Items.Add(new NativeMenuItemSeparator());
 
 		// Exit
-		_exitItem = new NativeMenuItem(LocalizationService["TrayExit"]);
+		_exitItem = new NativeMenuItem(LocalizationService["QuitWorkTracker"]);
 		_exitItem.Icon = RenderMenuIcon("power", filled: false);
 		_exitItem.Click += (_, _) => MainWindowAccessor.RequestShutdown();
 		_menu.Items.Add(_exitItem);
@@ -188,7 +188,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 	{
 		if (_showItem != null)
 		{
-			_showItem.Header = LocalizationService["TrayShow"];
+			_showItem.Header = LocalizationService["OpenWorkTracker"];
 		}
 
 		if (_panelItem != null)
@@ -198,7 +198,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 
 		if (_newEntryItem != null)
 		{
-			_newEntryItem.Header = LocalizationService["TrayNewWorkEntry"];
+			_newEntryItem.Header = LocalizationService["NewEntry"];
 		}
 
 		if (_stopWorkItem != null)
@@ -208,7 +208,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 
 		if (_exitItem != null)
 		{
-			_exitItem.Header = LocalizationService["TrayExit"];
+			_exitItem.Header = LocalizationService["QuitWorkTracker"];
 		}
 
 		// Re-applies the tooltip in the new language.

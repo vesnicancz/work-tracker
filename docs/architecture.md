@@ -381,7 +381,7 @@ Autor pluginu override‑uje jen `OnInitializeAsync`, nemusí řešit validaci a
 
 Jako konkrétní ilustraci vezmeme odeslání záznamů jednoho dne z Avalonia GUI do Tempa:
 
-1. **UI** — Uživatel v postranním panelu `MainWindow` klikne na **Odeslat záznamy práce** (`SubmitWorklogs`). Tlačítko je navázané na `SubmitWorklogCommand` v `MainViewModel`.
+1. **UI** — Uživatel v postranním panelu `MainWindow` klikne na **Odeslat worklogy** (`SubmitWorklogs`). Tlačítko je navázané na `SubmitWorklogCommand` v `MainViewModel`.
 2. **Root ViewModel** — `MainViewModel.SubmitWorklogAsync` zavolá `IDialogService.ShowSubmitWorklogDialogAsync(SelectedDate, false)`, tedy pro den vybraný v hlavním okně.
 3. **DialogService** — Vytvoří `SubmitWorklogViewModel`, zavolá jeho `InitializeAsync(date, isWeek)` (když se mezitím otevřel jiný dialog, přednost má on a načtený se zahodí), přenese hlavní okno do popředí a ukáže `SubmitWorklogForm`: na macOS jako list v `DialogHost` hlavního okna (třída `wide`), jinde v modálním okně `SubmitWorklogWindow` s vlastním `WindowTitleBar`. Obsah je v obou případech stejný a liší se jen styly platformy; co dialog říká (popisek a počty, součty po dnech, souhrn řádků bez ticketu), skládá ViewModel.
 4. **Dialog ViewModel** — `InitializeAsync` načte náhled přes `WorklogSubmissionOrchestrator.LoadPreviewAsync(date, isWeekly, mode, ct)`, který zavolá `IWorklogSubmissionService.PreviewAsync(period, mode, ct)`; `SubmissionPeriod` je jeden den (`Day`) nebo týden kolem data (`WeekOf`). Řádky dialogu (`WorklogPreviewItem`) si z vrácených dnů staví ViewModel.
