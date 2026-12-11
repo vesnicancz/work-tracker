@@ -614,7 +614,6 @@
         <Setter Property="Height" Value="84" />
     </Style>
     <Style Selector="StackPanel.versionLine">
-        <Setter Property="Orientation" Value="Vertical" />
         <Setter Property="Spacing" Value="2" />
     </Style>
     <Style Selector="StackPanel.versionLine > TextBlock.systemInfo">

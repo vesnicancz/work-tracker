@@ -550,6 +550,35 @@ public class SettingsWindowSmokeTests
 	});
 
 	[Fact]
+	public Task About_VersionLine_WrapsAfterASeparatorBesideCopy_WhenItDoesNotFit() => InWindow((window, _) =>
+	{
+		if (RunsTheMacLook)
+		{
+			// There the buttons are under the text
+			return;
+		}
+
+		var page = AboutPage(window);
+		var card = page.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("aboutApp"));
+		var line = card.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Parent is StackPanel { } panel
+			&& panel.Classes.Contains("versionLine") && text.IsEffectivelyVisible);
+		var copy = card.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("copyVersion"));
+
+		// Too narrow for the line, wide enough for each of its parts
+		card.Width = 640;
+		window.UpdateLayout();
+
+		var text = line.Text!;
+		var rows = line.TextLayout.TextLines;
+		rows.Should().HaveCountGreaterThan(1);
+		rows.SkipLast(1).Select(row => text.Substring(row.FirstTextSourceIndex, row.Length))
+			.Should().OnlyContain(row => row.EndsWith("· \u200B"));
+		var right = line.TranslatePoint(new Point(line.Bounds.Width, 0), card)!.Value.X;
+		var left = copy.TranslatePoint(new Point(0, 0), card)!.Value.X;
+		right.Should().BeLessThanOrEqualTo(left);
+	});
+
+	[Fact]
 	public Task About_UserGuide_IsOneLinkToTheGuide_OnEachLook() => InWindow((window, _) =>
 	{
 		var page = AboutPage(window);

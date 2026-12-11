@@ -140,18 +140,6 @@
                                 <StackPanel Classes="formRows settings">
                                     <Border Classes="formRow setting">
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
-                                            <wt:Icon Symbol="target" />
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize DailyTarget}" />
-                                                <TextBlock Classes="settingDescription" Text="{markup:Localize DailyTargetDesc}" />
-                                            </StackPanel>
-                                            <TextBox Grid.Column="2" Classes="settingControl number"
-                                                     Text="{Binding DailyTargetHours, UpdateSourceTrigger=LostFocus, Converter={x:Static converters:HoursConverter.Instance}}"
-                                                     AutomationProperties.Name="{markup:Localize DailyTarget}" />
-                                        </Grid>
-                                    </Border>
-                                    <Border Classes="formRow setting">
-                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
                                             <wt:Icon Symbol="success" />
                                             <StackPanel Grid.Column="1">
                                                 <TextBlock Classes="settingTitle" Text="{markup:Localize ShowDailyTarget}" />
@@ -160,6 +148,18 @@
                                             <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
                                                           IsChecked="{Binding ShowDailyTarget}"
                                                           AutomationProperties.Name="{markup:Localize ShowDailyTarget}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="target" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize DailyTarget}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize DailyTargetDesc}" />
+                                            </StackPanel>
+                                            <TextBox Grid.Column="2" Classes="settingControl number"
+                                                     Text="{Binding DailyTargetHours, UpdateSourceTrigger=LostFocus, Converter={x:Static converters:HoursConverter.Instance}}"
+                                                     AutomationProperties.Name="{markup:Localize DailyTarget}" />
                                         </Grid>
                                     </Border>
                                     <Border Classes="formRow setting">
@@ -660,10 +660,12 @@
                                         <Image Classes="appIcon" Source="{x:Static services:AppIconProvider.AppImage}" />
                                         <StackPanel Grid.Column="1" Classes="appInfo">
                                             <TextBlock Classes="appName" Text="{x:Static helpers:AboutInfo.ProductName}" />
+                                            <!-- Windows: one line that wraps after a separator beside Copy; macOS: the system under the version -->
                                             <StackPanel Classes="versionLine">
-                                                <TextBlock Text="{Binding About.VersionText}" />
-                                                <TextBlock Classes="winOnly" Text=" · " />
-                                                <TextBlock Classes="systemInfo" Text="{Binding About.SystemText}" />
+                                                <TextBlock Classes="winOnly"
+                                                           Text="{Binding About.VersionAndSystemText, Converter={x:Static converters:WholePartsConverter.Instance}}" />
+                                                <TextBlock Classes="macOnly" Text="{Binding About.VersionText}" />
+                                                <TextBlock Classes="systemInfo macOnly" Text="{Binding About.SystemText}" />
                                             </StackPanel>
                                             <StackPanel Classes="aboutButtons macOnly">
                                                 <HyperlinkButton Classes="settingButton" Theme="{StaticResource {x:Type Button}}"

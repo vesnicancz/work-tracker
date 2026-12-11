@@ -1332,10 +1332,8 @@
         <Setter Property="FontSize" Value="20" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <Style Selector="StackPanel.versionLine">
-        <Setter Property="Orientation" Value="Horizontal" />
-    </Style>
     <Style Selector="StackPanel.versionLine > TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="FontFeatures" Value="+tnum" />
