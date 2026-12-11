@@ -29,5 +29,15 @@ public partial class MessageBoxWindow : Window
 		NoButton.Click += (_, _) => { Result = false; Close(false); };
 		RetryButton.Click += (_, _) => { Result = true; Close(true); };
 		CloseAppButton.Click += (_, _) => { Result = false; Close(false); };
+
+		// Enter takes the main button and Escape the one that declines; a lone OK answers to both
+		var (accept, decline) = buttons switch
+		{
+			MessageBoxButtons.YesNo => (YesButton, NoButton),
+			MessageBoxButtons.RetryClose => (RetryButton, CloseAppButton),
+			_ => (OkButton, OkButton)
+		};
+		accept.IsDefault = true;
+		decline.IsCancel = true;
 	}
 }

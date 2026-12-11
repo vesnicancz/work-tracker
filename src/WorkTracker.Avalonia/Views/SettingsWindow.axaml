@@ -475,12 +475,12 @@
                                     </StackPanel>
                                 </Border>
                                 <!-- The edited favorite is stored by Save, the list as soon as it changes -->
-                                <StackPanel Classes="editorButtons">
-                                    <Button Classes="settingButton" Content="{markup:Localize Cancel}"
-                                            Command="{Binding Favorites.CancelEditCommand}" />
+                                <wt:DialogButtonPanel Classes="editorButtons">
                                     <Button Classes="accent settingButton" Content="{markup:Localize Save}"
                                             Command="{Binding Favorites.SaveCommand}" />
-                                </StackPanel>
+                                    <Button Classes="settingButton" Content="{markup:Localize Cancel}"
+                                            Command="{Binding Favorites.CancelEditCommand}" />
+                                </wt:DialogButtonPanel>
                             </StackPanel>
 
                         </StackPanel>

@@ -218,7 +218,7 @@
     <value>Aggregated</value>
   </data>
   <data name="LoadingPreview" xml:space="preserve">
-    <value>Loading preview...</value>
+    <value>Loading preview…</value>
   </data>
   <data name="Reset" xml:space="preserve">
     <value>Reset</value>
@@ -227,7 +227,7 @@
     <value>Restore original values</value>
   </data>
   <data name="Submitting" xml:space="preserve">
-    <value>Submitting...</value>
+    <value>Submitting…</value>
   </data>
   <data name="RetryFailed" xml:space="preserve">
     <value>Resend failed only</value>
@@ -242,7 +242,7 @@
     <value>Sends every selected row again, including those that already went through. This can create duplicates in the target system.</value>
   </data>
   <data name="RetryingFailed" xml:space="preserve">
-    <value>Retrying failed entries...</value>
+    <value>Retrying failed entries…</value>
   </data>
 
   <!-- Messages and Validation -->
@@ -324,7 +324,7 @@ Time: {2}</value>
     <value>Please select a provider</value>
   </data>
   <data name="SubmittingTo" xml:space="preserve">
-    <value>Submitting worklogs to {0}...</value>
+    <value>Submitting worklogs to {0}…</value>
   </data>
   <data name="SubmissionSuccessOne" xml:space="preserve">
     <value>Success! Submitted {0} worklog to {1}.</value>
@@ -623,7 +623,7 @@ Time: {2}</value>
     <value>No suggestions available</value>
   </data>
   <data name="SearchSuggestions" xml:space="preserve">
-    <value>Search...</value>
+    <value>Search…</value>
   </data>
   <data name="SuggestionsDate" xml:space="preserve">
     <value>{0:d}</value>

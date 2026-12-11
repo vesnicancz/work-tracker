@@ -237,6 +237,27 @@ public partial class MainWindow : Window
 	}
 
 	/// <summary>
+	/// A Mac keyboard has no Delete key of the Windows kind: its backspace deletes the selected row,
+	/// alone or with Command.
+	/// </summary>
+	internal static bool IsMacDeleteKey(Key key, KeyModifiers modifiers, DesignPlatform platform)
+		=> platform == DesignPlatform.MacOS
+			&& key == Key.Back
+			&& modifiers is KeyModifiers.None or KeyModifiers.Meta;
+
+	private void OnEntriesKeyDown(object? sender, KeyEventArgs e)
+	{
+		if (!e.Handled
+			&& IsMacDeleteKey(e.Key, e.KeyModifiers, PlatformDesign.Current)
+			&& DataContext is MainViewModel { SelectedWorkEntry: { } row } vm
+			&& vm.DeleteWorkEntryCommand.CanExecute(row))
+		{
+			e.Handled = true;
+			vm.DeleteWorkEntryCommand.Execute(row);
+		}
+	}
+
+	/// <summary>
 	/// A double click on a row edits that row. Not one on a button in it, which has its own action,
 	/// nor one on the empty space under the rows.
 	/// </summary>

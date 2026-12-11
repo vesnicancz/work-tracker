@@ -444,6 +444,7 @@
                              ItemsSource="{Binding WorkEntries}"
                              SelectedItem="{Binding SelectedWorkEntry}"
                              SelectionMode="Single"
+                             KeyDown="OnEntriesKeyDown"
                              DoubleTapped="OnEntryDoubleTapped">
                         <!-- The actions of a row only show under the pointer, so the keyboard has its own way to them -->
                         <ListBox.KeyBindings>

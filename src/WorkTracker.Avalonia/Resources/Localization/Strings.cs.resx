@@ -129,7 +129,7 @@
     <value>Přidat nový záznam</value>
   </data>
   <data name="SelectDate" xml:space="preserve">
-    <value>Vyberte datum</value>
+    <value>Vyber datum</value>
   </data>
   <data name="Start" xml:space="preserve">
     <value>Začátek</value>
@@ -184,7 +184,7 @@
     <value>Dostupná aktualizace</value>
   </data>
   <data name="UpdateAvailableMessage" xml:space="preserve">
-    <value>Je dostupná nová verze {0} (aktuální: {1}). Klikněte pro stažení.</value>
+    <value>Je dostupná nová verze {0} (aktuální: {1}). Kliknutím ji stáhneš.</value>
   </data>
 
   <!-- Dialog úpravy záznamu práce -->
@@ -218,7 +218,7 @@
     <value>Agregovaný</value>
   </data>
   <data name="LoadingPreview" xml:space="preserve">
-    <value>Načítání náhledu...</value>
+    <value>Načítání náhledu…</value>
   </data>
   <data name="Reset" xml:space="preserve">
     <value>Obnovit</value>
@@ -227,7 +227,7 @@
     <value>Obnovit původní hodnoty</value>
   </data>
   <data name="Submitting" xml:space="preserve">
-    <value>Odesílání...</value>
+    <value>Odesílání…</value>
   </data>
   <data name="RetryFailed" xml:space="preserve">
     <value>Odeslat jen neúspěšné</value>
@@ -242,7 +242,7 @@
     <value>Odešle znovu všechny zaškrtnuté záznamy, včetně těch, které už se odeslaly. V cílovém systému tak mohou vzniknout duplicity.</value>
   </data>
   <data name="RetryingFailed" xml:space="preserve">
-    <value>Odesílání neúspěšných záznamů...</value>
+    <value>Odesílání neúspěšných záznamů…</value>
   </data>
 
   <!-- Zprávy a validace -->
@@ -311,7 +311,7 @@
     <value>Potvrdit smazání</value>
   </data>
   <data name="ConfirmDeleteMessage" xml:space="preserve">
-    <value>Opravdu chcete smazat tento záznam práce?
+    <value>Opravdu chceš smazat tento záznam práce?
 
 Ticket: {0}
 Popis: {1}
@@ -321,10 +321,10 @@ Popis: {1}
     <value>Nepodařilo se uložit: {0}</value>
   </data>
   <data name="PleaseSelectProvider" xml:space="preserve">
-    <value>Prosím vyberte poskytovatele</value>
+    <value>Vyber poskytovatele</value>
   </data>
   <data name="SubmittingTo" xml:space="preserve">
-    <value>Odesílání záznamů do {0}...</value>
+    <value>Odesílání záznamů do {0}…</value>
   </data>
   <data name="SubmissionSuccessOne" xml:space="preserve">
     <value>Úspěch! Odeslán {0} záznam do {1}.</value>
@@ -451,7 +451,7 @@ Popis: {1}
     <value>Název</value>
   </data>
   <data name="FavoriteTicket" xml:space="preserve">
-    <value>Tiket</value>
+    <value>Ticket</value>
   </data>
   <data name="FavoriteDescription" xml:space="preserve">
     <value>Popis</value>
@@ -576,10 +576,10 @@ Popis: {1}
     <value>Zahájit sledování</value>
   </data>
   <data name="AboutStartTrackingDesc" xml:space="preserve">
-    <value>Napiš tiket, popis nebo obojí a stiskni Enter</value>
+    <value>Napiš ticket, popis nebo obojí a stiskni Enter</value>
   </data>
   <data name="AboutJiraFormat" xml:space="preserve">
-    <value>Formát Jira tiketu</value>
+    <value>Formát Jira ticketu</value>
   </data>
   <data name="AboutJiraFormatDesc" xml:space="preserve">
     <value>PROJ-123 na začátku vstupu se rozpozná automaticky</value>
@@ -623,7 +623,7 @@ Popis: {1}
     <value>Žádné návrhy</value>
   </data>
   <data name="SearchSuggestions" xml:space="preserve">
-    <value>Hledat...</value>
+    <value>Hledat…</value>
   </data>
   <data name="SuggestionsDate" xml:space="preserve">
     <value>{0:d. M. yyyy}</value>
@@ -744,7 +744,7 @@ Popis: {1}
     <value>Databáze není dostupná</value>
   </data>
   <data name="DatabaseUnavailableMessage" xml:space="preserve">
-    <value>Databázi se nepodařilo otevřít:&#xA;&#xA;{0}&#xA;&#xA;Pokud je uložená na výměnném disku, připojte ho a zvolte Zkusit znovu.</value>
+    <value>Databázi se nepodařilo otevřít:&#xA;&#xA;{0}&#xA;&#xA;Pokud je uložená na výměnném disku, připoj ho a zvol Zkusit znovu.</value>
   </data>
 
   <!-- Notifications -->
@@ -809,7 +809,7 @@ Popis: {1}
     <value>Práce nemůže začít v budoucnosti.</value>
   </data>
   <data name="RemoteEntryWouldChangeOthers" xml:space="preserve">
-    <value>Záznam by změnil jiné záznamy. Přidejte ho přímo v aplikaci.</value>
+    <value>Záznam by změnil jiné záznamy. Přidej ho přímo v aplikaci.</value>
   </data>
   <data name="RemotePomodoroDisabled" xml:space="preserve">
     <value>Pomodoro je v nastavení vypnuté.</value>

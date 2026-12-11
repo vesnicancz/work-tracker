@@ -71,6 +71,11 @@ public sealed class SettingsService : ISettingsService, IDisposable
 			settings.AccentColor = AccentColorCatalog.Normalize(settings.AccentColor);
 			settings.Timeline = TimelineRange.Normalize(settings.Timeline);
 			settings.DailyTargetHours = WorkTarget.Normalize(settings.DailyTargetHours);
+
+			// A file edited by hand can hold null where the application expects an object
+			settings.SubmissionModeByProvider ??= new();
+			settings.FavoriteWorkItems ??= new();
+			settings.Pomodoro ??= new();
 			settings.Pomodoro.Normalize();
 
 			_logger.LogInformation("Settings loaded successfully");
