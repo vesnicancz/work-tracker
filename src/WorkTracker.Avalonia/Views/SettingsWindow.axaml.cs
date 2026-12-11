@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Views;
@@ -21,6 +22,12 @@ public partial class SettingsWindow : Window
 	}
 
 	/// <summary>
+	/// Command-W closes a window on macOS, wherever the focus is.
+	/// </summary>
+	internal static bool IsMacCloseKey(Key key, KeyModifiers modifiers, DesignPlatform platform)
+		=> platform == DesignPlatform.MacOS && key == Key.W && modifiers == KeyModifiers.Meta;
+
+	/// <summary>
 	/// Every change is stored when it is made, so there is nothing to confirm and Esc just closes.
 	/// On the page of a plugin, Esc and Alt+Left go back to the list instead. A control that uses Esc
 	/// itself, an open drop-down for one, handles it first. In a text box Esc does nothing: closing
@@ -32,6 +39,13 @@ public partial class SettingsWindow : Window
 
 		if (e.Handled)
 		{
+			return;
+		}
+
+		if (IsMacCloseKey(e.Key, e.KeyModifiers, PlatformDesign.Current))
+		{
+			e.Handled = true;
+			Close();
 			return;
 		}
 
