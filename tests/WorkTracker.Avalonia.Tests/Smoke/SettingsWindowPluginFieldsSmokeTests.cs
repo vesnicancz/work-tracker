@@ -133,7 +133,12 @@ public class SettingsWindowPluginFieldsSmokeTests
 	private static ConfigurationFieldViewModel Token(SettingsViewModel viewModel) =>
 		viewModel.Plugins.Items[0].ConfigurationFields.Single(f => f.Key == "Token");
 
-	private static RawInputModifiers Command => OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+	/// <summary>
+	/// The modifier of the editing shortcuts as the running platform has it: the headless one keeps
+	/// Control on macOS too. Both enums give the modifiers the same values.
+	/// </summary>
+	private static RawInputModifiers Command =>
+		(RawInputModifiers)(int)global::Avalonia.Application.Current!.PlatformSettings!.HotkeyConfiguration.CommandModifiers;
 
 	[Theory]
 	[InlineData(false)]
