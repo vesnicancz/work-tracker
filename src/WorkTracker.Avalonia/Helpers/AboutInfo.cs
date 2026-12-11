@@ -1,0 +1,83 @@
+using System.Runtime.InteropServices;
+using WorkTracker.Avalonia.Services;
+
+namespace WorkTracker.Avalonia.Helpers;
+
+/// <summary>
+/// What the About page says about the application and the system it runs on, and the line it copies
+/// for a bug report.
+/// </summary>
+public sealed record AboutInfo(string AppVersion, string Runtime, string OperatingSystem)
+{
+	public const string ProductName = "WorkTracker";
+
+	private const string RepositoryUrl = "https://github.com/vesnicancz/work-tracker";
+
+	/// <summary>
+	/// The user guide on the default branch, where it describes the released application.
+	/// </summary>
+	public static Uri UserGuideUri { get; } = new($"{RepositoryUrl}/blob/master/docs/user-guide.md");
+
+	/// <summary>
+	/// The application as it runs.
+	/// </summary>
+	public static AboutInfo Current { get; } = Create(
+		Application.AppInfo.DisplayVersion,
+		Environment.Version,
+		PlatformDesign.Current,
+		Environment.OSVersion.Version,
+		RuntimeInformation.OSDescription,
+		RuntimeInformation.OSArchitecture);
+
+	/// <summary>
+	/// The runtime and the system, as the page shows them under the version.
+	/// </summary>
+	public string SystemLine => $"{Runtime} · {OperatingSystem}";
+
+	/// <summary>
+	/// Everything on one line, not translated, to paste into a bug report.
+	/// </summary>
+	public string CopyLine => $"{ProductName} {AppVersion} · {Runtime} · {OperatingSystem}";
+
+	public static AboutInfo Create(
+		string appVersion,
+		Version runtimeVersion,
+		DesignPlatform platform,
+		Version osVersion,
+		string osDescription,
+		Architecture osArchitecture)
+	{
+		return new AboutInfo(appVersion, $".NET {runtimeVersion}", DescribeOperatingSystem(platform, osVersion, osDescription, osArchitecture));
+	}
+
+	/// <summary>
+	/// The name a user knows the system by. Windows 11 still reports itself as 10.0, so its build tells
+	/// the two apart; macOS is named by its version and its kind of processor; a Linux system by the
+	/// distribution, which .NET reads from <c>/etc/os-release</c> (or the kernel without one). On
+	/// Windows and Linux the processor is added where it is not the usual x64.
+	/// </summary>
+	public static string DescribeOperatingSystem(DesignPlatform platform, Version osVersion, string osDescription, Architecture osArchitecture)
+	{
+		var otherProcessor = osArchitecture == Architecture.X64 ? null : osArchitecture.ToString().ToLowerInvariant();
+		switch (platform)
+		{
+			case DesignPlatform.Windows:
+			{
+				var release = osVersion.Build >= 22000 ? 11 : 10;
+				var build = $"build {osVersion.Build}";
+				return $"Windows {release} ({(otherProcessor is null ? build : $"{build}, {otherProcessor}")})";
+			}
+			case DesignPlatform.MacOS:
+			{
+				var version = osVersion.Build > 0 ? osVersion.ToString(3) : osVersion.ToString(2);
+				var processor = osArchitecture == Architecture.Arm64 ? "Apple silicon" : "Intel";
+				return $"macOS {version} ({processor})";
+			}
+			default:
+			{
+				var name = string.IsNullOrWhiteSpace(osDescription) ? "Linux" : osDescription.Trim();
+				return otherProcessor is null ? name : $"{name} ({otherProcessor})";
+			}
+		}
+	}
+}

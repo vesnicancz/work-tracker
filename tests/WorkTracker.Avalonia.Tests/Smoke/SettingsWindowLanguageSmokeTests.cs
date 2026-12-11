@@ -34,7 +34,9 @@ public class SettingsWindowLanguageSmokeTests
 			NullLogger<SettingsViewModel>.Instance,
 			new Mock<IAutostartManager>().Object,
 			localization,
-			new Mock<IAppearanceService>().Object);
+			new Mock<IAppearanceService>().Object,
+			new Mock<IClipboardService>().Object,
+			TimeProvider.System);
 	}
 
 	[Fact]

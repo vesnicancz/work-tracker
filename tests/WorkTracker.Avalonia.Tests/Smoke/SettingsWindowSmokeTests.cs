@@ -10,6 +10,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using WorkTracker.Avalonia.Controls;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
@@ -34,6 +35,8 @@ public class SettingsWindowSmokeTests
 	private sealed class Context
 	{
 		public Mock<ISettingsOrchestrator> Orchestrator { get; } = new();
+
+		public Mock<IClipboardService> Clipboard { get; } = new();
 
 		/// <summary>
 		/// Every setting, autostart change and plugin the view model asked to store, in order.
@@ -72,7 +75,9 @@ public class SettingsWindowSmokeTests
 				NullLogger<SettingsViewModel>.Instance,
 				new Mock<IAutostartManager>().Object,
 				localization,
-				new Mock<IAppearanceService>().Object);
+				new Mock<IAppearanceService>().Object,
+				Clipboard.Object,
+				TimeProvider.System);
 		}
 	}
 
@@ -312,20 +317,30 @@ public class SettingsWindowSmokeTests
 	[Theory]
 	[InlineData("NavGeneral")]
 	[InlineData("NavPomodoro")]
+	[InlineData("NavAbout")]
 	public Task SettingDescriptions_ShowOnEveryLook(string page) => InWindow((window, _) =>
 	{
 		window.FindControl<ListBoxItem>(page)!.IsSelected = true;
 		window.UpdateLayout();
 		Descriptions(window).Should().NotBeEmpty().And.OnlyContain(text => text.IsEffectivelyVisible);
 
-		// The other look on top: whichever one runs, each hides the parts of the other platform
-		var otherLook = PlatformDesign.Current == DesignPlatform.MacOS ? "Windows" : "MacOS";
-		var styles = new Uri($"avares://WorkTracker.Avalonia/Resources/Platforms/{otherLook}/Styles.axaml");
-		window.Styles.Add(new StyleInclude(styles) { Source = styles });
-		window.UpdateLayout();
+		ApplyTheOtherLook(window);
 
 		Descriptions(window).Should().OnlyContain(text => text.IsEffectivelyVisible);
 	});
+
+	private static bool RunsTheMacLook => PlatformDesign.Current == DesignPlatform.MacOS;
+
+	/// <summary>
+	/// The other look on top: whichever one runs, each hides the parts of the other platform.
+	/// </summary>
+	private static void ApplyTheOtherLook(SettingsWindow window)
+	{
+		var otherLook = RunsTheMacLook ? "Windows" : "MacOS";
+		var styles = new Uri($"avares://WorkTracker.Avalonia/Resources/Platforms/{otherLook}/Styles.axaml");
+		window.Styles.Add(new StyleInclude(styles) { Source = styles });
+		window.UpdateLayout();
+	}
 
 	private static List<TextBlock> Descriptions(SettingsWindow window) =>
 		VisiblePages(window).Single().GetVisualDescendants().OfType<TextBlock>()
@@ -537,4 +552,68 @@ public class SettingsWindowSmokeTests
 
 	private static StackPanel FavoriteForm(SettingsWindow window) =>
 		window.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Classes.Contains("favoriteEditor"));
+
+	private static ScrollViewer AboutPage(SettingsWindow window)
+	{
+		window.FindControl<ListBoxItem>("NavAbout")!.IsSelected = true;
+		window.UpdateLayout();
+		return VisiblePages(window).Single();
+	}
+
+	private static bool OnlyOn(Control control, string platformClass) =>
+		control.GetSelfAndVisualAncestors().OfType<Control>().Any(ancestor => ancestor.Classes.Contains(platformClass));
+
+	private static List<string?> Keys(ScrollViewer page, Func<Border, bool> which) =>
+		page.GetVisualDescendants().OfType<Border>()
+			.Where(key => key.Classes.Contains("keycap") && which(key))
+			.Select(key => (key.Child as TextBlock)?.Text)
+			.ToList();
+
+	/// <summary>
+	/// Each look shows the keys of its own platform. The other look cannot be loaded over the running
+	/// one (the running one keeps hiding its counterpart's parts), so its keys are checked by the class
+	/// that shows them there.
+	/// </summary>
+	[Fact]
+	public Task About_Keycaps_AreNamedAsOnThePlatformOfTheLook() => InWindow((window, _) =>
+	{
+		string?[] windows = ["Ctrl", "Shift", "W", "Enter"];
+		string?[] mac = ["⌃", "⇧", "W", "↩"];
+		var page = AboutPage(window);
+
+		Keys(page, key => key.IsEffectivelyVisible).Should().Equal(RunsTheMacLook ? mac : windows);
+		Keys(page, key => OnlyOn(key, "winOnly")).Should().Equal(windows);
+		Keys(page, key => OnlyOn(key, "macOnly")).Should().Equal(mac);
+	});
+
+	[Fact]
+	public Task About_UserGuide_IsOneLinkToTheGuide_OnEachLook() => InWindow((window, _) =>
+	{
+		var page = AboutPage(window);
+		var links = page.GetVisualDescendants().OfType<HyperlinkButton>().ToList();
+
+		links.Should().OnlyContain(link => link.NavigateUri == AboutInfo.UserGuideUri);
+		links.Where(link => link.IsEffectivelyVisible).Should().ContainSingle();
+		links.Should().ContainSingle(link => OnlyOn(link, "winOnly"));
+		links.Should().ContainSingle(link => OnlyOn(link, "macOnly"));
+	});
+
+	[Fact]
+	public Task About_Copy_CopiesTheVersionLine_AndSaysSo() => InWindow((window, _, context) =>
+	{
+		context.Clipboard.Setup(c => c.SetTextAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
+		var page = AboutPage(window);
+		var copy = page.GetVisualDescendants().OfType<Button>()
+			.Single(button => button.IsEffectivelyVisible && AutomationProperties.GetName(button) == LocalizationService.Instance["CopyVersionInfo"]);
+		var center = copy.TranslatePoint(new Point(copy.Bounds.Width / 2, copy.Bounds.Height / 2), window)!.Value;
+
+		window.MouseDown(center, MouseButton.Left);
+		window.MouseUp(center, MouseButton.Left);
+		window.UpdateLayout();
+
+		context.Clipboard.Verify(c => c.SetTextAsync(AboutInfo.Current.CopyLine), Times.Once);
+		copy.GetVisualDescendants().OfType<TextBlock>()
+			.Where(text => text.IsEffectivelyVisible)
+			.Should().ContainSingle().Which.Text.Should().Be(LocalizationService.Instance["VersionInfoCopied"]);
+	});
 }

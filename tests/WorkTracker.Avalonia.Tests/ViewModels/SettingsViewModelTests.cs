@@ -79,7 +79,9 @@ public class SettingsViewModelTests
 				NullLogger<SettingsViewModel>.Instance,
 				Autostart.Object,
 				Localization.Object,
-				Appearance.Object);
+				Appearance.Object,
+				new Mock<IClipboardService>().Object,
+				TimeProvider.System);
 		}
 	}
 
@@ -229,11 +231,11 @@ public class SettingsViewModelTests
 	public void SelectedLanguage_Changed_RefreshesTheVersionLine()
 	{
 		var vm = new Harness().CreateViewModel();
-		using var monitor = vm.Monitor();
+		using var monitor = vm.About.Monitor();
 
 		vm.Appearance.SelectedLanguage = vm.Appearance.AvailableLanguages.First(o => o.Code == "en");
 
-		monitor.Should().RaisePropertyChangeFor(x => x.AppVersionDisplay);
+		monitor.Should().RaisePropertyChangeFor(x => x.VersionText);
 	}
 
 	#endregion

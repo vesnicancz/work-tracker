@@ -594,11 +594,67 @@
     <Style Selector="TextBlock.cycleLength">
         <Setter Property="FontSize" Value="11" />
     </Style>
-    <Style Selector="Button.settingButton">
+    <Style Selector=":is(Button).settingButton">
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Height" Value="24" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <!-- About: a header without a card, the version and the system under the name, and two buttons -->
+    <Style Selector="Border.aboutApp">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="4,2,4,4" />
+    </Style>
+    <Style Selector="Image.appIcon">
+        <Setter Property="Width" Value="84" />
+        <Setter Property="Height" Value="84" />
+    </Style>
+    <Style Selector="StackPanel.versionLine">
+        <Setter Property="Orientation" Value="Vertical" />
+        <Setter Property="Spacing" Value="2" />
+    </Style>
+    <Style Selector="StackPanel.versionLine > TextBlock.systemInfo">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+    </Style>
+    <Style Selector="StackPanel.aboutButtons">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="8" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+    <Style Selector="StackPanel.buttonContent">
+        <Setter Property="Spacing" Value="5" />
+    </Style>
+    <Style Selector="StackPanel.buttonContent > wt|Icon">
+        <Setter Property="Size" Value="14" />
+    </Style>
+    <Style Selector="StackPanel.keys">
+        <Setter Property="Spacing" Value="3" />
+    </Style>
+    <!-- The hairline frame and a line under it for the key's shadow -->
+    <Style Selector="Border.keycap">
+        <Setter Property="MinWidth" Value="22" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Padding" Value="5,0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="BorderThickness" Value="0.5,0.5,0.5,1.5" />
+    </Style>
+    <Style Selector="Border.keycap > TextBlock">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <!-- The quick reference: a small accent icon at the top of each row -->
+    <Style Selector="Border.formGroup.joined Border.formRow.setting">
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Grid.overview > wt|Icon">
+        <Setter Property="Size" Value="16" />
+        <Setter Property="Margin" Value="0,1,10,0" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
     </Style>
 
     <!-- A switch without text: 32 by 19, with a white knob -->

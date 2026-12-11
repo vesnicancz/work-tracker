@@ -436,12 +436,13 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 
 **O aplikaci**:
 
-- Název aplikace a **verze** (`AppInfo.DisplayVersion`).
-- **Klávesové zkratky**:
-  - `Ctrl + Shift + W` — globální hotkey pro rychlé vytvoření work itemu (funguje i když okno není v popředí). Na Linuxu závisí na desktop portálu — viz [Globální zkratka na Linuxu](#globální-zkratka-na-linuxu); na macOS je to Control+Shift+W — viz [Globální zkratka na macOS](#globální-zkratka-na-macos).
-  - `Enter` — v textboxu rychlého startu potvrdí a spustí záznam.
-- **Stručný přehled** — bullet seznam základních funkcí (jak začít trackovat, formát Jira kódu, k čemu jsou oblíbené, odesílání worklogů, system tray).
-- **Systém** — runtime verze (.NET), platforma (OS), UI framework.
+- Ikona aplikace, název, **verze** a pod ní verze .NET a systému (např. „.NET 10.0.1 · Windows 11 (build 26100)“, na macOS „macOS 26.1 (Apple silicon)“, na Linuxu název distribuce).
+- **Uživatelská příručka** otevře tenhle dokument na GitHubu v prohlížeči. Na Windows a Linuxu je to odkaz v řádku *Související odkazy* pod kartou aplikace, na macOS tlačítko pod verzí.
+- **Kopírovat** (na macOS **Kopírovat informace o verzi**) dá do schránky verzi aplikace, .NET a systému na jeden řádek, např. `WorkTracker 1.6.0 · .NET 10.0.1 · Windows 11 (build 26100)`, aby šel vložit do hlášení chyby. Tlačítko pak na dvě sekundy ukáže „Zkopírováno“.
+- **Klávesové zkratky** jako klávesy:
+  - `Ctrl` `Shift` `W` (na macOS `⌃` `⇧` `W`) — globální zkratka pro nový záznam práce, funguje i se skrytým oknem. Na Linuxu ji přiděluje desktop a může být jiná — viz [Globální zkratka na Linuxu](#globální-zkratka-na-linuxu); na macOS viz [Globální zkratka na macOS](#globální-zkratka-na-macos).
+  - `Enter` (na macOS `↩`) — ve vstupním poli spustí sledování.
+- **Stručný přehled** — jak spustit sledování, jak se pozná tiket, odkud spustíš oblíbené, kam se odesílají záznamy a co umí ikona v oznamovací oblasti (na macOS v menu baru).
 
 Okno nemá tlačítka Uložit a Zrušit: každá změna se uloží a projeví hned, jak ji uděláš, a okno pak stačí zavřít. Výjimkou jsou pole konfigurace pluginu, ta se uloží až tlačítkem **Použít** na jeho kartě (viz [Konfigurace pluginů](#konfigurace-pluginů)). Když se změnu uložit nepodaří, okno dole vypíše proč.
 
