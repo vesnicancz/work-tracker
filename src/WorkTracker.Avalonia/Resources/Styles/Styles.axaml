@@ -1141,8 +1141,7 @@
     <Style Selector="StackPanel.favoriteEditor">
         <Setter Property="Spacing" Value="12" />
     </Style>
-    <Style Selector="StackPanel.editorButtons">
-        <Setter Property="Orientation" Value="Horizontal" />
+    <Style Selector=":is(StackPanel).editorButtons">
         <Setter Property="Spacing" Value="8" />
         <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>

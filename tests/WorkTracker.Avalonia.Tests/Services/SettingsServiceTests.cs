@@ -303,6 +303,20 @@ public class SettingsServiceTests : IDisposable
 		sut.Settings.Pomodoro.PomodorosBeforeLongBreak.Should().Be(PomodoroSettings.MaxPomodoros);
 	}
 
+	[Fact]
+	public void Constructor_NullInPlaceOfAnObject_UsesItsDefaultAndKeepsTheRest()
+	{
+		WriteRawSettingsFile(
+			"""{"Appearance": "Dark", "Pomodoro": null, "FavoriteWorkItems": null, "SubmissionModeByProvider": null}""");
+
+		var sut = CreateSut();
+
+		sut.Settings.Appearance.Should().Be(AppearanceMode.Dark);
+		sut.Settings.Pomodoro.WorkMinutes.Should().Be(new PomodoroSettings().WorkMinutes);
+		sut.Settings.FavoriteWorkItems.Should().BeEmpty();
+		sut.Settings.SubmissionModeByProvider.Should().BeEmpty();
+	}
+
 	#endregion
 
 	#region Tray icon click

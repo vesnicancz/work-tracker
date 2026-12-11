@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
@@ -364,6 +366,39 @@ public class WindowSmokeTests
 
 		window.Result.Should().BeFalse();
 	});
+
+	[Theory]
+	[InlineData(MessageBoxButtons.Ok, Key.Enter, true)]
+	[InlineData(MessageBoxButtons.Ok, Key.Escape, true)]
+	[InlineData(MessageBoxButtons.YesNo, Key.Enter, true)]
+	[InlineData(MessageBoxButtons.YesNo, Key.Escape, false)]
+	[InlineData(MessageBoxButtons.RetryClose, Key.Enter, true)]
+	[InlineData(MessageBoxButtons.RetryClose, Key.Escape, false)]
+	public Task MessageBoxWindow_EnterAndEscape_AnswerIt(MessageBoxButtons buttons, Key key, bool expected)
+		=> UiThread.Dispatch(() =>
+		{
+			var window = new MessageBoxWindow("Title", "Message", buttons);
+			var closed = false;
+			window.Closed += (_, _) => closed = true;
+			window.Show();
+
+			window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null);
+
+			closed.Should().BeTrue();
+			window.Result.Should().Be(expected);
+		});
+
+	[Theory]
+	[InlineData(Key.Back, KeyModifiers.None, DesignPlatform.MacOS, true)]
+	[InlineData(Key.Back, KeyModifiers.Meta, DesignPlatform.MacOS, true)]
+	[InlineData(Key.Back, KeyModifiers.Shift, DesignPlatform.MacOS, false)]
+	[InlineData(Key.Back, KeyModifiers.None, DesignPlatform.Windows, false)]
+	[InlineData(Key.Back, KeyModifiers.None, DesignPlatform.Linux, false)]
+	[InlineData(Key.A, KeyModifiers.None, DesignPlatform.MacOS, false)]
+	public void BackspaceDeletesARow_OnlyOnMacOS(Key key, KeyModifiers modifiers, DesignPlatform platform, bool expected)
+	{
+		MainWindow.IsMacDeleteKey(key, modifiers, platform).Should().Be(expected);
+	}
 
 	[Fact]
 	public Task Dialogs_OpenInEveryVariant() => UiThread.Dispatch(() =>
