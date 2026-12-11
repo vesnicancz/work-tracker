@@ -356,12 +356,6 @@ Time: {2}</value>
   <data name="PluginName" xml:space="preserve">
     <value>Name</value>
   </data>
-  <data name="PluginVersion" xml:space="preserve">
-    <value>Version</value>
-  </data>
-  <data name="PluginAuthor" xml:space="preserve">
-    <value>Author</value>
-  </data>
   <data name="PluginConnection" xml:space="preserve">
     <value>Connection details</value>
   </data>
@@ -382,6 +376,39 @@ Time: {2}</value>
   </data>
   <data name="NoPluginsAvailable" xml:space="preserve">
     <value>No plugins available</value>
+  </data>
+  <data name="PluginKindWorklogUpload" xml:space="preserve">
+    <value>Worklog upload</value>
+  </data>
+  <data name="PluginKindWorkSuggestion" xml:space="preserve">
+    <value>Work suggestions</value>
+  </data>
+  <data name="PluginKindControlAndIndication" xml:space="preserve">
+    <value>Control and indication</value>
+  </data>
+  <data name="PluginVersionLine" xml:space="preserve">
+    <value>Version {0} · {1}</value>
+  </data>
+  <data name="ConnectionTestSucceeded" xml:space="preserve">
+    <value>Connection works</value>
+  </data>
+  <data name="ConnectionTestFailed" xml:space="preserve">
+    <value>Connection failed</value>
+  </data>
+  <data name="PluginTestInitializationFailed" xml:space="preserve">
+    <value>The plugin couldn't start with this configuration.</value>
+  </data>
+  <data name="RevealSecret" xml:space="preserve">
+    <value>Show the typed value</value>
+  </data>
+  <data name="StoredSecretHidden" xml:space="preserve">
+    <value>A stored value is never shown. Type a new one to replace it.</value>
+  </data>
+  <data name="ConnectionSecretHint" xml:space="preserve">
+    <value>A secret is never shown, only copied.</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Couldn't copy</value>
   </data>
 
   <!-- Tray Menu -->
@@ -578,7 +605,7 @@ Time: {2}</value>
   <data name="CopyVersionInfo" xml:space="preserve">
     <value>Copy version info</value>
   </data>
-  <data name="VersionInfoCopied" xml:space="preserve">
+  <data name="Copied" xml:space="preserve">
     <value>Copied</value>
   </data>
   <data name="UserGuide" xml:space="preserve">

@@ -194,7 +194,7 @@ dotnet publish plugins/WorkTracker.Plugin.FileDump -c Debug \
   -o src/WorkTracker.Avalonia/bin/Debug/net10.0/plugins/WorkTracker.Plugin.FileDump
 ```
 
-Spusť Avalonia aplikaci — plugin se objeví v **Nastavení → Pluginy** jako „File Dump“, zatím vypnutý. Vyber ho, zaškrtni **Povolit plugin**, zadej cestu k souboru, klikni na **Otestovat připojení** (test běží s neuloženými hodnotami z formuláře) a ulož. Pak v hlavním okně klikni na **Odeslat záznamy práce**, vyber „File Dump“ a odešli.
+Spusť Avalonia aplikaci — plugin se objeví v **Nastavení → Pluginy** jako „File Dump“, zatím vypnutý. Otevři ho, zapni jeho přepínač, zadej cestu k souboru, klikni na **Otestovat připojení** (test běží s neuloženými hodnotami z formuláře) a pak na **Použít**. Pak v hlavním okně klikni na **Odeslat záznamy práce**, vyber „File Dump“ a odešli.
 
 ---
 
@@ -315,14 +315,15 @@ public override PluginMetadata Metadata => new()
     Author = "Tvé jméno nebo tým",
     Description = "Krátký popis v češtině.",
     Website = "https://github.com/user/repo",
-    IconName = "calendar",                 // logický název ikony GUI; zatím jen u suggestion pluginů
+    IconName = "calendar",                 // ikona Lucide na dlaždici pluginu (volitelné)
+    IconColor = "#E8590C",                 // barva dlaždice, "#RRGGBB" nebo "#RGB" (volitelné)
     Tags = ["tag1", "tag2"],
 };
 ```
 
 **`Id` je kritický** — používá se pro persistenci konfigurace, enabled state, reference z UI. Jakmile plugin vydáš, **nezměň Id** — uživatelé by ztratili konfiguraci. Vhodná konvence: `{doména}.{funkce}`, např. `tempo.worklog`, `jira.suggestions`.
 
-**`IconName`** je hint pro Avalonia UI. Zatím ho používají jen suggestion pluginy — ikona jejich skupiny v dialogu Návrhy (bez něj `lightbulb`). Je to logický název z registru ikon GUI (`Icon` v `src/WorkTracker.Avalonia/Controls/Icon.cs`), např. `calendar`, `ticket`, `lightbulb`; neznámý název zobrazí výchozí žárovku.
+**`IconName`** a **`IconColor`** dávají pluginu dlaždici v **Nastavení → Pluginy**: bílou ikonu na barevném čtverci se zaoblením. `IconName` je název z registru ikon GUI (`Icon` v `src/WorkTracker.Avalonia/Controls/Icon.cs`), u dodávaných pluginů přímo název ikony [Lucide](https://lucide.dev) (`clock-arrow-up`, `calendar`, `lightbulb`, `bot`…). Registr zná jen ikony, které aplikace přibalí; neznámý nebo chybějící název nakreslí skládačku (`puzzle`). `IconColor` je neprůhledná barva `#RRGGBB` nebo `#RGB`; chybějící, pojmenovaná nebo průhledná barva dá šedou dlaždici. Suggestion pluginy mají `IconName` i na své záložce v panelu Návrhy (bez něj žárovka). `Plugin.Abstractions` dává pluginu aplikace, takže plugin, který `IconColor` nastavuje, potřebuje aplikaci, jejíž abstrakce tu vlastnost už mají; ve starší selže už čtení jeho metadat.
 
 ---
 

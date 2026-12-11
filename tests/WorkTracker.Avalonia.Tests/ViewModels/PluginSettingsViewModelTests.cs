@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
@@ -15,6 +16,8 @@ public class PluginSettingsViewModelTests
 	{
 		public Mock<ISettingsOrchestrator> Orchestrator { get; } = new();
 		public Mock<ILocalizationService> Localization { get; } = new();
+		public Mock<IClipboardService> Clipboard { get; } = new();
+		public FakeTimeProvider Time { get; } = new();
 
 		/// <summary>
 		/// Every entry the view model asked to apply, in order.
@@ -30,11 +33,13 @@ public class PluginSettingsViewModelTests
 				.ReturnsAsync([]);
 			Localization.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
 				.Returns((string key, object[] args) => $"{key}: {string.Join(", ", args)}");
+			Localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
+			Clipboard.Setup(c => c.SetTextAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
 		}
 
 		public PluginSettingsViewModel CreateViewModel()
 		{
-			return new PluginSettingsViewModel(Orchestrator.Object, Localization.Object, NullLogger.Instance);
+			return new PluginSettingsViewModel(Orchestrator.Object, Localization.Object, new ClipboardCopy(Clipboard.Object, Time, NullLogger.Instance), NullLogger.Instance);
 		}
 
 		public void ApplyReturns(params string[] errors)
@@ -54,6 +59,134 @@ public class PluginSettingsViewModelTests
 
 		return new PluginSettingsEntry(plugin.Object, isEnabled, configuration.ToDictionary(c => c.Key, c => c.Value));
 	}
+
+	private static Mock<T> Plugin<T>(string id) where T : class, IPlugin
+	{
+		var plugin = new Mock<T>();
+		plugin.Setup(p => p.Metadata).Returns(MockPluginFactory.CreateMetadata(id, id));
+		plugin.Setup(p => p.GetConfigurationFields()).Returns([]);
+		return plugin;
+	}
+
+	private static PluginSettingsEntry Entry(IPlugin plugin) => new(plugin, false, new Dictionary<string, string>());
+
+	#region Groups and selection
+
+	[Fact]
+	public void Groups_FollowTheInterfaceOfEachPlugin_InAFixedOrder()
+	{
+		var vm = new Harness(
+			Entry(Plugin<IStatusIndicatorPlugin>("luxafor").Object),
+			Entry(MockPluginFactory.CreateSuggestionPlugin("jira", "Jira").Object),
+			Entry(MockPluginFactory.CreateWorklogPlugin("tempo", "Tempo").Object),
+			Entry(Plugin<IRemoteControlPlugin>("mcp").Object),
+			Entry(MockPluginFactory.CreatePlugin("unknown", "Unknown").Object)).CreateViewModel();
+
+		vm.Groups.Select(g => (g.Kind, g.Title, Ids: string.Join(",", g.Items.Select(i => i.Plugin.Metadata.Id))))
+			.Should().Equal(
+				(PluginKind.WorklogUpload, "PluginKindWorklogUpload", "tempo"),
+				(PluginKind.WorkSuggestion, "PluginKindWorkSuggestion", "jira"),
+				(PluginKind.ControlAndIndication, "PluginKindControlAndIndication", "luxafor,mcp,unknown"));
+	}
+
+	[Fact]
+	public void APluginWithTwoKinds_IsListedOnce_UnderTheFirst()
+	{
+		var both = Plugin<IWorklogUploadPlugin>("both");
+		both.As<IWorkSuggestionPlugin>();
+
+		var vm = new Harness(Entry(both.Object)).CreateViewModel();
+
+		vm.Groups.Should().ContainSingle().Which.Kind.Should().Be(PluginKind.WorklogUpload);
+		vm.Items.Should().ContainSingle();
+	}
+
+	[Fact]
+	public void Groups_WithoutAPlugin_AreLeftOut()
+	{
+		var vm = new Harness(Entry(MockPluginFactory.CreateSuggestionPlugin("jira", "Jira").Object)).CreateViewModel();
+
+		vm.Groups.Should().ContainSingle().Which.Kind.Should().Be(PluginKind.WorkSuggestion);
+	}
+
+	[Fact]
+	public void Rows_AreEachHeadingFollowedByItsPlugins()
+	{
+		var vm = new Harness(
+			Entry(Plugin<IStatusIndicatorPlugin>("luxafor").Object),
+			Entry(MockPluginFactory.CreateWorklogPlugin("tempo", "Tempo").Object)).CreateViewModel();
+
+		vm.Rows.Should().Equal(vm.Groups[0], vm.Groups[0].Items[0], vm.Groups[1], vm.Groups[1].Items[0]);
+	}
+
+	[Fact]
+	public void TheFirstPluginListed_IsSelected()
+	{
+		var vm = new Harness(
+			Entry(Plugin<IStatusIndicatorPlugin>("luxafor").Object),
+			Entry(MockPluginFactory.CreateWorklogPlugin("tempo", "Tempo").Object)).CreateViewModel();
+
+		vm.SelectedItem!.Plugin.Metadata.Id.Should().Be("tempo");
+		vm.IsDetailOpen.Should().BeFalse();
+	}
+
+	[Fact]
+	public void WithoutPlugins_NothingIsListedOrSelected()
+	{
+		var vm = new Harness().CreateViewModel();
+
+		vm.HasPlugins.Should().BeFalse();
+		vm.Groups.Should().BeEmpty();
+		vm.Rows.Should().BeEmpty();
+		vm.SelectedItem.Should().BeNull();
+		vm.ApplyCommand.CanExecute(null).Should().BeFalse();
+		vm.TestConnectionCommand.CanExecute(null).Should().BeFalse();
+	}
+
+	[Fact]
+	public void RefreshTexts_RenamesTheGroups()
+	{
+		var harness = new Harness(Entry("a"));
+		var vm = harness.CreateViewModel();
+		harness.Localization.Setup(l => l["PluginKindControlAndIndication"]).Returns("Ovládání a indikace");
+
+		vm.RefreshTexts();
+
+		vm.Groups.Single().Title.Should().Be("Ovládání a indikace");
+	}
+
+	[Fact]
+	public void OpeningAPlugin_SelectsItAndOpensItsPage_AndClosingGoesBack()
+	{
+		var vm = new Harness(Entry("a"), Entry("b")).CreateViewModel();
+
+		vm.OpenDetailCommand.Execute(vm.Items[1]);
+
+		vm.SelectedItem.Should().Be(vm.Items[1]);
+		vm.IsDetailOpen.Should().BeTrue();
+
+		vm.CloseDetail().Should().BeTrue();
+		vm.IsDetailOpen.Should().BeFalse();
+		vm.SelectedItem.Should().Be(vm.Items[1], "going back keeps the plugin to put the focus on");
+		vm.CloseDetail().Should().BeFalse("there was nothing to go back from");
+	}
+
+	[Fact]
+	public void GoingBack_KeepsTheEditsOfThePlugin()
+	{
+		var vm = new Harness(Entry("a")).CreateViewModel();
+		vm.OpenDetailCommand.Execute(vm.Items[0]);
+		vm.Items[0].ConfigurationFields.First().Value = "edited";
+
+		vm.CloseDetailCommand.Execute(null);
+		vm.OpenDetailCommand.Execute(vm.Items[0]);
+
+		vm.Items[0].ConfigurationFields.First().Value.Should().Be("edited");
+		vm.Items[0].HasPendingChanges.Should().BeTrue();
+		vm.ApplyCommand.CanExecute(null).Should().BeTrue();
+	}
+
+	#endregion
 
 	#region Pending changes
 
@@ -420,9 +553,9 @@ public class PluginSettingsViewModelTests
 		}
 	}
 
-	private static TaskCompletionSource<string> TestConnectionWaits(Harness harness, List<IProgress<string>?> progress)
+	private static TaskCompletionSource<ConnectionTestResult> TestConnectionWaits(Harness harness, List<IProgress<string>?> progress)
 	{
-		var result = new TaskCompletionSource<string>();
+		var result = new TaskCompletionSource<ConnectionTestResult>();
 		harness.Orchestrator
 			.Setup(o => o.TestConnectionAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
 			.Callback((PluginSettingsEntry _, IProgress<string>? reporter, CancellationToken _) => progress.Add(reporter))
@@ -430,29 +563,101 @@ public class PluginSettingsViewModelTests
 		return result;
 	}
 
+	private static PluginSettingsEntry TestableEntry(string id) => Entry(MockPluginFactory.CreateTestablePlugin(id, id).Object);
+
 	[Fact]
-	public Task TestConnection_WhileTheSameCardIsSelected_ShowsProgressAndResult() => InlineContext(async () =>
+	public void TestConnection_IsOfferedOnlyForAPluginThatCanTest()
 	{
-		var harness = new Harness(Entry("a"), Entry("b"));
+		var vm = new Harness(TestableEntry("a"), Entry("b")).CreateViewModel();
+
+		vm.SelectedItem = vm.Items[0];
+		vm.TestConnectionCommand.CanExecute(null).Should().BeTrue();
+
+		vm.SelectedItem = vm.Items[1];
+		vm.TestConnectionCommand.CanExecute(null).Should().BeFalse();
+	}
+
+	[Fact]
+	public Task TestConnection_ShowsProgressThenSuccess() => InlineContext(async () =>
+	{
+		var harness = new Harness(TestableEntry("a"));
 		var progress = new List<IProgress<string>?>();
 		var result = TestConnectionWaits(harness, progress);
 		var vm = harness.CreateViewModel();
 
 		var testing = vm.TestConnectionCommand.ExecuteAsync(null);
+
+		vm.TestState.Should().Be(ConnectionTestState.Testing);
+		vm.IsTestingConnection.Should().BeTrue();
+		vm.HasTestMessage.Should().BeFalse();
+		vm.TestConnectionCommand.CanExecute(null).Should().BeFalse("one test runs at a time");
+
 		progress.Single()!.Report("signing in");
+		vm.TestMessage.Should().Be("signing in");
 
-		vm.TestConnectionResult.Should().Be("signing in");
-
-		result.SetResult("connected");
+		result.SetResult(ConnectionTestResult.Success);
 		await testing;
 
-		vm.TestConnectionResult.Should().Be("connected");
+		vm.TestState.Should().Be(ConnectionTestState.Succeeded);
+		vm.HasTestSucceeded.Should().BeTrue();
+		vm.HasTestFailed.Should().BeFalse();
+		vm.IsTestingConnection.Should().BeFalse();
+		vm.HasTestMessage.Should().BeFalse("the progress is gone with the test");
 	});
+
+	[Fact]
+	public async Task TestConnection_Failed_ShowsWhy()
+	{
+		var harness = new Harness(TestableEntry("a"));
+		harness.Orchestrator
+			.Setup(o => o.TestConnectionAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(ConnectionTestResult.Failure("401 Unauthorized"));
+		var vm = harness.CreateViewModel();
+
+		await vm.TestConnectionCommand.ExecuteAsync(null);
+
+		vm.TestState.Should().Be(ConnectionTestState.Failed);
+		vm.HasTestFailed.Should().BeTrue();
+		vm.HasTestResult.Should().BeTrue();
+		vm.TestMessage.Should().Be("401 Unauthorized");
+	}
+
+	[Fact]
+	public async Task TestConnection_WhenItThrows_ShowsTheMessageAsAFailure()
+	{
+		var harness = new Harness(TestableEntry("a"));
+		harness.Orchestrator
+			.Setup(o => o.TestConnectionAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new HttpRequestException("no route to host"));
+		var vm = harness.CreateViewModel();
+
+		await vm.TestConnectionCommand.ExecuteAsync(null);
+
+		vm.HasTestFailed.Should().BeTrue();
+		vm.TestMessage.Should().Be("no route to host");
+	}
+
+	[Fact]
+	public async Task TestResult_IsClearedWhenAnotherPluginIsSelected()
+	{
+		var harness = new Harness(TestableEntry("a"), TestableEntry("b"));
+		harness.Orchestrator
+			.Setup(o => o.TestConnectionAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(ConnectionTestResult.Failure("nope"));
+		var vm = harness.CreateViewModel();
+		await vm.TestConnectionCommand.ExecuteAsync(null);
+
+		vm.SelectedItem = vm.Items[1];
+
+		vm.TestState.Should().Be(ConnectionTestState.None);
+		vm.HasTestResult.Should().BeFalse();
+		vm.TestMessage.Should().BeNull();
+	}
 
 	[Fact]
 	public Task TestConnection_AfterAnotherCardIsSelected_ShowsNeitherProgressNorResult() => InlineContext(async () =>
 	{
-		var harness = new Harness(Entry("a"), Entry("b"));
+		var harness = new Harness(TestableEntry("a"), TestableEntry("b"));
 		var progress = new List<IProgress<string>?>();
 		var result = TestConnectionWaits(harness, progress);
 		var vm = harness.CreateViewModel();
@@ -461,13 +666,95 @@ public class PluginSettingsViewModelTests
 		vm.SelectedItem = vm.Items[1];
 		progress.Single()!.Report("signing in");
 
-		vm.TestConnectionResult.Should().BeNull("the progress belongs to the card no longer shown");
+		vm.TestMessage.Should().BeNull("the progress belongs to the card no longer shown");
 
-		result.SetResult("connected");
+		result.SetResult(ConnectionTestResult.Failure("connected elsewhere"));
 		await testing;
 
-		vm.TestConnectionResult.Should().BeNull("the result belongs to the card no longer shown");
+		vm.TestState.Should().Be(ConnectionTestState.None, "the result belongs to the card no longer shown");
+		vm.TestMessage.Should().BeNull();
 	});
+
+	[Fact]
+	public Task TestConnection_StillRunning_ShowsAgainWithItsLatestMessage_WhenItsPluginIsSelectedAgain() => InlineContext(async () =>
+	{
+		var harness = new Harness(TestableEntry("a"), TestableEntry("b"));
+		var progress = new List<IProgress<string>?>();
+		var result = TestConnectionWaits(harness, progress);
+		var vm = harness.CreateViewModel();
+		var tested = vm.SelectedItem!;
+		var other = vm.Items.Single(item => item != tested);
+
+		var testing = vm.TestConnectionCommand.ExecuteAsync(null);
+		progress.Single()!.Report("Open browser and enter code: ABCD");
+		vm.SelectedItem = other;
+		progress.Single()!.Report("Waiting for the sign-in");
+
+		vm.IsTestingConnection.Should().BeFalse("the test is not of the plugin shown");
+		vm.TestMessage.Should().BeNull();
+
+		vm.SelectedItem = tested;
+
+		vm.IsTestingConnection.Should().BeTrue();
+		vm.TestMessage.Should().Be("Waiting for the sign-in");
+
+		vm.SelectedItem = other;
+		result.SetResult(ConnectionTestResult.Success);
+		await testing;
+		vm.HasTestResult.Should().BeFalse("the result lands only on the plugin tested");
+
+		vm.SelectedItem = tested;
+		vm.TestState.Should().Be(ConnectionTestState.None, "a finished test is not running any more");
+	});
+
+	#endregion
+
+	#region Connection details
+
+	private static PluginSettingsEntry EntryWithConnectionDetails(Mock<IPlugin> plugin, params PluginConnectionDetail[] details)
+	{
+		plugin.As<IConnectionDetailsProvider>().Setup(p => p.GetConnectionDetails(It.IsAny<IReadOnlyDictionary<string, string>>())).Returns(details);
+		return Entry(plugin.Object);
+	}
+
+	[Fact]
+	public async Task CopyingAConnectionDetail_CopiesTheValue_AndConfirmsItOnThatRowForTwoSeconds()
+	{
+		var harness = new Harness(EntryWithConnectionDetails(MockPluginFactory.CreatePlugin("mcp", "MCP"),
+			new PluginConnectionDetail("URL", "http://localhost:5000"),
+			new PluginConnectionDetail("Authorization", "Bearer secret", IsSecret: true)));
+		var vm = harness.CreateViewModel();
+		var rows = vm.Items[0].ConnectionDetailRows;
+
+		var copying = vm.CopyConnectionDetailCommand.ExecuteAsync(rows[1]);
+
+		harness.Clipboard.Verify(c => c.SetTextAsync("Bearer secret"), Times.Once);
+		rows[1].Copy.IsCopied.Should().BeTrue();
+		rows[0].Copy.IsIdle.Should().BeTrue("only the row that was copied says so");
+
+		harness.Time.Advance(ClipboardCopy.FeedbackDuration);
+		await copying;
+		rows[1].Copy.IsIdle.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task CopyingAConnectionDetail_WhenTheClipboardFails_SaysSo()
+	{
+		var harness = new Harness(EntryWithConnectionDetails(MockPluginFactory.CreatePlugin("mcp", "MCP"),
+			new PluginConnectionDetail("URL", "http://localhost:5000")));
+		harness.Clipboard.Setup(c => c.SetTextAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException("busy"));
+		var vm = harness.CreateViewModel();
+		var row = vm.Items[0].ConnectionDetailRows.Single();
+
+		var copying = vm.CopyConnectionDetailCommand.ExecuteAsync(row);
+
+		row.Copy.IsFailed.Should().BeTrue();
+		row.Copy.IsCopied.Should().BeFalse();
+
+		harness.Time.Advance(ClipboardCopy.FeedbackDuration);
+		await copying;
+		row.Copy.IsIdle.Should().BeTrue();
+	}
 
 	#endregion
 }

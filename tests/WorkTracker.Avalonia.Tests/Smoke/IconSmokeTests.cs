@@ -11,6 +11,10 @@ public partial class IconSmokeTests
 	[GeneratedRegex(@"(?:\bSymbol\s*=\s*|\bRenderMenuIcon\(|\bShowNotification\(message,\s*|\bIconName\s*\?\?\s*)""([^""{]+)""")]
 	private static partial Regex SymbolUse();
 
+	// The icon a plugin asks for in its metadata
+	[GeneratedRegex(@"\bIconName\s*=\s*""([^""]+)""")]
+	private static partial Regex PluginIcon();
+
 	[Fact]
 	public Task EverySymbol_HasAGeometryInsideTheGrid() => UiThread.Dispatch(() =>
 	{
@@ -35,8 +39,24 @@ public partial class IconSmokeTests
 			.Where(path => !path.Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin"))
 			.SelectMany(path => SymbolUse().Matches(File.ReadAllText(path)).Select(m => (File: Path.GetFileName(path), Symbol: m.Groups[1].Value)))
 			.ToList();
-		used.Select(use => use.File).Should().Contain(["MainWindow.axaml", "SettingsWindow.axaml.cs", "TrayIconService.cs", "NotificationService.cs", "WorkSuggestionOrchestrator.cs"]);
+		used.Select(use => use.File).Should().Contain(["MainWindow.axaml", "PluginSettingsPageWindows.axaml", "TrayIconService.cs", "NotificationService.cs", "WorkSuggestionOrchestrator.cs"]);
 
+		used.Where(use => !Icon.Symbols.Contains(use.Symbol, StringComparer.OrdinalIgnoreCase))
+			.Select(use => $"{use.Symbol} ({use.File})")
+			.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void TheIconOfEveryBundledPlugin_IsInTheRegistry()
+	{
+		var plugins = Path.GetFullPath(Path.Combine(DesignTokensSmokeTests.AvaloniaProjectDirectory(), "..", "..", "plugins"));
+		var used = Directory.EnumerateFiles(plugins, "*.cs", SearchOption.AllDirectories)
+			.Where(path => !path.Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin"))
+			.SelectMany(path => PluginIcon().Matches(File.ReadAllText(path)).Select(m => (File: Path.GetFileName(path), Symbol: m.Groups[1].Value)))
+			.ToList();
+		used.Should().HaveCountGreaterThanOrEqualTo(8, "every bundled plugin has a tile of its own");
+
+		// A name the registry doesn't know would fall back to the puzzle piece without a word
 		used.Where(use => !Icon.Symbols.Contains(use.Symbol, StringComparer.OrdinalIgnoreCase))
 			.Select(use => $"{use.Symbol} ({use.File})")
 			.Should().BeEmpty();

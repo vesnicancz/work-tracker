@@ -627,14 +627,14 @@ public class SettingsViewModelTests
 		harness.Orchestrator
 			.Setup(o => o.TestConnectionAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
 			.Callback((PluginSettingsEntry entry, IProgress<string>? _, CancellationToken _) => tested = entry)
-			.ReturnsAsync("✓ Connection successful");
+			.ReturnsAsync(ConnectionTestResult.Success);
 		var vm = harness.CreateViewModel();
 
 		vm.Plugins.Items[0].Configuration["Color"] = "Unsaved";
 		await vm.Plugins.TestConnectionCommand.ExecuteAsync(null);
 
 		tested!.Configuration.Should().Contain("Color", "Unsaved");
-		vm.Plugins.TestConnectionResult.Should().Be("✓ Connection successful");
+		vm.Plugins.HasTestSucceeded.Should().BeTrue();
 	}
 
 	#endregion

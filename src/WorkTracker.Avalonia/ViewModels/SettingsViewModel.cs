@@ -76,8 +76,9 @@ public class SettingsViewModel : ViewModelBase
 			var pomodoro = Pomodoro.ToSettings();
 			Persist(stored => stored.Pomodoro = pomodoro);
 		};
-		Plugins = new PluginSettingsViewModel(orchestrator, localization, logger);
-		About = new AboutSettingsViewModel(AboutInfo.Current, localization, clipboard, timeProvider, logger);
+		var clipboardCopy = new ClipboardCopy(clipboard, timeProvider, logger);
+		Plugins = new PluginSettingsViewModel(orchestrator, localization, clipboardCopy, logger);
+		About = new AboutSettingsViewModel(AboutInfo.Current, localization, clipboardCopy);
 	}
 
 	public AppearanceSettingsViewModel Appearance { get; }
@@ -212,8 +213,8 @@ public class SettingsViewModel : ViewModelBase
 
 	/// <summary>
 	/// Appearance and language are already applied by their view model; here they are stored. The
-	/// version line and the length of a Pomodoro cycle are computed from resources, so a language
-	/// switch has to refresh them too.
+	/// version line, the length of a Pomodoro cycle and the headings of the plugins are computed from
+	/// resources, so a language switch has to refresh them too.
 	/// </summary>
 	private void OnAppearancePropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
@@ -234,6 +235,7 @@ public class SettingsViewModel : ViewModelBase
 			case null or "":
 				About.RefreshTexts();
 				Pomodoro.RefreshTexts();
+				Plugins.RefreshTexts();
 				break;
 		}
 	}

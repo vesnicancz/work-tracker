@@ -1,13 +1,6 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
-using Avalonia.Input.Platform;
-using Avalonia.Interactivity;
-using Avalonia.VisualTree;
-using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.ViewModels;
-using WorkTracker.Plugin.Abstractions;
 
 namespace WorkTracker.Avalonia.Views;
 
@@ -16,64 +9,42 @@ public partial class SettingsWindow : Window
 	public SettingsWindow()
 	{
 		InitializeComponent();
-		PluginList.AddHandler(Expander.ExpandingEvent, OnPluginExpanding);
+
+		// Another page in the navigation closes the page of a plugin, so coming back shows the list
+		Nav.SelectionChanged += (_, _) =>
+		{
+			if (!NavPlugins.IsSelected && DataContext is SettingsViewModel settings)
+			{
+				settings.Plugins.CloseDetail();
+			}
+		};
 	}
 
 	/// <summary>
 	/// Every change is stored when it is made, so there is nothing to confirm and Esc just closes.
-	/// A control that uses Esc itself, an open drop-down for one, handles it first. In a text box
-	/// Esc does nothing: closing there would drop what is being typed into a plugin field or a
-	/// favorite.
+	/// On the page of a plugin, Esc and Alt+Left go back to the list instead. A control that uses Esc
+	/// itself, an open drop-down for one, handles it first. In a text box Esc does nothing: closing
+	/// there would drop what is being typed into a plugin field or a favorite.
 	/// </summary>
 	protected override void OnKeyDown(KeyEventArgs e)
 	{
 		base.OnKeyDown(e);
 
-		if (!e.Handled && e.Key == Key.Escape && e.Source is not TextBox)
+		if (e.Handled)
+		{
+			return;
+		}
+
+		var escape = e.Key == Key.Escape && e.Source is not TextBox;
+		var back = e.Key == Key.Left && e.KeyModifiers == KeyModifiers.Alt;
+		if ((escape || back) && DataContext is SettingsViewModel settings && settings.Plugins.CloseDetail())
+		{
+			e.Handled = true;
+		}
+		else if (escape)
 		{
 			e.Handled = true;
 			Close();
-		}
-	}
-
-	/// <summary>
-	/// The expanded card is the selected plugin, the one Test connection and Apply act on, so only
-	/// one card is expanded at a time.
-	/// </summary>
-	private void OnPluginExpanding(object? sender, CancelRoutedEventArgs e)
-	{
-		if (e.Source is not Expander { DataContext: PluginViewModel plugin } expanding || DataContext is not SettingsViewModel settings)
-		{
-			return;
-		}
-
-		settings.Plugins.SelectedItem = plugin;
-		foreach (var other in PluginList.GetVisualDescendants().OfType<Expander>())
-		{
-			if (other != expanding)
-			{
-				other.IsExpanded = false;
-			}
-		}
-	}
-
-	private async void OnCopyConnectionDetailClick(object? sender, RoutedEventArgs e)
-	{
-		if (Clipboard is not { } clipboard
-			|| sender is not Button { DataContext: PluginConnectionDetail detail, Content: Icon icon })
-		{
-			return;
-		}
-
-		try
-		{
-			await clipboard.SetTextAsync(detail.Value);
-			icon.Symbol = "check";
-		}
-		catch (Exception)
-		{
-			// Another program can hold the clipboard, and an exception here would end the application.
-			icon.Symbol = "alert";
 		}
 	}
 }

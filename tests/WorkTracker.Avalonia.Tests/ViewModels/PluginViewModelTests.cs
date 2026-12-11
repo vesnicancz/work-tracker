@@ -8,6 +8,47 @@ namespace WorkTracker.Avalonia.Tests.ViewModels;
 
 public class PluginViewModelTests
 {
+	// --- Tile and kind ---
+
+	[Fact]
+	public void Tile_IsWhatTheMetadataAsksFor()
+	{
+		var mock = new Mock<IWorklogUploadPlugin>();
+		mock.Setup(p => p.Metadata).Returns(new PluginMetadata { Id = "t", Name = "T", Version = new Version(1, 0), Author = "A", IconName = "clock-arrow-up", IconColor = "#0B6BD3" });
+		mock.Setup(p => p.GetConfigurationFields()).Returns([]);
+
+		var vm = new PluginViewModel(mock.Object);
+
+		vm.IconName.Should().Be("clock-arrow-up");
+		vm.IconColor.Should().Be("#0B6BD3");
+		vm.Kind.Should().Be(PluginKind.WorklogUpload);
+	}
+
+	[Fact]
+	public void Tile_WithoutMetadata_IsLeftToTheFallback()
+	{
+		var vm = new PluginViewModel(MockPluginFactory.CreatePlugin("p", "P").Object);
+
+		vm.IconName.Should().BeNull();
+		vm.IconColor.Should().BeNull();
+		vm.Kind.Should().Be(PluginKind.ControlAndIndication);
+	}
+
+	[Fact]
+	public void ConnectionDetailRows_MaskASecret_ButCopyItsValue()
+	{
+		var mock = MockPluginFactory.CreatePlugin("p", "P");
+		mock.As<IConnectionDetailsProvider>()
+			.Setup(p => p.GetConnectionDetails(It.IsAny<IReadOnlyDictionary<string, string>>()))
+			.Returns([new PluginConnectionDetail("Address", "http://localhost"), new PluginConnectionDetail("Header", "Bearer x", IsSecret: true)]);
+
+		var vm = new PluginViewModel(mock.Object);
+
+		vm.ConnectionDetailRows.Select(row => row.DisplayValue).Should().Equal("http://localhost", ConfigurationFieldViewModel.SecretMask);
+		vm.ConnectionDetailRows[1].Detail.Value.Should().Be("Bearer x");
+		vm.HasSecretConnectionDetail.Should().BeTrue();
+	}
+
 	// --- Connection details ---
 
 	[Fact]

@@ -29,5 +29,9 @@ public interface ISettingsOrchestrator
 	/// <returns>One line per problem in the configuration; nothing was saved then. Empty on success.</returns>
 	Task<IReadOnlyList<string>> ApplyPluginAsync(PluginSettingsEntry plugin, CancellationToken cancellationToken);
 
-	Task<string> TestConnectionAsync(PluginSettingsEntry plugin, IProgress<string>? progress, CancellationToken cancellationToken);
+	/// <summary>
+	/// Tries the configuration as edited on an instance of its own, so the running plugin is not touched.
+	/// </summary>
+	/// <param name="progress">What the plugin is doing meanwhile, such as the code to sign in with.</param>
+	Task<ConnectionTestResult> TestConnectionAsync(PluginSettingsEntry plugin, IProgress<string>? progress, CancellationToken cancellationToken);
 }

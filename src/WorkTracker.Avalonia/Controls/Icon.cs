@@ -195,6 +195,15 @@ public class Icon : Control
 		["error"]         = "circle-x",
 		["search"]        = "search",
 		["close"]         = "x",
-		["clear"]         = "circle-x"
+		["clear"]         = "circle-x",
+		["reveal"]        = "eye",
+		["conceal"]       = "eye-off",
+		// The tiles of the bundled plugins, by the names their metadata gives
+		["clock-arrow-up"] = "clock-arrow-up",
+		["building-2"]    = "building-2",
+		["file-json"]     = "file-json",
+		["bot"]           = "bot",
+		["layout-grid"]   = "layout-grid",
+		["circle-dot"]    = "circle-dot"
 	};
 }

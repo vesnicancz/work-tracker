@@ -41,6 +41,8 @@ public sealed class StreamDeckPlugin : RemoteControlPluginBase
 		Version = new Version(1, 0, 0),
 		Author = "WorkTracker Team",
 		Description = "Control work tracking from an Elgato Stream Deck. Requires the WorkTracker plugin in the Stream Deck app.",
+		IconName = "layout-grid",
+		IconColor = "#5B5B63",
 		Tags = ["streamdeck", "elgato", "remote-control"]
 	};
 

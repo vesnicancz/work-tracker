@@ -7,30 +7,53 @@ using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.ViewModels;
 
+public enum ConnectionTestState
+{
+	None,
+	Testing,
+	Succeeded,
+	Failed
+}
+
 /// <summary>
-/// The Plugins tab of the Settings window. Enabling or disabling a plugin applies its card at once;
-/// edited fields wait for Apply, because every change of configuration restarts the plugin.
+/// The Plugins tab of the Settings window. Enabling or disabling a plugin applies it at once; edited
+/// fields wait for Apply, because every change of configuration restarts the plugin.
 /// </summary>
+/// <remarks>
+/// The selected plugin is the one whose detail shows, and the one Test connection and Apply act on.
+/// On macOS the detail is always beside the list; on Windows it is a page of its own that
+/// <see cref="IsDetailOpen"/> says is open.
+/// </remarks>
 public class PluginSettingsViewModel : ViewModelBase
 {
 	private readonly ISettingsOrchestrator _orchestrator;
 	private readonly ILocalizationService _localization;
+	private readonly ClipboardCopy _clipboard;
 	private readonly ILogger _logger;
 	private PluginViewModel? _selectedItem;
-	private string? _testConnectionResult;
-	private bool _isTestingConnection;
+	private bool _isDetailOpen;
+	private ConnectionTestState _testState;
+	private string? _testMessage;
+	private PluginViewModel? _testedPlugin;
+	private string? _testProgress;
 	private bool _revertingSwitch;
 	private readonly List<Task> _applying = [];
 
-	public PluginSettingsViewModel(ISettingsOrchestrator orchestrator, ILocalizationService localization, ILogger logger)
+	public PluginSettingsViewModel(ISettingsOrchestrator orchestrator, ILocalizationService localization, ClipboardCopy clipboard, ILogger logger)
 	{
 		_orchestrator = orchestrator;
 		_localization = localization;
+		_clipboard = clipboard;
 		_logger = logger;
 
 		ApplyCommand = new AsyncRelayCommand(ApplySelectedAsync, () => SelectedItem is { HasPendingChanges: true });
-
-		TestConnectionCommand = new AsyncRelayCommand(TestConnectionAsync, () => SelectedItem != null && !IsTestingConnection);
+		TestConnectionCommand = new AsyncRelayCommand(TestConnectionAsync, () => SelectedItem is { SupportsTestConnection: true });
+		OpenDetailCommand = new RelayCommand<PluginViewModel>(OpenDetail);
+		CloseDetailCommand = new RelayCommand(() => CloseDetail());
+		// A copy while the last one still shows starts its time again, so the buttons stay enabled
+		CopyConnectionDetailCommand = new AsyncRelayCommand<ConnectionDetailViewModel>(
+			row => row is null ? Task.CompletedTask : _clipboard.CopyAsync(row.Detail.Value, row.Copy),
+			AsyncRelayCommandOptions.AllowConcurrentExecutions);
 
 		try
 		{
@@ -42,19 +65,34 @@ public class PluginSettingsViewModel : ViewModelBase
 				plugin.PropertyChanged += OnPluginPropertyChanged;
 				Items.Add(plugin);
 			}
-
-			if (Items.Any())
-			{
-				SelectedItem = Items.First();
-			}
 		}
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Failed to load plugins in SettingsViewModel");
 		}
+
+		Groups = Items
+			.GroupBy(plugin => plugin.Kind)
+			.OrderBy(group => group.Key)
+			.Select(group => new PluginGroupViewModel(group.Key, GroupTitle(group.Key), group.ToList()))
+			.ToList();
+		Rows = Groups.SelectMany(group => group.Items.Cast<object>().Prepend(group)).ToList();
+
+		// The order of the groups, so the first plugin listed is the one selected
+		SelectedItem = Groups.SelectMany(group => group.Items).FirstOrDefault();
 	}
 
 	public ObservableCollection<PluginViewModel> Items { get; } = new();
+
+	/// <summary>
+	/// The plugins under the heading of their kind, groups without a plugin left out.
+	/// </summary>
+	public IReadOnlyList<PluginGroupViewModel> Groups { get; }
+
+	/// <summary>
+	/// The groups as one list: the heading of each, then its plugins.
+	/// </summary>
+	public IReadOnlyList<object> Rows { get; }
 
 	public bool HasPlugins => Items.Count > 0;
 
@@ -67,37 +105,125 @@ public class PluginSettingsViewModel : ViewModelBase
 		{
 			if (SetProperty(ref _selectedItem, value))
 			{
-				TestConnectionResult = null;
+				// A test still running shows again with its plugin, a finished one is gone
+				if (value is not null && value == _testedPlugin)
+				{
+					ShowTestResult(ConnectionTestState.Testing, _testProgress);
+				}
+				else
+				{
+					ShowTestResult(ConnectionTestState.None, null);
+				}
+
 				TestConnectionCommand.NotifyCanExecuteChanged();
 				ApplyCommand.NotifyCanExecuteChanged();
 			}
 		}
 	}
 
-	public string? TestConnectionResult
+	/// <summary>
+	/// The detail of the selected plugin shows as a page of its own (Windows).
+	/// </summary>
+	public bool IsDetailOpen
 	{
-		get => _testConnectionResult;
-		set => SetProperty(ref _testConnectionResult, value);
+		get => _isDetailOpen;
+		private set => SetProperty(ref _isDetailOpen, value);
 	}
 
-	public bool IsTestingConnection
+	public IRelayCommand<PluginViewModel> OpenDetailCommand { get; }
+
+	public IRelayCommand CloseDetailCommand { get; }
+
+	/// <summary>
+	/// Goes back to the list. The edits of the plugin stay until the window closes.
+	/// </summary>
+	/// <returns>False when no detail was open.</returns>
+	public bool CloseDetail()
 	{
-		get => _isTestingConnection;
-		set
+		if (!IsDetailOpen)
 		{
-			if (SetProperty(ref _isTestingConnection, value))
+			return false;
+		}
+
+		IsDetailOpen = false;
+		return true;
+	}
+
+	private void OpenDetail(PluginViewModel? plugin)
+	{
+		if (plugin is null)
+		{
+			return;
+		}
+
+		SelectedItem = plugin;
+		IsDetailOpen = true;
+	}
+
+	public ConnectionTestState TestState
+	{
+		get => _testState;
+		private set
+		{
+			if (SetProperty(ref _testState, value))
 			{
-				TestConnectionCommand.NotifyCanExecuteChanged();
+				OnPropertyChanged(nameof(IsTestingConnection));
+				OnPropertyChanged(nameof(HasTestResult));
+				OnPropertyChanged(nameof(HasTestSucceeded));
+				OnPropertyChanged(nameof(HasTestFailed));
 			}
 		}
 	}
 
+	/// <summary>
+	/// While testing, what the plugin reports it is doing; after a failure, why.
+	/// </summary>
+	public string? TestMessage
+	{
+		get => _testMessage;
+		private set
+		{
+			if (SetProperty(ref _testMessage, value))
+			{
+				OnPropertyChanged(nameof(HasTestMessage));
+			}
+		}
+	}
+
+	public bool HasTestMessage => !string.IsNullOrEmpty(_testMessage);
+
+	public bool IsTestingConnection => _testState == ConnectionTestState.Testing;
+
+	public bool HasTestResult => _testState is ConnectionTestState.Succeeded or ConnectionTestState.Failed;
+
+	public bool HasTestSucceeded => _testState == ConnectionTestState.Succeeded;
+
+	public bool HasTestFailed => _testState == ConnectionTestState.Failed;
+
 	public IAsyncRelayCommand TestConnectionCommand { get; }
 
 	/// <summary>
-	/// Stores the selected plugin's card and starts, restarts or stops the plugin.
+	/// Stores the selected plugin and starts, restarts or stops it.
 	/// </summary>
 	public IAsyncRelayCommand ApplyCommand { get; }
+
+	/// <summary>
+	/// Copies a connection detail, secret ones included; the row says how it went.
+	/// </summary>
+	public IAsyncRelayCommand<ConnectionDetailViewModel> CopyConnectionDetailCommand { get; }
+
+	/// <summary>
+	/// The headings are composed from resources, so a language switch has to refresh them.
+	/// </summary>
+	public void RefreshTexts()
+	{
+		foreach (var group in Groups)
+		{
+			group.Title = GroupTitle(group.Kind);
+		}
+	}
+
+	private string GroupTitle(PluginKind kind) => _localization[$"PluginKind{kind}"];
 
 	private void OnPluginPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
@@ -152,7 +278,7 @@ public class PluginSettingsViewModel : ViewModelBase
 
 	private async Task ApplyCoreAsync(PluginViewModel plugin, bool switched)
 	{
-		// What is sent, not what the card holds once the call returns: the user can keep editing meanwhile
+		// What is sent, not what the plugin holds once the call returns: the user can keep editing meanwhile
 		var entry = plugin.ToEntry();
 
 		try
@@ -205,35 +331,51 @@ public class PluginSettingsViewModel : ViewModelBase
 			return;
 		}
 
-		var pluginId = plugin.Plugin.Metadata.Id;
-		IsTestingConnection = true;
-		TestConnectionResult = null;
+		// The command runs one test at a time, also when another plugin is selected meanwhile. What
+		// the plugin reports is kept, so it shows again when its plugin is selected again.
+		_testedPlugin = plugin;
+		_testProgress = null;
+		ShowTestResult(ConnectionTestState.Testing, null);
 
+		ConnectionTestResult result;
 		try
 		{
-			var progress = new Progress<string>(message => ShowTestConnectionResult(plugin, message));
-			ShowTestConnectionResult(plugin, await _orchestrator.TestConnectionAsync(plugin.ToEntry(), progress, CancellationToken.None));
+			var progress = new Progress<string>(message =>
+			{
+				if (plugin != _testedPlugin)
+				{
+					return;
+				}
+
+				_testProgress = message;
+				if (plugin == SelectedItem)
+				{
+					TestMessage = message;
+				}
+			});
+			result = await _orchestrator.TestConnectionAsync(plugin.ToEntry(), progress, CancellationToken.None);
 		}
 		catch (Exception ex)
 		{
-			ShowTestConnectionResult(plugin, $"✗ Error: {ex.Message}");
-			_logger.LogError(ex, "Error testing connection for {PluginId}", pluginId);
+			_logger.LogError(ex, "Error testing connection for {PluginId}", plugin.Plugin.Metadata.Id);
+			result = ConnectionTestResult.Failure(ex.Message);
 		}
 		finally
 		{
-			IsTestingConnection = false;
+			_testedPlugin = null;
+			_testProgress = null;
+		}
+
+		// The result is shown with the selected plugin, so a test of one no longer selected shows nothing
+		if (plugin == SelectedItem)
+		{
+			ShowTestResult(result.IsSuccess ? ConnectionTestState.Succeeded : ConnectionTestState.Failed, result.Error);
 		}
 	}
 
-	/// <summary>
-	/// The result is shown on the selected card, so a test of a plugin that is no longer selected
-	/// shows nothing.
-	/// </summary>
-	private void ShowTestConnectionResult(PluginViewModel plugin, string? result)
+	private void ShowTestResult(ConnectionTestState state, string? message)
 	{
-		if (plugin == SelectedItem)
-		{
-			TestConnectionResult = result;
-		}
+		TestMessage = message;
+		TestState = state;
 	}
 }
