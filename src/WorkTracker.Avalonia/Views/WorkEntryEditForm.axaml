@@ -55,12 +55,9 @@
                             <Grid Classes="fieldControl dateTime" ColumnDefinitions="*,Auto">
                                 <DatePicker Grid.Column="0" Classes="winOnly"
                                             SelectedDate="{Binding StartDate, Mode=TwoWay, Converter={x:Static converters:DateTimeToOffsetConverter.Instance}}" />
-                                <TimePicker Grid.Column="1" Classes="winOnly"
-                                            ClockIdentifier="24HourClock"
-                                            SelectedTime="{Binding StartTime, Mode=TwoWay}" />
                                 <CalendarDatePicker Grid.Column="0" Classes="macOnly"
                                                     SelectedDate="{Binding StartDate}" />
-                                <TextBox Grid.Column="1" Classes="macOnly time"
+                                <TextBox x:Name="StartTimeBox" Grid.Column="1" Classes="time"
                                          Text="{Binding StartTime, Mode=TwoWay, Converter={StaticResource TimeSpanToStringConverter}, ConverterParameter='HH:mm'}"
                                          PlaceholderText="HH:mm" />
                             </Grid>
@@ -85,12 +82,9 @@
                             <Grid Classes="fieldControl dateTime" ColumnDefinitions="*,Auto">
                                 <DatePicker Grid.Column="0" Classes="winOnly"
                                             SelectedDate="{Binding EndDate, Mode=TwoWay, Converter={x:Static converters:DateTimeToOffsetConverter.Instance}}" />
-                                <TimePicker Grid.Column="1" Classes="winOnly"
-                                            ClockIdentifier="24HourClock"
-                                            SelectedTime="{Binding EndTime, Mode=TwoWay}" />
                                 <CalendarDatePicker Grid.Column="0" Classes="macOnly"
                                                     SelectedDate="{Binding EndDate}" />
-                                <TextBox Grid.Column="1" Classes="macOnly time"
+                                <TextBox x:Name="EndTimeBox" Grid.Column="1" Classes="time"
                                          Text="{Binding EndTime, Mode=TwoWay, Converter={StaticResource TimeSpanToStringConverter}, ConverterParameter='HH:mm'}"
                                          PlaceholderText="HH:mm" />
                             </Grid>

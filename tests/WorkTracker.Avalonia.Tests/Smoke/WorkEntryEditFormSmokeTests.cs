@@ -62,6 +62,26 @@ public class WorkEntryEditFormSmokeTests
 	});
 
 	[Fact]
+	public Task TheStartTime_IsTypedAsText() => UiThread.Dispatch(() =>
+	{
+		var (window, form, viewModel, _) = ShowForm();
+
+		try
+		{
+			var time = form.FindControl<TextBox>("StartTimeBox")!;
+			time.IsEffectivelyVisible.Should().BeTrue();
+
+			time.Text = "9:30";
+
+			viewModel.StartTime.Should().Be(new TimeSpan(9, 30, 0));
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
 	public Task Escape_Cancels() => UiThread.Dispatch(() =>
 	{
 		var (window, form, viewModel, _) = ShowForm();
