@@ -30,6 +30,11 @@ public class AboutSettingsViewModel : ViewModelBase
 
 	public string SystemText => _info.SystemLine;
 
+	/// <summary>
+	/// The version and the system on one line, for the look that shows them so.
+	/// </summary>
+	public string VersionAndSystemText => $"{VersionText} · {SystemText}";
+
 	public Uri UserGuideUri => AboutInfo.UserGuideUri;
 
 	/// <summary>
@@ -45,5 +50,6 @@ public class AboutSettingsViewModel : ViewModelBase
 	public void RefreshTexts()
 	{
 		OnPropertyChanged(nameof(VersionText));
+		OnPropertyChanged(nameof(VersionAndSystemText));
 	}
 }

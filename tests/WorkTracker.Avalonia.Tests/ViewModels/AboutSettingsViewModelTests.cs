@@ -34,6 +34,7 @@ public class AboutSettingsViewModelTests
 
 		vm.VersionText.Should().Be("Version 1.6.0");
 		vm.SystemText.Should().Be(".NET 10.0.1 · Windows 11 (build 26100)");
+		vm.VersionAndSystemText.Should().Be("Version 1.6.0 · .NET 10.0.1 · Windows 11 (build 26100)");
 		vm.UserGuideUri.Should().Be(AboutInfo.UserGuideUri);
 	}
 
@@ -99,5 +100,6 @@ public class AboutSettingsViewModelTests
 		vm.RefreshTexts();
 
 		monitor.Should().RaisePropertyChangeFor(x => x.VersionText);
+		monitor.Should().RaisePropertyChangeFor(x => x.VersionAndSystemText);
 	}
 }

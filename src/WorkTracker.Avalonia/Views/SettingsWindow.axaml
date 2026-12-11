@@ -660,11 +660,10 @@
                                         <Image Classes="appIcon" Source="{x:Static services:AppIconProvider.AppImage}" />
                                         <StackPanel Grid.Column="1" Classes="appInfo">
                                             <TextBlock Classes="appName" Text="{x:Static helpers:AboutInfo.ProductName}" />
-                                            <!-- Windows: one line that wraps beside Copy; macOS: the system under the version -->
+                                            <!-- Windows: one line that wraps after a separator beside Copy; macOS: the system under the version -->
                                             <StackPanel Classes="versionLine">
-                                                <TextBlock Classes="winOnly">
-                                                    <Run Text="{Binding About.VersionText}" /><Run Text=" · " /><Run Text="{Binding About.SystemText}" />
-                                                </TextBlock>
+                                                <TextBlock Classes="winOnly"
+                                                           Text="{Binding About.VersionAndSystemText, Converter={x:Static converters:WholePartsConverter.Instance}}" />
                                                 <TextBlock Classes="macOnly" Text="{Binding About.VersionText}" />
                                                 <TextBlock Classes="systemInfo macOnly" Text="{Binding About.SystemText}" />
                                             </StackPanel>
