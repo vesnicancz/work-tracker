@@ -335,7 +335,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 - **Oblíbené** (jen když nějaké máš v **Nastavení → Oblíbené**) — klik na položku s hvězdou hned spustí práci, klik na šablonu (ikona dokumentu s tužkou) otevře dialog nového záznamu s předvyplněnými hodnotami. Stejné položky nabízí i menu ikony v oznamovací oblasti.
 - **Spodní sekce**:
   - **Odeslat worklogy** — otevře dialog s náhledem worklogu a výběrem pluginu pro odeslání.
-  - **Nastavení** — otevře Settings okno. Na macOS totéž udělá `⌘,`.
+  - **Nastavení** — otevře Settings okno. Na macOS totéž udělá `⌘,` a položka **Nastavení…** v nabídce aplikace v řádku nabídek; **O aplikaci WorkTracker** tamtéž otevře Nastavení na stránce O aplikaci. Řádek nabídek má na macOS i nabídky **Úpravy** (Zpět, Znovu, Vyjmout, Kopírovat, Vložit, Vybrat vše) a **Okno** (Minimalizovat, Zavřít okno `⌘W`).
 
 **Pravá plocha — Záznamy práce:**
 
@@ -708,7 +708,7 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 3. **Oblíbené** — hvězda práci rovnou spustí, dokument s tužkou (šablona) otevře dialog nového záznamu v hlavním okně.
 4. **Pokračovat** — až tři naposledy dokončené práce za posledních 7 dní, každá s jiným ticketem a popisem a jiná než ta, která právě běží. Klik ji spustí znovu.
 5. **Pomodoro** (jen když je zapnuté) — fáze, zbývající čas a počet pomodor; tlačítko fázi přeskočí, nebo Pomodoro spustí.
-6. **Spodní lišta** — na Windows **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat worklogy**, **Nastavení** a **Ukončit WorkTracker**. Na macOS jsou tytéž akce řádky jako v menu: **Nový záznam…** (`⌃⇧W`), **Odeslat záznamy práce…**, **Otevřít WorkTracker** (`⌘O`), **Nastavení…** (`⌘,`) a **Ukončit WorkTracker** (`⌘Q`); zkratky fungují v otevřeném panelu.
+6. **Spodní lišta** — na Windows **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat worklogy**, **Nastavení** a **Ukončit WorkTracker**. Na macOS jsou tytéž akce řádky jako v menu: **Nový záznam…** (`⌃⇧W`), **Odeslat worklogy…**, **Otevřít WorkTracker** (`⌘O`), **Nastavení…** (`⌘,`) a **Ukončit WorkTracker** (`⌘Q`); zkratky fungují v otevřeném panelu.
 
 Spuštění a zastavení práce, oblíbené s hvězdou, *Pokračovat* a Pomodoro nechají flyout otevřený a ten se hned aktualizuje. Akce, které potřebují hlavní okno (nový záznam, šablona, odeslání, nastavení, otevření), flyout zavřou a hlavní okno ukážou. Sekce, ve kterých nic není, se nezobrazují. Klávesou `Tab` projdeš všechny ovládací prvky.
 

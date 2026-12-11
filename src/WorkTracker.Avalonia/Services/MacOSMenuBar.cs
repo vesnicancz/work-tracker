@@ -1,0 +1,128 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Input;
+
+namespace WorkTracker.Avalonia.Services;
+
+/// <summary>
+/// The menus a macOS application shows in the menu bar: its own menu with About and Settings, and
+/// with a window in front Edit and Window. Without them the application menu offers "About
+/// Avalonia" and the text commands have no place in the menu bar. The titles follow the language.
+/// </summary>
+public static class MacOSMenuBar
+{
+	public static void AttachApplicationMenu(global::Avalonia.Application application, ILocalizationService localization, Action about, Action settings)
+	{
+		NativeMenu.SetMenu(application, CreateApplicationMenu(localization, about, settings));
+	}
+
+	public static void AttachWindowMenus(Window window, ILocalizationService localization)
+	{
+		NativeMenu.SetMenu(window, CreateWindowMenus(window, localization));
+	}
+
+	/// <summary>
+	/// The start of the application menu; the system's Services, Hide and Quit follow it.
+	/// </summary>
+	internal static NativeMenu CreateApplicationMenu(ILocalizationService localization, Action about, Action settings)
+	{
+		var menu = new NativeMenu();
+		menu.Items.Add(Item(localization, "MenuAbout", about));
+		menu.Items.Add(new NativeMenuItemSeparator());
+		menu.Items.Add(Item(localization, "MenuSettings", settings, new KeyGesture(Key.OemComma, KeyModifiers.Meta)));
+		return menu;
+	}
+
+	internal static NativeMenu CreateWindowMenus(Window window, ILocalizationService localization)
+	{
+		var edit = new NativeMenu();
+		edit.Items.Add(Item(localization, "MenuUndo", () => InTextBox(window, box => box.Undo()), new KeyGesture(Key.Z, KeyModifiers.Meta)));
+		edit.Items.Add(Item(localization, "MenuRedo", () => InTextBox(window, box => box.Redo()), new KeyGesture(Key.Z, KeyModifiers.Meta | KeyModifiers.Shift)));
+		edit.Items.Add(new NativeMenuItemSeparator());
+		edit.Items.Add(Item(localization, "MenuCut", () => InTextBox(window, Cut), new KeyGesture(Key.X, KeyModifiers.Meta)));
+		edit.Items.Add(Item(localization, "MenuCopy", () => Copy(window), new KeyGesture(Key.C, KeyModifiers.Meta)));
+		edit.Items.Add(Item(localization, "MenuPaste", () => InTextBox(window, box => box.Paste()), new KeyGesture(Key.V, KeyModifiers.Meta)));
+		edit.Items.Add(Item(localization, "MenuSelectAll", () => SelectAll(window), new KeyGesture(Key.A, KeyModifiers.Meta)));
+
+		var windowMenu = new NativeMenu();
+		if (window.CanMinimize)
+		{
+			windowMenu.Items.Add(Item(localization, "MenuMinimize", () => window.WindowState = WindowState.Minimized, new KeyGesture(Key.M, KeyModifiers.Meta)));
+		}
+
+		if (window.CanMaximize)
+		{
+			windowMenu.Items.Add(Item(localization, "MenuZoom", () => window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized));
+		}
+
+		windowMenu.Items.Add(Item(localization, "MenuClose", window.Close, new KeyGesture(Key.W, KeyModifiers.Meta)));
+
+		var menu = new NativeMenu();
+		menu.Items.Add(Submenu(localization, "MenuEdit", edit));
+		menu.Items.Add(Submenu(localization, "MenuWindow", windowMenu));
+		return menu;
+	}
+
+	private static NativeMenuItem Item(ILocalizationService localization, string key, Action action, KeyGesture? gesture = null)
+	{
+		var item = new NativeMenuItem { Gesture = gesture };
+		item.Bind(NativeMenuItem.HeaderProperty, new Binding($"[{key}]") { Source = localization });
+		item.Click += (_, _) => action();
+		return item;
+	}
+
+	private static NativeMenuItem Submenu(ILocalizationService localization, string key, NativeMenu menu)
+	{
+		var item = new NativeMenuItem { Menu = menu };
+		item.Bind(NativeMenuItem.HeaderProperty, new Binding($"[{key}]") { Source = localization });
+		return item;
+	}
+
+	private static void InTextBox(Window window, Action<TextBox> action)
+	{
+		if (window.FocusManager?.GetFocusedElement() is TextBox box)
+		{
+			action(box);
+		}
+	}
+
+	/// <summary>
+	/// A masked box gives nothing to the clipboard, from the menu as from the keyboard.
+	/// </summary>
+	private static bool IsMasked(TextBox box) => box.PasswordChar != default && !box.RevealPassword;
+
+	private static void Cut(TextBox box)
+	{
+		if (!IsMasked(box))
+		{
+			box.Cut();
+		}
+	}
+
+	private static void Copy(Window window)
+	{
+		switch (window.FocusManager?.GetFocusedElement())
+		{
+			case TextBox box when !IsMasked(box):
+				box.Copy();
+				break;
+			case SelectableTextBlock block:
+				block.Copy();
+				break;
+		}
+	}
+
+	private static void SelectAll(Window window)
+	{
+		switch (window.FocusManager?.GetFocusedElement())
+		{
+			case TextBox box:
+				box.SelectAll();
+				break;
+			case SelectableTextBlock block:
+				block.SelectAll();
+				break;
+		}
+	}
+}

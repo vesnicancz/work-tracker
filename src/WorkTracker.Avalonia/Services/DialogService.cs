@@ -268,7 +268,15 @@ public sealed class DialogService : IDialogService
 		return true;
 	}
 
-	public async Task ShowSettingsDialogAsync()
+	public Task ShowSettingsDialogAsync() => ShowSettingsAsync(about: false);
+
+	public Task ShowAboutAsync()
+	{
+		(_openSettings ?? _mainWindowAccessor.MainWindow?.OwnedWindows.OfType<SettingsWindow>().FirstOrDefault())?.ShowAboutPage();
+		return ShowSettingsAsync(about: true);
+	}
+
+	private async Task ShowSettingsAsync(bool about)
 	{
 		if (ActivateOpenSettings() || ActivateOpenModal())
 		{
@@ -288,6 +296,10 @@ public sealed class DialogService : IDialogService
 		var viewModel = scope.ServiceProvider.GetRequiredService<SettingsViewModel>();
 
 		var dialog = new SettingsWindow { DataContext = viewModel };
+		if (about)
+		{
+			dialog.ShowAboutPage();
+		}
 		var mainWindow = _mainWindowAccessor.MainWindow;
 		if (mainWindow == null)
 		{

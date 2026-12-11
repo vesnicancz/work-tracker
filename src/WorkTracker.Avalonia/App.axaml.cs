@@ -211,6 +211,15 @@ public partial class App : global::Avalonia.Application
 
 		mainWindow.Initialize(viewModel, trayIconService, settingsService);
 
+		if (OperatingSystem.IsMacOS())
+		{
+			MacOSMenuBar.AttachApplicationMenu(
+				this,
+				LocalizationService.Instance,
+				about: () => viewModel.OpenAboutCommand.Execute(null),
+				settings: () => viewModel.OpenSettingsCommand.Execute(null));
+		}
+
 		// Initialize global hotkey (Ctrl+Shift+W) for new work entry dialog
 		_hotkeyService = _host.Services.GetRequiredService<IHotkeyService>();
 		_hotkeyService.HotkeyPressed += OnHotkeyPressed;

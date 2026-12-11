@@ -103,7 +103,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 		DeleteWorkEntryCommand = new AsyncRelayCommand<WorkEntryRowViewModel>(DeleteWorkEntryAsync);
 		SubmitWorklogCommand = new AsyncRelayCommand(SubmitWorklogAsync);
 		RefreshCommand = new AsyncRelayCommand(RefreshWorkEntriesAsync);
-		OpenSettingsCommand = new AsyncRelayCommand(OpenSettingsAsync);
+		OpenSettingsCommand = new AsyncRelayCommand(() => OpenSettingsAsync(_dialogService.ShowSettingsDialogAsync));
+		OpenAboutCommand = new AsyncRelayCommand(() => OpenSettingsAsync(_dialogService.ShowAboutAsync));
 		StartWorkFromHistoryCommand = new AsyncRelayCommand<WorkEntryRowViewModel>(StartWorkFromHistoryAsync);
 		StartFavoriteCommand = new AsyncRelayCommand<FavoriteWorkItem>(StartFavoriteAsync);
 		PreviousDayCommand = new RelayCommand(PreviousDay);
@@ -419,6 +420,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	public ICommand SubmitWorklogCommand { get; }
 	public ICommand RefreshCommand { get; }
 	public ICommand OpenSettingsCommand { get; }
+	public ICommand OpenAboutCommand { get; }
 	public ICommand StartWorkFromHistoryCommand { get; }
 	public ICommand StartFavoriteCommand { get; }
 	public ICommand PreviousDayCommand { get; }
@@ -649,11 +651,11 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 	}
 
-	private async Task OpenSettingsAsync()
+	private async Task OpenSettingsAsync(Func<Task> show)
 	{
 		try
 		{
-			await _dialogService.ShowSettingsDialogAsync();
+			await show();
 			// Not on SettingsChanged: a plugin is started or stopped only after its settings are saved
 			OnPropertyChanged(nameof(HasSuggestionPlugins));
 		}

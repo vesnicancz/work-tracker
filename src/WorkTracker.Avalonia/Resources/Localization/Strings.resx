@@ -1008,6 +1008,45 @@ Time: {2}</value>
   <data name="Stop" xml:space="preserve">
     <value>Stop</value>
   </data>
+  <data name="MenuAbout" xml:space="preserve">
+    <value>About WorkTracker</value>
+  </data>
+  <data name="MenuSettings" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="MenuEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="MenuUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="MenuRedo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="MenuCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="MenuCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="MenuPaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="MenuSelectAll" xml:space="preserve">
+    <value>Select All</value>
+  </data>
+  <data name="MenuWindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="MenuMinimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+  <data name="MenuZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="MenuClose" xml:space="preserve">
+    <value>Close Window</value>
+  </data>
   <data name="PomodoroRemaining" xml:space="preserve">
     <value>{0} left</value>
   </data>
