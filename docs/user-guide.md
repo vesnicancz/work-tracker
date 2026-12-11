@@ -532,7 +532,7 @@ Popis pole od pluginu, pokud nějaký má, je šedým písmem pod polem (macOS) 
 | `MultilineText` | víceřádkový textbox, Enter vloží nový řádek | JQL filtr |
 | `Checkbox` | přepínač, ukládá se jako `true`/`false` | `IncludeAllDayEvents` |
 
-Kontroluje se jen vyplněná hodnota (a u povinných polí, že vyplněná je); plugin může přidat vlastní pravidla, třeba regex. Zapnutí a vypnutí pluginu se projeví hned, a to s konfigurací, jak je zrovna ve formuláři. Upravená pole se uloží tlačítkem **Použít**; dokud to neuděláš, stránka pluginu hlásí „Neuložené změny“ a zavřením okna o ně přijdeš. Když je u povoleného pluginu něco špatně, nastavení se neuloží a stránka vypíše, které pole a proč; přepínač zapnutí se v tom případě vrátí zpět a vyplněná pole zůstanou. **Otestovat připojení** v tom případě skončí jako **Připojení selhalo** s týmiž chybami místo testu.
+Kontroluje se jen vyplněná hodnota (a u povinných polí, že vyplněná je); plugin může přidat vlastní pravidla, třeba regex. Zapnutí a vypnutí pluginu se projeví hned. Zapnutí uloží i konfiguraci, jak je zrovna ve formuláři, protože s ní plugin startuje; vypnutí uloží jen vypnutí a upravená pole čekají dál. Upravená pole se uloží tlačítkem **Použít**; dokud to neuděláš, stránka pluginu hlásí „Neuložené změny“ a zavřením okna o ně přijdeš. Když je u povoleného pluginu něco špatně, nastavení se neuloží a stránka vypíše, které pole a proč; přepínač zapnutí se v tom případě vrátí zpět a vyplněná pole zůstanou. **Otestovat připojení** v tom případě skončí jako **Připojení selhalo** s týmiž chybami místo testu.
 
 ### Secure storage
 
