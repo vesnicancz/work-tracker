@@ -460,7 +460,7 @@ Dialog není samostatné okno: otevře se **uvnitř hlavního okna** nad ztmaven
 
 - **Ticket** — max 50 znaků.
 - **Popis** — víceřádkové pole, max 500 znaků. Přijímá Enter pro nové řádky, automaticky se zalamuje.
-- **Začátek** — datum a čas vedle sebe. Na Windows a Linuxu jsou to výběry po částech (den / měsíc / rok a hodiny / minuty), na macOS pole s kalendářem a textové pole `HH:mm`.
+- **Začátek** — datum a čas vedle sebe. Datum je na Windows a Linuxu výběr po částech (den / měsíc / rok), na macOS pole s kalendářem; čas se všude píše do textového pole `HH:mm` (stačí i `9:30`).
 - **Nastavit čas ukončení** — zaškrtávátko (na macOS přepínač). Když je **vypnuté**, záznam se uloží jako **aktivní** (běžící, bez konce). Když je zapnuté, přibude:
   - **Konec** — stejná dvojice (datum + čas) jako u začátku, a k tomu dopočtené **Trvání** (`1 h 45 min`).
 - **Validační chyba** — červený text pod poli, průběžně při psaní: chybí ticket i popis, nebo konec není po začátku. Dokud tam je, tlačítko **Uložit** nejde stisknout. Na macOS se čas zapisuje jako `9:05` nebo `09:05`, volitelně se sekundami; cokoli jiného, například samotné `12`, se tiše ignoruje (zůstane předchozí hodnota). Překryv s jiným záznamem chyba není: po uložení se otevře dialog **Detekován překryv časů** s navrženými úpravami. Výjimkou je případ, kdy se jen ukončuje aktivní záznam, ten proběhne bez dialogu.
