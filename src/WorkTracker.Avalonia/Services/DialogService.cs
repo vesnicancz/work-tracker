@@ -26,6 +26,9 @@ public sealed class DialogService : IDialogService
 
 	internal MessageBoxWindow? OpenMessageBox => _openMessageBox;
 
+	// The settings while they are a window of their own beside the main one (macOS)
+	private SettingsWindow? _openSettings;
+
 	public DialogService(IServiceScopeFactory scopeFactory, IMainWindowAccessor mainWindowAccessor, ILogger<DialogService> logger)
 	{
 		_scopeFactory = scopeFactory;
@@ -157,7 +160,7 @@ public sealed class DialogService : IDialogService
 		}
 
 		var host = mainWindow.DialogHost;
-		if (ActivateOpenDialog(host))
+		if (ActivateOpenSettings() || ActivateOpenDialog(host))
 		{
 			return;
 		}
@@ -167,7 +170,7 @@ public sealed class DialogService : IDialogService
 		await viewModel.InitializeAsync(date, isWeek);
 
 		// Another dialog may have opened while the preview loaded: it wins, the loaded one is dropped
-		if (ActivateOpenDialog(host))
+		if (ActivateOpenSettings() || ActivateOpenDialog(host))
 		{
 			return;
 		}
@@ -249,9 +252,25 @@ public sealed class DialogService : IDialogService
 		return dialog.Result;
 	}
 
+	/// <summary>
+	/// On macOS the settings stay open beside the main window. They can replace a plugin, so sending
+	/// worklogs waits until they are closed, as the settings wait for the submit sheet.
+	/// </summary>
+	private bool ActivateOpenSettings()
+	{
+		if (_openSettings is not { } settings)
+		{
+			return false;
+		}
+
+		_logger.LogDebug("The settings are open, activating them");
+		settings.Activate();
+		return true;
+	}
+
 	public async Task ShowSettingsDialogAsync()
 	{
-		if (ActivateOpenModal())
+		if (ActivateOpenSettings() || ActivateOpenModal())
 		{
 			return;
 		}
@@ -270,15 +289,45 @@ public sealed class DialogService : IDialogService
 
 		var dialog = new SettingsWindow { DataContext = viewModel };
 		var mainWindow = _mainWindowAccessor.MainWindow;
-		if (mainWindow != null)
+		if (mainWindow == null)
+		{
+			return;
+		}
+
+		if (PlatformDesign.Current == DesignPlatform.MacOS)
+		{
+			await ShowBesideTheMainWindowAsync(dialog);
+		}
+		else
 		{
 			(mainWindow as MainWindow)?.CloseSuggestions();
 			await dialog.ShowDialog(mainWindow);
-
-			// A plugin switched on just before closing may still be starting, and the caller looks
-			// at the running plugins next.
-			await viewModel.Plugins.WhenAppliedAsync();
 		}
+
+		// A plugin switched on just before closing may still be starting, and the caller looks
+		// at the running plugins next.
+		await viewModel.Plugins.WhenAppliedAsync();
+	}
+
+	/// <summary>
+	/// A settings window on macOS is a window of its own: it blocks nothing, and a window owned by
+	/// the main one would be dragged along with it. Completes when it is closed.
+	/// </summary>
+	private async Task ShowBesideTheMainWindowAsync(SettingsWindow settings)
+	{
+		settings.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+		var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		settings.Closed += (_, _) =>
+		{
+			_openSettings = null;
+			closed.TrySetResult();
+		};
+
+		_openSettings = settings;
+		settings.Show();
+		settings.Activate();
+		await closed.Task;
 	}
 
 	/// <summary>
