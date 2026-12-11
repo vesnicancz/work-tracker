@@ -23,6 +23,11 @@ public sealed class GoranG3WorklogPlugin(ILogger<GoranG3WorklogPlugin> logger, I
 		public const string EntraScopes = "EntraScopes";
 	}
 
+	/// <summary>
+	/// The Entra app registration of the Goran integration client lists <c>http://localhost/callback</c>.
+	/// </summary>
+	private const string LoopbackRedirectPath = "/callback";
+
 	private const string NotConnectedMessage = "Not connected to MCP server. Check that it is reachable, or use Test Connection in Settings to sign in.";
 
 	private readonly ITokenProviderFactory _tokenProviderFactory = tokenProviderFactory;
@@ -47,7 +52,7 @@ public sealed class GoranG3WorklogPlugin(ILogger<GoranG3WorklogPlugin> logger, I
 	{
 		Id = "gorang3.worklog",
 		Name = "Goran G3 Timesheets",
-		Version = new Version(2, 0, 0),
+		Version = new Version(3, 0, 0),
 		Author = "WorkTracker Team",
 		Description = "Upload and read worklogs via Goran G3 MCP server",
 		Tags = ["goran", "gorang3", "timetracking", "worklog", "mcp", "entra"]
@@ -145,7 +150,7 @@ public sealed class GoranG3WorklogPlugin(ILogger<GoranG3WorklogPlugin> logger, I
 		var clientId = GetRequiredConfigValue(ConfigKeys.EntraClientId);
 		var tenantId = GetRequiredConfigValue(ConfigKeys.EntraTenantId);
 
-		_tokenProvider = await _tokenProviderFactory.CreateAsync(tenantId, clientId, _scopes, InteractiveAuthFlow.DeviceCode);
+		_tokenProvider = await _tokenProviderFactory.CreateAsync(tenantId, clientId, _scopes, InteractiveAuthFlow.SystemBrowser, LoopbackRedirectPath);
 
 		await EnsureConnectedAsync(cancellationToken);
 

@@ -4,7 +4,7 @@
 |-----------|-------------------|
 | Třída | `GoranG3WorklogPlugin` |
 | Rozhraní | `IWorklogUploadPlugin` |
-| Autentizace | Entra ID (MSAL device code flow) |
+| Autentizace | Entra ID (MSAL, přihlášení v prohlížeči) |
 | Protokol | MCP (Model Context Protocol) |
 
 Plugin odesílá worklogy do interního systému **Goran G3** přes jeho MCP server. Cílová skupina: zaměstnanci organizací používajících Goran G3 jako výkaznictví.
@@ -27,7 +27,7 @@ Plugin odesílá worklogy do interního systému **Goran G3** přes jeho MCP ser
 
 ## Entra registrace
 
-Postup vychází z [Office 365 Calendar pluginu](office365-calendar.md#entra-registrace). Rozdíly: kvůli device code flow musí být zapnuté **Allow public client flows** a scopes jsou jiné — místo Microsoft Graph používáš **API exposed by Goran G3** (delegated permissions na custom API v Entra). Získej konkrétní scopes od Goran G3 administrátora své organizace.
+Postup vychází z [Office 365 Calendar pluginu](office365-calendar.md#entra-registrace). Rozdíly: redirect URI na platformě **Mobile and desktop applications** je `http://localhost/callback` (ne `http://localhost` — Entra u loopback adresy ignoruje port, ale cesta musí sedět) a scopes jsou jiné — místo Microsoft Graph používáš **API exposed by Goran G3** (delegated permissions na custom API v Entra). Získej konkrétní scopes od Goran G3 administrátora své organizace.
 
 Pokud tvoje organizace má **centrální app registraci** pro Goran G3 (sdílenou aplikaci pro všechny interní klienty), stačí od IT dostat:
 
@@ -37,14 +37,14 @@ Pokud tvoje organizace má **centrální app registraci** pro Goran G3 (sdíleno
 
 ---
 
-## Autentizace (device code flow)
+## Autentizace (přihlášení v prohlížeči)
 
-Goran G3 používá device code flow (Office 365 Calendar se přihlašuje v prohlížeči). Po vyplnění konfigurace:
+Goran G3 se přihlašuje v systémovém prohlížeči (authorization code flow s PKCE), stejně jako Office 365 Calendar. Po vyplnění konfigurace:
 
-1. Plugin při inicializaci zavolá `ITokenProviderFactory.CreateAsync(tenantId, clientId, scopes)` a zkusí silent token; když ho má, rovnou se připojí k MCP serveru.
+1. Plugin při inicializaci zavolá `ITokenProviderFactory.CreateAsync(tenantId, clientId, scopes, InteractiveAuthFlow.SystemBrowser, "/callback")` a zkusí silent token; když ho má, rovnou se připojí k MCP serveru.
 2. **Nastavení → Pluginy → Goran G3 Timesheets → Otestovat připojení**. Pokud je plugin už připojený, autentizace se přeskočí.
-3. Jinak se zkusí silent token cache; pokud je prázdná / expirovaná, spustí se device code flow.
-4. Pod tlačítkem se objeví kód a URL z MSAL (`⏳ Open browser and enter code: …` a na dalším řádku URL) a aplikace tu URL zároveň otevře v prohlížeči.
+3. Jinak se zkusí silent token cache; pokud je prázdná / expirovaná, spustí se přihlášení v prohlížeči.
+4. Pod tlačítkem se objeví `⏳ Complete the sign-in in your browser…` a aplikace otevře přihlašovací stránku Microsoftu. Po přihlášení se prohlížeč vrátí na `http://localhost:<port>/callback`, kde aplikace poslouchá, a ukáže „Sign-in complete“.
 5. Po úspěšném přihlášení plugin otestuje MCP connection.
 
 Tokeny jsou v šifrované cache (v release buildu typicky `%LocalAppData%\WorkTracker\keys\`), obnova přes refresh token je automatická. V non‑Production prostředích používá `WorkTrackerPaths` suffix podle `DOTNET_ENVIRONMENT`, takže při `dotnet run` může být reálná cesta `%LocalAppData%\WorkTracker_Development\keys\`. Při ručním mazání cache (reset) smaž složku odpovídající aktuálnímu prostředí.
@@ -58,7 +58,7 @@ Tokeny jsou v šifrované cache (v release buildu typicky `%LocalAppData%\WorkTr
 1. Hostí HTTP spojení na `{GoranBaseUrl}/mcp`.
 2. Všechny requesty procházejí `TokenInjectingHandler` — vlastní `DelegatingHandler`, který:
    - Před každým requestem zavolá `_tokenProvider.AcquireTokenSilentAsync`.
-   - Pokud silent auth selže a token je `null`, handler vyhodí `InvalidOperationException` — **žádný interaktivní fallback uvnitř handleru neprobíhá**. Uživatel musí spustit **Otestovat připojení** v Nastavení, které interaktivní device code flow rozběhne explicitně.
+   - Pokud silent auth selže a token je `null`, handler vyhodí `InvalidOperationException` — **žádný interaktivní fallback uvnitř handleru neprobíhá**. Uživatel musí spustit **Otestovat připojení** v Nastavení, které interaktivní přihlášení rozběhne explicitně.
    - Do `Authorization` hlavičky vloží `Bearer {token}`.
 3. Volá MCP tools (snake_case název, argumenty v JSON objektu):
    - **`create_my_timesheet_item`** — upload jednoho záznamu.
@@ -94,10 +94,10 @@ Plugin předá nástroji tento dictionary (klíče **snake_case** podle MCP sch�
 
 Pokud je plugin už připojený k MCP serveru, kroky 1 a 2 se přeskočí.
 
-1. **Získání tokenu** — plugin nejdřív zkusí `AcquireTokenSilentAsync`, a pokud je cache prázdná/expirovaná, přejde na `AcquireTokenInteractiveAsync` (device code flow).
+1. **Získání tokenu** — plugin nejdřív zkusí `AcquireTokenSilentAsync`, a pokud je cache prázdná/expirovaná, přejde na `AcquireTokenInteractiveAsync` (přihlášení v prohlížeči).
 2. **Připojení k MCP** — naváže spojení na `{GoranBaseUrl}/mcp` (timeout 30 s).
 3. **Ověření dostupnosti required toolu** — zavolá `ListToolsAsync` (MCP `tools/list`) a kontroluje, jestli server nabízí `create_my_timesheet_item`. Pokud ne, test skončí chybou `MCP server does not expose expected timesheet tools`.
-4. Do `IProgress<string>` reportuje jen `Authenticating...`, `Connecting to MCP server...` a případně výzvu device code flow (`⏳ Open browser and enter code: …`). Úspěch je samotný výsledek testu.
+4. Do `IProgress<string>` reportuje jen `Authenticating...`, `Connecting to MCP server...` a případně výzvu k přihlášení (`⏳ Complete the sign-in in your browser…`). Úspěch je samotný výsledek testu.
 
 > **Pozor:** `Test connection` aktuálně **neprovádí** validaci `ProjectCode` ani `ProjectPhaseCode`. Jejich správnost se projeví až při skutečném uploadu worklogu (kdy MCP server případně vrátí chybu).
 
@@ -133,7 +133,8 @@ Důvod: Goran G3 MCP zatím nemá idempotency token, takže retry by mohl vytvo�
 | `Connection failed: …` při testu připojení, případně `MCP server at {url}/mcp did not respond within 30 seconds` | Neplatná `GoranBaseUrl` nebo výpadek serveru | Zkontroluj URL a dostupnost serveru |
 | `401 Unauthorized` i po přihlášení | Token má špatné scopes | Zkontroluj `EntraScopes` s IT |
 | `Upload failed: …` s chybou o projektu (konkrétní text vrací server Goran G3) | Projekt neexistuje, nebo nemáš k němu přístup | Kontaktuj project managera Goran G3 |
-| Device code flow timeoutuje | Uživatel nepotvrdil login do cca 15 minut | Klikni **Otestovat připojení** znovu |
+| `Authentication failed — could not acquire token.` po delším čekání | Přihlášení v prohlížeči nebylo dokončeno do 5 minut | Klikni **Otestovat připojení** znovu |
+| `Authentication failed — could not acquire token.`, v logu `AADSTS50011: The redirect URI … does not match` | V Entra registraci chybí redirect URI `http://localhost/callback` na platformě Mobile and desktop applications | Požádej správce registrace o doplnění |
 
 ---
 
@@ -148,7 +149,7 @@ Stejné jako [Office 365 Calendar](office365-calendar.md#odhlášení--reset-tok
 > **Pozor — dvě klíčová omezení:**
 >
 > 1. **Samotné `appsettings.json` plugin nezapne.** GUI i `WorkTracker.CLI` přebírají enabled stav i konfiguraci z uživatelského `settings.json`, který zapisuje GUI; `appsettings.json` slouží jen jako záložní konfigurace a enabled stav nenastaví. Plugin povol a nastav v GUI (**Nastavení → Pluginy → Goran G3 Timesheets**).
-> 2. **GoranG3 vyžaduje předchozí GUI login.** `TokenInjectingHandler` v pluginu používá **pouze** `AcquireTokenSilentAsync` — při uploadu se nikdy neotevře device code flow. Musíš nejdřív spustit **Otestovat připojení** v Nastavení GUI, které interaktivně získá token a uloží ho do cache. Teprve pak bude plugin fungovat i v CLI.
+> 2. **GoranG3 vyžaduje předchozí GUI login.** `TokenInjectingHandler` v pluginu používá **pouze** `AcquireTokenSilentAsync` — při uploadu se nikdy neotevře přihlášení v prohlížeči. Musíš nejdřív spustit **Otestovat připojení** v Nastavení GUI, které interaktivně získá token a uloží ho do cache. Teprve pak bude plugin fungovat i v CLI.
 >
 > Schéma níže ukazuje tvar záložní konfigurace.
 
@@ -167,4 +168,4 @@ Stejné jako [Office 365 Calendar](office365-calendar.md#odhlášení--reset-tok
 }
 ```
 
-V `WorkTracker.CLI` plugin funguje (`send`), pokud byl povolen v GUI a token je v cache. Interaktivní device code flow ale CLI nespouští — po vypršení tokenu je potřeba znovu **Otestovat připojení** v GUI.
+V `WorkTracker.CLI` plugin funguje (`send`), pokud byl povolen v GUI a token je v cache. Interaktivní přihlášení ale CLI nespouští — po vypršení tokenu je potřeba znovu **Otestovat připojení** v GUI.

@@ -14,7 +14,7 @@ public class MsalTokenProviderTests
 	private readonly string[] _scopes = ["https://graph.microsoft.com/.default"];
 
 	private MsalTokenProvider CreateDeviceCodeProvider(IPublicClientApplication app)
-		=> new(app, _ => throw new InvalidOperationException("Device code flow must not build a loopback app"), _scopes, InteractiveAuthFlow.DeviceCode, _logger);
+		=> new(app, _ => throw new InvalidOperationException("Device code flow must not build a loopback app"), _scopes, InteractiveAuthFlow.DeviceCode, "", _logger);
 
 	[Fact]
 	public async Task AcquireTokenSilentAsync_NoAccounts_ReturnsNull()
@@ -188,8 +188,10 @@ public class MsalTokenProviderTests
 			It.IsAny<Func<DeviceCodeResult, Task>>()), Times.Once);
 	}
 
-	[Fact]
-	public async Task AcquireTokenInteractiveAsync_SystemBrowser_UsesLoopbackAppInsteadOfDeviceCode()
+	[Theory]
+	[InlineData("", @"^http://localhost:\d+$")]
+	[InlineData("/callback", @"^http://localhost:\d+/callback$")]
+	public async Task AcquireTokenInteractiveAsync_SystemBrowser_UsesLoopbackAppInsteadOfDeviceCode(string redirectPath, string expectedRedirectUri)
 	{
 		// Arrange
 		var mockApp = new Mock<IPublicClientApplication>();
@@ -206,14 +208,14 @@ public class MsalTokenProviderTests
 		{
 			redirectUri = uri;
 			return loopbackApp.Object;
-		}, _scopes, InteractiveAuthFlow.SystemBrowser, _logger);
+		}, _scopes, InteractiveAuthFlow.SystemBrowser, redirectPath, _logger);
 
 		// Act
 		var token = await provider.AcquireTokenInteractiveAsync(null, TestContext.Current.CancellationToken);
 
 		// Assert
 		token.Should().BeNull();
-		redirectUri.Should().MatchRegex(@"^http://localhost:\d+$");
+		redirectUri.Should().MatchRegex(expectedRedirectUri);
 		loopbackApp.Verify(a => a.AcquireTokenInteractive(It.IsAny<IEnumerable<string>>()), Times.Once);
 		mockApp.Verify(a => a.AcquireTokenWithDeviceCode(
 			It.IsAny<IEnumerable<string>>(),
