@@ -108,15 +108,23 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 
 		// The other plugins come along from the stored settings, decrypted; SettingsService puts the
 		// protected form back for every value that did not change.
-		await _settingsService.UpdateSettingsAsync(
-			stored =>
-			{
-				var configuration = new Dictionary<string, string>(plugin.Configuration);
-				ProtectSensitiveFields(plugin.Plugin, configuration);
-				stored.PluginConfigurations[pluginId] = configuration;
-				stored.EnabledPlugins[pluginId] = plugin.IsEnabled;
-			},
-			cancellationToken);
+		try
+		{
+			await _settingsService.UpdateSettingsAsync(
+				stored =>
+				{
+					var configuration = new Dictionary<string, string>(plugin.Configuration);
+					ProtectSensitiveFields(plugin.Plugin, configuration);
+					stored.PluginConfigurations[pluginId] = configuration;
+					stored.EnabledPlugins[pluginId] = plugin.IsEnabled;
+				},
+				cancellationToken);
+		}
+		catch
+		{
+			RestoreStoredSecrets(plugin.Plugin);
+			throw;
+		}
 
 		// The settings as they are now, not as this call saved them: when two plugins are applied at
 		// once, whichever gets here last must not start the plugins from the older of the two saves.
@@ -232,6 +240,24 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Failed to shut down the instance of plugin {PluginId} used for a connection test", plugin.Metadata.Id);
+		}
+	}
+
+	/// <summary>
+	/// The secrets go to the credential store before the settings file is written, and the file only
+	/// names them. When the file can't be written, the store gets back the secrets of the settings
+	/// still in use, so a restart doesn't run the plugin with values that were never saved.
+	/// </summary>
+	private void RestoreStoredSecrets(IPluginDescriptor plugin)
+	{
+		try
+		{
+			var stored = _settingsService.Settings.PluginConfigurations.GetValueOrDefault(plugin.Metadata.Id) ?? [];
+			ProtectSensitiveFields(plugin, new Dictionary<string, string>(stored));
+		}
+		catch (Exception ex)
+		{
+			_logger.LogError(ex, "Could not restore the stored secrets of plugin {PluginId}", plugin.Metadata.Id);
 		}
 	}
 
