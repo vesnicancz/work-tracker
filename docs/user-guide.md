@@ -89,7 +89,7 @@ Doporučený postup pro nového uživatele:
 2. Otevři **Nastavení** (tlačítko vlevo dole v postranním panelu).
 3. Nakonfiguruj pluginy, které chceš používat — viz [Konfigurace pluginů](#konfigurace-pluginů).
 4. Nastav Pomodoro, vzhled (režim aplikace a barvu zvýraznění) a jazyk podle chuti.
-5. Vytvoř si první záznam (tlačítko **Zahájit práci** nebo `Ctrl+Shift+W`).
+5. Vytvoř si první záznam (tlačítko **Spustit práci** nebo `Ctrl+Shift+W`).
 
 ---
 
@@ -330,11 +330,11 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 **Levý postranní panel** (shora dolů):
 
 - **Karta běžící práce** (jen když běží záznam nebo probíhá schůzka) — odznak „Běží od 16:30“, uběhlý čas (`H:MM:SS`), ticket, popis a tlačítko **Zastavit práci**. U schůzky je pod časem i její konec („do 11:00“) a tlačítko ji ukončí teď.
-- **Nová práce** — jednořádkové pole s nápovědou `PROJ-123 Na čem pracuješ?` a na Windows a Linuxu tlačítko **Zahájit práci**; na macOS práci spustí Enter. Stejné rozpoznání ticketu jako v CLI `start` (čas na konci se ale nerozpoznává a zůstane v popisu): pokud text začíná Jira kódem (`^([a-zA-Z0-9]+-[0-9]+)` — písmena/číslice, bez underscore), rozpozná se jako ticket; zbytek je popis. Pokud už jiný záznam běží, automaticky se na začátku nového zastaví.
+- **Nová práce** — jednořádkové pole s nápovědou `PROJ-123 Na čem pracuješ?` a na Windows a Linuxu tlačítko **Spustit práci**; na macOS práci spustí Enter. Stejné rozpoznání ticketu jako v CLI `start` (čas na konci se ale nerozpoznává a zůstane v popisu): pokud text začíná Jira kódem (`^([a-zA-Z0-9]+-[0-9]+)` — písmena/číslice, bez underscore), rozpozná se jako ticket; zbytek je popis. Pokud už jiný záznam běží, automaticky se na začátku nového zastaví.
 - **Pomodoro** (jen když je zapnuté v **Nastavení → Pomodoro**) — kroužek s průběhem fáze. V klidu tlačítko ▶ **Spustit Pomodoro**; když běží, fáze, zbývající čas, počet pomodor a ikony **Přeskočit** a **Zastavit**.
 - **Oblíbené** (jen když nějaké máš v **Nastavení → Oblíbené**) — klik na položku s hvězdou hned spustí práci, klik na šablonu (ikona dokumentu s tužkou) otevře dialog nového záznamu s předvyplněnými hodnotami. Stejné položky nabízí i menu ikony v oznamovací oblasti.
 - **Spodní sekce**:
-  - **Odeslat záznamy práce** — otevře dialog s náhledem worklogu a výběrem pluginu pro odeslání.
+  - **Odeslat worklogy** — otevře dialog s náhledem worklogu a výběrem pluginu pro odeslání.
   - **Nastavení** — otevře Settings okno. Na macOS totéž udělá `⌘,`.
 
 **Pravá plocha — Záznamy práce:**
@@ -355,7 +355,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
   - **Konec** — čas ukončení (`H:mm`, u běžícího záznamu „běží“)
   - **Trvání** — `30 min`, `1 h 45 min`; u běžícího záznamu běžící čas `H:MM:SS`
   - Akce na řádku pod myší a na vybraném řádku:
-    - ▶ **Restartovat práci na tomto ticketu** — zahájí nový záznam se stejným ticketem a popisem (rychlý restart z historie). U běžícího záznamu se toto tlačítko nezobrazuje.
+    - ▶ **Restartovat práci na tomto ticketu** — spustí nový záznam se stejným ticketem a popisem (rychlý restart z historie). U běžícího záznamu se toto tlačítko nezobrazuje.
     - ✎ **Upravit** — otevře dialog editace záznamu.
     - 🗑 **Smazat** — po potvrzení v dialogu **Potvrdit smazání** záznam odstraní.
   - Běžící záznam poznáš podle zelené tečky u ticketu a tučného popisu.
@@ -476,7 +476,7 @@ Validace „alespoň ticket nebo popis“ platí i tady — dialog ji hlídá pr
 
 ![Dialog odeslání záznamů](images/submit-dialog.png)
 
-Otevře se po stisku **Odeslat záznamy práce** (v levém panelu dole). Na Windows a Linuxu je to samostatné okno nad hlavním (s týdnem vyšší, nikdy vyšší než obrazovka; velikost jde měnit, tabulka se posouvá uvnitř), na macOS list, který vyjede z horního okraje hlavního okna. Hlavní okno se v obou případech nejdřív ukáže, i když bylo schované v trayi nebo v menu baru. Na macOS je pod nadpisem poznámka, co se s úpravami stane (jdou jen do cílového systému).
+Otevře se po stisku **Odeslat worklogy** (v levém panelu dole). Na Windows a Linuxu je to samostatné okno nad hlavním (s týdnem vyšší, nikdy vyšší než obrazovka; velikost jde měnit, tabulka se posouvá uvnitř), na macOS list, který vyjede z horního okraje hlavního okna. Hlavní okno se v obou případech nejdřív ukáže, i když bylo schované v trayi nebo v menu baru. Na macOS je pod nadpisem poznámka, co se s úpravami stane (jdou jen do cílového systému).
 
 **Volby nad tabulkou** (na jednom řádku):
 
@@ -618,7 +618,7 @@ Místo seznamu se může ukázat:
 
 ### Z GUI
 
-1. V levém panelu hlavního okna klikni na **Odeslat záznamy práce**.
+1. V levém panelu hlavního okna klikni na **Odeslat worklogy**.
 2. Otevře se dialog s editovatelným seznamem záznamů pro zvolený den — viz [Dialog odeslání záznamů](#dialog-odeslání-záznamů).
 3. Volitelně přepni na týdenní režim (**Celý týden**), vyber **mód odesílání** (Časový / Agregovaný — viz [Časový vs. Agregovaný mód](#časový-vs-agregovaný-mód)), uprav záznamy, odznač ty, které odesílat nechceš, a vyber provider.
 4. Stiskni **Odeslat N záznamů** (v agregovaném módu **Odeslat N worklogů**).
@@ -708,7 +708,7 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 3. **Oblíbené** — hvězda práci rovnou spustí, dokument s tužkou (šablona) otevře dialog nového záznamu v hlavním okně.
 4. **Pokračovat** — až tři naposledy dokončené práce za posledních 7 dní, každá s jiným ticketem a popisem a jiná než ta, která právě běží. Klik ji spustí znovu.
 5. **Pomodoro** (jen když je zapnuté) — fáze, zbývající čas a počet pomodor; tlačítko fázi přeskočí, nebo Pomodoro spustí.
-6. **Spodní lišta** — na Windows **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat záznamy práce**, **Nastavení** a **Ukončit WorkTracker**. Na macOS jsou tytéž akce řádky jako v menu: **Nový záznam…** (`⌃⇧W`), **Odeslat záznamy práce…**, **Otevřít WorkTracker** (`⌘O`), **Nastavení…** (`⌘,`) a **Ukončit WorkTracker** (`⌘Q`); zkratky fungují v otevřeném panelu.
+6. **Spodní lišta** — na Windows **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat worklogy**, **Nastavení** a **Ukončit WorkTracker**. Na macOS jsou tytéž akce řádky jako v menu: **Nový záznam…** (`⌃⇧W`), **Odeslat záznamy práce…**, **Otevřít WorkTracker** (`⌘O`), **Nastavení…** (`⌘,`) a **Ukončit WorkTracker** (`⌘Q`); zkratky fungují v otevřeném panelu.
 
 Spuštění a zastavení práce, oblíbené s hvězdou, *Pokračovat* a Pomodoro nechají flyout otevřený a ten se hned aktualizuje. Akce, které potřebují hlavní okno (nový záznam, šablona, odeslání, nastavení, otevření), flyout zavřou a hlavní okno ukážou. Sekce, ve kterých nic není, se nezobrazují. Klávesou `Tab` projdeš všechny ovládací prvky.
 
@@ -721,16 +721,16 @@ Na macOS ikona v menu baru žádné menu nemá, všechno je v panelu.
 
 **Kontextové menu** (pravé tlačítko, na Windows a Linuxu) obsahuje:
 
-1. **Zobrazit** — vynutí zobrazení hlavního okna (na Linuxu totéž jako levý klik, když je okno skryté).
+1. **Otevřít WorkTracker** — vynutí zobrazení hlavního okna (na Linuxu totéž jako levý klik, když je okno skryté).
 2. **Otevřít rychlý panel** (jen Windows) — otevře flyout, i když levý klik otevírá okno.
-3. **Nový záznam práce** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu).
+3. **Nový záznam** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu).
 4. **Zastavit práci** — ukončí aktivní záznam, nebo probíhající schůzku teď, třeba když skončila dřív. Položka je **disabled**, když nic neběží.
 5. *(separátor — jen pokud máš alespoň jednu oblíbenou položku)*
 6. **Oblíbené položky** — dynamicky vložené položky z **Nastavení → Oblíbené**, každá se svou ikonou podle režimu:
-   - ⭐ **Zlatá hvězda** — oblíbená je nastavená jako přímá akce. Klik rovnou zahájí tracking se zadaným ticketem a popisem.
+   - ⭐ **Zlatá hvězda** — oblíbená je nastavená jako přímá akce. Klik rovnou spustí tracking se zadaným ticketem a popisem.
    - ✎ **Modrá ikona úpravy** — oblíbená je nastavená jako **šablona** (přepínač „Zobrazit jako šablonu“ v nastavení). Klik otevře dialog vytvoření záznamu s předvyplněnými hodnotami, abys je mohl/a upravit, než práci spustíš.
 7. *(separátor)*
-8. **Ukončit** — definitivně ukončí aplikaci. Jinak ji ukončí jen zavření okna, pokud máš v **Nastavení → Obecné → Při zavření okna** zvolené **Ukončit aplikaci**.
+8. **Ukončit WorkTracker** — definitivně ukončí aplikaci. Jinak ji ukončí jen zavření okna, pokud máš v **Nastavení → Obecné → Při zavření okna** zvolené **Ukončit aplikaci**.
 
 Oblíbené položky jsou přes `RefreshFavoritesMenu` synchronizované okamžitě po každé změně v Nastavení, takže menu je vždy aktuální.
 
@@ -773,7 +773,7 @@ Když spustíš akci jinde než v hlavním okně, nemusíš její výsledek vid�
 | MCP: úprava a odeslání záznamů | ano, lze vypnout tamtéž | vždy, i když se neodešle jen část |
 | Plugin externího ovladače, který se nepodařilo spustit, třeba kvůli obsazenému portu | – | vždy |
 | Tray menu: zastavení práce a oblíbená položka | ne, změna je vidět na ikoně | vždy |
-| Tray menu: **Nový záznam práce** a šablony | ne, otevře se dialog | vždy |
+| Tray menu: **Nový záznam** a šablony | ne, otevře se dialog | vždy |
 | Flyout z oznamovací oblasti (Windows) a panel z menu baru (macOS): spuštění, zastavení, oblíbená položka, *Pokračovat* | ne, změna je vidět ve flyoutu | vždy, chybovým oknem |
 | Globální zkratka a dialog nového záznamu ze Stream Decku | ne, otevře se dialog | jen v logu |
 
