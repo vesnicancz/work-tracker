@@ -37,7 +37,7 @@ Plugin potřebuje aplikační registraci v Microsoft Entra ID. Pokud nejsi admin
 6. Na stránce registrace si zkopíruj **Application (client) ID** a **Directory (tenant) ID** — ty půjdou do pluginu.
 7. Pokud jsi redirect URI nezadal/a při registraci: **Authentication** → **Add a platform** → **Mobile and desktop applications** → custom redirect URI `http://localhost`. **Save**.
    - Bez toho přihlášení v prohlížeči skončí chybou „AADSTS50011: The redirect URI … does not match“.
-   - **Allow public client flows** plugin nepotřebuje. Pozor ale, pokud stejnou registraci (stejné TenantId + ClientId) sdílí i plugin Goran G3 — ten device code flow dál používá, takže tam musí zůstat zapnuté.
+   - **Allow public client flows** plugin nepotřebuje.
 8. **API permissions** → **Add a permission** → **Microsoft Graph** → **Delegated permissions**:
    - ✅ `Calendars.Read`
    - ✅ `User.Read` (obvykle už je)

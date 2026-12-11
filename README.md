@@ -164,7 +164,7 @@ The application stores sensitive data (API tokens, passwords) through `ISecureSt
 - **macOS** — Keychain
 - **Linux** — libsecret / GNOME Keyring (outside a desktop session you need to set `GCM_CREDENTIAL_STORE`)
 
-`settings.json` holds only a placeholder `CS:{pluginId}:{fieldKey}` in their place, never plaintext. OAuth tokens for plugins using MSAL (Office 365 Calendar, Goran G3) live in an encrypted cache in `keys/`, and when the refresh token expires you need to sign in again through **Test Connection** (Office 365 Calendar in the browser, Goran G3 through the device code flow).
+`settings.json` holds only a placeholder `CS:{pluginId}:{fieldKey}` in their place, never plaintext. OAuth tokens for plugins using MSAL (Office 365 Calendar, Goran G3) live in an encrypted cache in `keys/`, and when the refresh token expires you need to sign in again through **Test Connection** (in the browser).
 
 > **Plugins in the CLI:** `WorkTracker.CLI` reads the enabled state and the plugin configuration from the same `settings.json` as the GUI, so `send` works from the terminal too. The plugin itself must also be extracted into the `plugins/` folder next to the CLI. Plugins are enabled and configured only in the GUI (Avalonia → **Settings → Plugins**) — the CLI only uses them. `WorkTracker.CLI providers` shows what is currently available. Except for Stream Deck and MCP Server, the plugin docs in [docs/plugins/](docs/plugins/) include a sample `appsettings.json` schema of the plugin as a reference for integrators with their own host.
 

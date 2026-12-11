@@ -563,10 +563,12 @@ Při vytváření token provideru plugin zvolí `InteractiveAuthFlow`:
 
 | Hodnota | Flow | Kdo ho používá |
 |---------|------|----------------|
-| `SystemBrowser` | Authorization code flow s PKCE v systémovém prohlížeči, redirect na loopback `http://localhost:<port>` | Office 365 Calendar — **doporučeno pro nové pluginy** |
-| `DeviceCode` | Device code flow (uživatel zadává kód na `microsoft.com/devicelogin`) | Goran G3 |
+| `SystemBrowser` | Authorization code flow s PKCE v systémovém prohlížeči, redirect na loopback `http://localhost:<port>` | Office 365 Calendar, Goran G3 — **doporučeno pro nové pluginy** |
+| `DeviceCode` | Device code flow (uživatel zadává kód na `microsoft.com/devicelogin`) | — |
 
 Microsoft doporučuje device code flow v tenantech blokovat přes Conditional Access, proto ho nevol pro nové pluginy.
+
+Když má Entra registrace redirect URI s cestou (Goran G3: `http://localhost/callback`), předej ji jako poslední parametr `CreateAsync(..., InteractiveAuthFlow.SystemBrowser, "/callback")`. Bez něj se použije `http://localhost:<port>` bez cesty.
 
 ### Získání factory
 
@@ -633,7 +635,7 @@ Aplikační registrace v Entra (Azure Portal → App registrations) musí:
 
 - Mít nakonfigurované **scopes** (delegated permissions), které plugin požaduje — a uděleny user nebo admin consentem.
 - Nepoužívat client secret (public client).
-- Pro `SystemBrowser`: mít platformu **Mobile and desktop applications** s redirect URI `http://localhost`.
+- Pro `SystemBrowser`: mít platformu **Mobile and desktop applications** s redirect URI `http://localhost`, případně s cestou, kterou plugin předá do `CreateAsync`.
 - Pro `DeviceCode`: mít povolené **„Allow public client flows“** → **Yes**.
 
 ---
@@ -844,7 +846,7 @@ Dokumentace: [plugins/office365-calendar.md](plugins/office365-calendar.md).
 ### `WorkTracker.Plugin.GoranG3`
 
 - **Entra ID autentizace** + MCP client.
-- **`TokenInjectingHandler`** — vlastní `DelegatingHandler` pro HttpClient, který do requestů vkládá Bearer token přes `AcquireTokenSilentAsync`. Interaktivní získání tokenu uvnitř handleru **neprobíhá** — pokud silent auth selže, handler vyhodí výjimku a uživatel musí spustit **Test connection** v Settings, kde se interaktivní device code flow rozběhne.
+- **`TokenInjectingHandler`** — vlastní `DelegatingHandler` pro HttpClient, který do requestů vkládá Bearer token přes `AcquireTokenSilentAsync`. Interaktivní získání tokenu uvnitř handleru **neprobíhá** — pokud silent auth selže, handler vyhodí výjimku a uživatel musí spustit **Test connection** v Settings, kde se interaktivní přihlášení rozběhne.
 - **`ITestablePlugin`** implementace, která po připojení k MCP serveru listuje dostupné tools a kontroluje přítomnost očekávaného toolu (`create_my_timesheet_item`).
 - Ukazuje, jak plugin může komunikovat s nestandardním protokolem (MCP), ne jen REST.
 

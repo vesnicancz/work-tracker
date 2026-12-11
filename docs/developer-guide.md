@@ -401,8 +401,8 @@ Plugin dostává ve `Configuration` už rozbalené plaintext hodnoty. Nemusí im
 
 Plugin si při vytváření token provideru zvolí `InteractiveAuthFlow`:
 
-- **`SystemBrowser`** — authorization code flow s PKCE v systémovém prohlížeči. Používá ho Office 365 Calendar. Vestavěný system browser flow v MSAL (`AcquireTokenInteractive` bez dalšího nastavení) v Avalonii deadlockuje — prohlížeč ukáže úspěch, ale `ExecuteAsync` se nevrátí. Proto `MsalTokenProvider` volá `AcquireTokenInteractive(...).WithCustomWebUi(new SystemBrowserWebUi(...))`: redirect zachytí náš vlastní `HttpListener` na `http://localhost:<volný port>` a MSAL už jen vymění kód za token (včetně PKCE) a uloží ho do cache.
-- **`DeviceCode`** — device code flow, žádný callback do aplikace nepotřebuje. Používá ho Goran G3. Microsoft doporučuje device code flow v tenantech blokovat přes Conditional Access, takže pro nové pluginy vol `SystemBrowser`.
+- **`SystemBrowser`** — authorization code flow s PKCE v systémovém prohlížeči. Používá ho Office 365 Calendar i Goran G3. Vestavěný system browser flow v MSAL (`AcquireTokenInteractive` bez dalšího nastavení) v Avalonii deadlockuje — prohlížeč ukáže úspěch, ale `ExecuteAsync` se nevrátí. Proto `MsalTokenProvider` volá `AcquireTokenInteractive(...).WithCustomWebUi(new SystemBrowserWebUi(...))`: redirect zachytí náš vlastní `HttpListener` na `http://localhost:<volný port>` a MSAL už jen vymění kód za token (včetně PKCE) a uloží ho do cache.
+- **`DeviceCode`** — device code flow, žádný callback do aplikace nepotřebuje. Žádný plugin v repu ho teď nepoužívá. Microsoft doporučuje device code flow v tenantech blokovat přes Conditional Access, takže pro nové pluginy vol `SystemBrowser`.
 
 ### Infrastructure: MsalTokenProviderFactory
 
@@ -441,12 +441,12 @@ public class MyPlugin : WorkSuggestionPluginBase
 ### System browser flow — co vidí uživatel
 
 1. Plugin zavolá `AcquireTokenInteractiveAsync(progress, ct)`. Ten nejdřív zkusí `AcquireTokenSilentAsync`; když je token v cache, vrátí ho a další kroky odpadnou.
-2. `MsalTokenProvider` zvolí volný loopback port a postaví MSAL aplikaci s redirect URI `http://localhost:<port>` (sdílí token cache s hlavní instancí; port se mění při každém přihlášení, proto nová instance pokaždé).
+2. `MsalTokenProvider` zvolí volný loopback port a postaví MSAL aplikaci s redirect URI `http://localhost:<port>` a cestou, kterou plugin předal jako `loopbackRedirectPath` (sdílí token cache s hlavní instancí; port se mění při každém přihlášení, proto nová instance pokaždé).
 3. Reportne `⏳ Complete the sign-in in your browser…` a `SystemBrowserWebUi` otevře přihlašovací URL přes `Process.Start`. Když se prohlížeč otevřít nepodaří, reportne celou adresu k ručnímu otevření.
 4. Uživatel se přihlásí; Entra přesměruje na loopback, listener vrátí prohlížeči stránku „Sign-in complete“ a URL s kódem předá MSAL. Jiné požadavky (favicon) dostanou 404.
 5. Když redirect nepřijde do 5 minut, přihlášení skončí `TimeoutException` (zalogováno, `AcquireTokenInteractiveAsync` vrátí `null`).
 
-Entra registrace potřebuje platformu **Mobile and desktop applications** s redirect URI `http://localhost` (Entra u loopback adresy port ignoruje).
+Entra registrace potřebuje platformu **Mobile and desktop applications** s redirect URI `http://localhost` (Entra u loopback adresy port ignoruje, cesta ale sedět musí). Registrace s cestou, např. `http://localhost/callback` u Goran G3, znamená předat tu cestu do `ITokenProviderFactory.CreateAsync`.
 
 ### Device code flow — co vidí uživatel
 

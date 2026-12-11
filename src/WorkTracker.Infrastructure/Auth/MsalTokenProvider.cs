@@ -13,6 +13,7 @@ public sealed class MsalTokenProvider : ITokenProvider
 	private readonly Func<string, IPublicClientApplication> _createLoopbackApp;
 	private readonly string[] _scopes;
 	private readonly InteractiveAuthFlow _interactiveFlow;
+	private readonly string _loopbackRedirectPath;
 	private readonly ILogger _logger;
 
 	/// <param name="createLoopbackApp">
@@ -24,12 +25,14 @@ public sealed class MsalTokenProvider : ITokenProvider
 		Func<string, IPublicClientApplication> createLoopbackApp,
 		string[] scopes,
 		InteractiveAuthFlow interactiveFlow,
+		string loopbackRedirectPath,
 		ILogger logger)
 	{
 		_msalApp = msalApp;
 		_createLoopbackApp = createLoopbackApp;
 		_scopes = scopes;
 		_interactiveFlow = interactiveFlow;
+		_loopbackRedirectPath = loopbackRedirectPath;
 		_logger = logger;
 	}
 
@@ -97,7 +100,7 @@ public sealed class MsalTokenProvider : ITokenProvider
 
 	private async Task<AuthenticationResult> AcquireWithSystemBrowserAsync(IProgress<string>? progress, CancellationToken cancellationToken)
 	{
-		var redirectUri = $"http://localhost:{SystemBrowserWebUi.GetFreeLoopbackPort()}";
+		var redirectUri = $"http://localhost:{SystemBrowserWebUi.GetFreeLoopbackPort()}{_loopbackRedirectPath}";
 		var app = _createLoopbackApp(redirectUri);
 
 		progress?.Report("⏳ Complete the sign-in in your browser…");
