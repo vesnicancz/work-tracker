@@ -357,6 +357,51 @@ public class PluginSettingsViewModelTests
 	}
 
 	[Fact]
+	public void TogglingTheSwitchOff_StoresOnlyThat_AndTheEditedFieldsWaitForApply()
+	{
+		var harness = new Harness(Entry("a", isEnabled: true, ("Url", "https://a")));
+		var vm = harness.CreateViewModel();
+		vm.Items[0].ConfigurationFields.Single(f => f.Key == "Url").Value = "https://edited";
+
+		vm.Items[0].IsEnabled = false;
+
+		var sent = harness.Applied.Should().ContainSingle().Subject;
+		sent.IsEnabled.Should().BeFalse();
+		sent.Configuration.Should().Contain("Url", "https://a");
+		vm.Items[0].ConfigurationFields.Single(f => f.Key == "Url").Value.Should().Be("https://edited");
+		vm.Items[0].HasPendingChanges.Should().BeTrue("the edited field is not stored yet");
+		vm.ApplyCommand.CanExecute(null).Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task SwitchTurnedOffWhileTurningOnIsStillApplied_WaitsAndKeepsWhatTurningOnStored()
+	{
+		var harness = new Harness(Entry("a", isEnabled: false));
+		var first = new TaskCompletionSource<IReadOnlyList<string>>();
+		var calls = 0;
+		harness.Orchestrator
+			.Setup(o => o.ApplyPluginAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<CancellationToken>()))
+			.Callback((PluginSettingsEntry entry, CancellationToken _) => harness.Applied.Add(entry))
+			.Returns((PluginSettingsEntry _, CancellationToken _) =>
+				calls++ == 0 ? first.Task : Task.FromResult<IReadOnlyList<string>>([]));
+		var vm = harness.CreateViewModel();
+		vm.Items[0].ConfigurationFields.Single(f => f.Key == "Url").Value = "https://typed";
+
+		vm.Items[0].IsEnabled = true;
+		vm.Items[0].IsEnabled = false;
+
+		harness.Applied.Should().ContainSingle("the second apply waits for the first");
+
+		first.SetResult([]);
+		await vm.WhenAppliedAsync();
+
+		harness.Applied.Should().HaveCount(2);
+		harness.Applied[1].IsEnabled.Should().BeFalse();
+		harness.Applied[1].Configuration.Should().Contain("Url", "https://typed");
+		vm.Items[0].HasPendingChanges.Should().BeFalse();
+	}
+
+	[Fact]
 	public void TogglingTheSwitchOn_WithValidationErrors_ShowsThemAndTheSwitchGoesBack()
 	{
 		var harness = new Harness(Entry("a", isEnabled: false));
@@ -425,7 +470,7 @@ public class PluginSettingsViewModelTests
 	}
 
 	[Fact]
-	public void SwitchFlippedAgainWhileTheApplyIsRunning_IsNotRevertedWhenTheApplyIsRefused()
+	public async Task SwitchFlippedAgainWhileTheApplyIsRunning_IsNotRevertedWhenTheApplyIsRefused()
 	{
 		var harness = new Harness(Entry("a", isEnabled: false));
 		var first = new TaskCompletionSource<IReadOnlyList<string>>();
@@ -440,6 +485,7 @@ public class PluginSettingsViewModelTests
 		vm.Items[0].IsEnabled = true;
 		vm.Items[0].IsEnabled = false;
 		first.SetResult(["Field 'Url' is required"]);
+		await vm.WhenAppliedAsync();
 
 		vm.Items[0].IsEnabled.Should().BeFalse("the user's latest choice stands");
 		harness.Applied.Should().HaveCount(2);
