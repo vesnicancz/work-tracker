@@ -532,6 +532,56 @@ public class SettingsOrchestratorTests
 		_mockRemoteControlCoordinator.Verify(c => c.SyncAsync(It.IsAny<CancellationToken>()), Times.Never);
 	}
 
+	[Fact]
+	public async Task ApplyPluginAsync_SavingFails_PutsTheStoredSecretBackIntoTheCredentialStore()
+	{
+		var settings = new ApplicationSettings();
+		settings.PluginConfigurations["tempo"] = new() { ["ApiToken"] = "old-secret" };
+		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
+		SaveFailsAfterTheChange();
+		var plugin = CreateMockPluginWithPasswordField("tempo", "Tempo", "ApiToken");
+		var stored = new List<string>();
+		_mockSecureStorage
+			.Setup(s => s.Protect(It.IsAny<string>(), "tempo", "ApiToken"))
+			.Returns((string value, string _, string _) =>
+			{
+				stored.Add(value);
+				return "CS:tempo:ApiToken";
+			});
+
+		var act = () => _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true, ("ApiToken", "new-secret")), TestContext.Current.CancellationToken);
+
+		await act.Should().ThrowAsync<IOException>();
+		stored.Should().Equal("new-secret", "old-secret");
+	}
+
+	[Fact]
+	public async Task ApplyPluginAsync_SavingFails_RemovesASecretThatWasNotStoredBefore()
+	{
+		SaveFailsAfterTheChange();
+		var plugin = CreateMockPluginWithPasswordField("tempo", "Tempo", "ApiToken");
+
+		var act = () => _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true, ("ApiToken", "new-secret")), TestContext.Current.CancellationToken);
+
+		await act.Should().ThrowAsync<IOException>();
+		_mockSecureStorage.Verify(s => s.Remove("tempo", "ApiToken"), Times.Once);
+	}
+
+	/// <summary>
+	/// Like the real service when the file can't be written: the change has run on a copy by then,
+	/// and the settings in use stay as they were.
+	/// </summary>
+	private void SaveFailsAfterTheChange()
+	{
+		_mockSettingsService
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.Returns((Action<ApplicationSettings> change, CancellationToken _) =>
+			{
+				change(_mockSettingsService.Object.Settings.Clone());
+				return Task.FromException<ApplicationSettings>(new IOException("disk full"));
+			});
+	}
+
 	#endregion ApplyPluginAsync
 
 	#region TestConnectionAsync
