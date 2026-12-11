@@ -24,6 +24,11 @@ public partial class MainWindow : Window
 		// (minimize to tray), and OnOpened runs on every show, which would stack handlers.
 		PropertyChanged += OnWindowPropertyChanged;
 		DialogHost.Closed += OnDialogClosed;
+
+		if (OperatingSystem.IsMacOS())
+		{
+			MacOSMenuBar.AttachWindowMenus(this, LocalizationService.Instance);
+		}
 	}
 
 	/// <summary>

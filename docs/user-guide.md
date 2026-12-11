@@ -335,7 +335,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 - **Oblíbené** (jen když nějaké máš v **Nastavení → Oblíbené**) — klik na položku s hvězdou hned spustí práci, klik na šablonu (ikona dokumentu s tužkou) otevře dialog nového záznamu s předvyplněnými hodnotami. Stejné položky nabízí i menu ikony v oznamovací oblasti.
 - **Spodní sekce**:
   - **Odeslat záznamy práce** — otevře dialog s náhledem worklogu a výběrem pluginu pro odeslání.
-  - **Nastavení** — otevře Settings okno. Na macOS totéž udělá `⌘,`.
+  - **Nastavení** — otevře Settings okno. Na macOS totéž udělá `⌘,` a položka **Nastavení…** v nabídce aplikace v řádku nabídek; **O aplikaci WorkTracker** tamtéž otevře Nastavení na stránce O aplikaci. Řádek nabídek má na macOS i nabídky **Úpravy** (Zpět, Znovu, Vyjmout, Kopírovat, Vložit, Vybrat vše) a **Okno** (Minimalizovat, Zavřít okno `⌘W`).
 
 **Pravá plocha — Záznamy práce:**
 

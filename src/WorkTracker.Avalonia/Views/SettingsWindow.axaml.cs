@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Views;
@@ -18,6 +19,16 @@ public partial class SettingsWindow : Window
 				settings.Plugins.CloseDetail();
 			}
 		};
+
+		if (OperatingSystem.IsMacOS())
+		{
+			MacOSMenuBar.AttachWindowMenus(this, LocalizationService.Instance);
+		}
+	}
+
+	public void ShowAboutPage()
+	{
+		NavAbout.IsSelected = true;
 	}
 
 	/// <summary>

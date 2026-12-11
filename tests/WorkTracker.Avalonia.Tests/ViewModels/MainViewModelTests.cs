@@ -276,6 +276,25 @@ public class MainViewModelTests
 	});
 
 	[Fact]
+	public Task OpenAbout_ShowsTheAboutPage_AndRefreshesTheSuggestionsButtonAfterwards() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		using var vm = harness.CreateViewModel();
+		var raised = new List<string?>();
+		harness.Dialogs
+			.Setup(d => d.ShowAboutAsync())
+			.Callback(() => raised.Clear())
+			.Returns(Task.CompletedTask);
+		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+		await ((IAsyncRelayCommand)vm.OpenAboutCommand).ExecuteAsync(null);
+
+		harness.Dialogs.Verify(d => d.ShowAboutAsync(), Times.Once);
+		harness.Dialogs.Verify(d => d.ShowSettingsDialogAsync(), Times.Never);
+		raised.Should().Contain(nameof(MainViewModel.HasSuggestionPlugins));
+	});
+
+	[Fact]
 	public Task OpenSuggestions_PassesTheDayAndItsProjects_AndOpensThePickedOneAsANewEntry() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();

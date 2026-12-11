@@ -60,6 +60,11 @@ public interface IDialogService
 	Task ShowSettingsDialogAsync();
 
 	/// <summary>
+	/// Shows the settings dialog on its About page; open settings turn to that page.
+	/// </summary>
+	Task ShowAboutAsync();
+
+	/// <summary>
 	/// Drops the work suggestions down from the toolbar of the main window, a tab per plugin
 	/// </summary>
 	/// <param name="selectedDate">Date to load suggestions for</param>

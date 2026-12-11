@@ -1017,6 +1017,45 @@ Popis: {1}
   <data name="Stop" xml:space="preserve">
     <value>Zastavit</value>
   </data>
+  <data name="MenuAbout" xml:space="preserve">
+    <value>O aplikaci WorkTracker</value>
+  </data>
+  <data name="MenuSettings" xml:space="preserve">
+    <value>Nastavení…</value>
+  </data>
+  <data name="MenuEdit" xml:space="preserve">
+    <value>Úpravy</value>
+  </data>
+  <data name="MenuUndo" xml:space="preserve">
+    <value>Zpět</value>
+  </data>
+  <data name="MenuRedo" xml:space="preserve">
+    <value>Znovu</value>
+  </data>
+  <data name="MenuCut" xml:space="preserve">
+    <value>Vyjmout</value>
+  </data>
+  <data name="MenuCopy" xml:space="preserve">
+    <value>Kopírovat</value>
+  </data>
+  <data name="MenuPaste" xml:space="preserve">
+    <value>Vložit</value>
+  </data>
+  <data name="MenuSelectAll" xml:space="preserve">
+    <value>Vybrat vše</value>
+  </data>
+  <data name="MenuWindow" xml:space="preserve">
+    <value>Okno</value>
+  </data>
+  <data name="MenuMinimize" xml:space="preserve">
+    <value>Minimalizovat</value>
+  </data>
+  <data name="MenuZoom" xml:space="preserve">
+    <value>Zvětšit</value>
+  </data>
+  <data name="MenuClose" xml:space="preserve">
+    <value>Zavřít okno</value>
+  </data>
   <data name="PomodoroRemaining" xml:space="preserve">
     <value>zbývá {0}</value>
   </data>
