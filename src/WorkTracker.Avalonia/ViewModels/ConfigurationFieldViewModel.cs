@@ -89,12 +89,15 @@ public class ConfigurationFieldViewModel : ObservableObject
 				return;
 			}
 
-			if (IsPassword)
-			{
-				IsSecretTyped = true;
-			}
-
+			// The value goes in before anything is told about the typing: a notification in between
+			// would hand the stored secret to the box as if it were the typed text
+			var startsTyping = IsPassword && !_isSecretTyped;
+			_isSecretTyped |= startsTyping;
 			Value = value ?? string.Empty;
+			if (startsTyping)
+			{
+				NotifySecretTyped();
+			}
 		}
 	}
 
@@ -106,11 +109,10 @@ public class ConfigurationFieldViewModel : ObservableObject
 		get => _isSecretTyped;
 		private set
 		{
-			if (SetProperty(ref _isSecretTyped, value))
+			if (_isSecretTyped != value)
 			{
-				OnPropertyChanged(nameof(CanReveal));
-				ToggleRevealCommand.NotifyCanExecuteChanged();
-				NotifyStoredSecret();
+				_isSecretTyped = value;
+				NotifySecretTyped();
 			}
 		}
 	}
@@ -119,6 +121,14 @@ public class ConfigurationFieldViewModel : ObservableObject
 	/// A secret is there that the user did not type: the box is empty and its placeholder shows the dots.
 	/// </summary>
 	public bool ShowsStoredSecret => IsPassword && !_isSecretTyped && Value.Length > 0;
+
+	private void NotifySecretTyped()
+	{
+		OnPropertyChanged(nameof(IsSecretTyped));
+		OnPropertyChanged(nameof(CanReveal));
+		ToggleRevealCommand.NotifyCanExecuteChanged();
+		NotifyStoredSecret();
+	}
 
 	private void NotifyStoredSecret()
 	{

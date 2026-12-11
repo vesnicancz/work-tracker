@@ -173,9 +173,17 @@ public class SettingsWindowPluginFieldsSmokeTests
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]
-	public Task Undo_NeverBringsDotsBack(bool macLook) => CreatePage().Show(macLook, (window, viewModel) =>
+	public Task Undo_BringsBackNeitherDotsNorTheStoredSecret(bool macLook) => CreatePage().Show(macLook, (window, viewModel) =>
 	{
 		var token = Boxes(Detail(window, viewModel, macLook))["Token"];
+		var shown = new List<string?>();
+		token.PropertyChanged += (_, e) =>
+		{
+			if (e.Property == TextBox.TextProperty)
+			{
+				shown.Add(token.Text);
+			}
+		};
 
 		Type(window, token, "ab");
 		Press(window, Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
@@ -183,9 +191,25 @@ public class SettingsWindowPluginFieldsSmokeTests
 		Press(window, Key.Z, Command, PhysicalKey.Z, "z");
 		Press(window, Key.Z, Command, PhysicalKey.Z, "z");
 
-		Token(viewModel).Value.Should().NotContain("●");
-		(token.Text ?? string.Empty).Should().NotContain("●");
+		shown.Should().NotBeEmpty();
+		shown.Should().NotContain(text => text != null && (text.Contains('●') || text.Contains("stored-secret")),
+			"the box never holds what the user did not type, so undo cannot bring it back");
+		(token.Text ?? string.Empty).Should().NotContain("stored-secret");
 		Token(viewModel).Value.Should().Be(token.Text ?? string.Empty, "the box and the value agree");
+	});
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public Task UndoAfterOneTypedCharacter_DoesNotShowTheStoredSecret(bool macLook) => CreatePage().Show(macLook, (window, viewModel) =>
+	{
+		var token = Boxes(Detail(window, viewModel, macLook))["Token"];
+
+		Type(window, token, "x");
+		Press(window, Key.Z, Command, PhysicalKey.Z, "z");
+
+		(token.Text ?? string.Empty).Should().NotContain("stored-secret");
+		Token(viewModel).Value.Should().NotBe("stored-secret", "undo of the typing is not a way back to the stored value");
 	});
 
 	[Theory]
