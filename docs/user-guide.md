@@ -395,7 +395,7 @@ Aplikace se portálu představí sama přes `org.freedesktop.host.portal.Registr
 
 ### Okno Nastavení
 
-Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Má pět stránek: **Obecné**, **Oblíbené**, **Pomodoro**, **Pluginy** a **O aplikaci**. Na Windows a Linuxu je jejich seznam v navigaci vlevo a každé nastavení je karta s ikonou, popisem a ovládacím prvkem vpravo. Na macOS jsou stránky ikonami v liště nahoře, titulek okna je název otevřené stránky, výška okna se řídí stránkou a nastavení jsou řádky ve skupinách, také s popisem pod názvem. Mezi stránkami přepínáš šipkami, když je navigace v fokusu; `Tab` projde všechny prvky stránky a `Esc` okno zavře, jen ne z textového pole, kde by se ztratilo, co právě píšeš.
+Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Má pět stránek: **Obecné**, **Oblíbené**, **Pomodoro**, **Pluginy** a **O aplikaci**. Na Windows a Linuxu je jejich seznam v navigaci vlevo a každé nastavení je karta s ikonou, popisem a ovládacím prvkem vpravo. Na macOS jsou stránky ikonami v liště nahoře, titulek okna je název otevřené stránky, výška okna se řídí stránkou a nastavení jsou řádky ve skupinách, také s popisem pod názvem. Mezi stránkami přepínáš šipkami, když je navigace v fokusu; `Tab` projde všechny prvky stránky a `Esc` okno zavře, jen ne z textového pole, kde by se ztratilo, co právě píšeš. Na otevřené stránce pluginu (Windows a Linux) vrátí `Esc` nejdřív na seznam pluginů a okno zavře až další.
 
 **Obecné** — základní chování aplikace, na všech systémech v pěti skupinách: **Okno**, **Práce**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
 
@@ -426,19 +426,23 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 
 **Pluginy**:
 
-- Každý plugin má svou kartu s názvem, popisem a přepínačem zapnutí. Kliknutím na kartu ji rozbalíš; rozbalená je vždy jen jedna. Rozbalená karta ukáže:
-  - Verzi a autora pluginu.
-  - **Konfigurační formulář** — dynamicky generovaný z `PluginConfigurationField` daného pluginu. Pole typu `Password` se ukládají do secure storage.
-  - **Údaje pro připojení** (u pluginů implementujících `IConnectionDetailsProvider`, např. MCP Server) — hodnoty, které zadáš v připojovaném programu, s tlačítkem pro zkopírování. Tajné hodnoty se nezobrazují, jen kopírují.
-  - Tlačítko **Otestovat připojení** (u pluginů implementujících `ITestablePlugin`) s textovým výstupem výsledku a tlačítko **Použít**. Výsledek testu se ukáže jen na kartě, pro kterou běžel.
-- Když plugin nejde zapnout nebo uložit, důvod se vypíše pod hlavičkou karty, i když je sbalená.
+- Pluginy jsou seskupené podle druhu: **Odesílání worklogů** (pluginy pro odesílání worklogů), **Návrhy práce** (pluginy návrhů) a **Ovládání a indikace** (ostatní, např. MCP Server, Stream Deck, Luxafor). Plugin, který umí odesílat i navrhovat, je jen v první skupině. Každý má dlaždici s ikonou a barvou, kterou si určí sám; plugin bez nich má šedou dlaždici se skládačkou.
+- Na Windows a Linuxu má každý plugin kartu s názvem, popisem a přepínačem **Zapnuto/Vypnuto**. Klik na kartu (mimo přepínač) otevře stránku pluginu; v titulku je pak „Pluginy › Název“ a klik na **Pluginy**, `Esc` nebo `Alt+←` vrátí na seznam s fokusem na kartě, ze které jsi přišel. Volba jiné stránky v navigaci stránku pluginu zavře.
+- Na macOS je seznam pluginů vlevo a vpravo vybraný plugin. U zapnutého pluginu svítí v seznamu zelená tečka, u pluginu, který nešel zapnout nebo uložit, výstražný trojúhelník.
+- Stránka pluginu ukáže:
+  - Dlaždici, název, popis, verzi a autora a přepínač zapnutí.
+  - **Konfigurační formulář** — dynamicky generovaný z `PluginConfigurationField` daného pluginu (viz [Typy polí](#typy-polí)). Pole typu `Password` se ukládají do secure storage.
+  - **Údaje pro připojení** (u pluginů implementujících `IConnectionDetailsProvider`, např. MCP Server) — hodnoty, které zadáš v připojovaném programu, s tlačítkem pro zkopírování. Tajné hodnoty se nezobrazují, jen kopírují. Po kopírování tlačítko na dvě sekundy ukáže „Zkopírováno“, a když se do schránky zapsat nepodařilo, „Nepodařilo se zkopírovat“.
+  - Tlačítko **Otestovat připojení** (u pluginů implementujících `ITestablePlugin`) a tlačítko **Použít**, vedle něj „Neuložené změny“, dokud jsou pole upravená a neuložená; takový plugin má i v seznamu u názvu šedou tečku. Během testu se točí kolečko s tím, co plugin právě dělá (třeba výzva k přihlášení s kódem, který jde označit a zkopírovat), a pak se ukáže **Připojení funguje**, nebo **Připojení selhalo** s důvodem. Výsledek testu patří vybranému pluginu; po přepnutí na jiný zmizí.
+- Když plugin nejde zapnout nebo uložit, důvod se vypíše na jeho stránce pod hlavičkou a na Windows a Linuxu i na kartě v seznamu místo popisu.
+- Rozpracovaná pole zůstanou, i když přepneš na jiný plugin nebo stránku; zahodí je až zavření okna, a to bez ptaní.
 - Pokud nejsou nalezené žádné pluginy, stránka zobrazí zprávu „Nejsou k dispozici žádné pluginy“.
 
 **O aplikaci**:
 
 - Ikona aplikace, název, **verze** a pod ní verze .NET a systému (např. „.NET 10.0.1 · Windows 11 (build 26100)“, na macOS „macOS 26.1 (Apple silicon)“, na Linuxu název distribuce).
 - **Uživatelská příručka** otevře tenhle dokument na GitHubu v prohlížeči. Na Windows a Linuxu je to odkaz v řádku *Související odkazy* pod kartou aplikace, na macOS tlačítko pod verzí.
-- **Kopírovat** (na macOS **Kopírovat informace o verzi**) dá do schránky verzi aplikace, .NET a systému na jeden řádek, např. `WorkTracker 1.6.0 · .NET 10.0.1 · Windows 11 (build 26100)`, aby šel vložit do hlášení chyby. Tlačítko pak na dvě sekundy ukáže „Zkopírováno“.
+- **Kopírovat** (na macOS **Kopírovat informace o verzi**) dá do schránky verzi aplikace, .NET a systému na jeden řádek, např. `WorkTracker 1.6.0 · .NET 10.0.1 · Windows 11 (build 26100)`, aby šel vložit do hlášení chyby. Tlačítko pak na dvě sekundy ukáže „Zkopírováno“, nebo „Nepodařilo se zkopírovat“, když schránku drží jiný program.
 - **Klávesové zkratky** jako klávesy:
   - `Ctrl` `Shift` `W` (na macOS `⌃` `⇧` `W`) — globální zkratka pro nový záznam práce, funguje i se skrytým oknem. Na Linuxu ji přiděluje desktop a může být jiná — viz [Globální zkratka na Linuxu](#globální-zkratka-na-linuxu); na macOS viz [Globální zkratka na macOS](#globální-zkratka-na-macos).
   - `Enter` (na macOS `↩`) — ve vstupním poli spustí sledování.
@@ -516,19 +520,19 @@ Pluginy se konfigurují v GUI přes **Nastavení → Pluginy**. Každý plugin v
 
 ### Typy polí
 
-Pod každým polem je šedým písmem jeho popis od pluginu, pokud nějaký má. Vzhled a kontrola pole se řídí jeho typem:
+Popis pole od pluginu, pokud nějaký má, je šedým písmem pod polem (macOS) nebo pod jeho názvem vlevo (Windows a Linux). Vzhled a kontrola pole se řídí jeho typem:
 
 | Typ | Jak vypadá a co se kontroluje | Příklad |
 |-----|-------------------------------|---------|
 | `Text` | obyčejný textbox | project code |
-| `Password` | maskovaný textbox s tlačítkem pro zobrazení; ukládá se do secure storage | API token |
+| `Password` | maskovaný textbox s tlačítkem pro zobrazení; ukládá se do secure storage. Uložená hodnota se v poli ukazuje jen jako tečky a zobrazit ani zkopírovat nejde; tlačítko zobrazí jen hodnotu, kterou do pole právě napíšeš. Co napíšeš, uloženou hodnotu nahradí; když napsané zase celé smažeš, pole se po **Použít** vymaže | API token |
 | `Url` | textbox; musí to být celá `http`/`https` adresa | `https://api.eu.tempo.io/4` |
-| `Number` | textbox; musí to být číslo | `MaxResults` |
+| `Number` | užší textbox; musí to být číslo | `MaxResults` |
 | `Email` | textbox; musí to být e‑mailová adresa | Jira login email |
 | `MultilineText` | víceřádkový textbox, Enter vloží nový řádek | JQL filtr |
 | `Checkbox` | přepínač, ukládá se jako `true`/`false` | `IncludeAllDayEvents` |
 
-Kontroluje se jen vyplněná hodnota (a u povinných polí, že vyplněná je); plugin může přidat vlastní pravidla, třeba regex. Zapnutí a vypnutí pluginu se projeví hned, a to s konfigurací, jak je zrovna na kartě. Upravená pole se uloží tlačítkem **Použít**; dokud to neuděláš, karta hlásí „Neuložené změny“ a zavřením okna o ně přijdeš. Když je u povoleného pluginu něco špatně, karta se neuloží a vypíše, které pole a proč; přepínač zapnutí se v tom případě vrátí zpět a vyplněná pole zůstanou. **Otestovat připojení** v tom případě vypíše tytéž chyby místo testu.
+Kontroluje se jen vyplněná hodnota (a u povinných polí, že vyplněná je); plugin může přidat vlastní pravidla, třeba regex. Zapnutí a vypnutí pluginu se projeví hned, a to s konfigurací, jak je zrovna ve formuláři. Upravená pole se uloží tlačítkem **Použít**; dokud to neuděláš, stránka pluginu hlásí „Neuložené změny“ a zavřením okna o ně přijdeš. Když je u povoleného pluginu něco špatně, nastavení se neuloží a stránka vypíše, které pole a proč; přepínač zapnutí se v tom případě vrátí zpět a vyplněná pole zůstanou. **Otestovat připojení** v tom případě skončí jako **Připojení selhalo** s týmiž chybami místo testu.
 
 ### Secure storage
 
@@ -554,9 +558,9 @@ Pluginy, které autentizují uživatele přes Microsoft Entra ID, se přihlašuj
 - **Office 365 Calendar** — přihlášení v prohlížeči (authorization code flow s PKCE).
 - **Goran G3** — **device code flow**.
 
-1. V **Nastavení → Pluginy** rozbalíš kartu pluginu a klikneš na **Otestovat připojení**.
+1. V **Nastavení → Pluginy** otevřeš plugin a klikneš na **Otestovat připojení**.
 2. Plugin zavolá `AcquireTokenInteractiveAsync`, který spustí interaktivní přihlášení.
-3. Pod tlačítkem se místo výsledku testu objeví anglická výzva:
+3. Místo výsledku testu se objeví anglická výzva (jde označit a zkopírovat):
    - Office 365 Calendar: `⏳ Complete the sign-in in your browser…` — aplikace otevře přihlašovací stránku Microsoftu ve výchozím prohlížeči. Po přihlášení prohlížeč ukáže „Sign-in complete“ a okno můžeš zavřít.
    - Goran G3: výzva s kódem a URL (`⏳ Open browser and enter code: …` a pod ní např. `https://microsoft.com/devicelogin`). Aplikace se současně pokusí otevřít browser; zadáš code a přihlásíš se.
 4. MSAL uloží token do šifrované cache — na Windows do `keys/` (DPAPI), na macOS do Keychain a na Linuxu do keyringu (soubor v `keys/` jen jako nešifrovaný fallback).
@@ -875,11 +879,11 @@ Zkratku na Linuxu neregistruje aplikace, ale desktop přes portál — podrobnos
 
 ### Přihlášení přes MSAL neotevře browser
 
-Aplikace zkusí `Process.Start` s přihlašovací URL, ale na některých linuxových minimalistických WM tato heuristika selže. V tom případě adresu (u device code flow i user code) najdeš pod tlačítkem **Otestovat připojení** — otevři ji ručně v jakémkoli browseru. U přihlášení v prohlížeči (Office 365 Calendar) ji otevři na stejném počítači — prohlížeč se po přihlášení vrací na `http://localhost`.
+Aplikace zkusí `Process.Start` s přihlašovací URL, ale na některých linuxových minimalistických WM tato heuristika selže. V tom případě adresu (u device code flow i user code) najdeš u tlačítka **Otestovat připojení** — otevři ji ručně v jakémkoli browseru. U přihlášení v prohlížeči (Office 365 Calendar) ji otevři na stejném počítači — prohlížeč se po přihlášení vrací na `http://localhost`.
 
 ### Token expiroval, plugin hlásí 401
 
-1. V **Nastavení → Pluginy** vyber plugin v rozbalovacím seznamu a klikni na **Otestovat připojení** — to spustí nové interaktivní přihlášení.
+1. V **Nastavení → Pluginy** otevři plugin a klikni na **Otestovat připojení** — to spustí nové interaktivní přihlášení.
 2. Pokud neustále selhává, smaž obsah `keys/` a zkus znovu. Na macOS a Linuxu leží MSAL cache v Keychain / keyringu, takže tam je potřeba odstranit i odpovídající položku WorkTrackeru.
 
 ### Nejdou odeslat worklogy — validace selhává

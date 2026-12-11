@@ -24,7 +24,7 @@ public class AboutSettingsViewModelTests
 			.Returns((string _, object[] args) => $"Version {args[0]}");
 		_clipboard.Setup(c => c.SetTextAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
 
-		return new AboutSettingsViewModel(Info, localization.Object, _clipboard.Object, _time, NullLogger.Instance);
+		return new AboutSettingsViewModel(Info, localization.Object, new ClipboardCopy(_clipboard.Object, _time, NullLogger.Instance));
 	}
 
 	[Fact]
@@ -45,14 +45,14 @@ public class AboutSettingsViewModelTests
 		var copying = vm.CopyVersionInfoCommand.ExecuteAsync(null);
 
 		_clipboard.Verify(c => c.SetTextAsync("WorkTracker 1.6.0 · .NET 10.0.1 · Windows 11 (build 26100)"), Times.Once);
-		vm.IsVersionInfoCopied.Should().BeTrue();
+		vm.VersionInfoCopy.IsCopied.Should().BeTrue();
 
-		_time.Advance(AboutSettingsViewModel.CopiedFeedbackDuration - TimeSpan.FromMilliseconds(1));
-		vm.IsVersionInfoCopied.Should().BeTrue("the confirmation lasts two seconds");
+		_time.Advance(ClipboardCopy.FeedbackDuration - TimeSpan.FromMilliseconds(1));
+		vm.VersionInfoCopy.IsCopied.Should().BeTrue("the confirmation lasts two seconds");
 
 		_time.Advance(TimeSpan.FromMilliseconds(1));
 		await copying;
-		vm.IsVersionInfoCopied.Should().BeFalse();
+		vm.VersionInfoCopy.IsCopied.Should().BeFalse();
 	}
 
 	[Fact]
@@ -67,22 +67,27 @@ public class AboutSettingsViewModelTests
 		await first;
 		_time.Advance(TimeSpan.FromSeconds(1.5));
 
-		vm.IsVersionInfoCopied.Should().BeTrue("the second copy has its own two seconds");
+		vm.VersionInfoCopy.IsCopied.Should().BeTrue("the second copy has its own two seconds");
 
 		_time.Advance(TimeSpan.FromSeconds(0.5));
 		await second;
-		vm.IsVersionInfoCopied.Should().BeFalse();
+		vm.VersionInfoCopy.IsCopied.Should().BeFalse();
 	}
 
 	[Fact]
-	public async Task FailedCopy_IsNotConfirmed()
+	public async Task FailedCopy_SaysSoForTwoSeconds()
 	{
 		var vm = CreateViewModel();
 		_clipboard.Setup(c => c.SetTextAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException("clipboard is busy"));
 
-		await vm.CopyVersionInfoCommand.ExecuteAsync(null);
+		var copying = vm.CopyVersionInfoCommand.ExecuteAsync(null);
 
-		vm.IsVersionInfoCopied.Should().BeFalse();
+		vm.VersionInfoCopy.IsFailed.Should().BeTrue();
+		vm.VersionInfoCopy.IsCopied.Should().BeFalse();
+
+		_time.Advance(ClipboardCopy.FeedbackDuration);
+		await copying;
+		vm.VersionInfoCopy.IsIdle.Should().BeTrue();
 	}
 
 	[Fact]

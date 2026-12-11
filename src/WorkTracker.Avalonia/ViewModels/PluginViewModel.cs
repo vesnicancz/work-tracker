@@ -12,6 +12,7 @@ public class PluginViewModel : ObservableObject
 {
 	private bool _isEnabled;
 	private IReadOnlyList<PluginConnectionDetail> _connectionDetails = [];
+	private IReadOnlyList<ConnectionDetailViewModel> _connectionDetailRows = [];
 	private PluginSettingsEntry? _applied;
 	private string? _applyError;
 
@@ -72,6 +73,11 @@ public class PluginViewModel : ObservableObject
 	{
 		_applied = entry;
 		ApplyError = null;
+		foreach (var field in ConfigurationFields)
+		{
+			field.MarkApplied(entry.Configuration);
+		}
+
 		OnPropertyChanged(nameof(HasPendingChanges));
 	}
 
@@ -120,13 +126,23 @@ public class PluginViewModel : ObservableObject
 			if (!_connectionDetails.SequenceEqual(value))
 			{
 				_connectionDetails = value;
+				_connectionDetailRows = value.Select(detail => new ConnectionDetailViewModel(detail)).ToList();
 				OnPropertyChanged();
+				OnPropertyChanged(nameof(ConnectionDetailRows));
 				OnPropertyChanged(nameof(HasConnectionDetails));
+				OnPropertyChanged(nameof(HasSecretConnectionDetail));
 			}
 		}
 	}
 
+	/// <summary>
+	/// <see cref="ConnectionDetails"/> as rows with a copy button each.
+	/// </summary>
+	public IReadOnlyList<ConnectionDetailViewModel> ConnectionDetailRows => _connectionDetailRows;
+
 	public bool HasConnectionDetails => ConnectionDetails.Count > 0;
+
+	public bool HasSecretConnectionDetail => ConnectionDetails.Any(detail => detail.IsSecret);
 
 	public PluginSettingsEntry ToEntry() => new(Plugin, IsEnabled, new Dictionary<string, string>(Configuration));
 
@@ -134,6 +150,9 @@ public class PluginViewModel : ObservableObject
 	public string Description => Plugin.Metadata.Description ?? string.Empty;
 	public string Version => Plugin.Metadata.Version.ToString();
 	public string Author => Plugin.Metadata.Author;
+	public string? IconName => Plugin.Metadata.IconName;
+	public string? IconColor => Plugin.Metadata.IconColor;
+	public PluginKind Kind => PluginKinds.Of(Plugin);
 	public bool SupportsTestConnection => Plugin is ITestablePlugin;
 	public bool IsRemoteControl => Plugin is IRemoteControlPlugin;
 

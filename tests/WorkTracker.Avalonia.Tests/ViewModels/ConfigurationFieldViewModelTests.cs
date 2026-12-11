@@ -299,4 +299,155 @@ public class ConfigurationFieldViewModelTests
 
 		raised.Should().BeTrue();
 	}
+
+	#region Secrets
+
+	private static (ConfigurationFieldViewModel Field, PluginViewModel Plugin) StoredSecret(string stored)
+	{
+		var plugin = new PluginViewModel(MockPluginFactory.CreatePlugin("test-plugin", "Test",
+			CreateField("Token", type: PluginConfigurationFieldType.Password)).Object);
+		plugin.ApplyConfiguration(new Dictionary<string, string> { ["Token"] = stored });
+		plugin.MarkApplied(plugin.ToEntry());
+		return (plugin.ConfigurationFields.Single(), plugin);
+	}
+
+	[Fact]
+	public void StoredSecret_LeavesTheBoxEmpty_WithTheDotsAsPlaceholder_AndCannotBeRevealed()
+	{
+		var (field, _) = StoredSecret("s3cret");
+
+		field.Text.Should().BeEmpty("the stored secret never reaches the box");
+		field.ShowsStoredSecret.Should().BeTrue();
+		field.Placeholder.Should().Be(ConfigurationFieldViewModel.SecretMask);
+		field.Value.Should().Be("s3cret", "the plugin is applied and tested with the stored value");
+		field.CanReveal.Should().BeFalse();
+		field.ToggleRevealCommand.CanExecute(null).Should().BeFalse();
+	}
+
+	[Fact]
+	public void DefaultSecret_IsHiddenLikeAStoredOne()
+	{
+		var plugin = new PluginViewModel(MockPluginFactory.CreatePlugin("test-plugin", "Test",
+			CreateField("Token", defaultValue: "generated", type: PluginConfigurationFieldType.Password)).Object);
+
+		var field = plugin.ConfigurationFields.Single();
+
+		field.Text.Should().BeEmpty();
+		field.Placeholder.Should().Be(ConfigurationFieldViewModel.SecretMask);
+		field.CanReveal.Should().BeFalse();
+	}
+
+	[Fact]
+	public void EmptyTextFromTheView_WhileNothingWasTyped_ChangesNothing()
+	{
+		var (field, plugin) = StoredSecret("s3cret");
+
+		field.Text = string.Empty;
+
+		field.Value.Should().Be("s3cret");
+		plugin.HasPendingChanges.Should().BeFalse();
+		field.CanReveal.Should().BeFalse();
+	}
+
+	[Fact]
+	public void Typing_ReplacesTheSecretWithExactlyWhatWasTyped_AndCanBeRevealed()
+	{
+		var (field, plugin) = StoredSecret("s3cret");
+
+		field.Text = "x";
+
+		field.Value.Should().Be("x");
+		field.Text.Should().Be("x");
+		field.ShowsStoredSecret.Should().BeFalse();
+		plugin.HasPendingChanges.Should().BeTrue();
+		field.CanReveal.Should().BeTrue();
+
+		field.ToggleRevealCommand.Execute(null);
+		field.IsRevealed.Should().BeTrue();
+		field.ToggleRevealCommand.Execute(null);
+		field.IsRevealed.Should().BeFalse();
+	}
+
+	[Fact]
+	public void TypingThenDeletingEverything_ClearsTheSecret_AndShowsTheFieldsOwnPlaceholder()
+	{
+		var plugin = new PluginViewModel(MockPluginFactory.CreatePlugin("test-plugin", "Test",
+			new PluginConfigurationField { Key = "Token", Label = "Token", Type = PluginConfigurationFieldType.Password, Placeholder = "Paste a token" }).Object);
+		plugin.ApplyConfiguration(new Dictionary<string, string> { ["Token"] = "s3cret" });
+		plugin.MarkApplied(plugin.ToEntry());
+		var field = plugin.ConfigurationFields.Single();
+
+		field.Text = "x";
+		field.Text = string.Empty;
+
+		field.Value.Should().BeEmpty();
+		plugin.HasPendingChanges.Should().BeTrue();
+		field.Placeholder.Should().Be("Paste a token");
+	}
+
+	[Fact]
+	public void ASecretWithTheDotCharacter_IsKeptAsTyped()
+	{
+		var (field, _) = StoredSecret("s3cret");
+
+		field.Text = "a●b" + ConfigurationFieldViewModel.SecretMask;
+
+		field.Value.Should().Be("a●b" + ConfigurationFieldViewModel.SecretMask);
+	}
+
+	[Fact]
+	public void TypedSecret_OnceApplied_IsHiddenAgain()
+	{
+		var (field, plugin) = StoredSecret("s3cret");
+		field.Text = "new";
+		field.ToggleRevealCommand.Execute(null);
+
+		plugin.MarkApplied(plugin.ToEntry());
+
+		field.Text.Should().BeEmpty();
+		field.Placeholder.Should().Be(ConfigurationFieldViewModel.SecretMask);
+		field.Value.Should().Be("new");
+		field.IsRevealed.Should().BeFalse();
+		field.CanReveal.Should().BeFalse();
+	}
+
+	[Fact]
+	public void TypedSecret_ChangedWhileApplying_StaysTheUsers()
+	{
+		var (field, plugin) = StoredSecret("s3cret");
+		field.Text = "new";
+		var sent = plugin.ToEntry();
+		field.Text = "newer";
+
+		plugin.MarkApplied(sent);
+
+		field.Text.Should().Be("newer");
+		field.CanReveal.Should().BeTrue();
+	}
+
+	[Fact]
+	public void EmptySecret_TypedFromScratch_CanBeRevealed()
+	{
+		var (field, _) = StoredSecret(string.Empty);
+
+		field.Text.Should().BeEmpty();
+		field.ShowsStoredSecret.Should().BeFalse();
+		field.Text = "typed";
+
+		field.CanReveal.Should().BeTrue();
+	}
+
+	[Fact]
+	public void TextField_IsNeverMasked()
+	{
+		var (vm, plugin) = CreateVm(CreateField("Url"));
+		plugin.Configuration["Url"] = "https://x";
+		vm.RefreshValue();
+
+		vm.Text.Should().Be("https://x");
+		vm.ShowsStoredSecret.Should().BeFalse();
+		vm.CanReveal.Should().BeFalse();
+	}
+
+	#endregion
 }

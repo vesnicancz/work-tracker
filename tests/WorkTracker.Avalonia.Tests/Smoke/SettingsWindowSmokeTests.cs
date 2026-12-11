@@ -21,8 +21,8 @@ using WorkTracker.Tests.Common.Helpers;
 namespace WorkTracker.Avalonia.Tests.Smoke;
 
 /// <summary>
-/// The pages, the navigation between them and the plugin cards live in the view and its styles,
-/// so these render the real SettingsWindow.
+/// The pages and the navigation between them live in the view and its styles, so these render the
+/// real SettingsWindow. The Plugins page has tests of its own.
 /// </summary>
 [Collection("LocalizationTests")]
 public class SettingsWindowSmokeTests
@@ -230,24 +230,6 @@ public class SettingsWindowSmokeTests
 	}, new ApplicationSettings { TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow });
 
 	[Fact]
-	public Task ExpandingAPluginCard_SelectsItsPlugin_AndCollapsesTheOthers() => InWindow((window, viewModel) =>
-	{
-		window.FindControl<ListBoxItem>("NavPlugins")!.IsSelected = true;
-		window.UpdateLayout();
-		var cards = window.GetVisualDescendants().OfType<Expander>().ToList();
-		cards.Should().HaveCount(2);
-
-		cards[1].IsExpanded = true;
-
-		viewModel.Plugins.SelectedItem.Should().BeSameAs(viewModel.Plugins.Items[1], "Apply and Test connection act on the expanded card");
-
-		cards[0].IsExpanded = true;
-
-		viewModel.Plugins.SelectedItem.Should().BeSameAs(viewModel.Plugins.Items[0]);
-		cards[1].IsExpanded.Should().BeFalse("only the selected card is expanded");
-	});
-
-	[Fact]
 	public Task Opening_StoresNothing() => InWindow((_, _, context) =>
 	{
 		context.Stored.Should().BeEmpty("showing the stored values is no change");
@@ -346,25 +328,6 @@ public class SettingsWindowSmokeTests
 		VisiblePages(window).Single().GetVisualDescendants().OfType<TextBlock>()
 			.Where(text => text.Classes.Contains("settingDescription") && text.FindAncestorOfType<Border>() is { IsEffectivelyVisible: true })
 			.ToList();
-
-	[Fact]
-	public Task RefusedSwitch_OfACollapsedCard_ShowsWhy() => InWindow((window, viewModel, context) =>
-	{
-		context.Orchestrator
-			.Setup(o => o.ApplyPluginAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(["Url is required"]);
-		window.FindControl<ListBoxItem>("NavPlugins")!.IsSelected = true;
-		window.UpdateLayout();
-		var card = window.GetVisualDescendants().OfType<Expander>().Last();
-		card.IsExpanded.Should().BeFalse();
-
-		viewModel.Plugins.Items[1].IsEnabled = true;
-		window.UpdateLayout();
-
-		viewModel.Plugins.Items[1].IsEnabled.Should().BeFalse("the switch goes back");
-		card.GetVisualDescendants().OfType<TextBlock>()
-			.Should().Contain(text => text.IsEffectivelyVisible && text.Text != null && text.Text.Contains("Url is required"));
-	});
 
 	private static ApplicationSettings ThreeFavorites() => new()
 	{
@@ -614,6 +577,22 @@ public class SettingsWindowSmokeTests
 		context.Clipboard.Verify(c => c.SetTextAsync(AboutInfo.Current.CopyLine), Times.Once);
 		copy.GetVisualDescendants().OfType<TextBlock>()
 			.Where(text => text.IsEffectivelyVisible)
-			.Should().ContainSingle().Which.Text.Should().Be(LocalizationService.Instance["VersionInfoCopied"]);
+			.Should().ContainSingle().Which.Text.Should().Be(LocalizationService.Instance["Copied"]);
+	});
+
+	[Fact]
+	public Task About_Copy_WhenTheClipboardFails_SaysSo() => InWindow((window, _, context) =>
+	{
+		context.Clipboard.Setup(c => c.SetTextAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException("busy"));
+		var page = AboutPage(window);
+		var copy = page.GetVisualDescendants().OfType<Button>()
+			.Single(button => button.IsEffectivelyVisible && AutomationProperties.GetName(button) == LocalizationService.Instance["CopyVersionInfo"]);
+
+		copy.Command!.Execute(null);
+		window.UpdateLayout();
+
+		copy.GetVisualDescendants().OfType<TextBlock>()
+			.Where(text => text.IsEffectivelyVisible)
+			.Should().ContainSingle().Which.Text.Should().Be(LocalizationService.Instance["CopyFailed"]);
 	});
 }

@@ -544,11 +544,12 @@ public class SettingsOrchestratorTests
 
 		var result = await _orchestrator.TestConnectionAsync(vm, null, TestContext.Current.CancellationToken);
 
-		result.Should().Contain("not available");
+		result.IsSuccess.Should().BeFalse();
+		result.Error.Should().Contain("not available");
 	}
 
 	[Fact]
-	public async Task TestConnectionAsync_Success_ReturnsSuccessMessage()
+	public async Task TestConnectionAsync_Success_ReturnsSuccess()
 	{
 		var worklogPlugin = MockPluginFactory.CreateWorklogPlugin("tempo", "Tempo",
 			new PluginConfigurationField { Key = "ApiUrl", Label = "API URL", IsRequired = true });
@@ -559,11 +560,11 @@ public class SettingsOrchestratorTests
 
 		var result = await _orchestrator.TestConnectionAsync(vm, null, TestContext.Current.CancellationToken);
 
-		result.Should().Contain("successful");
+		result.Should().Be(ConnectionTestResult.Success);
 	}
 
 	[Fact]
-	public async Task TestConnectionAsync_Failure_ReturnsErrorMessage()
+	public async Task TestConnectionAsync_Failure_ReturnsThePluginsError()
 	{
 		var worklogPlugin = MockPluginFactory.CreateWorklogPlugin("tempo", "Tempo",
 			new PluginConfigurationField { Key = "ApiUrl", Label = "API URL", IsRequired = true });
@@ -574,7 +575,7 @@ public class SettingsOrchestratorTests
 
 		var result = await _orchestrator.TestConnectionAsync(vm, null, TestContext.Current.CancellationToken);
 
-		result.Should().Contain("Auth failed");
+		result.Should().Be(ConnectionTestResult.Failure("Auth failed"));
 	}
 
 	[Fact]
@@ -588,7 +589,7 @@ public class SettingsOrchestratorTests
 
 		var result = await _orchestrator.TestConnectionAsync(vm, null, TestContext.Current.CancellationToken);
 
-		result.Should().StartWith("✗").And.Contain("Field 'API URL' must be an absolute http or https URL");
+		result.Should().Be(ConnectionTestResult.Failure("Field 'API URL' must be an absolute http or https URL"));
 		worklogPlugin.Verify(p => p.InitializeAsync(It.IsAny<IDictionary<string, string>>(), It.IsAny<CancellationToken>()), Times.Never);
 		worklogPlugin.Verify(p => p.TestConnectionAsync(It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
@@ -606,7 +607,7 @@ public class SettingsOrchestratorTests
 
 		var result = await _orchestrator.TestConnectionAsync(vm, null, TestContext.Current.CancellationToken);
 
-		result.Should().Contain("successful");
+		result.Should().Be(ConnectionTestResult.Success);
 		detached.Verify(p => p.InitializeAsync(It.Is<IDictionary<string, string>>(c => c["ApiUrl"] == "https://unsaved"), It.IsAny<CancellationToken>()), Times.Once);
 		detached.Verify(p => p.ShutdownAsync(), Times.Once);
 		running.Verify(p => p.InitializeAsync(It.IsAny<IDictionary<string, string>>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -638,7 +639,23 @@ public class SettingsOrchestratorTests
 
 		var result = await _orchestrator.TestConnectionAsync(Entry(running.Object), null, TestContext.Current.CancellationToken);
 
-		result.Should().StartWith("✗").And.Contain("no constructor");
+		result.Should().Be(ConnectionTestResult.Failure("no constructor"));
+	}
+
+	[Fact]
+	public async Task TestConnectionAsync_InstanceDoesNotStart_ReportsItWithoutTesting()
+	{
+		var running = MockPluginFactory.CreateWorklogPlugin("tempo", "Tempo");
+		var detached = MockPluginFactory.CreateWorklogPlugin("tempo", "Tempo");
+		detached.Setup(p => p.InitializeAsync(It.IsAny<IDictionary<string, string>>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+		_mockPluginManager.Setup(m => m.CreateDetachedInstance(running.Object)).Returns(detached.Object);
+		_mockLocalization.Setup(l => l["PluginTestInitializationFailed"]).Returns("Could not start");
+
+		var result = await _orchestrator.TestConnectionAsync(Entry(running.Object), null, TestContext.Current.CancellationToken);
+
+		result.Should().Be(ConnectionTestResult.Failure("Could not start"));
+		detached.Verify(p => p.TestConnectionAsync(It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
+		detached.Verify(p => p.ShutdownAsync(), Times.Once);
 	}
 
 	private static Mock<IStatusIndicatorPlugin> CreateStatusIndicator()
@@ -677,7 +694,7 @@ public class SettingsOrchestratorTests
 
 		var result = await _orchestrator.TestConnectionAsync(vm, null, TestContext.Current.CancellationToken);
 
-		result.Should().Contain("successful");
+		result.Should().Be(ConnectionTestResult.Success);
 		steps.Should().Equal("suspended", "tested", "test instance shut down", "resumed");
 		detached.Verify(p => p.InitializeAsync(It.Is<IDictionary<string, string>>(c => c["WorkColor"] == "Unsaved"), It.IsAny<CancellationToken>()), Times.Once);
 	}

@@ -137,11 +137,11 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		return [];
 	}
 
-	public async Task<string> TestConnectionAsync(PluginSettingsEntry plugin, IProgress<string>? progress, CancellationToken cancellationToken)
+	public async Task<ConnectionTestResult> TestConnectionAsync(PluginSettingsEntry plugin, IProgress<string>? progress, CancellationToken cancellationToken)
 	{
 		if (plugin.Plugin is not ITestablePlugin)
 		{
-			return "✗ Test connection not available for this plugin type";
+			return ConnectionTestResult.Failure("Test connection not available for this plugin type");
 		}
 
 		_logger.LogInformation("Testing connection for plugin {PluginId}", plugin.Plugin.Metadata.Id);
@@ -151,7 +151,7 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		var validation = await plugin.Plugin.ValidateConfigurationAsync(new Dictionary<string, string>(plugin.Configuration), cancellationToken);
 		if (!validation.IsValid)
 		{
-			return $"✗ {string.Join(Environment.NewLine, validation.Errors)}";
+			return ConnectionTestResult.Failure(string.Join(Environment.NewLine, validation.Errors));
 		}
 
 		var tempConfig = new Dictionary<string, string>(plugin.Configuration);
@@ -172,7 +172,7 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Could not create an instance of plugin {PluginId} for a connection test", plugin.Plugin.Metadata.Id);
-			return $"✗ Connection failed: {ex.Message}";
+			return ConnectionTestResult.Failure(ex.Message);
 		}
 
 		try
@@ -185,7 +185,7 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		}
 	}
 
-	private async Task<string> InitializeAndTestAsync(IPlugin instance, Dictionary<string, string> configuration, IProgress<string>? progress, CancellationToken cancellationToken)
+	private async Task<ConnectionTestResult> InitializeAndTestAsync(IPlugin instance, Dictionary<string, string> configuration, IProgress<string>? progress, CancellationToken cancellationToken)
 	{
 		bool initialized;
 		try
@@ -195,13 +195,13 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Initialization failed for plugin {PluginId} during connection test", instance.Metadata.Id);
-			return $"✗ Connection failed: {ex.Message}";
+			return ConnectionTestResult.Failure(ex.Message);
 		}
 
 		if (!initialized)
 		{
 			_logger.LogWarning("Initialization failed for plugin {PluginId} during connection test", instance.Metadata.Id);
-			return "✗ Connection failed: Unable to initialize plugin with current configuration";
+			return ConnectionTestResult.Failure(_localization["PluginTestInitializationFailed"]);
 		}
 
 		var result = await ((ITestablePlugin)instance).TestConnectionAsync(progress, cancellationToken);
@@ -213,11 +213,11 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 			// The test can be what signed the user in, and a cached "not signed in" would outlive it
 			_suggestionCache.Invalidate();
 
-			return "✓ Connection successful";
+			return ConnectionTestResult.Success;
 		}
 
 		_logger.LogWarning("Connection test failed for {PluginId}: {Error}", instance.Metadata.Id, result.Error);
-		return $"✗ Connection failed: {result.Error}";
+		return ConnectionTestResult.Failure(result.Error ?? string.Empty);
 	}
 
 	/// <summary>

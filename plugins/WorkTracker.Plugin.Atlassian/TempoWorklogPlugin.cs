@@ -49,6 +49,8 @@ public sealed class TempoWorklogPlugin(IHttpClientFactory httpClientFactory, ILo
 		Author = "WorkTracker Team",
 		Description = "Upload worklogs to Tempo (Jira time tracking system)",
 		Website = "https://www.tempo.io/",
+		IconName = "clock-arrow-up",
+		IconColor = "#0B6BD3",
 		Tags = ["tempo", "jira", "timetracking", "worklog"]
 	};
 

@@ -19,6 +19,8 @@ public sealed class FileDumpWorklogPlugin(ILogger<FileDumpWorklogPlugin> logger)
 		Version = new Version(1, 0, 0),
 		Author = "WorkTracker Team",
 		Description = "Appends worklogs to a file, one JSON object per line. For trying out a submission without a real target system.",
+		IconName = "file-json",
+		IconColor = "#8E8E93",
 		Tags = ["file", "export", "worklog"]
 	};
 

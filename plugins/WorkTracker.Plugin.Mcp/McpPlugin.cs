@@ -48,6 +48,8 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 		Version = new Version(0, 1, 0),
 		Author = "WorkTracker Team",
 		Description = "Lets AI assistants such as Claude Code read and control work tracking over the Model Context Protocol.",
+		IconName = "bot",
+		IconColor = "#1F9D8B",
 		Tags = ["mcp", "ai", "remote-control"]
 	};
 

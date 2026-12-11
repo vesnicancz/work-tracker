@@ -549,7 +549,7 @@ Views v `WorkTracker.Avalonia` jsou společné pro všechny systémy a odkazují
 
 ### Ikony
 
-Ikony kreslí `wt:Icon` (`Controls/Icon.cs`) jako čáry z ikon Lucide. Registr v `Icon` převádí logický název (`Symbol="refresh"`) na název ikony Lucide a cesty jsou v `Controls/LucideIcons.cs` (`PathData`, licence v `Lucide-LICENSE.txt`). Nová ikona je cesta v `LucideIcons.PathData` a logický název v registru. `IconSmokeTests` hlídá, že každý název zapsaný ve views a v kódu v registru je a jeho cesta leží v mřížce 24×24. Názvy, které přicházejí zvenku (z pluginu), jistí `FallbackSymbol`.
+Ikony kreslí `wt:Icon` (`Controls/Icon.cs`) jako čáry z ikon Lucide. Registr v `Icon` převádí logický název (`Symbol="refresh"`) na název ikony Lucide a cesty jsou v `Controls/LucideIcons.cs` (`PathData`, licence v `Lucide-LICENSE.txt`). Nová ikona je cesta v `LucideIcons.PathData` a logický název v registru. `IconSmokeTests` hlídá, že každý název zapsaný ve views a v kódu v registru je a jeho cesta leží v mřížce 24×24. Názvy, které přicházejí zvenku (z pluginu), jistí `FallbackSymbol`: dlaždice pluginu (`Controls/PluginTile`) kreslí `PluginMetadata.IconName` a bez známého názvu skládačku, z `IconColor` bere jen neprůhledné `#RRGGBB`/`#RGB`, jinak šedou. Ikony dodávaných pluginů hlídá `IconSmokeTests` ve zdrojích `plugins/`.
 
 ### Dialogy
 

@@ -50,6 +50,8 @@ public sealed class GoranG3WorklogPlugin(ILogger<GoranG3WorklogPlugin> logger, I
 		Version = new Version(2, 0, 0),
 		Author = "WorkTracker Team",
 		Description = "Upload and read worklogs via Goran G3 MCP server",
+		IconName = "building-2",
+		IconColor = "#7A5AF8",
 		Tags = ["goran", "gorang3", "timetracking", "worklog", "mcp", "entra"]
 	};
 

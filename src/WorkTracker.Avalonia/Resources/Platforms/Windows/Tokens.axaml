@@ -36,6 +36,8 @@
             <SolidColorBrush x:Key="DangerText" Color="#C42B1C" />
             <SolidColorBrush x:Key="WarningText" Color="#9D5D00" />
             <SolidColorBrush x:Key="WarningTint" Color="#FFF4CE" />
+            <!-- Behind the message of a failed connection test -->
+            <SolidColorBrush x:Key="DangerTint" Color="#FDE7E9" />
             <SolidColorBrush x:Key="WarningIconForeground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="InfoText" Color="#005FB8" />
 
@@ -127,6 +129,8 @@
             <SolidColorBrush x:Key="DangerText" Color="#FF99A4" />
             <SolidColorBrush x:Key="WarningText" Color="#FCE100" />
             <SolidColorBrush x:Key="WarningTint" Color="#433519" />
+            <!-- Behind the message of a failed connection test -->
+            <SolidColorBrush x:Key="DangerTint" Color="#442726" />
             <SolidColorBrush x:Key="WarningIconForeground" Color="#000000" />
             <SolidColorBrush x:Key="InfoText" Color="#60CDFF" />
 

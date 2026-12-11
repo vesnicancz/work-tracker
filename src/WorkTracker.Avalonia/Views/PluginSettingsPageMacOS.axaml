@@ -1,0 +1,227 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wt="using:WorkTracker.Avalonia.Controls"
+             xmlns:markup="using:WorkTracker.Avalonia.Markup"
+             xmlns:converters="using:WorkTracker.Avalonia.Converters"
+             xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+             x:Class="WorkTracker.Avalonia.Views.PluginSettingsPageMacOS"
+             x:Name="Root"
+             x:DataType="vm:PluginSettingsViewModel">
+
+    <!-- The plugins as macOS settings list them: the list on the left under the headings of the
+         kinds, and the selected plugin on the right -->
+    <Grid Classes="pluginsMasterDetail" ColumnDefinitions="Auto,*">
+
+        <Border Classes="pluginSidebar">
+            <ListBox x:Name="PluginList" Classes="pluginList"
+                     ItemsSource="{Binding Rows}"
+                     SelectedItem="{Binding SelectedItem}"
+                     AutomationProperties.Name="{markup:Localize Plugins}">
+                <ListBox.DataTemplates>
+                    <DataTemplate x:DataType="vm:PluginGroupViewModel">
+                        <TextBlock Classes="pluginGroupHeader" Text="{Binding Title}" />
+                    </DataTemplate>
+                    <DataTemplate x:DataType="vm:PluginViewModel">
+                        <Grid Classes="pluginRow" ColumnDefinitions="Auto,*,Auto">
+                            <wt:PluginTile Classes="row" IconName="{Binding IconName}" IconColor="{Binding IconColor}" />
+                            <!-- The dot follows the name and stays when the name is cut short -->
+                            <DockPanel Grid.Column="1" Classes="pluginRowName">
+                                <Ellipse DockPanel.Dock="Right" Classes="pendingDot"
+                                         IsVisible="{Binding HasPendingChanges}"
+                                         ToolTip.Tip="{markup:Localize UnappliedChanges}" />
+                                <TextBlock Classes="pluginRowName" Text="{Binding Name}" />
+                            </DockPanel>
+                            <Panel Grid.Column="2">
+                                <!-- The warning takes the place of the dot: the last apply failed -->
+                                <Ellipse Classes="enabledDot">
+                                    <Ellipse.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="IsEnabled" />
+                                            <Binding Path="!HasApplyError" />
+                                        </MultiBinding>
+                                    </Ellipse.IsVisible>
+                                </Ellipse>
+                                <Panel Classes="warningMark" IsVisible="{Binding HasApplyError}" ToolTip.Tip="{Binding ApplyError}">
+                                    <wt:Icon Symbol="warning" />
+                                </Panel>
+                            </Panel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.DataTemplates>
+            </ListBox>
+        </Border>
+
+        <!-- The footer stays at the bottom of the page, a long plugin scrolls above it -->
+        <DockPanel Grid.Column="1">
+            <StackPanel DockPanel.Dock="Bottom" Classes="pluginFooterArea">
+                <Border Classes="pluginFooterLine" />
+                <!-- Test connection on the left, Apply on the right, the result of the test under them -->
+                <Grid Classes="pluginFooter" ColumnDefinitions="Auto,*,Auto,Auto">
+                    <Button Classes="settingButton"
+                            IsVisible="{Binding SelectedItem.SupportsTestConnection, FallbackValue=False}"
+                            Command="{Binding TestConnectionCommand}"
+                            Content="{markup:Localize TestConnection}" />
+                    <TextBlock Grid.Column="2" Classes="footerNote" Text="{markup:Localize UnappliedChanges}"
+                               IsVisible="{Binding SelectedItem.HasPendingChanges, FallbackValue=False}" />
+                    <Button Grid.Column="3" Classes="accent settingButton"
+                            Command="{Binding ApplyCommand}"
+                            Content="{markup:Localize Apply}" />
+                </Grid>
+                <Grid Classes="testResult testing" ColumnDefinitions="Auto,*" IsVisible="{Binding IsTestingConnection}">
+                    <wt:ProgressRing Classes="busy" />
+                    <SelectableTextBlock Grid.Column="1" Text="{Binding TestMessage}" />
+                </Grid>
+                <Grid Classes="testResult succeeded" ColumnDefinitions="Auto,*" IsVisible="{Binding HasTestSucceeded}">
+                    <wt:Icon Symbol="success" />
+                    <TextBlock Grid.Column="1" Text="{markup:Localize ConnectionTestSucceeded}" />
+                </Grid>
+                <Grid Classes="testResult failed" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" IsVisible="{Binding HasTestFailed}">
+                    <wt:Icon Symbol="error" />
+                    <TextBlock Grid.Column="1" Text="{markup:Localize ConnectionTestFailed}" />
+                    <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="testMessage" Text="{Binding TestMessage}"
+                                         IsVisible="{Binding HasTestMessage}" />
+                </Grid>
+            </StackPanel>
+
+        <ScrollViewer x:Name="DetailPage" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Classes="pluginDetail">
+                <StackPanel Classes="pluginDetailBody" DataContext="{Binding SelectedItem}" x:DataType="vm:PluginViewModel">
+
+                    <!-- Header: the plugin and its switch, which applies at once -->
+                    <Grid Classes="pluginHeader" ColumnDefinitions="Auto,*,Auto">
+                        <wt:PluginTile Classes="header" IconName="{Binding IconName}" IconColor="{Binding IconColor}" />
+                        <StackPanel Grid.Column="1" Classes="pluginHeaderText">
+                            <TextBlock Classes="pluginName" Text="{Binding Name}" />
+                            <TextBlock Classes="settingDescription" Text="{Binding Description}"
+                                       IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="pluginVersion">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static converters:StringFormatConverter.Instance}">
+                                        <markup:Localize Key="PluginVersionLine" />
+                                        <Binding Path="Version" />
+                                        <Binding Path="Author" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="2" Classes="setting pluginSwitch"
+                                      IsChecked="{Binding IsEnabled}"
+                                      AutomationProperties.Name="{markup:Localize EnablePlugin}" />
+                    </Grid>
+                    <!-- Why it could not be enabled or applied -->
+                    <Grid Classes="pluginWarning" ColumnDefinitions="Auto,*" IsVisible="{Binding HasApplyError}">
+                        <wt:Icon Symbol="warning" />
+                        <TextBlock Grid.Column="1" Text="{Binding ApplyError}" />
+                    </Grid>
+
+                    <!-- The fields as a form: the labels right-aligned in a column of their own -->
+                    <ItemsControl Classes="pluginForm" ItemsSource="{Binding ConfigurationFields}" Grid.IsSharedSizeScope="True">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ConfigurationFieldViewModel">
+                                <Grid Classes="pluginField" Classes.top="{Binding IsMultiline}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Classes="pluginFieldLabel" Text="{Binding Label}" IsVisible="{Binding IsTextInput}" />
+                                    <TextBox Grid.Column="1" Classes="pluginInput"
+                                             IsVisible="{Binding IsTextInput}"
+                                             Text="{Binding Text, Mode=TwoWay}"
+                                             PlaceholderText="{Binding Placeholder}"
+                                             RevealPassword="{Binding IsRevealed}"
+                                             Classes.password="{Binding IsPassword}"
+                                             Classes.storedSecret="{Binding ShowsStoredSecret}"
+                                             Classes.multiline="{Binding IsMultiline}"
+                                             Classes.number="{Binding IsNumber}"
+                                             AutomationProperties.Name="{Binding Label}">
+                                        <TextBox.InnerRightContent>
+                                            <Button Classes="flat reveal" IsVisible="{Binding IsPassword}"
+                                                    Command="{Binding ToggleRevealCommand}"
+                                                    ToolTip.ShowOnDisabled="True"
+                                                    AutomationProperties.Name="{markup:Localize RevealSecret}">
+                                                <ToolTip.Tip>
+                                                    <Panel>
+                                                        <TextBlock Text="{markup:Localize RevealSecret}" IsVisible="{Binding CanReveal}" />
+                                                        <TextBlock Text="{markup:Localize StoredSecretHidden}" IsVisible="{Binding !CanReveal}" />
+                                                    </Panel>
+                                                </ToolTip.Tip>
+                                                <Panel>
+                                                    <wt:Icon Symbol="reveal" IsVisible="{Binding !IsRevealed}" />
+                                                    <wt:Icon Symbol="conceal" IsVisible="{Binding IsRevealed}" />
+                                                </Panel>
+                                            </Button>
+                                        </TextBox.InnerRightContent>
+                                    </TextBox>
+                                    <!-- A switch with its text beside it, in the column of the fields -->
+                                    <StackPanel Grid.Column="1" Classes="pluginCheck" IsVisible="{Binding IsCheckbox}">
+                                        <ToggleSwitch Classes="setting"
+                                                      IsChecked="{Binding BoolValue, Mode=TwoWay}"
+                                                      AutomationProperties.Name="{Binding Label}" />
+                                        <TextBlock Text="{Binding Label}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="pluginFieldNote" Text="{Binding Description}"
+                                               IsVisible="{Binding HasDescription}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- What to enter in the program that connects to the plugin -->
+                    <StackPanel Classes="pluginConnection" IsVisible="{Binding HasConnectionDetails}">
+                        <TextBlock Classes="sectionLabel" Text="{markup:Localize PluginConnection}" />
+                        <Border Classes="pluginConnectionGroup">
+                            <ItemsControl ItemsSource="{Binding ConnectionDetailRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ConnectionDetailViewModel">
+                                        <Border Classes="connectionRow">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel>
+                                                    <TextBlock Classes="connectionLabel" Text="{Binding Label}" />
+                                                    <TextBlock Classes="connectionValue" Text="{Binding DisplayValue}"
+                                                               Classes.secret="{Binding IsSecret}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="flat copyDetail"
+                                                        Classes.copied="{Binding Copy.IsCopied}"
+                                                        Classes.failed="{Binding Copy.IsFailed}"
+                                                        Command="{Binding #Root.((vm:PluginSettingsViewModel)DataContext).CopyConnectionDetailCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip.Tip="{markup:Localize Copy}"
+                                                        AutomationProperties.Name="{markup:Localize Copy}">
+                                                    <Panel>
+                                                        <wt:Icon Symbol="copy" IsVisible="{Binding Copy.IsIdle}" />
+                                                        <wt:Icon Symbol="check" IsVisible="{Binding Copy.IsCopied}" />
+                                                        <wt:Icon Symbol="warning" IsVisible="{Binding Copy.IsFailed}" />
+                                                    </Panel>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <!-- How the copy went, then that a secret is only copied -->
+                        <WrapPanel Classes="connectionNote">
+                            <ItemsControl ItemsSource="{Binding ConnectionDetailRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ConnectionDetailViewModel">
+                                        <Panel>
+                                            <TextBlock Classes="copyState copied" Text="{markup:Localize Copied}" IsVisible="{Binding Copy.IsCopied}" />
+                                            <TextBlock Classes="copyState failed" Text="{markup:Localize CopyFailed}" IsVisible="{Binding Copy.IsFailed}" />
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{markup:Localize ConnectionSecretHint}" IsVisible="{Binding HasSecretConnectionDetail}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

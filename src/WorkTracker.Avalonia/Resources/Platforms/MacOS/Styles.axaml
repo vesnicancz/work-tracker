@@ -769,33 +769,297 @@
         <Setter Property="IsVisible" Value="True" />
     </Style>
 
-    <!-- A card that expands: a group with its rows -->
-    <Style Selector="Expander.settingCard">
-        <Setter Property="CornerRadius" Value="10" />
+    <!-- Plugins: the list in a sidebar on the left and the selected plugin on the right. The page has
+         one height whichever plugin is selected, so the window does not jump; a longer plugin scrolls. -->
+    <Style Selector="Panel.pluginsPage">
+        <Setter Property="Height" Value="500" />
     </Style>
-    <Style Selector="ToggleButton.cardHeader">
-        <Setter Property="MinHeight" Value="44" />
-        <Setter Property="Padding" Value="12,6" />
+    <Style Selector="TextBlock.pluginsEmpty">
+        <Setter Property="FontSize" Value="13" />
     </Style>
-    <Style Selector="ItemsControl.pluginCards">
+    <Style Selector="Border.pluginSidebar">
+        <Setter Property="Width" Value="200" />
+        <Setter Property="Background" Value="{DynamicResource SidebarBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+    </Style>
+    <Style Selector="ListBox.pluginList">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0,2,0,10" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="ListBox.pluginList ListBoxItem">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Margin" Value="6,0" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Padding="{TemplateBinding Padding}"
+                                      VerticalContentAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.pluginList ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource AccentTint}" />
+    </Style>
+    <!-- A heading is a row that cannot be selected; it keeps the look of a heading, not of a disabled row -->
+    <Style Selector="ListBox.pluginList ListBoxItem.groupHeading">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="10,10,10,4" />
+    </Style>
+    <Style Selector="TextBlock.pluginGroupHeader">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Grid.pluginRow > :is(Control)">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="DockPanel.pluginRowName">
+        <Setter Property="Margin" Value="8,0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="TextBlock.pluginRowName">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Ellipse.enabledDot">
+        <Setter Property="Width" Value="7" />
+        <Setter Property="Height" Value="7" />
+        <Setter Property="Fill" Value="{DynamicResource SuccessFill}" />
+    </Style>
+    <Style Selector="Panel.warningMark > wt|Icon">
+        <Setter Property="Size" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+
+    <Style Selector="StackPanel.pluginDetail">
+        <Setter Property="Margin" Value="20,18,20,14" />
+    </Style>
+    <Style Selector="StackPanel.pluginFooterArea">
+        <Setter Property="Margin" Value="20,0,20,14" />
+    </Style>
+    <Style Selector="StackPanel.pluginDetailBody">
+        <Setter Property="Spacing" Value="14" />
+    </Style>
+    <Style Selector="Grid.pluginHeader > wt|PluginTile.header">
+        <Setter Property="TileCornerRadius" Value="10" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="StackPanel.pluginHeaderText">
+        <Setter Property="Margin" Value="12,0" />
+        <Setter Property="Spacing" Value="2" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="TextBlock.pluginName">
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="StackPanel.pluginHeaderText > TextBlock.settingDescription">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="TextBlock.pluginVersion">
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Grid.pluginHeader > ToggleSwitch.pluginSwitch">
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Grid.pluginWarning">
+        <Setter Property="Margin" Value="0,-6,0,0" />
+    </Style>
+    <Style Selector="Grid.pluginWarning > wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+    <Style Selector="Grid.pluginWarning > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+
+    <!-- The form: a label column, right-aligned, and the fields -->
+    <Style Selector="ItemsControl.pluginForm">
         <Setter Property="ItemsPanel">
             <ItemsPanelTemplate>
-                <StackPanel Spacing="12" />
+                <StackPanel Spacing="8" />
             </ItemsPanelTemplate>
         </Setter>
     </Style>
-    <Style Selector="Border.formRow.detail">
-        <Setter Property="BorderBrush" Value="{DynamicResource FormGroupBorder}" />
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Padding" Value="12,9" />
+    <Style Selector="Grid.pluginField > :is(Control)">
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Border.detail Grid.field > TextBlock.fieldLabel">
-        <Setter Property="Width" Value="150" />
+    <Style Selector="Grid.pluginField.top > TextBlock.pluginFieldLabel">
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,3,10,0" />
+    </Style>
+    <Style Selector="TextBlock.pluginFieldLabel">
+        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style Selector="TextBlock.pluginFieldNote">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="MaxWidth" Value="250" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+    <Style Selector="TextBox.pluginInput">
+        <Setter Property="Width" Value="250" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="Padding" Value="7,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="BorderThickness" Value="0.5" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="TextBox.pluginInput:focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderThickness" Value="0.5" />
+    </Style>
+    <Style Selector="TextBox.pluginInput.multiline">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="Padding" Value="7,3" />
+    </Style>
+    <Style Selector="TextBox.pluginInput.number">
+        <Setter Property="Width" Value="80" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.flat.reveal">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="Margin" Value="0,0,3,0" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.flat.reveal wt|Icon">
+        <Setter Property="Size" Value="14" />
+    </Style>
+    <Style Selector="StackPanel.pluginCheck">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="StackPanel.pluginCheck > :is(Control)">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Connection details: a group of rows, the label over the value, a copy button on the right -->
+    <Style Selector="StackPanel.pluginConnection">
+        <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="StackPanel.pluginConnection > TextBlock.sectionLabel">
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Border.pluginConnectionGroup">
+        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="0.5" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Border.connectionRow">
+        <Setter Property="Padding" Value="10,6,6,6" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
+        <Setter Property="BorderThickness" Value="0,0.5,0,0" />
+    </Style>
+    <Style Selector="ContentPresenter:nth-child(1) > Border.connectionRow">
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.connectionRow > Grid > :is(Control)">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.connectionLabel">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.connectionValue">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="TextBlock.connectionValue.secret">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="LetterSpacing" Value="1" />
+    </Style>
+    <Style Selector="Button.flat.copyDetail">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Button.flat.copyDetail wt|Icon">
+        <Setter Property="Size" Value="14" />
+    </Style>
+    <Style Selector="Button.flat.copyDetail.copied, Button.flat.copyDetail.copied:pointerover">
+        <Setter Property="Background" Value="{DynamicResource AccentTint}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+    </Style>
+    <Style Selector="Button.flat.copyDetail.failed">
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+    <Style Selector="WrapPanel.connectionNote TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+    <Style Selector="WrapPanel.connectionNote TextBlock.copyState.failed">
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+
+    <!-- Footer under a line; the result of a test under it -->
+    <Style Selector="Grid.pluginFooter">
+        <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+    <Style Selector="Grid.pluginFooter > Button:nth-child(1)">
+        <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style Selector="TextBlock.footerNote">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Margin" Value="8,0" />
+    </Style>
+    <Style Selector="Border.pluginFooterLine">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource SeparatorColor}" />
+    </Style>
+    <Style Selector="Grid.testResult">
+        <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector="Grid.testResult > :is(Control)">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.testResult > :is(TextBlock)">
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style Selector="Border.detail Grid.field > TextBlock.fieldNote">
-        <Setter Property="Grid.Column" Value="1" />
-        <Setter Property="Grid.ColumnSpan" Value="1" />
+    <Style Selector="Grid.testResult > wt|Icon, Grid.testResult > wt|ProgressRing">
+        <Setter Property="Margin" Value="0,0,5,0" />
+    </Style>
+    <Style Selector="Grid.testResult > wt|Icon">
+        <Setter Property="Size" Value="14" />
+    </Style>
+    <Style Selector="Grid.testResult > wt|ProgressRing">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+    </Style>
+    <Style Selector="Grid.testResult.succeeded > wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessText}" />
+    </Style>
+    <Style Selector="Grid.testResult.succeeded > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessText}" />
+    </Style>
+    <Style Selector="Grid.testResult.failed > wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+    <Style Selector="Grid.testResult.failed > :is(TextBlock)">
+        <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+    <Style Selector="Grid.testResult.failed > SelectableTextBlock.testMessage">
+        <Setter Property="Margin" Value="0,2,0,0" />
     </Style>
 
     <!-- ===== Submit worklogs =====
