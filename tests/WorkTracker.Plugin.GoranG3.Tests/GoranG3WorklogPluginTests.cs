@@ -41,7 +41,7 @@ public class GoranG3WorklogPluginTests : IAsyncDisposable
 	public void Metadata_HasCorrectNameAndVersion()
 	{
 		_plugin.Metadata.Name.Should().Be("Goran G3 Timesheets");
-		_plugin.Metadata.Version.Should().Be(new Version(2, 0, 0));
+		_plugin.Metadata.Version.Should().Be(new Version(3, 0, 0));
 	}
 
 	#endregion
@@ -92,6 +92,18 @@ public class GoranG3WorklogPluginTests : IAsyncDisposable
 		var result = await _plugin.InitializeAsync(ValidConfig, TestContext.Current.CancellationToken);
 
 		result.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task InitializeAsync_SignsInThroughTheBrowserWithTheRegisteredRedirectPath()
+	{
+		var factory = new MockTokenProviderFactory(null);
+		await using var plugin = new GoranG3WorklogPlugin(NullLogger<GoranG3WorklogPlugin>.Instance, factory);
+
+		await plugin.InitializeAsync(ValidConfig, TestContext.Current.CancellationToken);
+
+		factory.InteractiveFlow.Should().Be(InteractiveAuthFlow.SystemBrowser);
+		factory.LoopbackRedirectPath.Should().Be("/callback");
 	}
 
 	[Fact]
@@ -239,7 +251,7 @@ internal sealed class SwitchableTokenProvider : ITokenProvider
 
 internal sealed class SingleTokenProviderFactory(ITokenProvider tokenProvider) : ITokenProviderFactory
 {
-	public Task<ITokenProvider> CreateAsync(string tenantId, string clientId, string[] scopes, InteractiveAuthFlow interactiveFlow)
+	public Task<ITokenProvider> CreateAsync(string tenantId, string clientId, string[] scopes, InteractiveAuthFlow interactiveFlow, string loopbackRedirectPath)
 		=> Task.FromResult(tokenProvider);
 }
 
@@ -254,6 +266,14 @@ internal sealed class MockTokenProvider(string? token) : ITokenProvider
 
 internal sealed class MockTokenProviderFactory(string? token = "fake-token") : ITokenProviderFactory
 {
-	public Task<ITokenProvider> CreateAsync(string tenantId, string clientId, string[] scopes, InteractiveAuthFlow interactiveFlow)
-		=> Task.FromResult<ITokenProvider>(new MockTokenProvider(token));
+	public InteractiveAuthFlow? InteractiveFlow { get; private set; }
+
+	public string? LoopbackRedirectPath { get; private set; }
+
+	public Task<ITokenProvider> CreateAsync(string tenantId, string clientId, string[] scopes, InteractiveAuthFlow interactiveFlow, string loopbackRedirectPath)
+	{
+		InteractiveFlow = interactiveFlow;
+		LoopbackRedirectPath = loopbackRedirectPath;
+		return Task.FromResult<ITokenProvider>(new MockTokenProvider(token));
+	}
 }

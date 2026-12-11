@@ -164,7 +164,7 @@ Citlivé údaje (API tokeny, hesla) aplikace ukládá přes `ISecureStorage` do 
 - **macOS** — Keychain
 - **Linux** — libsecret / GNOME Keyring (mimo desktopovou relaci je potřeba nastavit `GCM_CREDENTIAL_STORE`)
 
-V souboru `settings.json` je na jejich místě uložený pouze placeholder `CS:{pluginId}:{fieldKey}`, nikdy plaintext. OAuth tokeny pro pluginy používající MSAL (Office 365 Calendar, Goran G3) jsou v zašifrované cache v `keys/` a při vypršení refresh tokenu je potřeba se znovu přihlásit přes **Otestovat připojení** (Office 365 Calendar v prohlížeči, Goran G3 přes device code flow).
+V souboru `settings.json` je na jejich místě uložený pouze placeholder `CS:{pluginId}:{fieldKey}`, nikdy plaintext. OAuth tokeny pro pluginy používající MSAL (Office 365 Calendar, Goran G3) jsou v zašifrované cache v `keys/` a při vypršení refresh tokenu je potřeba se znovu přihlásit přes **Otestovat připojení** (v prohlížeči).
 
 > **Pluginy v CLI:** `WorkTracker.CLI` čte enabled stav i konfiguraci pluginů ze stejného `settings.json` jako GUI, takže `send` funguje i z terminálu. Samotný plugin je ale potřeba rozbalit i do složky `plugins/` vedle CLI. Zapínají a konfigurují se ale pouze v GUI (Avalonia → **Nastavení → Pluginy**) — CLI je jen používá. Co je zrovna k dispozici, ukáže `WorkTracker.CLI providers`. Plugin docs v [docs/plugins/](docs/plugins/) kromě Stream Decku a MCP Serveru obsahují ukázkové `appsettings.json` schéma pluginu jako referenci pro integrátory s vlastním hostem.
 
