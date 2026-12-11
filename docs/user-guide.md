@@ -553,16 +553,11 @@ Při čtení se placeholder transparentně nahradí skutečnou hodnotou. Nový t
 
 ### OAuth pluginy (MSAL)
 
-Pluginy, které autentizují uživatele přes Microsoft Entra ID, se přihlašují jedním ze dvou způsobů:
-
-- **Office 365 Calendar** — přihlášení v prohlížeči (authorization code flow s PKCE).
-- **Goran G3** — **device code flow**.
+Pluginy, které autentizují uživatele přes Microsoft Entra ID (**Office 365 Calendar**, **Goran G3**), se přihlašují v prohlížeči (authorization code flow s PKCE):
 
 1. V **Nastavení → Pluginy** otevřeš plugin a klikneš na **Otestovat připojení**.
 2. Plugin zavolá `AcquireTokenInteractiveAsync`, který spustí interaktivní přihlášení.
-3. Místo výsledku testu se objeví anglická výzva (jde označit a zkopírovat):
-   - Office 365 Calendar: `⏳ Complete the sign-in in your browser…` — aplikace otevře přihlašovací stránku Microsoftu ve výchozím prohlížeči. Po přihlášení prohlížeč ukáže „Sign-in complete“ a okno můžeš zavřít.
-   - Goran G3: výzva s kódem a URL (`⏳ Open browser and enter code: …` a pod ní např. `https://microsoft.com/devicelogin`). Aplikace se současně pokusí otevřít browser; zadáš code a přihlásíš se.
+3. Místo výsledku testu se objeví anglická výzva `⏳ Complete the sign-in in your browser…` (jde označit a zkopírovat) — aplikace otevře přihlašovací stránku Microsoftu ve výchozím prohlížeči. Po přihlášení prohlížeč ukáže „Sign-in complete“ a okno můžeš zavřít.
 4. MSAL uloží token do šifrované cache — na Windows do `keys/` (DPAPI), na macOS do Keychain a na Linuxu do keyringu (soubor v `keys/` jen jako nešifrovaný fallback).
 5. Plugin má token k dispozici, při vypršení se obnoví tiše (`AcquireTokenSilentAsync`).
 
@@ -879,7 +874,7 @@ Zkratku na Linuxu neregistruje aplikace, ale desktop přes portál — podrobnos
 
 ### Přihlášení přes MSAL neotevře browser
 
-Aplikace zkusí `Process.Start` s přihlašovací URL, ale na některých linuxových minimalistických WM tato heuristika selže. V tom případě adresu (u device code flow i user code) najdeš u tlačítka **Otestovat připojení** — otevři ji ručně v jakémkoli browseru. U přihlášení v prohlížeči (Office 365 Calendar) ji otevři na stejném počítači — prohlížeč se po přihlášení vrací na `http://localhost`.
+Aplikace zkusí `Process.Start` s přihlašovací URL, ale na některých linuxových minimalistických WM tato heuristika selže. V tom případě adresu najdeš u tlačítka **Otestovat připojení** — otevři ji ručně v jakémkoli browseru na stejném počítači — prohlížeč se po přihlášení vrací na `http://localhost`.
 
 ### Token expiroval, plugin hlásí 401
 

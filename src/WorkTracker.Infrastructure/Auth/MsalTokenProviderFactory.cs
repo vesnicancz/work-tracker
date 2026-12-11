@@ -10,8 +10,13 @@ namespace WorkTracker.Infrastructure.Auth;
 
 public sealed class MsalTokenProviderFactory(ILoggerFactory loggerFactory) : ITokenProviderFactory
 {
-	public async Task<ITokenProvider> CreateAsync(string tenantId, string clientId, string[] scopes, InteractiveAuthFlow interactiveFlow)
+	public async Task<ITokenProvider> CreateAsync(string tenantId, string clientId, string[] scopes, InteractiveAuthFlow interactiveFlow, string loopbackRedirectPath = "")
 	{
+		if (loopbackRedirectPath.Length > 0 && !loopbackRedirectPath.StartsWith('/'))
+		{
+			throw new ArgumentException("The redirect path must be empty or start with '/'.", nameof(loopbackRedirectPath));
+		}
+
 		var authority = $"https://login.microsoftonline.com/{tenantId}";
 
 		// Hash tenantId:clientId to produce a safe filename (prevents path traversal via user-provided values)
@@ -63,6 +68,6 @@ public sealed class MsalTokenProviderFactory(ILoggerFactory loggerFactory) : ITo
 			return loopbackApp;
 		}
 
-		return new MsalTokenProvider(msalApp, CreateLoopbackApp, scopes, interactiveFlow, logger);
+		return new MsalTokenProvider(msalApp, CreateLoopbackApp, scopes, interactiveFlow, loopbackRedirectPath, logger);
 	}
 }

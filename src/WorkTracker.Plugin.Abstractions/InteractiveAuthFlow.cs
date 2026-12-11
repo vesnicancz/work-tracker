@@ -12,7 +12,8 @@ public enum InteractiveAuthFlow
 
 	/// <summary>
 	/// Authorization code flow with PKCE in the system browser, redirecting back to a loopback listener.
-	/// Requires the "Mobile and desktop applications" platform with redirect URI <c>http://localhost</c> in the Entra app registration.
+	/// Requires the "Mobile and desktop applications" platform with redirect URI <c>http://localhost</c> in the Entra app registration,
+	/// or with a path that is then passed to <see cref="ITokenProviderFactory.CreateAsync"/>.
 	/// </summary>
 	SystemBrowser
 }
