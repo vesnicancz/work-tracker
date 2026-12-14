@@ -352,7 +352,6 @@ public class MainViewModelTests
 	});
 
 	[Theory]
-	[InlineData(0, 0, "EntryCountMany:0")]
 	[InlineData(1, 0, "EntryCountOne:1")]
 	[InlineData(2, 0, "EntryCountFew:2")]
 	[InlineData(4, 0, "EntryCountFew:4")]
@@ -697,14 +696,13 @@ public class MainViewModelTests
 	});
 
 	[Fact]
-	public Task Goal_DayWithoutEntries_IsNotShownAndTheTotalSaysToday() => UiThread.Dispatch(() =>
+	public Task Goal_DayWithoutEntries_IsNotShown() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
 
 		using var vm = harness.CreateViewModel();
 
 		vm.HasGoal.Should().BeFalse();
-		vm.ShowsTodayLabel.Should().BeTrue();
 		vm.GoalTargetDisplay.Should().BeNull();
 	});
 
@@ -827,5 +825,46 @@ public class MainViewModelTests
 		vm.LastWork!.Entry.Id.Should().Be(2);
 		vm.LastWorkDisplay.Should().Be("LastWorkToday:9:00–11:00");
 		raised.Should().Contain([nameof(MainViewModel.LastWork), nameof(MainViewModel.LastWorkDisplay)]);
+	});
+
+	[Fact]
+	public Task Constructor_WithoutEntriesToday_ShowsTheEmptyDay() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.SuggestionOrchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(true);
+
+		using var vm = harness.CreateViewModel();
+
+		vm.IsDayEmpty.Should().BeTrue();
+		vm.EmptyDayTitle.Should().Be("EmptyToday");
+		vm.EmptyDayText.Should().Be("EmptyTodayText");
+		vm.CanAddOnEmptyDay.Should().BeTrue();
+		vm.CanSuggestOnEmptyDay.Should().BeTrue();
+		vm.ShowsTodayLabel.Should().BeFalse();
+		vm.EntriesSummary.Should().Be("NoEntries");
+	});
+
+	[Fact]
+	public Task Constructor_WithoutSuggestionPlugins_OffersNoSuggestionsOnTheEmptyDay() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+
+		using var vm = harness.CreateViewModel();
+
+		vm.IsDayEmpty.Should().BeTrue();
+		vm.CanSuggestOnEmptyDay.Should().BeFalse();
+	});
+
+	[Fact]
+	public Task Constructor_WithEntries_ShowsNoEmptyDay() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(new WorkEntryBuilder().WithTicketId("PROJ-1").WithTimes(LocalNow.AddHours(-2), LocalNow.AddHours(-1)).Build());
+
+		using var vm = harness.CreateViewModel();
+
+		vm.IsDayEmpty.Should().BeFalse();
+		vm.EmptyDayTitle.Should().BeNull();
+		vm.CanAddOnEmptyDay.Should().BeFalse();
 	});
 }

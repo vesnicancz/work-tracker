@@ -907,6 +907,24 @@
   <data name="RunningSince" xml:space="preserve">
     <value>Running since {0}</value>
   </data>
+  <data name="EmptyToday" xml:space="preserve">
+    <value>Nothing yet today</value>
+  </data>
+  <data name="EmptyTodayText" xml:space="preserve">
+    <value>Type a ticket or description in the New work field and press Enter, start a favorite, or add an entry afterwards.</value>
+  </data>
+  <data name="EmptyPastDay" xml:space="preserve">
+    <value>There are no entries for this day</value>
+  </data>
+  <data name="EmptyFutureDay" xml:space="preserve">
+    <value>This day hasn't come yet</value>
+  </data>
+  <data name="NoEntries" xml:space="preserve">
+    <value>No entries</value>
+  </data>
+  <data name="AddEntryEllipsis" xml:space="preserve">
+    <value>Add entry…</value>
+  </data>
   <data name="EntryCountOne" xml:space="preserve">
     <value>{0} entry</value>
   </data>

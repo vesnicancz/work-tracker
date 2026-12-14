@@ -396,6 +396,7 @@
                             <!-- The total, and how it stands against the daily target -->
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Classes="num" Text="{Binding DayTotalDisplay}"
+                                           Classes.secondary="{Binding IsDayEmpty}"
                                            FontFamily="{DynamicResource FontFamilyDisplay}"
                                            FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 <TextBlock Classes="secondary" Text="{markup:Localize DayOverviewToday}"
@@ -461,7 +462,8 @@
 
                     <!-- Entries: the header and the rows share their column widths -->
                     <Border Grid.Row="2" Margin="{DynamicResource ContentSideMargin}" Padding="0,12,0,0"
-                            BorderBrush="{DynamicResource SeparatorColor}" BorderThickness="0,0,0,1">
+                            BorderBrush="{DynamicResource SeparatorColor}" BorderThickness="0,0,0,1"
+                            IsVisible="{Binding !IsDayEmpty}">
                         <Grid Classes="entryHeader" ColumnDefinitions="15*,41*,9*,9*,13*,13*" Height="28">
                             <TextBlock Grid.Column="0" Text="{markup:Localize Ticket}" />
                             <TextBlock Grid.Column="1" Text="{markup:Localize Description}" />
@@ -472,6 +474,7 @@
                     </Border>
 
                     <ListBox x:Name="WorkEntriesList" Grid.Row="3" Classes="entries"
+                             IsVisible="{Binding !IsDayEmpty}"
                              Margin="{DynamicResource ContentSideMargin}"
                              ItemsSource="{Binding WorkEntries}"
                              SelectedItem="{Binding SelectedWorkEntry}"
@@ -533,6 +536,30 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+
+                    <!-- A day without entries: what to do about it instead of an empty list -->
+                    <StackPanel Grid.Row="3" Classes="emptyDay" IsVisible="{Binding IsDayEmpty}">
+                        <wt:Icon Classes="emptyDay" Symbol="calendar-clock" />
+                        <TextBlock Classes="emptyDayTitle" Text="{Binding EmptyDayTitle}" />
+                        <TextBlock Classes="emptyDayText" Text="{Binding EmptyDayText}"
+                                   IsVisible="{Binding EmptyDayText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <StackPanel Classes="emptyDayActions">
+                            <Button Classes="flat toolbar emptyDay" Command="{Binding AddWorkEntryCommand}"
+                                    IsVisible="{Binding CanAddOnEmptyDay}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <wt:Icon Symbol="plus" Size="14" VerticalAlignment="Center" />
+                                    <TextBlock Text="{markup:Localize AddEntryEllipsis}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="flat toolbar emptyDay" Command="{Binding OpenSuggestionsCommand}"
+                                    IsVisible="{Binding CanSuggestOnEmptyDay}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <wt:Icon Symbol="lightbulb" Size="14" VerticalAlignment="Center" />
+                                    <TextBlock Text="{markup:Localize Suggestions}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
 
                     <!-- Status row -->
                     <Border Grid.Row="4" Classes="statusBar" Height="{DynamicResource StatusBarHeight}"

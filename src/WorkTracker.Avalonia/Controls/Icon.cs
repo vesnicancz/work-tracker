@@ -163,6 +163,7 @@ public class Icon : Control
 		["chevron-down"]  = "chevron-down",
 		["chevron-up"]    = "chevron-up",
 		["calendar"]      = "calendar",
+		["calendar-clock"] = "calendar-clock",
 		["schedule"]      = "clock",
 		["star"]          = "star",
 		["return"]        = "corner-down-left",

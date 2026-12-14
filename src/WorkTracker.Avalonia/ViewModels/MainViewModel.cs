@@ -46,6 +46,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 	private string? _detectedDescription;
 	private ObservableCollection<WorkEntryRowViewModel> _workEntries = new();
 	private DateTime _selectedDate;
+	/// <summary>The day whose loaded list is empty, <c>null</c> while it has entries.</summary>
+	private DateTime? _emptyDate;
 	private WorkEntryRowViewModel? _selectedWorkEntry;
 	private DayOverview _overview = DayOverview.Empty;
 	private IReadOnlyList<FavoriteWorkItem> _favorites;
@@ -208,9 +210,24 @@ public class MainViewModel : ViewModelBase, IDisposable
 	public bool IsSelectedDateToday => SelectedDate.Date == _timeProvider.GetLocalNow().Date;
 
 	/// <summary>
-	/// Whether the total says it is today's: the daily target takes its place.
+	/// Whether the loaded day has no entries, so the list makes way for what <see cref="EmptyDay"/> offers.
 	/// </summary>
-	public bool ShowsTodayLabel => IsSelectedDateToday && !HasGoal;
+	public bool IsDayEmpty => _emptyDate != null;
+
+	public string? EmptyDayTitle => CurrentEmptyDay is { } day ? _localization[day.TitleKey] : null;
+
+	public string? EmptyDayText => CurrentEmptyDay?.TextKey is { } key ? _localization[key] : null;
+
+	public bool CanAddOnEmptyDay => CurrentEmptyDay?.CanAddEntry == true;
+
+	public bool CanSuggestOnEmptyDay => CurrentEmptyDay?.CanSuggest == true && HasSuggestionPlugins;
+
+	private EmptyDay? CurrentEmptyDay => _emptyDate is { } date ? EmptyDay.For(date, _timeProvider.GetLocalNow().DateTime) : null;
+
+	/// <summary>
+	/// Whether the total says it is today's: the daily target takes its place, and an empty day says so below.
+	/// </summary>
+	public bool ShowsTodayLabel => IsSelectedDateToday && !HasGoal && !IsDayEmpty;
 
 	public WorkEntryRowViewModel? SelectedWorkEntry
 	{
@@ -355,6 +372,11 @@ public class MainViewModel : ViewModelBase, IDisposable
 	{
 		get
 		{
+			if (WorkEntries.Count == 0)
+			{
+				return _localization["NoEntries"];
+			}
+
 			var summary = DisplayText.FormatCount(_localization, "EntryCount", WorkEntries.Count);
 
 			var running = WorkEntries.Count(row => row.IsActive);
@@ -708,7 +730,9 @@ public class MainViewModel : ViewModelBase, IDisposable
 			WorkEntries = new ObservableCollection<WorkEntryRowViewModel>(
 				ordered.Select(e => new WorkEntryRowViewModel(e, ProjectRank(overview, e), _localization, now)));
 			Overview = overview;
+			_emptyDate = ordered.Count == 0 ? date : null;
 			OnPropertyChanged(nameof(EntriesSummary));
+			NotifyEmptyDayChanged();
 		}
 		catch (OperationCanceledException) { /* ViewModel is being disposed */ }
 		catch (Exception ex)
@@ -896,6 +920,12 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 
 		var now = _timeProvider.GetLocalNow().DateTime;
+		if (now.Date != _overviewTime.Date)
+		{
+			// Today becomes a past day
+			NotifyEmptyDayChanged();
+		}
+
 		var currentWork = CurrentWork;
 		if (currentWork != null)
 		{
@@ -951,6 +981,17 @@ public class MainViewModel : ViewModelBase, IDisposable
 	public void NotifyPluginsLoaded()
 	{
 		OnPropertyChanged(nameof(HasSuggestionPlugins));
+		OnPropertyChanged(nameof(CanSuggestOnEmptyDay));
+	}
+
+	private void NotifyEmptyDayChanged()
+	{
+		OnPropertyChanged(nameof(IsDayEmpty));
+		OnPropertyChanged(nameof(ShowsTodayLabel));
+		OnPropertyChanged(nameof(EmptyDayTitle));
+		OnPropertyChanged(nameof(EmptyDayText));
+		OnPropertyChanged(nameof(CanAddOnEmptyDay));
+		OnPropertyChanged(nameof(CanSuggestOnEmptyDay));
 	}
 
 	public void PauseTimer()

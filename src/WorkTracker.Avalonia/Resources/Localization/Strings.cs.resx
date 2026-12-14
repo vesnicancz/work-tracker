@@ -907,6 +907,24 @@
   <data name="RunningSince" xml:space="preserve">
     <value>Běží od {0}</value>
   </data>
+  <data name="EmptyToday" xml:space="preserve">
+    <value>Na dnešek zatím nic</value>
+  </data>
+  <data name="EmptyTodayText" xml:space="preserve">
+    <value>Napiš ticket nebo popis do pole Nová práce a stiskni Enter, spusť oblíbenou položku, nebo přidej záznam zpětně.</value>
+  </data>
+  <data name="EmptyPastDay" xml:space="preserve">
+    <value>Na tento den nejsou žádné záznamy</value>
+  </data>
+  <data name="EmptyFutureDay" xml:space="preserve">
+    <value>Tento den ještě nenastal</value>
+  </data>
+  <data name="NoEntries" xml:space="preserve">
+    <value>Žádné záznamy</value>
+  </data>
+  <data name="AddEntryEllipsis" xml:space="preserve">
+    <value>Přidat záznam…</value>
+  </data>
   <data name="EntryCountOne" xml:space="preserve">
     <value>{0} záznam</value>
   </data>
