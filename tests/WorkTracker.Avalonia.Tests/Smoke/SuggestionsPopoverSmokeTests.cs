@@ -174,7 +174,10 @@ public class SuggestionsPopoverSmokeTests
 			Press(opened, Key.Right, PhysicalKey.ArrowRight);
 
 			viewModel.SelectedGroup!.PluginId.Should().Be("jira");
-			Focused(opened).Should().BeSameAs(opened.Popover.FindControl<ScrollViewer>("SuggestionList"), "switching the source keeps the focus in the rows");
+			Focused(opened).Should().BeSameAs(opened.Popover.FindControl<TextBox>("SearchBox"), "a source with a search field takes the focus there");
+
+			Press(opened, Key.Left, PhysicalKey.ArrowLeft);
+			Focused(opened).Should().BeSameAs(opened.Popover.FindControl<ScrollViewer>("SuggestionList"), "back on a source without one");
 
 			Press(opened, Key.Escape, PhysicalKey.Escape);
 			await opened.Command;
@@ -209,6 +212,55 @@ public class SuggestionsPopoverSmokeTests
 			Press(opened, Key.Right, PhysicalKey.ArrowRight);
 			viewModel.SelectedGroup!.PluginId.Should().Be("calendar");
 			Focused(opened).Should().BeSameAs(Find<ScrollViewer>(opened, "SuggestionList"), "the calendar has no search field");
+		}
+		finally
+		{
+			opened.Window.Close();
+			await opened.Command;
+		}
+	});
+
+	[Fact]
+	public Task TypingOutsideTheSearchField_GoesIntoIt() => UiThread.Dispatch(async () =>
+	{
+		var opened = Open(Jira);
+		var search = Find<TextBox>(opened, "SearchBox");
+
+		try
+		{
+			Find<ScrollViewer>(opened, "SuggestionList").Focus();
+			opened.Window.KeyTextInput(" ");
+			Dispatcher.UIThread.RunJobs();
+			search.Text.Should().BeNullOrEmpty("a leading space is not a search");
+
+			opened.Window.KeyTextInput("v");
+			Dispatcher.UIThread.RunJobs();
+			opened.Window.KeyTextInput("a");
+			Dispatcher.UIThread.RunJobs();
+
+			search.Text.Should().Be("va");
+			search.CaretIndex.Should().Be(2);
+			Focused(opened).Should().BeSameAs(search);
+		}
+		finally
+		{
+			opened.Window.Close();
+			await opened.Command;
+		}
+	});
+
+	[Fact]
+	public Task TypingInASourceWithoutSearch_ChangesNothing() => UiThread.Dispatch(async () =>
+	{
+		var opened = Open(Calendar, Jira);
+
+		try
+		{
+			opened.Window.KeyTextInput("v");
+			Dispatcher.UIThread.RunJobs();
+
+			Find<TextBox>(opened, "SearchBox").Text.Should().BeNullOrEmpty();
+			Focused(opened).Should().BeSameAs(Find<ScrollViewer>(opened, "SuggestionList"));
 		}
 		finally
 		{
