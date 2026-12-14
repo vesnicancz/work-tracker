@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:markup="using:WorkTracker.Avalonia.Markup"
+             xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+             x:Class="WorkTracker.Avalonia.Views.ThirdPartyLicensesView"
+             x:DataType="vm:ThirdPartyLicensesViewModel"
+             KeyboardNavigation.TabNavigation="Cycle">
+
+    <!-- The licenses in the dialog of the settings window: a card on Windows, a sheet on macOS.
+         A component opens to its packages and the whole text of its license. -->
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <TextBlock Grid.Row="0" Classes="dialogTitle licensesTitle" Text="{markup:Localize ThirdPartyLicenses}" />
+
+        <ScrollViewer Grid.Row="1" Classes="licenses" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Components}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ThirdPartyLicenseViewModel">
+                        <Expander Classes="license" HorizontalAlignment="Stretch">
+                            <Expander.Header>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="licenseName">
+                                        <Run Text="{Binding Name}" />
+                                        <Run Classes="licenseVersion" Text="{Binding Version}" />
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="1" Classes="licenseKind" Text="{Binding License}" />
+                                </Grid>
+                            </Expander.Header>
+                            <StackPanel Classes="licenseDetail">
+                                <HyperlinkButton Classes="licenseLink" Content="{Binding Url}" NavigateUri="{Binding Url}" />
+                                <TextBlock Classes="settingDescription" Text="{Binding PackagesText}"
+                                           IsVisible="{Binding PackagesText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <SelectableTextBlock Classes="licenseText" Text="{Binding Text}" />
+                            </StackPanel>
+                        </Expander>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Windows: Close on the right of the strip; macOS: Done on the right -->
+        <Border Grid.Row="2" Classes="dialogFooter winOnly">
+            <Button Classes="dialogButton licensesClose" HorizontalAlignment="Right"
+                    Content="{markup:Localize Close}" Click="OnClose" />
+        </Border>
+        <Grid Grid.Row="2" Classes="dialogFooter macOnly" ColumnDefinitions="*,Auto">
+            <Button Grid.Column="1" Classes="accent dialogButton"
+                    Content="{markup:Localize Done}" Click="OnClose" />
+        </Grid>
+
+    </Grid>
+</UserControl>

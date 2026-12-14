@@ -564,6 +564,30 @@ public class SettingsWindowSmokeTests
 	});
 
 	[Fact]
+	public Task About_Licenses_OpenInADialog_AndEscapeClosesOnlyTheDialog() => InWindow((window, _, _) =>
+	{
+		var page = AboutPage(window);
+		var row = page.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible
+			&& button.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == LocalizationService.Instance["ThirdPartyLicenses"]));
+		row.BringIntoView();
+		window.UpdateLayout();
+		var center = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), window)!.Value;
+
+		window.MouseDown(center, MouseButton.Left);
+		window.MouseUp(center, MouseButton.Left);
+		window.UpdateLayout();
+
+		var host = window.GetVisualDescendants().OfType<DialogHost>().Single();
+		host.IsOpen.Should().BeTrue();
+		host.GetVisualDescendants().OfType<Expander>().Should().HaveCount(ThirdPartyNotices.Components.Count);
+
+		window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
+		host.IsOpen.Should().BeFalse();
+		window.IsVisible.Should().BeTrue();
+	});
+
+	[Fact]
 	public Task About_Copy_CopiesTheVersionLine_AndSaysSo() => InWindow((window, _, context) =>
 	{
 		context.Clipboard.Setup(c => c.SetTextAsync(It.IsAny<string>())).Returns(Task.CompletedTask);

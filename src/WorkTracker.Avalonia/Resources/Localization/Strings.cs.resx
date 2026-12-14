@@ -608,6 +608,18 @@ Popis: {1}
   <data name="SourceCode" xml:space="preserve">
     <value>Zdrojový kód</value>
   </data>
+  <data name="ThirdPartyLicenses" xml:space="preserve">
+    <value>Licence komponent třetích stran</value>
+  </data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve">
+    <value>Avalonia, Lucide, SQLite a další</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Hotovo</value>
+  </data>
+  <data name="LicensePackages" xml:space="preserve">
+    <value>Balíčky: {0}</value>
+  </data>
 
   <!-- Suggestions -->
   <data name="Suggestions" xml:space="preserve">

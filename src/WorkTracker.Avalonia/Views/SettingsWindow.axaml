@@ -812,6 +812,24 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- The licenses of the components the application ships, in a dialog -->
+                            <Border Classes="formGroup settings joined links licenses">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting link">
+                                        <Button Classes="rowLink" Command="{Binding About.ShowLicensesCommand}">
+                                            <Grid Classes="setting link licenses" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="license" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize ThirdPartyLicenses}" />
+                                                    <TextBlock Classes="settingDescription" Text="{markup:Localize ThirdPartyLicensesDescription}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="chevron-right" />
+                                            </Grid>
+                                        </Button>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
                         </StackPanel>
                     </ScrollViewer>
 
@@ -824,6 +842,9 @@
 
             </Grid>
         </Border>
+
+        <!-- A dialog over the whole window: the licenses of the About page -->
+        <wt:DialogHost x:Name="DialogHost" Grid.RowSpan="3" Grid.ColumnSpan="2" />
 
     </Grid>
 </Window>

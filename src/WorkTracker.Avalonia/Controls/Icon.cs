@@ -214,6 +214,7 @@ public class Icon : Control
 		["bug"]           = "bug",
 		["code"]          = "code",
 		["external-link"] = "arrow-up-right",
+		["license"]       = "scale",
 		// The tiles of the bundled plugins, by the names their metadata gives
 		["clock-arrow-up"] = "clock-arrow-up",
 		["building-2"]    = "building-2",

@@ -608,6 +608,18 @@ Time: {2}</value>
   <data name="SourceCode" xml:space="preserve">
     <value>Source code</value>
   </data>
+  <data name="ThirdPartyLicenses" xml:space="preserve">
+    <value>Third-party licenses</value>
+  </data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve">
+    <value>Avalonia, Lucide, SQLite and more</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="LicensePackages" xml:space="preserve">
+    <value>Packages: {0}</value>
+  </data>
 
   <!-- Suggestions -->
   <data name="Suggestions" xml:space="preserve">
