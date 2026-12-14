@@ -21,10 +21,11 @@ public sealed class TrayIconService : TrayIconServiceBase
 		ILocalizationService localizationService,
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
+		IHotkeyService hotkeys,
 		MainViewModel viewModel,
 		TimeProvider timeProvider,
 		ILogger<TrayIconService> logger)
-		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, viewModel, timeProvider, logger)
+		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, hotkeys, viewModel, timeProvider, logger)
 	{
 	}
 
@@ -44,6 +45,11 @@ public sealed class TrayIconService : TrayIconServiceBase
 		}
 	}
 
+	protected override void ShowGlobalShortcut()
+	{
+		_menu?.ShowGlobalShortcut(Hotkeys.Gesture);
+	}
+
 	public override void RefreshFavoritesMenu()
 	{
 		_menu?.ShowFavorites(SettingsService.Settings.FavoriteWorkItems);
@@ -60,6 +66,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 			OpenSettings: () => Perform(TrayPanelAction.Settings),
 			Quit: () => Perform(TrayPanelAction.Quit)));
 		_menu.RefreshIcons(MenuScaling());
+		_menu.ShowGlobalShortcut(Hotkeys.Gesture);
 		RefreshFavoritesMenu();
 
 		// The menu on Windows is drawn in the theme of the application, its icons too

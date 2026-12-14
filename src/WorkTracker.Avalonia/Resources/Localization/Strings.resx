@@ -1299,4 +1299,28 @@
   <data name="AboutFavoritesDesc_MacOS" xml:space="preserve">
     <value>Quick-start frequent tasks from the menu bar panel</value>
   </data>
+  <data name="Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="GlobalShortcut" xml:space="preserve">
+    <value>New entry from anywhere</value>
+  </data>
+  <data name="PressShortcut" xml:space="preserve">
+    <value>Press the shortcut…</value>
+  </data>
+  <data name="NoShortcut" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="GlobalShortcutDesc" xml:space="preserve">
+    <value>Opens a new entry even while WorkTracker is in the background.</value>
+  </data>
+  <data name="GlobalShortcutDescLinux" xml:space="preserve">
+    <value>Opens a new entry even while WorkTracker is in the background. The desktop assigns the keys; change them in its shortcut settings.</value>
+  </data>
+  <data name="GlobalShortcutTaken" xml:space="preserve">
+    <value>Another application uses the shortcut, choose another one.</value>
+  </data>
+  <data name="GlobalShortcutNotAllowed" xml:space="preserve">
+    <value>Use at least two modifier keys with a letter, a digit or F1–F12.</value>
+  </data>
 </root>

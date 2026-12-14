@@ -22,12 +22,10 @@ internal sealed class CarbonHotKey : IDisposable
 {
 	private const string CarbonLibrary = "/System/Library/Frameworks/Carbon.framework/Carbon";
 
-	// Key code of the W key in the ANSI layout (kVK_ANSI_W). Key codes name a physical key, so this
-	// is the key in the W position whatever the keyboard layout.
-	internal const uint KeyCodeW = 0x0D;
-
 	// Carbon modifier masks (Events.h).
+	internal const uint CommandKey = 0x0100;
 	internal const uint ShiftKey = 0x0200;
+	internal const uint OptionKey = 0x0800;
 	internal const uint ControlKey = 0x1000;
 
 	private const uint KEventClassKeyboard = 0x6B657962;  // 'keyb'

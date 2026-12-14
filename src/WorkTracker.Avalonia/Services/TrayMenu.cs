@@ -93,12 +93,9 @@ internal sealed class TrayMenu
 
 		_newEntryItem = Item("plus", filled: false, actions.NewEntry);
 
-		// Shown only: the global shortcut is registered elsewhere, and on Linux the desktop may bind another key
+		// Linux has no panel
 		if (platform == DesignPlatform.Windows)
 		{
-			_newEntryItem.Gesture = new KeyGesture(Key.W, KeyModifiers.Control | KeyModifiers.Shift);
-
-			// Linux has no panel
 			_panelItem = Item("tray", filled: false, actions.OpenPanel);
 		}
 
@@ -125,6 +122,19 @@ internal sealed class TrayMenu
 		}
 
 		Arrange();
+	}
+
+	/// <summary>
+	/// Shows the keys of the global shortcut beside a new entry, <c>null</c> while none is
+	/// registered. Only shown: the shortcut is registered elsewhere. On Linux the desktop assigns
+	/// the keys, and the menu there shows none.
+	/// </summary>
+	public void ShowGlobalShortcut(string? gesture)
+	{
+		if (_platform == DesignPlatform.Windows)
+		{
+			_newEntryItem.Gesture = GlobalShortcut.TryParse(gesture);
+		}
 	}
 
 	public void ShowFavorites(IReadOnlyList<FavoriteWorkItem>? favorites)

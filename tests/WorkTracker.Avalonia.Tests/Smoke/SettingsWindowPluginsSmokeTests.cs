@@ -68,7 +68,8 @@ internal sealed class PluginsPage
 			Clipboard.Object,
 			TimeProvider.System,
 			Mock.Of<IFileManagerService>(),
-			new DatabaseLocation("worktracker.db"));
+			new DatabaseLocation("worktracker.db"),
+			Mock.Of<IHotkeyService>());
 		var window = new SettingsWindow { DataContext = viewModel };
 		window.Show();
 

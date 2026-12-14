@@ -213,7 +213,7 @@
                         <TextBlock Grid.Column="0" VerticalAlignment="Center">
                             <Run Text="{markup:Localize NewEntry}" /><Run Text="…" />
                         </TextBlock>
-                        <TextBlock Grid.Column="1" Classes="shortcut" Text="⌃⇧W" VerticalAlignment="Center" />
+                        <TextBlock x:Name="GlobalShortcutText" Grid.Column="1" Classes="shortcut" VerticalAlignment="Center" />
                     </Grid>
                 </Button>
                 <Button Classes="flat trayMenuItem" Tag="{x:Static views:TrayPanelAction.SubmitWorklogs}" Click="OnActionClick">

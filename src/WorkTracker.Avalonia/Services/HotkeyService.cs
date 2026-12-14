@@ -1,6 +1,9 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services.Linux;
 using WorkTracker.Avalonia.Services.MacOS;
 using WorkTracker.Avalonia.Services;
@@ -8,7 +11,8 @@ using WorkTracker.Avalonia.Services;
 namespace WorkTracker.Avalonia.Services;
 
 /// <summary>
-/// Global hotkey service for Avalonia.
+/// Global hotkey service for Avalonia. Registers the keys of the settings, Ctrl+Shift+W unless
+/// the user chose others.
 /// Windows: Win32 RegisterHotKey via native window handle.
 /// Linux: the org.freedesktop.portal.GlobalShortcuts desktop portal, which covers Wayland (where a
 /// client cannot grab keys itself) and X11 alike, as long as the desktop implements it.
@@ -21,7 +25,8 @@ public sealed class HotkeyService : IHotkeyService
 
 	/// <summary>
 	/// Ctrl+Shift+W in the freedesktop.org shortcuts syntax, matching the Windows binding. The key is
-	/// named after its unshifted keysym, so it is a lowercase 'w' even though Shift is held.
+	/// named after its unshifted keysym, so it is a lowercase 'w' even though Shift is held. Only
+	/// a suggestion: the desktop assigns the keys and lets the user change them in its settings.
 	/// </summary>
 	internal const string NewWorkEntryTrigger = "CTRL+SHIFT+w";
 
@@ -29,21 +34,62 @@ public sealed class HotkeyService : IHotkeyService
 	private readonly ILocalizationService _localization;
 	private readonly IDesktopIntegrationService _desktopIntegration;
 	private readonly IMainWindowAccessor _mainWindowAccessor;
+	private KeyGesture _gesture;
 	private bool _isRegistered;
 
 	public event EventHandler? HotkeyPressed;
+
+	public event EventHandler? ShortcutChanged;
 
 	public HotkeyService(
 		ILogger<HotkeyService> logger,
 		ILocalizationService localization,
 		IDesktopIntegrationService desktopIntegration,
-		IMainWindowAccessor mainWindowAccessor)
+		IMainWindowAccessor mainWindowAccessor,
+		ISettingsService settingsService)
 	{
 		_logger = logger;
 		_localization = localization;
 		_desktopIntegration = desktopIntegration;
 		_mainWindowAccessor = mainWindowAccessor;
+		_gesture = GlobalShortcut.TryParse(settingsService.Settings.GlobalShortcut) is { } gesture && GlobalShortcut.IsAllowed(gesture)
+			? gesture
+			: KeyGesture.Parse(ApplicationSettings.DefaultGlobalShortcut);
 	}
+
+	public string? ShortcutText => OperatingSystem.IsLinux()
+		? _portal?.Triggers.GetValueOrDefault(NewWorkEntryShortcutId)
+		: _isRegistered ? AppShortcuts.Format(_gesture, PlatformDesign.Current) : null;
+
+	public string? Gesture => !OperatingSystem.IsLinux() && _isRegistered ? GlobalShortcut.ToText(_gesture) : null;
+
+	public bool CanChange => !OperatingSystem.IsLinux();
+
+	public GlobalShortcutChange TryChange(string gesture)
+	{
+		if (!CanChange || GlobalShortcut.TryParse(gesture) is not { } next || !GlobalShortcut.IsAllowed(next))
+		{
+			return GlobalShortcutChange.NotAllowed;
+		}
+
+		var previous = _gesture;
+		Unregister();
+		_gesture = next;
+		Register();
+		if (_isRegistered)
+		{
+			return GlobalShortcutChange.Changed;
+		}
+
+		_gesture = previous;
+		Register();
+		return GlobalShortcutChange.Taken;
+	}
+
+	/// <summary>
+	/// On the UI thread, wherever the registration finished.
+	/// </summary>
+	private void RaiseShortcutChanged() => Dispatcher.UIThread.Post(() => ShortcutChanged?.Invoke(this, EventArgs.Empty));
 
 	public void Register()
 	{
@@ -64,6 +110,8 @@ public sealed class HotkeyService : IHotkeyService
 		{
 			RegisterMacOS();
 		}
+
+		RaiseShortcutChanged();
 	}
 
 	public void Unregister()
@@ -87,6 +135,8 @@ public sealed class HotkeyService : IHotkeyService
 		{
 			UnregisterMacOS();
 		}
+
+		RaiseShortcutChanged();
 	}
 
 	public void Dispose()
@@ -140,6 +190,7 @@ public sealed class HotkeyService : IHotkeyService
 			{
 				_isRegistered = true;
 				_logger.LogInformation("Registered global shortcut {Trigger} through the desktop portal", NewWorkEntryTrigger);
+				RaiseShortcutChanged();
 			}
 		});
 	}
@@ -196,15 +247,15 @@ public sealed class HotkeyService : IHotkeyService
 
 	private CarbonHotKey? _macHotKey;
 
-	/// <summary>
-	/// Control+Shift+W, the same keys as on Windows and Linux. Command+Shift+W would be the more
-	/// Mac-like choice, but it is "close window" or "close all" in Finder, Safari and most other apps,
-	/// and a global hotkey would take it away from all of them.
-	/// </summary>
 	private void RegisterMacOS()
 	{
+		if (GlobalShortcut.MacKeyCode(_gesture.Key) is not { } keyCode)
+		{
+			return;
+		}
+
 		var hotKey = new CarbonHotKey(_logger, (uint)HotkeyId);
-		if (!hotKey.TryRegister(CarbonHotKey.KeyCodeW, CarbonHotKey.ControlKey | CarbonHotKey.ShiftKey))
+		if (!hotKey.TryRegister(keyCode, GlobalShortcut.MacModifiers(_gesture.KeyModifiers)))
 		{
 			hotKey.Dispose();
 			return;
@@ -213,7 +264,7 @@ public sealed class HotkeyService : IHotkeyService
 		hotKey.Pressed += OnMacHotKeyPressed;
 		_macHotKey = hotKey;
 		_isRegistered = true;
-		_logger.LogInformation("Registered global hotkey Control+Shift+W");
+		_logger.LogInformation("Registered global hotkey {Gesture}", _gesture);
 	}
 
 	private void UnregisterMacOS()
@@ -239,10 +290,6 @@ public sealed class HotkeyService : IHotkeyService
 	#region Windows implementation
 
 	private const int HotkeyId = 9000;
-	private const uint ModAlt = 0x0001;
-	private const uint ModControl = 0x0002;
-	private const uint ModShift = 0x0004;
-	private const uint VkW = 0x57; // 'W'
 	private const int WmHotkey = 0x0312;
 
 	private IntPtr _windowHandle;
@@ -263,20 +310,26 @@ public sealed class HotkeyService : IHotkeyService
 			return;
 		}
 
-		_windowHandle = handle;
-
-		if (!RegisterHotKey(_windowHandle, HotkeyId, ModControl | ModShift, VkW))
+		if (GlobalShortcut.WindowsVirtualKey(_gesture.Key) is not { } virtualKey)
 		{
-			var error = Marshal.GetLastWin32Error();
-			_logger.LogWarning("Failed to register Ctrl+Shift+W hotkey (error {Error})", error);
 			return;
 		}
+
+		if (!RegisterHotKey(handle, HotkeyId, GlobalShortcut.WindowsModifiers(_gesture.KeyModifiers), virtualKey))
+		{
+			// ERROR_HOTKEY_ALREADY_REGISTERED (1409) when another application has the keys
+			var error = Marshal.GetLastWin32Error();
+			_logger.LogWarning("Failed to register the {Gesture} hotkey (error {Error})", _gesture, error);
+			return;
+		}
+
+		_windowHandle = handle;
 
 		// Hook into Avalonia's Win32 message loop
 		Win32Properties.AddWndProcHookCallback(mainWindow, WndProcHook);
 
 		_isRegistered = true;
-		_logger.LogInformation("Registered global hotkey Ctrl+Shift+W");
+		_logger.LogInformation("Registered global hotkey {Gesture}", _gesture);
 	}
 
 	private void UnregisterWindows()

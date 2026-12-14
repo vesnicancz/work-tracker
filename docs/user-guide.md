@@ -378,15 +378,15 @@ Dvojklik na řádek otevře dialog editace záznamu.
 | Odeslat worklogy | `Ctrl+Shift+S` | `⇧⌘S` |
 | Nastavení | `Ctrl+,` | `⌘,` |
 
-**Globální zkratka:** `Ctrl+Shift+W` pro vytvoření nového work itemu. Na Linuxu ji registruje desktop, viz [Globální zkratka na Linuxu](#globální-zkratka-na-linuxu). Na macOS je to **Control**+Shift+W, viz [Globální zkratka na macOS](#globální-zkratka-na-macos).
+**Globální zkratka:** `Ctrl+Shift+W` pro vytvoření nového work itemu, i když je aplikace na pozadí. Na Windows a macOS ji změníš v Nastavení → Obecné, řádek **Nový záznam odkudkoli**. Na Linuxu ji registruje desktop, viz [Globální zkratka na Linuxu](#globální-zkratka-na-linuxu). Na macOS je to **Control**+Shift+W, viz [Globální zkratka na macOS](#globální-zkratka-na-macos).
 
 ### Globální zkratka na macOS
 
 Na macOS si zkratku registruje aplikace sama přes systémové API pro globální zkratky (Carbon `RegisterEventHotKey`). Nepotřebuje k tomu žádné oprávnění v Soukromí a zabezpečení (ani Accessibility, ani Input Monitoring) a stisk zachytí jen pro sebe, do aktivní aplikace se nedostane.
 
-- Zkratka je **Control+Shift+W**, tedy stejné klávesy jako na Windows a Linuxu. Command+Shift+W to není schválně: tu má Finder, Safari i většina ostatních aplikací pro zavření okna a globální zkratka by ji vzala všem.
+- Výchozí zkratka je **Control+Shift+W**, tedy stejné klávesy jako na Windows a Linuxu. Command+Shift+W to není schválně: tu má Finder, Safari i většina ostatních aplikací pro zavření okna a globální zkratka by ji vzala všem.
 - Klávesa se bere podle polohy na klávesnici (místo, kde je W v rozložení US), ne podle znaku.
-- Když má stejnou kombinaci zabranou jiná aplikace, macOS registraci odmítne; do logu se zapíše varování a WorkTracker běží dál bez zkratky.
+- Když má stejnou kombinaci zabranou jiná aplikace, macOS registraci odmítne; do logu se zapíše varování a WorkTracker běží dál bez zkratky. Při změně v Nastavení to macOS hlásí jen někdy, proto nová zkratka nemusí fungovat, i když ji Nastavení přijalo.
 
 ### Globální zkratka na Linuxu
 
@@ -421,6 +421,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 - **Časová osa dne** — dva rozbalovací seznamy s celými hodinami, od kdy do kdy ukazuje osa v [přehledu dne](#hlavní-okno) vždy; výchozí 8:00–18:00. Začátek jde od 0:00 do 23:00, konec od 1:00 do 24:00 a mezi nimi zůstane aspoň hodina: když zvolíš začátek za koncem (nebo konec před začátkem), druhý se posune. Záznamy mimo rozsah osu dál roztáhnou.
 - **Spustit po přihlášení** — zaregistruje aplikaci do autostartu (Windows, Linux i macOS).
 - **Spustit minimalizovaný** (na macOS **Spustit jen v menu baru**) — okno se při startu neobjeví, aplikace jede rovnou do oznamovací oblasti.
+- **Nový záznam odkudkoli** — [globální zkratka](#hlavní-okno), výchozí `Ctrl+Shift+W` (na macOS `⌃⇧W`). Tlačítkem **Změnit** začne aplikace čekat na klávesy („Stiskni zkratku…“), dokud nestiskneš aspoň dvě modifikační klávesy s písmenem, číslicí nebo F1–F12; `Esc` nebo **Zrušit** nechá zkratku, jaká byla. Když klávesy používá jiná aplikace, ukáže se červeně „Zkratku používá jiná aplikace, zvol jinou.“ a zůstane předchozí zkratka. Na Linuxu řádek jen ukazuje, co přiřadil desktop; změníš to v jeho nastavení zkratek.
 - **Akce z externích ovladačů** — přepínač je vidět jen se zapnutým pluginem externího ovladače. Výchozí zapnuto; potvrzuje akce spuštěné ze zařízení, jako je Stream Deck, nebo AI asistentem přes MCP. Chyby se zobrazují i při vypnutí. Viz [Notifikace](#notifikace).
 - **Režim aplikace** — **Použít nastavení systému** (výchozí, přepíná se se systémem bez restartu), **Světlý** nebo **Tmavý**. Na macOS se řádek jmenuje **Vzhled** a je to segmentový přepínač **Automaticky / Světlý / Tmavý**.
 - **Barva zvýraznění** — **Použít nastavení systému** (barva nastavená v operačním systému) nebo jedna z pevných barev. Na macOS jako řada barevných teček.
@@ -725,7 +726,7 @@ Díky tomu je WorkTracker vždy „po ruce“: stav běžícího záznamu vidí�
 3. **Oblíbené** — hvězda práci rovnou spustí, dokument s tužkou (šablona) otevře dialog nového záznamu v hlavním okně.
 4. **Pokračovat** — až tři naposledy dokončené práce za posledních 7 dní, každá s jiným ticketem a popisem a jiná než ta, která právě běží. Klik ji spustí znovu.
 5. **Pomodoro** (jen když je zapnuté) — fáze, zbývající čas a počet pomodor; tlačítko fázi přeskočí, nebo Pomodoro spustí.
-6. **Spodní lišta** — na Windows **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat worklogy**, **Nastavení** a **Ukončit WorkTracker**. Na macOS jsou tytéž akce řádky jako v menu: **Nový záznam…** (`⌃⇧W`), **Odeslat worklogy…**, **Otevřít WorkTracker** (`⌘O`), **Nastavení…** (`⌘,`) a **Ukončit WorkTracker** (`⌘Q`); zkratky fungují v otevřeném panelu.
+6. **Spodní lišta** — na Windows **Nový záznam** vlevo, vpravo ikony **Otevřít WorkTracker**, **Odeslat worklogy**, **Nastavení** a **Ukončit WorkTracker**. Na macOS jsou tytéž akce řádky jako v menu: **Nový záznam…** (globální zkratka, výchozí `⌃⇧W`), **Odeslat worklogy…**, **Otevřít WorkTracker** (`⌘O`), **Nastavení…** (`⌘,`) a **Ukončit WorkTracker** (`⌘Q`); zkratky fungují v otevřeném panelu.
 
 Spuštění a zastavení práce, oblíbené s hvězdou, *Pokračovat* a Pomodoro nechají flyout otevřený a ten se hned aktualizuje. Akce, které potřebují hlavní okno (nový záznam, šablona, odeslání, nastavení, otevření), flyout zavřou a hlavní okno ukážou. Sekce, ve kterých nic není, se nezobrazují. Klávesou `Tab` projdeš všechny ovládací prvky.
 
@@ -739,7 +740,7 @@ Na macOS ikona v menu baru žádné menu nemá, všechno je v panelu.
 **Kontextové menu** (pravé tlačítko, na Windows a Linuxu) obsahuje:
 
 1. **Zastavit DEMO-151 · 1:25** (jen když práce běží) — ukončí aktivní záznam, nebo probíhající schůzku teď, třeba když skončila dřív. Text říká ticket a dosavadní čas (bez ticketu „Zastavit práci · 1:25“) a čas se mění i v otevřeném menu. Když nic neběží, položka v menu není.
-2. **Nový záznam…** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu). Na Windows je u něj vidět globální zkratka `Ctrl+Shift+W`.
+2. **Nový záznam…** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu). Na Windows je u něj vidět globální zkratka, jak je nastavená.
 3. **Otevřít rychlý panel** (jen Windows) — otevře flyout, i když levý klik otevírá okno.
 4. **Otevřít WorkTracker** — vynutí zobrazení hlavního okna (na Linuxu totéž jako levý klik, když je okno skryté).
 5. **Oblíbené položky** (oddělené čarou, jen když nějaké máš) — položky z **Nastavení → Oblíbené**:
