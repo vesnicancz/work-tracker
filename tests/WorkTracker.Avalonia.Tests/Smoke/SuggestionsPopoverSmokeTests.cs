@@ -346,6 +346,31 @@ public class SuggestionsPopoverSmokeTests
 		}
 	});
 
+	/// <summary>
+	/// The macOS focus ring lies 3 px around the search field, which is as wide as the card.
+	/// </summary>
+	[Fact]
+	public Task SearchField_LeavesRoomForItsFocusRingInsideEveryClip() => UiThread.Dispatch(async () =>
+	{
+		var opened = Open(Jira);
+
+		try
+		{
+			Dispatcher.UIThread.RunJobs();
+			var field = Find<TextBox>(opened, "SearchBox").GetVisualParent<Panel>()!;
+			var ring = BoundsInWindow(opened, field).Inflate(3);
+
+			field.GetVisualAncestors().OfType<Control>().Where(control => control.ClipToBounds)
+				.Should().NotBeEmpty()
+				.And.OnlyContain(clip => BoundsInWindow(opened, clip).Contains(ring));
+		}
+		finally
+		{
+			opened.Window.Close();
+			await opened.Command;
+		}
+	});
+
 	[Fact]
 	public Task DialogOpeningFromOutside_ClosesThePopover_AndThePopoverDoesNotOpenOverIt() => UiThread.Dispatch(async () =>
 	{
