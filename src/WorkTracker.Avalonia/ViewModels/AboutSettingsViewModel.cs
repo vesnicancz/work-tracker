@@ -35,7 +35,13 @@ public class AboutSettingsViewModel : ViewModelBase
 				_fileManager.Reveal(location.Path);
 			}
 		});
+		ShowLicensesCommand = new RelayCommand(() => LicensesRequested?.Invoke(this, EventArgs.Empty));
 	}
+
+	/// <summary>
+	/// The page asks the window to show the licenses of the third-party components in a dialog.
+	/// </summary>
+	public event EventHandler? LicensesRequested;
 
 	public string VersionText => _localization.GetFormattedString("VersionFormat", _info.AppVersion);
 
@@ -85,6 +91,8 @@ public class AboutSettingsViewModel : ViewModelBase
 	/// Shows a <see cref="DataLocation"/> in the file manager.
 	/// </summary>
 	public IRelayCommand<DataLocation> RevealCommand { get; }
+
+	public IRelayCommand ShowLicensesCommand { get; }
 
 	/// <summary>
 	/// The texts composed from resources, so a language switch has to refresh them.

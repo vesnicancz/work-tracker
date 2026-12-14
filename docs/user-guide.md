@@ -452,6 +452,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
   - **Co je nového** — poznámky k vydání téhle verze na GitHubu. U buildu z vývoje stránka neexistuje.
   - **Nahlásit chybu** — nový issue na GitHubu s předvyplněným řádkem z **Kopírovat**: jen verze a systém, nic o tobě ani o tvých datech.
   - **Zdrojový kód** — repozitář na GitHubu.
+- **Licence komponent třetích stran** — knihovny, písma a ikony, které aplikace a její pluginy obsahují, s verzí a licencí. Na Windows a Linuxu se otevřou v dialogu nad Nastavením, na macOS v listu. Rozkliknutá položka ukáže odkaz na projekt, balíčky, ze kterých se skládá, a celý text licence. `Esc` zavře jen seznam, Nastavení zůstanou otevřená.
 
 Okno nemá tlačítka Uložit a Zrušit: každá změna se uloží a projeví hned, jak ji uděláš, a okno pak stačí zavřít. Výjimkou jsou pole konfigurace pluginu, ta se uloží až tlačítkem **Použít** na jeho kartě (viz [Konfigurace pluginů](#konfigurace-pluginů)). Když se změnu uložit nepodaří, okno dole vypíše proč.
 

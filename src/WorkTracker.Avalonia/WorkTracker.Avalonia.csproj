@@ -61,6 +61,13 @@
     <EmbeddedResource Include="..\..\resources\app-ico-macos.png" Link="Resources\Icons\app-ico-macos.png" LogicalName="app-ico-macos.png" />
   </ItemGroup>
 
+  <!-- The licenses of the components the application and its plugins ship, see ThirdPartyNotices -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Licenses\*" LogicalName="Licenses/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Controls\Lucide-LICENSE.txt" LogicalName="Licenses/Lucide-ISC.txt" />
+    <EmbeddedResource Include="Resources\Fonts\OFL.txt" LogicalName="Licenses/JetBrainsMono-OFL.txt" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Update="Resources\Localization\Strings.resx">
       <Generator>PublicResXFileCodeGenerator</Generator>

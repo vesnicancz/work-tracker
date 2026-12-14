@@ -26,6 +26,24 @@ public partial class SettingsWindow : Window
 		}
 	}
 
+	protected override void OnDataContextChanged(EventArgs e)
+	{
+		base.OnDataContextChanged(e);
+
+		if (DataContext is SettingsViewModel settings)
+		{
+			settings.About.LicensesRequested += OnLicensesRequested;
+		}
+	}
+
+	private void OnLicensesRequested(object? sender, EventArgs e)
+	{
+		if (!DialogHost.IsOpen)
+		{
+			_ = DialogHost.ShowAsync(new ThirdPartyLicensesView { DataContext = new ThirdPartyLicensesViewModel(LocalizationService.Instance) });
+		}
+	}
+
 	public void ShowAboutPage()
 	{
 		NavAbout.IsSelected = true;
@@ -49,6 +67,18 @@ public partial class SettingsWindow : Window
 
 		if (e.Handled)
 		{
+			return;
+		}
+
+		// Esc closes the dialog, not the window behind it
+		if (DialogHost.IsOpen)
+		{
+			if (e.Key == Key.Escape)
+			{
+				e.Handled = true;
+				DialogHost.Close();
+			}
+
 			return;
 		}
 
