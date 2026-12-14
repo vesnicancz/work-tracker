@@ -72,13 +72,22 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 			return;
 		}
 
-		if (AppIconProvider.GetTrayTemplatePng(WorklogStateService.IsWorking) is { } image)
+		var isWorking = WorklogStateService.IsWorking;
+		if (AppIconProvider.GetTrayTemplatePng(isWorking) is { } image)
 		{
 			_statusItem.SetImage(image);
 		}
 
 		_statusItem.SetToolTip(ToolTipText);
 		_statusItem.SetTitle(Elapsed is { } elapsed ? DurationFormatter.FormatHoursMinutes(elapsed) : string.Empty);
+
+		// The template image carries the dot of running work in the color of the menu bar; the overlay
+		// paints it green on top, after the title, which moves the image.
+		_statusItem.SetOverlay(isWorking ? AppIconProvider.GetTrayDotPng() : null);
+		if (isWorking)
+		{
+			Dispatcher.UIThread.Post(() => _statusItem?.AlignOverlay(), DispatcherPriority.Background);
+		}
 	}
 
 	protected override void DisposeIcon()

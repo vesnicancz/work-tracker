@@ -12,6 +12,7 @@ public static class AppIconProvider
 	private const string TrayActiveIconResource = "app-ico-active.ico";
 	private const string TrayInactiveTemplateResource = "tray-inactive-template.png";
 	private const string TrayActiveTemplateResource = "tray-active-template.png";
+	private const string TrayActiveDotResource = "tray-active-dot.png";
 
 	private static WindowIcon? _appIcon;
 	private static Bitmap? _appImage;
@@ -51,6 +52,15 @@ public static class AppIconProvider
 	public static byte[]? GetTrayTemplatePng(bool isActive)
 	{
 		return ReadResource(isActive ? TrayActiveTemplateResource : TrayInactiveTemplateResource)?.ToArray();
+	}
+
+	/// <summary>
+	/// The PNG of the dot that marks running work in the macOS menu bar, as large as the template
+	/// image and with the dot where the template has it. Unlike the template it keeps its color.
+	/// </summary>
+	public static byte[]? GetTrayDotPng()
+	{
+		return ReadResource(TrayActiveDotResource)?.ToArray();
 	}
 
 	private static WindowIcon? LoadIcon(string resourceName)
