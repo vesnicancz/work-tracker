@@ -79,6 +79,19 @@ public class ApplicationSettings : PluginSettings
 	public bool CheckForUpdates { get; set; } = true;
 
 	/// <summary>
+	/// The keys of the global shortcut for a new entry, as <c>KeyGesture</c> text. On Linux the
+	/// desktop assigns them instead. Keys that are not allowed fall back to the default.
+	/// </summary>
+	public string GlobalShortcut { get; set; } = DefaultGlobalShortcut;
+
+	/// <summary>
+	/// Control+Shift+W on every system. On macOS Command+Shift+W would be the more Mac-like choice,
+	/// but it closes a window or all of them in Finder, Safari and most other apps, and a global
+	/// shortcut would take it away from all of them.
+	/// </summary>
+	public const string DefaultGlobalShortcut = "Ctrl+Shift+W";
+
+	/// <summary>
 	/// Whether to confirm actions started from a remote controller such as Stream Deck.
 	/// Failures of those actions are reported regardless.
 	/// </summary>
@@ -154,6 +167,7 @@ public class ApplicationSettings : PluginSettings
 		StartWithWindows = StartWithWindows,
 		StartMinimized = StartMinimized,
 		CheckForUpdates = CheckForUpdates,
+		GlobalShortcut = GlobalShortcut,
 		ShowRemoteControlNotifications = ShowRemoteControlNotifications,
 		PluginConfigurations = PluginConfigurations.ToDictionary(
 			pair => pair.Key,

@@ -1299,4 +1299,28 @@
   <data name="AboutFavoritesDesc_MacOS" xml:space="preserve">
     <value>Rychlé spuštění častých úkolů z panelu v menu baru</value>
   </data>
+  <data name="Change" xml:space="preserve">
+    <value>Změnit</value>
+  </data>
+  <data name="GlobalShortcut" xml:space="preserve">
+    <value>Nový záznam odkudkoli</value>
+  </data>
+  <data name="PressShortcut" xml:space="preserve">
+    <value>Stiskni zkratku…</value>
+  </data>
+  <data name="NoShortcut" xml:space="preserve">
+    <value>Žádná</value>
+  </data>
+  <data name="GlobalShortcutDesc" xml:space="preserve">
+    <value>Otevře nový záznam, i když je WorkTracker na pozadí.</value>
+  </data>
+  <data name="GlobalShortcutDescLinux" xml:space="preserve">
+    <value>Otevře nový záznam, i když je WorkTracker na pozadí. Klávesy přiřazuje desktop, změníš je v jeho nastavení zkratek.</value>
+  </data>
+  <data name="GlobalShortcutTaken" xml:space="preserve">
+    <value>Zkratku používá jiná aplikace, zvol jinou.</value>
+  </data>
+  <data name="GlobalShortcutNotAllowed" xml:space="preserve">
+    <value>Použij aspoň dvě modifikační klávesy s písmenem, číslicí nebo F1–F12.</value>
+  </data>
 </root>

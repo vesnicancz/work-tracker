@@ -144,13 +144,19 @@ public class TrayMenuTests
 	{
 		var menu = Create(DesignPlatform.Windows);
 
-		((NativeMenuItem)menu.Menu.Items[0]).Gesture.Should().Be(new KeyGesture(Key.W, KeyModifiers.Control | KeyModifiers.Shift));
+		menu.ShowGlobalShortcut("Ctrl+Alt+K");
+		((NativeMenuItem)menu.Menu.Items[0]).Gesture.Should().Be(new KeyGesture(Key.K, KeyModifiers.Control | KeyModifiers.Alt));
+
+		menu.ShowGlobalShortcut(null);
+		((NativeMenuItem)menu.Menu.Items[0]).Gesture.Should().BeNull("no shortcut is registered");
 	});
 
 	[Fact]
 	public Task Linux_HasNoPanel_AndNoShortcut() => UiThread.Dispatch(() =>
 	{
 		var menu = Create(DesignPlatform.Linux);
+
+		menu.ShowGlobalShortcut("Ctrl+Shift+W");
 
 		Headers(menu.Menu).Should().NotContain("TrayOpenPanel");
 		((NativeMenuItem)menu.Menu.Items[0]).Gesture.Should().BeNull("the desktop may bind the global shortcut to another key");

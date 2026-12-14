@@ -221,7 +221,7 @@ public partial class App : global::Avalonia.Application
 				settings: () => viewModel.OpenSettingsCommand.Execute(null));
 		}
 
-		// Initialize global hotkey (Ctrl+Shift+W) for new work entry dialog
+		// Initialize the global hotkey (Ctrl+Shift+W unless changed) for new work entry dialog
 		_hotkeyService = _host.Services.GetRequiredService<IHotkeyService>();
 		_hotkeyService.HotkeyPressed += OnHotkeyPressed;
 		_hotkeyService.Register();

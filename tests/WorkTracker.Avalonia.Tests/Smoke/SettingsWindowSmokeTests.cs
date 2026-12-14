@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -50,6 +51,7 @@ public class SettingsWindowSmokeTests
 
 		public Mock<IClipboardService> Clipboard { get; } = new();
 		public Mock<IFileManagerService> FileManager { get; } = new();
+		public Mock<IHotkeyService> Hotkeys { get; } = new();
 
 		/// <summary>
 		/// Every setting, autostart change and plugin the view model asked to store, in order.
@@ -92,7 +94,8 @@ public class SettingsWindowSmokeTests
 				Clipboard.Object,
 				TimeProvider.System,
 				FileManager.Object,
-				new DatabaseLocation("worktracker.db"));
+				new DatabaseLocation("worktracker.db"),
+				Hotkeys.Object);
 		}
 	}
 
@@ -121,6 +124,41 @@ public class SettingsWindowSmokeTests
 			window.Close();
 			LocalizationService.SetInstance(originalInstance ?? new LocalizationService(CultureInfo.CurrentUICulture));
 		}
+	});
+
+	[Fact]
+	public Task GlobalShortcut_TakesTheKeysPressedAfterChange() => InWindow((window, viewModel, context) =>
+	{
+		context.Hotkeys.SetupGet(h => h.CanChange).Returns(true);
+		context.Hotkeys.Setup(h => h.TryChange(It.IsAny<string>())).Returns(GlobalShortcutChange.Changed);
+		viewModel.ChangeGlobalShortcutCommand.Execute(null);
+
+		// A modifier alone waits for the key
+		window.KeyPress(Key.LeftCtrl, RawInputModifiers.Control, PhysicalKey.ControlLeft, null);
+		window.KeyPress(Key.K, RawInputModifiers.Control | RawInputModifiers.Alt, PhysicalKey.K, null);
+		Dispatcher.UIThread.RunJobs();
+
+		context.Hotkeys.Verify(h => h.TryChange(It.IsAny<string>()), Times.Once);
+		GlobalShortcut.TryParse(context.Hotkeys.Invocations.Single(i => i.Method.Name == nameof(IHotkeyService.TryChange)).Arguments[0] as string)
+			.Should().Be(new KeyGesture(Key.K, KeyModifiers.Control | KeyModifiers.Alt));
+		viewModel.IsRecordingGlobalShortcut.Should().BeFalse();
+	});
+
+	/// <summary>
+	/// Esc while waiting for the keys keeps the shortcut it was, and leaves the window open.
+	/// </summary>
+	[Fact]
+	public Task GlobalShortcut_EscWhileWaiting_KeepsTheWindowOpen() => InWindow((window, viewModel, context) =>
+	{
+		context.Hotkeys.SetupGet(h => h.CanChange).Returns(true);
+		viewModel.ChangeGlobalShortcutCommand.Execute(null);
+
+		window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+		Dispatcher.UIThread.RunJobs();
+
+		viewModel.IsRecordingGlobalShortcut.Should().BeFalse();
+		window.IsVisible.Should().BeTrue();
+		context.Hotkeys.Verify(h => h.Register(), Times.Once);
 	});
 
 	private static NumericUpDown NumberBox(SettingsWindow window, string nameKey)

@@ -29,6 +29,7 @@ public class ApplicationSettingsCloneTests
 		StartWithWindows = true,
 		StartMinimized = true,
 		CheckForUpdates = false,
+		GlobalShortcut = "Ctrl+Alt+K",
 		ShowRemoteControlNotifications = false,
 		PluginConfigurations = new Dictionary<string, Dictionary<string, string>>
 		{

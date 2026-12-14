@@ -1327,6 +1327,18 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+    <Style Selector="TextBlock.settingError">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- The keys of the global shortcut; while waiting for new ones the prompt is in the accent -->
+    <Style Selector="TextBlock.shortcutKeys">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.shortcutKeys.recording">
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+    </Style>
     <Style Selector="Grid.setting ComboBox">
         <Setter Property="MinWidth" Value="200" />
         <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />

@@ -27,10 +27,11 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 		ILocalizationService localizationService,
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
+		IHotkeyService hotkeys,
 		MainViewModel viewModel,
 		TimeProvider timeProvider,
 		ILogger<MenuBarIconService> logger)
-		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, viewModel, timeProvider, logger)
+		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, hotkeys, viewModel, timeProvider, logger)
 	{
 	}
 

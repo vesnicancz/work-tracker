@@ -61,6 +61,12 @@ internal sealed class GlobalShortcutsPortal : IAsyncDisposable
 	public event Action<string>? Activated;
 
 	/// <summary>
+	/// The keys the desktop assigned to each bound shortcut, as it describes them, by shortcut id.
+	/// Empty until a bind succeeds; a desktop that gives no description leaves its shortcut out.
+	/// </summary>
+	public IReadOnlyDictionary<string, string> Triggers { get; private set; } = new Dictionary<string, string>();
+
+	/// <summary>
 	/// Opens a portal session and binds <paramref name="shortcuts"/>, returning whether the desktop
 	/// took them. Safe to call when no portal, no session bus or no compositor support is present —
 	/// it logs why and returns false.
@@ -139,9 +145,10 @@ internal sealed class GlobalShortcutsPortal : IAsyncDisposable
 		// so ask before binding: BindShortcuts is the call that may put UI in front of the user, and
 		// Plasma opens its shortcut settings for every single one — on every launch, until asked.
 		var alreadyBound = await ListShortcutsAsync(connection, sessionHandle, cancellationToken).ConfigureAwait(false);
-		if (alreadyBound != null && shortcuts.All(shortcut => alreadyBound.Contains(shortcut.Id)))
+		if (alreadyBound != null && shortcuts.All(shortcut => alreadyBound.ContainsKey(shortcut.Id)))
 		{
 			_logger.LogDebug("The portal restored {Count} shortcut(s) into the session; not binding again", shortcuts.Count);
+			Triggers = Described(alreadyBound);
 			return true;
 		}
 
@@ -306,7 +313,7 @@ internal sealed class GlobalShortcutsPortal : IAsyncDisposable
 	/// binding, which is what every launch used to do.
 	/// </para>
 	/// </summary>
-	private async Task<HashSet<string>?> ListShortcutsAsync(
+	private async Task<Dictionary<string, string?>?> ListShortcutsAsync(
 		DBusConnection connection,
 		string sessionHandle,
 		CancellationToken cancellationToken)
@@ -349,7 +356,7 @@ internal sealed class GlobalShortcutsPortal : IAsyncDisposable
 				return null;
 			}
 
-			return ReadShortcutIds(bound);
+			return ReadShortcuts(bound);
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
@@ -358,17 +365,37 @@ internal sealed class GlobalShortcutsPortal : IAsyncDisposable
 		}
 	}
 
-	/// <summary>Reads the ids out of <c>a(sa{sv})</c> — the shortcut id is the first struct field.</summary>
-	private static HashSet<string> ReadShortcutIds(VariantValue shortcuts)
+	/// <summary>
+	/// Reads <c>a(sa{sv})</c>: the shortcut id is the first struct field, and its properties carry
+	/// the keys the desktop assigned as <c>trigger_description</c>.
+	/// </summary>
+	private static Dictionary<string, string?> ReadShortcuts(VariantValue shortcuts)
 	{
-		var ids = new HashSet<string>(StringComparer.Ordinal);
+		var read = new Dictionary<string, string?>(StringComparer.Ordinal);
 		for (var i = 0; i < shortcuts.Count; i++)
 		{
-			ids.Add(shortcuts.GetItem(i).GetItem(0).GetString());
+			var shortcut = shortcuts.GetItem(i);
+			string? trigger = null;
+			var properties = shortcut.GetItem(1);
+			for (var j = 0; j < properties.Count; j++)
+			{
+				var entry = properties.GetDictionaryEntry(j);
+				if (entry.Key.GetString() == "trigger_description")
+				{
+					var value = entry.Value.Type == VariantValueType.Variant ? entry.Value.GetVariantValue() : entry.Value;
+					trigger = value.GetString();
+				}
+			}
+
+			read[shortcut.GetItem(0).GetString()] = trigger;
 		}
 
-		return ids;
+		return read;
 	}
+
+	private static Dictionary<string, string> Described(Dictionary<string, string?> shortcuts) =>
+		shortcuts.Where(shortcut => !string.IsNullOrEmpty(shortcut.Value))
+			.ToDictionary(shortcut => shortcut.Key, shortcut => shortcut.Value!, StringComparer.Ordinal);
 
 	private async Task<bool> BindShortcutsAsync(
 		DBusConnection connection,
@@ -428,6 +455,11 @@ internal sealed class GlobalShortcutsPortal : IAsyncDisposable
 
 		if (response.Code == PortalResponse.Success)
 		{
+			if (response.Results.TryGetValue("shortcuts", out var bound))
+			{
+				Triggers = Described(ReadShortcuts(bound));
+			}
+
 			return true;
 		}
 
@@ -650,6 +682,7 @@ internal sealed class GlobalShortcutsPortal : IAsyncDisposable
 
 		_sessionHandle = null;
 		_connection = null;
+		Triggers = new Dictionary<string, string>();
 
 		if (connection != null && sessionHandle != null)
 		{

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
@@ -24,6 +25,40 @@ public partial class SettingsWindow : Window
 		if (OperatingSystem.IsMacOS())
 		{
 			MacOSMenuBar.AttachWindowMenus(this, LocalizationService.Instance);
+		}
+
+		// Before any control, Esc included, while the global shortcut waits for its keys
+		AddHandler(KeyDownEvent, OnRecordShortcutKeyDown, RoutingStrategies.Tunnel);
+	}
+
+	protected override void OnClosed(EventArgs e)
+	{
+		base.OnClosed(e);
+		(DataContext as SettingsViewModel)?.OnWindowClosed();
+	}
+
+	private static bool IsModifierKey(Key key) => key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift
+		or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin;
+
+	/// <summary>
+	/// The keys pressed for the global shortcut, once one besides the modifiers comes; Esc alone
+	/// keeps the shortcut it was.
+	/// </summary>
+	private void OnRecordShortcutKeyDown(object? sender, KeyEventArgs e)
+	{
+		if (DataContext is not SettingsViewModel { IsRecordingGlobalShortcut: true } settings)
+		{
+			return;
+		}
+
+		e.Handled = true;
+		if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+		{
+			settings.CancelGlobalShortcutCommand.Execute(null);
+		}
+		else if (!IsModifierKey(e.Key))
+		{
+			settings.RecordGlobalShortcut(GlobalShortcut.ToText(new KeyGesture(e.Key, e.KeyModifiers)));
 		}
 	}
 

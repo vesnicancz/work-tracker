@@ -20,6 +20,7 @@ public class SettingsViewModelTests
 		public Mock<IAutostartManager> Autostart { get; } = new();
 		public Mock<ILocalizationService> Localization { get; } = new();
 		public Mock<IAppearanceService> Appearance { get; } = new();
+		public Mock<IHotkeyService> Hotkeys { get; } = new();
 		public ApplicationSettings SettingsModel { get; } = new();
 
 		/// <summary>
@@ -42,6 +43,8 @@ public class SettingsViewModelTests
 				.Setup(o => o.ApplyPluginAsync(It.IsAny<PluginSettingsEntry>(), It.IsAny<CancellationToken>()))
 				.ReturnsAsync([]);
 			Localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
+			Hotkeys.SetupGet(h => h.CanChange).Returns(true);
+			Hotkeys.SetupGet(h => h.ShortcutText).Returns("Ctrl+Shift+W");
 			Localization.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
 				.Returns((string key, object[] args) => $"{key}: {string.Join(", ", args)}");
 		}
@@ -84,7 +87,8 @@ public class SettingsViewModelTests
 				new Mock<IClipboardService>().Object,
 				TimeProvider.System,
 				Mock.Of<IFileManagerService>(),
-				new DatabaseLocation("worktracker.db"));
+				new DatabaseLocation("worktracker.db"),
+				Hotkeys.Object);
 		}
 	}
 
@@ -98,6 +102,110 @@ public class SettingsViewModelTests
 
 		return new PluginSettingsEntry(plugin.Object, isEnabled, new Dictionary<string, string>());
 	}
+
+	#region Global shortcut
+
+	[Fact]
+	public void ChangeGlobalShortcut_ReleasesTheShortcutAndWaitsForKeys()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.ChangeGlobalShortcutCommand.Execute(null);
+
+		vm.IsRecordingGlobalShortcut.Should().BeTrue();
+		vm.GlobalShortcut.Should().Be("PressShortcut");
+		harness.Hotkeys.Verify(h => h.Unregister(), Times.Once);
+	}
+
+	[Fact]
+	public void RecordGlobalShortcut_KeysRegistered_StoresThem()
+	{
+		var harness = new Harness();
+		harness.Hotkeys.Setup(h => h.TryChange("Ctrl+Alt+K")).Returns(GlobalShortcutChange.Changed);
+		var vm = harness.CreateViewModel();
+		vm.ChangeGlobalShortcutCommand.Execute(null);
+
+		vm.RecordGlobalShortcut("Ctrl+Alt+K");
+
+		vm.IsRecordingGlobalShortcut.Should().BeFalse();
+		vm.GlobalShortcutError.Should().BeNull();
+		harness.TheStoredChange().GlobalShortcut.Should().Be("Ctrl+Alt+K");
+	}
+
+	[Fact]
+	public void RecordGlobalShortcut_KeysTaken_SaysSoAndStoresNothing()
+	{
+		var harness = new Harness();
+		harness.Hotkeys.Setup(h => h.TryChange(It.IsAny<string>())).Returns(GlobalShortcutChange.Taken);
+		var vm = harness.CreateViewModel();
+		vm.ChangeGlobalShortcutCommand.Execute(null);
+
+		vm.RecordGlobalShortcut("Ctrl+Alt+K");
+
+		vm.IsRecordingGlobalShortcut.Should().BeFalse();
+		vm.GlobalShortcutError.Should().Be("GlobalShortcutTaken");
+		harness.Changes.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void RecordGlobalShortcut_KeysNotAllowed_KeepsWaiting()
+	{
+		var harness = new Harness();
+		harness.Hotkeys.Setup(h => h.TryChange(It.IsAny<string>())).Returns(GlobalShortcutChange.NotAllowed);
+		var vm = harness.CreateViewModel();
+		vm.ChangeGlobalShortcutCommand.Execute(null);
+
+		vm.RecordGlobalShortcut("Ctrl+K");
+
+		vm.IsRecordingGlobalShortcut.Should().BeTrue();
+		vm.GlobalShortcutError.Should().Be("GlobalShortcutNotAllowed");
+		harness.Changes.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void CancelGlobalShortcut_RegistersTheShortcutItWas()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+		vm.ChangeGlobalShortcutCommand.Execute(null);
+
+		vm.CancelGlobalShortcutCommand.Execute(null);
+
+		vm.IsRecordingGlobalShortcut.Should().BeFalse();
+		vm.GlobalShortcut.Should().Be("Ctrl+Shift+W");
+		harness.Hotkeys.Verify(h => h.Register(), Times.Once);
+	}
+
+	[Fact]
+	public void OnWindowClosed_WhileWaiting_RegistersTheShortcutItWas()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+		vm.ChangeGlobalShortcutCommand.Execute(null);
+
+		vm.OnWindowClosed();
+
+		harness.Hotkeys.Verify(h => h.Register(), Times.Once);
+	}
+
+	[Fact]
+	public void GlobalShortcut_TheDesktopAssignsIt_CannotBeChanged()
+	{
+		var harness = new Harness();
+		harness.Hotkeys.SetupGet(h => h.CanChange).Returns(false);
+		harness.Hotkeys.SetupGet(h => h.ShortcutText).Returns((string?)null);
+		var vm = harness.CreateViewModel();
+
+		vm.ChangeGlobalShortcutCommand.Execute(null);
+
+		vm.IsRecordingGlobalShortcut.Should().BeFalse();
+		vm.GlobalShortcut.Should().Be("NoShortcut");
+		vm.GlobalShortcutDescription.Should().Be("GlobalShortcutDescLinux");
+		harness.Hotkeys.Verify(h => h.Unregister(), Times.Never);
+	}
+
+	#endregion
 
 	#region Notification settings
 

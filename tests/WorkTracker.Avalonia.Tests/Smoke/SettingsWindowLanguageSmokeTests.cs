@@ -39,7 +39,8 @@ public class SettingsWindowLanguageSmokeTests
 			new Mock<IClipboardService>().Object,
 			TimeProvider.System,
 			Mock.Of<IFileManagerService>(),
-			new DatabaseLocation("worktracker.db"));
+			new DatabaseLocation("worktracker.db"),
+			Mock.Of<IHotkeyService>());
 	}
 
 	[Fact]

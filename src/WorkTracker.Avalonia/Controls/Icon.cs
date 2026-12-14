@@ -179,6 +179,7 @@ public class Icon : Control
 		["window"]        = "app-window",
 		["power"]         = "power",
 		["tray"]          = "panel-bottom",
+		["keyboard"]      = "keyboard",
 		["panel-left"]    = "panel-left",
 		["notifications"] = "bell",
 		["contrast"]      = "sun-moon",

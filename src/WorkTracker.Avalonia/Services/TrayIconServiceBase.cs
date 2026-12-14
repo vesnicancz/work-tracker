@@ -32,10 +32,13 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 		ILocalizationService localizationService,
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
+		IHotkeyService hotkeys,
 		MainViewModel viewModel,
 		TimeProvider timeProvider,
 		ILogger logger)
 	{
+		Hotkeys = hotkeys;
+		Hotkeys.ShortcutChanged += OnShortcutChanged;
 		DialogService = dialogService;
 		WorklogStateService = worklogStateService;
 		SettingsService = settingsService;
@@ -58,6 +61,8 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 
 	protected IMainWindowAccessor MainWindowAccessor { get; }
 
+	protected IHotkeyService Hotkeys { get; }
+
 	protected ILogger Logger { get; }
 
 	protected bool IsDisposed { get; private set; }
@@ -76,6 +81,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 			{
 				_flyout = new TrayFlyoutWindow { DataContext = _viewModel };
 				_flyout.TrayContent.ActionRequested += OnFlyoutActionRequested;
+				_flyout.TrayContent.ShowGlobalShortcut(Hotkeys.ShortcutText);
 			}
 
 			return _flyout;
@@ -190,6 +196,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 
 		WorklogStateService.CurrentWorkChanged -= OnCurrentWorkChanged;
 		LocalizationService.PropertyChanged -= OnLocalizationChanged;
+		Hotkeys.ShortcutChanged -= OnShortcutChanged;
 		_clockTimer.Stop();
 		_cts.Cancel();
 		_cts.Dispose();
@@ -209,6 +216,19 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	protected abstract void UpdateWorkState();
 
 	protected abstract void DisposeIcon();
+
+	/// <summary>
+	/// Shows the keys of the global shortcut where the icon's menu has them.
+	/// </summary>
+	protected virtual void ShowGlobalShortcut()
+	{
+	}
+
+	private void OnShortcutChanged(object? sender, EventArgs e)
+	{
+		_flyout?.TrayContent.ShowGlobalShortcut(Hotkeys.ShortcutText);
+		ShowGlobalShortcut();
+	}
 
 	/// <summary>
 	/// Pushes the texts of the new language into what holds them as plain strings.

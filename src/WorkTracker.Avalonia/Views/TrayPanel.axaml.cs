@@ -38,6 +38,15 @@ public partial class TrayPanel : UserControl
 	public event EventHandler<TrayPanelAction>? ActionRequested;
 
 	/// <summary>
+	/// The keys of the global shortcut beside a new entry; none while it has no keys.
+	/// </summary>
+	public void ShowGlobalShortcut(string? keys)
+	{
+		GlobalShortcutText.Text = keys;
+		GlobalShortcutText.IsVisible = keys != null;
+	}
+
+	/// <summary>
 	/// Puts the focus in the quick start field, for the panel as it opens.
 	/// </summary>
 	public void FocusWorkInput()
