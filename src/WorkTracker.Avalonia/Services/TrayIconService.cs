@@ -59,7 +59,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 			StartFavorite: favorite => _ = StartFavoriteWorkAsync(favorite),
 			OpenSettings: () => Perform(TrayPanelAction.Settings),
 			Quit: () => Perform(TrayPanelAction.Quit)));
-		_menu.RefreshIcons(LargestScaling());
+		_menu.RefreshIcons(MenuScaling());
 		RefreshFavoritesMenu();
 
 		// The menu on Windows is drawn in the theme of the application, its icons too
@@ -104,7 +104,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 		_menu?.ShowWork(WorklogStateService.CurrentWork, Elapsed ?? TimeSpan.Zero);
 
 		// The main window, which knows the screens, may have come after the menu
-		_menu?.RefreshIcons(LargestScaling());
+		_menu?.RefreshIcons(MenuScaling());
 	}
 
 	protected override void RefreshTexts()
@@ -185,16 +185,16 @@ public sealed class TrayIconService : TrayIconServiceBase
 
 	private void OnThemeChanged(object? sender, EventArgs e)
 	{
-		_menu?.RefreshIcons(LargestScaling());
+		_menu?.RefreshIcons(MenuScaling());
 	}
 
 	/// <summary>
-	/// The menu may open on any of the screens, so its icons are drawn for the sharpest of them.
+	/// The scaling of the primary screen, whose taskbar has the notification area, so the icons of
+	/// the menu are drawn pixel for pixel.
 	/// </summary>
-	private double LargestScaling()
+	private double MenuScaling()
 	{
-		var screens = MainWindowAccessor.MainWindow?.Screens.All;
-		return screens is { Count: > 0 } ? screens.Max(screen => screen.Scaling) : 1;
+		return MainWindowAccessor.MainWindow?.Screens.Primary?.Scaling ?? 1;
 	}
 
 	private async Task StartFavoriteWorkAsync(FavoriteWorkItem favorite)

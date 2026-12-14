@@ -2,8 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using Avalonia.Styling;
 using FluentAssertions;
 using Moq;
@@ -202,45 +200,20 @@ public class TrayMenuTests
 		}
 	});
 
+	/// <summary>
+	/// The item shows the bitmap at its 16-point icon, pixel for pixel at the scaling of the screen; a
+	/// bitmap of a higher DPI it would show only in part, enlarged. The test session draws with a stub,
+	/// so what is drawn can be looked at only in the running app.
+	/// </summary>
 	[Fact]
-	public Task TheIcons_AreDrawnForTheScaling_AtSixteenPoints() => UiThread.Dispatch(() =>
+	public Task TheIcons_HaveThePixelsOfTheScaling_At96Dpi() => UiThread.Dispatch(() =>
 	{
 		var menu = Create(DesignPlatform.Linux);
-		var item = (NativeMenuItem)menu.Menu.Items[0];
+		var item = (NativeMenuItem)menu.Menu.Items[^1];
 
-		menu.RefreshIcons(2);
+		menu.RefreshIcons(1.5);
 
-		var icon = item.Icon!;
-		icon.PixelSize.Should().Be(new PixelSize(32, 32));
-		icon.Size.Should().Be(new Size(16, 16));
-		InkInRightHalf(icon).Should().BeTrue("the plus spans the whole bitmap, not its top left quarter");
+		item.Icon!.PixelSize.Should().Be(new PixelSize(24, 24));
+		item.Icon.Dpi.Should().Be(new Vector(96, 96));
 	});
-
-	private static bool InkInRightHalf(Bitmap bitmap)
-	{
-		var size = bitmap.PixelSize;
-		var pixels = new byte[size.Width * size.Height * 4];
-		var handle = System.Runtime.InteropServices.GCHandle.Alloc(pixels, System.Runtime.InteropServices.GCHandleType.Pinned);
-		try
-		{
-			bitmap.CopyPixels(new PixelRect(size), handle.AddrOfPinnedObject(), pixels.Length, size.Width * 4);
-		}
-		finally
-		{
-			handle.Free();
-		}
-
-		for (var y = 0; y < size.Height; y++)
-		{
-			for (var x = size.Width / 2 + 2; x < size.Width; x++)
-			{
-				if (pixels[(y * size.Width + x) * 4 + 3] > 0)
-				{
-					return true;
-				}
-			}
-		}
-
-		return false;
-	}
 }

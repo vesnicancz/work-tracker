@@ -112,7 +112,16 @@ public class Icon : Control
 	/// </summary>
 	public static void Draw(DrawingContext context, Geometry geometry, IBrush brush, bool filled)
 	{
-		var pen = new Pen(brush, StrokeThickness, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+		Draw(context, geometry, brush, filled, StrokeThickness);
+	}
+
+	/// <summary>
+	/// Draws an icon's geometry in the 24×24 grid with its own stroke width, for a place that follows
+	/// the look of the system rather than the application's.
+	/// </summary>
+	public static void Draw(DrawingContext context, Geometry geometry, IBrush brush, bool filled, double strokeThickness)
+	{
+		var pen = new Pen(brush, strokeThickness, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
 		context.DrawGeometry(filled ? brush : null, pen, geometry);
 	}
 

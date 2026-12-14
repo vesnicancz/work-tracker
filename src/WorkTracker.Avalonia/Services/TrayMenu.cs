@@ -29,8 +29,9 @@ internal sealed record TrayMenuActions(
 /// On Windows Avalonia draws the menu itself, with the styles of the application, so the icons are in
 /// the text color of the application's theme and are drawn again when it changes. On Linux the desktop
 /// draws it in its own theme, which the application cannot know, so the icons are in mid tones that
-/// read on a light and a dark menu. A menu item takes only a bitmap; it is drawn for the largest
-/// scaling of the screens, so it stays sharp wherever the menu opens.
+/// read on a light and a dark menu. A menu item takes only a bitmap; it is drawn with the pixels the
+/// scaling of the screen with the notification area needs, so the item shows it at its 16 points
+/// without resampling, and with the thinner stroke of the system's menus.
 /// </para>
 /// <para>
 /// An open menu on Windows shows <see cref="Menu"/>'s items as they change, so the items are only
@@ -43,6 +44,13 @@ internal sealed class TrayMenu
 	internal const int MaxDirectFavorites = 6;
 
 	private const int IconSize = 16;
+
+	// The context menus of Windows 11 draw thinner lines than the rest of the application
+	private const double IconStrokeThickness = 1.5;
+
+	// Stop is a smaller square than the outlined one of the icon set, filled and without an outline,
+	// in the 24×24 grid
+	private static readonly Geometry s_stopGeometry = new RectangleGeometry(new Rect(5, 5, 14, 14), 2.5, 2.5);
 
 	private static readonly Color LinuxIconColor = Color.FromRgb(0x80, 0x80, 0x80);
 
@@ -175,7 +183,7 @@ internal sealed class TrayMenu
 
 	/// <summary>
 	/// Draws the icons again, for the current theme of the application and for
-	/// <paramref name="scaling"/>, the largest scaling of the screens.
+	/// <paramref name="scaling"/>, the scaling of the screen the menu opens on.
 	/// </summary>
 	public void RefreshIcons(double scaling)
 	{
@@ -300,16 +308,25 @@ internal sealed class TrayMenu
 			return cached;
 		}
 
-		// The DPI makes the bitmap 16 device-independent pixels large at any number of pixels
-		var dpi = 96.0 * pixels / IconSize;
-		var bitmap = new RenderTargetBitmap(new PixelSize(pixels, pixels), new Vector(dpi, dpi));
-		if (Icon.TryGetGeometry(symbol, out var geometry))
+		// At 96 DPI: the image of a menu item draws a bitmap of a higher DPI as a part of it, enlarged
+		var bitmap = new RenderTargetBitmap(new PixelSize(pixels, pixels));
+		Geometry? geometry = null;
+		var isStop = symbol == "stop";
+		if (isStop || Icon.TryGetGeometry(symbol, out geometry))
 		{
 			using var context = bitmap.CreateDrawingContext();
-			var scale = IconSize / Icon.GridSize;
+			var scale = pixels / Icon.GridSize;
 			using (context.PushTransform(Matrix.CreateScale(scale, scale)))
 			{
-				Icon.Draw(context, geometry, new SolidColorBrush(color), filled);
+				var brush = new SolidColorBrush(color);
+				if (isStop)
+				{
+					context.DrawGeometry(brush, null, s_stopGeometry);
+				}
+				else
+				{
+					Icon.Draw(context, geometry!, brush, filled, IconStrokeThickness);
+				}
 			}
 		}
 
