@@ -2,9 +2,9 @@
   <defs>
     <mask id="badge-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
       <rect width="64" height="64" fill="#FFFFFF"/>
-      <circle cx="50" cy="50" r="16" fill="#000000"/>
+      <circle cx="49" cy="49" r="17.5" fill="#000000"/>
     </mask>
   </defs>
   <image xlink:href="glyph.svg" x="1.92" y="0.92" width="60.16" height="60.16" mask="url(#badge-gap)"/>
-  <circle cx="50" cy="50" r="12.5" fill="#2EA043"/>
+  <circle cx="49" cy="49" r="14" fill="#2EA043"/>
 </svg>
