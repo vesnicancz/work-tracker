@@ -330,6 +330,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 **Levý postranní panel** (shora dolů):
 
 - **Karta běžící práce** (jen když běží záznam nebo probíhá schůzka) — odznak „Běží od 16:30“, uběhlý čas (`H:MM:SS`), ticket, popis a tlačítko **Zastavit práci**. U schůzky je pod časem i její konec („do 11:00“) a tlačítko ji ukončí teď.
+- **Karta „Nic neběží“** (když neběží nic) — kdy běžela naposledy dokončená práce za posledních 7 dní („Naposledy včera 16:30–17:45“), její ticket a popis a tlačítko **Pokračovat**, které ji spustí znovu. Bez takové práce karta jen radí začít psát do pole Nová práce.
 - **Nová práce** — jednořádkové pole s nápovědou `PROJ-123 Na čem pracuješ?` a na Windows a Linuxu tlačítko **Spustit práci**; na macOS práci spustí Enter. Stejné rozpoznání ticketu jako v CLI `start` (čas na konci se ale nerozpoznává a zůstane v popisu): pokud text začíná Jira kódem (`^([a-zA-Z0-9]+-[0-9]+)` — písmena/číslice, bez underscore), rozpozná se jako ticket; zbytek je popis. Pokud už jiný záznam běží, automaticky se na začátku nového zastaví.
 - **Pomodoro** (jen když je zapnuté v **Nastavení → Pomodoro**) — kroužek s průběhem fáze. V klidu tlačítko ▶ **Spustit Pomodoro**; když běží, fáze, zbývající čas, počet pomodor a ikony **Přeskočit** a **Zastavit**.
 - **Oblíbené** (jen když nějaké máš v **Nastavení → Oblíbené**) — klik na položku s hvězdou hned spustí práci, klik na šablonu (ikona dokumentu s tužkou) otevře dialog nového záznamu s předvyplněnými hodnotami. Stejné položky nabízí i menu ikony v oznamovací oblasti.
