@@ -4,6 +4,7 @@ import terser from "@rollup/plugin-terser";
 import typescript from "@rollup/plugin-typescript";
 import path from "node:path";
 import url from "node:url";
+import license from "rollup-plugin-license";
 
 const isWatching = !!process.env.ROLLUP_WATCH;
 const sdPlugin = "com.vesnicancz.worktracker.sdPlugin";
@@ -36,6 +37,13 @@ const config = {
 			preferBuiltins: true
 		}),
 		commonjs(),
+		// The bundle carries the npm packages it is built from, and terser drops their license
+		// comments, so their licenses go next to it in a file of their own.
+		license({
+			thirdParty: {
+				output: `${sdPlugin}/bin/THIRD-PARTY-NOTICES.txt`
+			}
+		}),
 		!isWatching && terser(),
 		{
 			name: "emit-module-package-file",
