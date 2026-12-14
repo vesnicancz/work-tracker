@@ -38,7 +38,7 @@ public class PluginSettingsViewModel : ViewModelBase
 	private PluginViewModel? _testedPlugin;
 	private string? _testProgress;
 	private bool _revertingSwitch;
-	private readonly List<Task> _applying = [];
+	// Applies run one after the other and never fail, so the last one completes after all of them
 	private Task _lastApply = Task.CompletedTask;
 
 	public PluginSettingsViewModel(ISettingsOrchestrator orchestrator, ILocalizationService localization, ClipboardCopy clipboard, ILogger logger)
@@ -258,25 +258,19 @@ public class PluginSettingsViewModel : ViewModelBase
 	/// </summary>
 	public async Task WhenAppliedAsync()
 	{
-		while (_applying.Count > 0)
+		Task last;
+		do
 		{
-			await Task.WhenAll(_applying.ToList());
+			last = _lastApply;
+			await last;
 		}
+		while (last != _lastApply);
 	}
 
-	private async Task ApplyAsync(PluginViewModel plugin, bool switched)
+	private Task ApplyAsync(PluginViewModel plugin, bool switched)
 	{
-		var applying = ApplyCoreAsync(plugin, switched, _lastApply);
-		_lastApply = applying;
-		_applying.Add(applying);
-		try
-		{
-			await applying;
-		}
-		finally
-		{
-			_applying.Remove(applying);
-		}
+		_lastApply = ApplyCoreAsync(plugin, switched, _lastApply);
+		return _lastApply;
 	}
 
 	private async Task ApplyCoreAsync(PluginViewModel plugin, bool switched, Task previous)
