@@ -96,7 +96,6 @@
 		"packages": [
 			"Microsoft.EntityFrameworkCore",
 			"Microsoft.EntityFrameworkCore.Abstractions",
-			"Microsoft.EntityFrameworkCore.Design",
 			"Microsoft.EntityFrameworkCore.Relational",
 			"Microsoft.EntityFrameworkCore.Sqlite.Core",
 			"Microsoft.Data.Sqlite.Core"
@@ -126,17 +125,6 @@
 		"text": "Apache-2.0.txt",
 		"packages": [
 			"HidSharp"
-		]
-	},
-	{
-		"name": "Humanizer",
-		"version": "2.14.1",
-		"license": "MIT",
-		"url": "https://github.com/Humanizr/Humanizer",
-		"copyright": "Copyright (c) .NET Foundation and Contributors\nCopyright (c) 2013 Scott Kirkland",
-		"text": "MIT.txt",
-		"packages": [
-			"Humanizer.Core"
 		]
 	},
 	{
@@ -211,12 +199,6 @@
 			"Microsoft.Extensions.Options",
 			"Microsoft.Extensions.Options.ConfigurationExtensions",
 			"Microsoft.Extensions.Primitives",
-			"System.CodeDom",
-			"System.Composition.AttributedModel",
-			"System.Composition.Convention",
-			"System.Composition.Hosting",
-			"System.Composition.Runtime",
-			"System.Composition.TypedParts",
 			"System.Diagnostics.EventLog",
 			"System.Security.Cryptography.ProtectedData"
 		]
@@ -255,54 +237,6 @@
 		"packages": [
 			"ModelContextProtocol",
 			"ModelContextProtocol.Core"
-		]
-	},
-	{
-		"name": "Mono.TextTemplating",
-		"version": "3.0.0",
-		"license": "MIT",
-		"url": "https://github.com/mono/t4",
-		"copyright": "Copyright (c) 2009-2011 Novell, Inc.\nCopyright (c) 2011-2016 Xamarin Inc.",
-		"text": "MIT.txt",
-		"packages": [
-			"Mono.TextTemplating"
-		]
-	},
-	{
-		"name": "MSBuild",
-		"version": "18.0.2",
-		"license": "MIT",
-		"url": "https://github.com/dotnet/msbuild",
-		"copyright": "Copyright (c) .NET Foundation and contributors",
-		"text": "MIT.txt",
-		"packages": [
-			"Microsoft.Build.Framework"
-		]
-	},
-	{
-		"name": "Newtonsoft.Json",
-		"version": "13.0.4",
-		"license": "MIT",
-		"url": "https://www.newtonsoft.com/json",
-		"copyright": "Copyright (c) 2007 James Newton-King",
-		"text": "MIT.txt",
-		"packages": [
-			"Newtonsoft.Json"
-		]
-	},
-	{
-		"name": "Roslyn",
-		"version": "5.0.0",
-		"license": "MIT",
-		"url": "https://github.com/dotnet/roslyn",
-		"copyright": "Copyright (c) .NET Foundation and Contributors",
-		"text": "MIT.txt",
-		"packages": [
-			"Microsoft.CodeAnalysis.Common",
-			"Microsoft.CodeAnalysis.CSharp",
-			"Microsoft.CodeAnalysis.CSharp.Workspaces",
-			"Microsoft.CodeAnalysis.Workspaces.Common",
-			"Microsoft.CodeAnalysis.Workspaces.MSBuild"
 		]
 	},
 	{
@@ -364,17 +298,6 @@
 		"text": "MIT.txt",
 		"packages": [
 			"Tmds.DBus.Protocol"
-		]
-	},
-	{
-		"name": "Visual Studio Solution Persistence",
-		"version": "1.0.52",
-		"license": "MIT",
-		"url": "https://github.com/microsoft/vs-solutionpersistence",
-		"copyright": "Copyright (c) Microsoft Corporation",
-		"text": "MIT.txt",
-		"packages": [
-			"Microsoft.VisualStudio.SolutionPersistence"
 		]
 	}
 ]
