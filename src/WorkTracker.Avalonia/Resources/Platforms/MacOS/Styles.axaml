@@ -1495,14 +1495,7 @@
         <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Margin" Value="0,0,2,0" />
     </Style>
-    <!-- Keyboard focus as macOS draws it, in place of the square frame of the Fluent theme -->
-    <Style Selector="AdornerLayer">
-        <Setter Property="DefaultFocusAdorner">
-            <FocusAdornerTemplate>
-                <wt:FocusRing />
-            </FocusAdornerTemplate>
-        </Setter>
-    </Style>
+    <!-- Keyboard focus as macOS draws it: the accent around the control -->
     <Style Selector="wt|FocusRing">
         <Setter Property="Margin" Value="-3" />
         <Setter Property="BorderThickness" Value="3" />
@@ -1520,23 +1513,6 @@
     </Style>
     <Style Selector="CheckBox /template/ Border#NormalRectangle">
         <Setter Property="TemplatedControl.IsTemplateFocusTarget" Value="True" />
-    </Style>
-    <!-- The Fluent theme fills a combo box with the accent instead of a ring -->
-    <Style Selector="ComboBox">
-        <Setter Property="FocusAdorner">
-            <FocusAdornerTemplate>
-                <wt:FocusRing />
-            </FocusAdornerTemplate>
-        </Setter>
-    </Style>
-    <Style Selector="ComboBox:focus-visible /template/ Border#HighlightBackground">
-        <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <Style Selector="ComboBox:focus-visible /template/ ContentControl#ContentPresenter">
-        <Setter Property="Foreground" Value="{DynamicResource ComboBoxForeground}" />
-    </Style>
-    <Style Selector="ComboBox:focus-visible /template/ PathIcon#DropDownGlyph">
-        <Setter Property="Foreground" Value="{DynamicResource ComboBoxDropDownGlyphForeground}" />
     </Style>
     <Style Selector="Border.focusRing">
         <Setter Property="Margin" Value="-3" />

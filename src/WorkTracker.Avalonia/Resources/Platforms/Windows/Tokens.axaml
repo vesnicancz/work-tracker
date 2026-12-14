@@ -25,6 +25,10 @@
             <SolidColorBrush x:Key="RowHoverBackground" Color="#0A000000" />
             <SolidColorBrush x:Key="RowSelectedBackground" Color="#0B000000" />
 
+            <!-- Keyboard focus: an outer and an inner stroke, as Windows 11 draws them -->
+            <SolidColorBrush x:Key="FocusStrokeOuter" Color="#E4000000" />
+            <SolidColorBrush x:Key="FocusStrokeInner" Color="#B3FFFFFF" />
+
             <!-- Text -->
             <SolidColorBrush x:Key="TextPrimary" Color="#1A1A1A" />
             <SolidColorBrush x:Key="TextSecondary" Color="#5E5E5E" />
@@ -128,6 +132,9 @@
             <SolidColorBrush x:Key="ToastGlassBackground" Color="#2C2C2C" />
             <SolidColorBrush x:Key="RowHoverBackground" Color="#12FFFFFF" />
             <SolidColorBrush x:Key="RowSelectedBackground" Color="#12FFFFFF" />
+
+            <SolidColorBrush x:Key="FocusStrokeOuter" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="FocusStrokeInner" Color="#B3000000" />
 
             <SolidColorBrush x:Key="TextPrimary" Color="#FFFFFF" />
             <SolidColorBrush x:Key="TextSecondary" Color="#C5C5C5" />

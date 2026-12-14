@@ -180,6 +180,34 @@
         <Setter Property="Height" Value="1" />
     </Style>
 
+    <!-- ===== Keyboard focus =====
+         Each platform draws the ring around the focused control in its own style (FocusRing in its
+         Styles.axaml), in place of the square frame of the Fluent theme. -->
+    <Style Selector="AdornerLayer">
+        <Setter Property="DefaultFocusAdorner">
+            <FocusAdornerTemplate>
+                <wt:FocusRing />
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+    <!-- The Fluent theme fills a combo box with the accent instead of a focus ring -->
+    <Style Selector="ComboBox">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <wt:FocusRing />
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ComboBox:focus-visible /template/ Border#HighlightBackground">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ComboBox:focus-visible /template/ ContentControl#ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource ComboBoxForeground}" />
+    </Style>
+    <Style Selector="ComboBox:focus-visible /template/ PathIcon#DropDownGlyph">
+        <Setter Property="Foreground" Value="{DynamicResource ComboBoxDropDownGlyphForeground}" />
+    </Style>
+
     <!-- ===== Text ===== -->
     <Style Selector="TextBlock.secondary">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />

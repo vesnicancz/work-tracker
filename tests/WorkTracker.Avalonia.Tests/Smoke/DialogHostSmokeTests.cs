@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using FluentAssertions;
 using WorkTracker.Avalonia.Controls;
@@ -101,7 +102,12 @@ public class DialogHostSmokeTests
 		{
 			Content = "Save",
 			CornerRadius = new CornerRadius(6),
-			FocusAdorner = new FuncTemplate<Control>(() => new FocusRing { BorderThickness = new Thickness(3) })
+			FocusAdorner = new FuncTemplate<Control>(() => new FocusRing
+			{
+				Margin = new Thickness(-3),
+				BorderThickness = new Thickness(2),
+				InnerBrush = Brushes.White
+			})
 		};
 		var window = new Window { Content = button };
 		window.Show();
@@ -112,7 +118,10 @@ public class DialogHostSmokeTests
 			Dispatcher.UIThread.RunJobs();
 
 			var ring = AdornerLayer.GetAdornerLayer(button)!.Children.OfType<FocusRing>().Should().ContainSingle().Subject;
-			ring.CornerRadius.Should().Be(new CornerRadius(9));
+			ring.CornerRadius.Should().Be(new CornerRadius(9), "the ring lies 3 px outside a control with corners of 6");
+			var inner = ring.Child.Should().BeOfType<Border>().Subject;
+			inner.CornerRadius.Should().Be(new CornerRadius(7), "the inner stroke starts inside the outer one of 2 px");
+			inner.BorderBrush.Should().Be(Brushes.White);
 		}
 		finally
 		{
