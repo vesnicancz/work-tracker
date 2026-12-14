@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Application.Common;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Avalonia;
@@ -464,7 +465,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			var result = await _worklogStateService.StartTrackingAsync(DetectedTicketId, DetectedDescription, _cts.Token);
 			if (result.IsFailure)
 			{
-				await _dialogService.ShowErrorAsync(_localization.LocalizeError(result));
+				await ShowFailureAsync("FailedToStartWork", result);
 				return;
 			}
 			WorkInput = string.Empty;
@@ -474,7 +475,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Unexpected error starting work");
-			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToStartWork", ex.Message));
+			await ShowFailureAsync("FailedToStartWork", ex);
 		}
 	}
 
@@ -487,7 +488,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			var result = await _worklogStateService.StopCurrentWorkAsync(_cts.Token);
 			if (result.IsFailure)
 			{
-				await _dialogService.ShowErrorAsync(_localization.LocalizeError(result));
+				await ShowFailureAsync("FailedToStopWork", result);
 				return;
 			}
 			_notificationService.ShowSuccess(_localization["WorkTrackingStopped"]);
@@ -496,7 +497,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Unexpected error stopping work");
-			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToStopWork", ex.Message));
+			await ShowFailureAsync("FailedToStopWork", ex);
 		}
 	}
 
@@ -513,7 +514,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Failed to create work entry");
-			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToCreateWorkEntry", ex.Message));
+			await ShowFailureAsync("FailedToCreateWorkEntry", ex);
 		}
 	}
 
@@ -535,7 +536,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Failed to edit work entry");
-			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToEditWorkEntry", ex.Message));
+			await ShowFailureAsync("FailedToEditWorkEntry", ex);
 		}
 	}
 
@@ -549,19 +550,15 @@ public class MainViewModel : ViewModelBase, IDisposable
 		var workEntry = row.Entry;
 		try
 		{
-			var confirmed = await _dialogService.ShowConfirmationAsync(
-				_localization.GetFormattedString("ConfirmDeleteMessage",
-					workEntry.TicketId ?? "N/A",
-					workEntry.Description ?? "N/A",
-					$"{workEntry.StartTime:HH:mm} - {workEntry.EndTime?.ToString("HH:mm") ?? "Active"}"),
-				_localization["ConfirmDelete"]);
+			var confirmed = await _dialogService.ShowAlertAsync(
+				Alerts.DeleteEntry(workEntry, _timeProvider.GetLocalNow().DateTime, _localization));
 
 			if (confirmed)
 			{
 				var result = await _worklogStateService.DeleteWorkEntryAsync(workEntry.Id, _cts.Token);
 				if (result.IsFailure)
 				{
-					await _dialogService.ShowErrorAsync(_localization.LocalizeError(result));
+					await ShowFailureAsync("FailedToDeleteWorkEntry", result);
 					return;
 				}
 
@@ -572,7 +569,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Failed to delete work entry");
-			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToDeleteWorkEntry", ex.Message));
+			await ShowFailureAsync("FailedToDeleteWorkEntry", ex);
 		}
 	}
 
@@ -591,7 +588,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			if (result.IsFailure)
 			{
 				_logger.LogWarning("Failed to restart work from history: {Error}", result.Error);
-				await _dialogService.ShowErrorAsync(_localization.LocalizeError(result));
+				await ShowFailureAsync("FailedToRestartWork", result);
 				return;
 			}
 			if (result.Value)
@@ -603,7 +600,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Unexpected error restarting work from history");
-			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToRestartWork", ex.Message));
+			await ShowFailureAsync("FailedToRestartWork", ex);
 		}
 	}
 
@@ -625,7 +622,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			var result = await _worklogStateService.StartTrackingAsync(favorite.TicketId, favorite.Description, _cts.Token);
 			if (result.IsFailure)
 			{
-				await _dialogService.ShowErrorAsync(_localization.LocalizeError(result));
+				await ShowFailureAsync("FailedToStartWork", result);
 				return;
 			}
 			_notificationService.ShowSuccess(_localization["WorkTrackingStarted"]);
@@ -634,7 +631,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Unexpected error starting favorite work");
-			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToStartWork", ex.Message));
+			await ShowFailureAsync("FailedToStartWork", ex);
 		}
 	}
 
@@ -647,7 +644,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Failed to submit worklogs");
-			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToSubmitWorklogs", ex.Message));
+			await ShowFailureAsync("FailedToSubmitWorklogs", ex);
 		}
 	}
 
@@ -662,9 +659,21 @@ public class MainViewModel : ViewModelBase, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Failed to open settings");
-			await _dialogService.ShowErrorAsync(_localization.GetFormattedString("FailedToOpenSettings", ex.Message));
+			await ShowFailureAsync("FailedToOpenSettings", ex);
 		}
 	}
+
+	/// <summary>
+	/// What didn't work in the title, why in the text.
+	/// </summary>
+	private Task ShowFailureAsync(string titleKey, Result result) =>
+		_dialogService.ShowAlertAsync(Alerts.Failure(_localization[titleKey], result, _localization));
+
+	/// <summary>
+	/// What didn't work in the title, the exception folded in the details.
+	/// </summary>
+	private Task ShowFailureAsync(string titleKey, Exception exception) =>
+		_dialogService.ShowAlertAsync(Alerts.UnexpectedFailure(_localization[titleKey], exception, _localization));
 
 	private async Task RefreshWorkEntriesAsync()
 	{

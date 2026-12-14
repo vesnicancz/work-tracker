@@ -7,6 +7,7 @@ using WorkTracker.Domain.Entities;
 using WorkTracker.Domain.Services;
 using WorkTracker.Avalonia;
 using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Services;
@@ -22,10 +23,10 @@ public sealed class DialogService : IDialogService
 
 	internal WorkEntryEditForm? OpenWorkEntryForm => _openWorkEntryForm;
 
-	// The message box most recently opened. Only touched on the UI thread.
-	private MessageBoxWindow? _openMessageBox;
+	// The message in a window of its own most recently opened. Only touched on the UI thread.
+	private AlertWindow? _openAlertWindow;
 
-	internal MessageBoxWindow? OpenMessageBox => _openMessageBox;
+	internal AlertWindow? OpenAlertWindow => _openAlertWindow;
 
 	// The settings while they are a window of their own beside the main one (macOS)
 	private SettingsWindow? _openSettings;
@@ -207,11 +208,6 @@ public sealed class DialogService : IDialogService
 		}
 	}
 
-	public Task<bool> ShowConfirmationAsync(string message, string title = "Confirm")
-	{
-		return ShowMessageBoxAsync(title, message, MessageBoxButtons.YesNo);
-	}
-
 	public async Task<bool> ShowOverlapResolutionAsync(OverlapNewEntry entry, OverlapResolutionPlan plan, DayOverview day, DateTime now)
 	{
 		if (_mainWindowAccessor.MainWindow is not MainWindow mainWindow)
@@ -246,45 +242,50 @@ public sealed class DialogService : IDialogService
 		return viewModel.DialogResult;
 	}
 
-	public Task ShowErrorAsync(string message, string title = "Error")
-	{
-		return ShowMessageBoxAsync(title, message, MessageBoxButtons.Ok);
-	}
-
-	public Task ShowInformationAsync(string message, string title = "Information")
-	{
-		return ShowMessageBoxAsync(title, message, MessageBoxButtons.Ok);
-	}
-
 	/// <summary>
-	/// Shows a message on top of the main window. A window can't own a dialog while it is hidden, so
-	/// with the application in the tray the message stands on its own.
+	/// Over the main window in its dialog host, over whatever dialog it has open. A window can't own
+	/// a dialog while it is hidden, so with the application in the tray the message stands on its
+	/// own; with a modal window open, which keeps the main window disabled, over that window.
 	/// </summary>
-	private async Task<bool> ShowMessageBoxAsync(string title, string message, MessageBoxButtons buttons)
+	public async Task<bool> ShowAlertAsync(Alert alert)
 	{
-		var dialog = new MessageBoxWindow(title, message, buttons);
-		_openMessageBox = dialog;
-		dialog.Closed += (_, _) => _openMessageBox = null;
-
-		var owner = GetVisibleMainWindow();
-		if (owner != null)
+		var viewModel = new AlertViewModel(alert);
+		var modal = _mainWindowAccessor.MainWindow?.OwnedWindows.FirstOrDefault(window => window.IsVisible);
+		if (GetVisibleMainWindow() is MainWindow mainWindow && modal == null)
 		{
-			(owner as MainWindow)?.CloseSuggestions();
-			await dialog.ShowDialog(owner);
-			return dialog.Result;
+			var host = mainWindow.DialogHost;
+			var view = new AlertView { DataContext = viewModel };
+			viewModel.CloseAction = () =>
+			{
+				if (ReferenceEquals(host.Content, view))
+				{
+					host.Close();
+				}
+			};
+
+			mainWindow.CloseSuggestions();
+			_mainWindowAccessor.BringForward();
+			await host.ShowOverAsync(view);
+			return viewModel.DialogResult;
 		}
 
-		// Without an owner the dialog defaults would hide it off-centre and off the taskbar
-		dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-		dialog.ShowInTaskbar = true;
+		var window = new AlertWindow(viewModel);
+		_openAlertWindow = window;
+		window.Closed += (_, _) => _openAlertWindow = null;
 
+		if (modal != null)
+		{
+			await window.ShowDialog(modal);
+			return viewModel.DialogResult;
+		}
+
+		window.ShowInTaskbar = true;
 		var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-		dialog.Closed += (_, _) => closed.TrySetResult();
-		dialog.Show();
-		dialog.Activate();
+		window.Closed += (_, _) => closed.TrySetResult();
+		window.Show();
+		window.Activate();
 		await closed.Task;
-
-		return dialog.Result;
+		return viewModel.DialogResult;
 	}
 
 	/// <summary>

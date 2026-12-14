@@ -115,7 +115,8 @@ public class MainViewModelTests
 
 		await vm.StartWorkCommand.ExecuteAsync(null);
 
-		harness.Dialogs.Verify(d => d.ShowErrorAsync("overlap detected", It.IsAny<string>()), Times.Once);
+		harness.Dialogs.Verify(d => d.ShowAlertAsync(It.Is<Alert>(alert =>
+			alert.Title == "FailedToStartWork" && alert.Message == "overlap detected" && alert.Kind == AlertKind.Error)), Times.Once);
 		vm.WorkInput.Should().Be("PROJ-1 Something");
 		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Never);
 	});
@@ -189,7 +190,7 @@ public class MainViewModelTests
 		var harness = new MainViewModelHarness();
 		var entry = new WorkEntryBuilder().WithId(42).WithTimes(9, 10).Build();
 		harness.Dialogs
-			.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>()))
+			.Setup(d => d.ShowAlertAsync(It.Is<Alert>(alert => alert.Kind == AlertKind.Destructive)))
 			.ReturnsAsync(true);
 		harness.WorklogState
 			.Setup(s => s.DeleteWorkEntryAsync(42, It.IsAny<CancellationToken>()))
@@ -208,7 +209,7 @@ public class MainViewModelTests
 		var harness = new MainViewModelHarness();
 		var entry = new WorkEntryBuilder().WithId(42).WithTimes(9, 10).Build();
 		harness.Dialogs
-			.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>()))
+			.Setup(d => d.ShowAlertAsync(It.Is<Alert>(alert => alert.Kind == AlertKind.Destructive)))
 			.ReturnsAsync(false);
 		using var vm = harness.CreateViewModel();
 
@@ -492,7 +493,8 @@ public class MainViewModelTests
 
 		await ((IAsyncRelayCommand<FavoriteWorkItem>)vm.StartFavoriteCommand).ExecuteAsync(favorite);
 
-		harness.Dialogs.Verify(d => d.ShowErrorAsync("overlap detected", It.IsAny<string>()), Times.Once);
+		harness.Dialogs.Verify(d => d.ShowAlertAsync(It.Is<Alert>(alert =>
+			alert.Title == "FailedToStartWork" && alert.Message == "overlap detected" && alert.Kind == AlertKind.Error)), Times.Once);
 		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Never);
 	});
 

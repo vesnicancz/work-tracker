@@ -160,16 +160,16 @@
 
     <!-- A plain dialog button as WinUI draws it: a light fill with a hairline border. The Fluent
          theme's default is a grey fill that reads as disabled. -->
-    <Style Selector="Button.dialogButton:not(.accent)">
+    <Style Selector="Button.dialogButton:not(.accent):not(.danger)">
         <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
-    <Style Selector="Button.dialogButton:not(.accent):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button.dialogButton:not(.accent):not(.danger):pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
     </Style>
-    <Style Selector="Button.dialogButton:not(.accent):pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button.dialogButton:not(.accent):not(.danger):pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
     </Style>

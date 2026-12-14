@@ -276,29 +276,56 @@
   <data name="FailedToLoadWorkEntries" xml:space="preserve">
     <value>Failed to load work entries</value>
   </data>
+  <data name="AlertUnexpected" xml:space="preserve">
+    <value>Something unexpected went wrong. The details are in the application log too.</value>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="CopyDetails" xml:space="preserve">
+    <value>Copy details</value>
+  </data>
+  <data name="DeleteEntryTitle" xml:space="preserve">
+    <value>Delete entry {0}?</value>
+  </data>
+  <data name="DeleteEntryTitleDescription" xml:space="preserve">
+    <value>Delete entry “{0}”?</value>
+  </data>
+  <data name="DeleteEntryNoUndo" xml:space="preserve">
+    <value>Deleting can’t be undone.</value>
+  </data>
+  <data name="TimeNow" xml:space="preserve">
+    <value>now</value>
+  </data>
+  <data name="ButtonQuit" xml:space="preserve">
+    <value>Quit</value>
+  </data>
+  <data name="DatabaseUnavailableFile" xml:space="preserve">
+    <value>The file isn’t available:</value>
+  </data>
   <data name="FailedToStartWork" xml:space="preserve">
-    <value>Failed to start work tracking: {0}</value>
+    <value>Couldn't start the work</value>
   </data>
   <data name="FailedToStopWork" xml:space="preserve">
-    <value>Failed to stop work tracking: {0}</value>
+    <value>Couldn't stop the work</value>
   </data>
   <data name="FailedToCreateWorkEntry" xml:space="preserve">
-    <value>Failed to create work entry: {0}</value>
+    <value>Couldn't create the entry</value>
   </data>
   <data name="FailedToEditWorkEntry" xml:space="preserve">
-    <value>Failed to edit work entry: {0}</value>
+    <value>Couldn't edit the entry</value>
   </data>
   <data name="FailedToDeleteWorkEntry" xml:space="preserve">
-    <value>Failed to delete work entry: {0}</value>
+    <value>Couldn't delete the entry</value>
   </data>
   <data name="FailedToRestartWork" xml:space="preserve">
-    <value>Failed to restart work: {0}</value>
+    <value>Couldn't restart the work</value>
   </data>
   <data name="FailedToSubmitWorklogs" xml:space="preserve">
-    <value>Failed to submit worklogs: {0}</value>
+    <value>Couldn't open sending the worklogs</value>
   </data>
   <data name="FailedToOpenSettings" xml:space="preserve">
-    <value>Failed to open settings: {0}</value>
+    <value>Couldn't open the settings</value>
   </data>
   <data name="PluginConfigurationInvalid" xml:space="preserve">
     <value>Plugin configuration is not valid:
@@ -306,16 +333,6 @@
   </data>
   <data name="SettingsSaveFailed" xml:space="preserve">
     <value>Could not save the settings: {0}</value>
-  </data>
-  <data name="ConfirmDelete" xml:space="preserve">
-    <value>Confirm Delete</value>
-  </data>
-  <data name="ConfirmDeleteMessage" xml:space="preserve">
-    <value>Are you sure you want to delete this work entry?
-
-Ticket: {0}
-Description: {1}
-Time: {2}</value>
   </data>
   <data name="FailedToSave" xml:space="preserve">
     <value>Failed to save: {0}</value>
@@ -477,20 +494,11 @@ Time: {2}</value>
   <data name="FavoriteShowAsTemplateDesc" xml:space="preserve">
     <value>Opens the entry dialog with pre-filled values before starting</value>
   </data>
-  <data name="ButtonYes" xml:space="preserve">
-    <value>Yes</value>
-  </data>
-  <data name="ButtonNo" xml:space="preserve">
-    <value>No</value>
-  </data>
   <data name="ButtonOK" xml:space="preserve">
     <value>OK</value>
   </data>
   <data name="ButtonRetry" xml:space="preserve">
     <value>Retry</value>
-  </data>
-  <data name="ButtonCloseApplication" xml:space="preserve">
-    <value>Close application</value>
   </data>
 
   <!-- Window Controls -->
@@ -744,9 +752,6 @@ Time: {2}</value>
   <data name="OverlapNewEntry" xml:space="preserve">
     <value>new entry {0}</value>
   </data>
-  <data name="OverlapRunning" xml:space="preserve">
-    <value>now</value>
-  </data>
   <data name="OverlapTrimEnd" xml:space="preserve">
     <value>end {0} → </value>
   </data>
@@ -780,16 +785,13 @@ Time: {2}</value>
 
   <!-- Startup errors -->
   <data name="StartupErrorTitle" xml:space="preserve">
-    <value>Initialization Error</value>
-  </data>
-  <data name="StartupErrorMessage" xml:space="preserve">
-    <value>The application failed to start:&#xA;&#xA;{0}</value>
+    <value>WorkTracker couldn't start</value>
   </data>
   <data name="DatabaseUnavailableTitle" xml:space="preserve">
-    <value>Database Unavailable</value>
+    <value>Couldn't open the database</value>
   </data>
   <data name="DatabaseUnavailableMessage" xml:space="preserve">
-    <value>The database could not be opened:&#xA;&#xA;{0}&#xA;&#xA;If it is stored on a removable drive, connect the drive and choose Retry.</value>
+    <value>If it's on an external or network drive, connect it and try again.</value>
   </data>
 
   <!-- Notifications -->

@@ -276,29 +276,56 @@
   <data name="FailedToLoadWorkEntries" xml:space="preserve">
     <value>Nepodařilo se načíst záznamy práce</value>
   </data>
+  <data name="AlertUnexpected" xml:space="preserve">
+    <value>Nastala neočekávaná chyba. Podrobnosti jsou i v logu aplikace.</value>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>Podrobnosti</value>
+  </data>
+  <data name="CopyDetails" xml:space="preserve">
+    <value>Kopírovat podrobnosti</value>
+  </data>
+  <data name="DeleteEntryTitle" xml:space="preserve">
+    <value>Smazat záznam {0}?</value>
+  </data>
+  <data name="DeleteEntryTitleDescription" xml:space="preserve">
+    <value>Smazat záznam „{0}“?</value>
+  </data>
+  <data name="DeleteEntryNoUndo" xml:space="preserve">
+    <value>Smazání nejde vrátit zpět.</value>
+  </data>
+  <data name="TimeNow" xml:space="preserve">
+    <value>teď</value>
+  </data>
+  <data name="ButtonQuit" xml:space="preserve">
+    <value>Ukončit</value>
+  </data>
+  <data name="DatabaseUnavailableFile" xml:space="preserve">
+    <value>Soubor není dostupný:</value>
+  </data>
   <data name="FailedToStartWork" xml:space="preserve">
-    <value>Nepodařilo se spustit sledování práce: {0}</value>
+    <value>Práci se nepodařilo spustit</value>
   </data>
   <data name="FailedToStopWork" xml:space="preserve">
-    <value>Nepodařilo se zastavit sledování práce: {0}</value>
+    <value>Práci se nepodařilo zastavit</value>
   </data>
   <data name="FailedToCreateWorkEntry" xml:space="preserve">
-    <value>Nepodařilo se vytvořit záznam práce: {0}</value>
+    <value>Záznam se nepodařilo vytvořit</value>
   </data>
   <data name="FailedToEditWorkEntry" xml:space="preserve">
-    <value>Nepodařilo se upravit záznam práce: {0}</value>
+    <value>Záznam se nepodařilo upravit</value>
   </data>
   <data name="FailedToDeleteWorkEntry" xml:space="preserve">
-    <value>Nepodařilo se smazat záznam práce: {0}</value>
+    <value>Záznam se nepodařilo smazat</value>
   </data>
   <data name="FailedToRestartWork" xml:space="preserve">
-    <value>Nepodařilo se restartovat práci: {0}</value>
+    <value>Práci se nepodařilo znovu spustit</value>
   </data>
   <data name="FailedToSubmitWorklogs" xml:space="preserve">
-    <value>Nepodařilo se odeslat worklogy: {0}</value>
+    <value>Odeslání worklogů se nepodařilo otevřít</value>
   </data>
   <data name="FailedToOpenSettings" xml:space="preserve">
-    <value>Nepodařilo se otevřít nastavení: {0}</value>
+    <value>Nastavení se nepodařilo otevřít</value>
   </data>
   <data name="PluginConfigurationInvalid" xml:space="preserve">
     <value>Konfigurace pluginu není platná:
@@ -306,16 +333,6 @@
   </data>
   <data name="SettingsSaveFailed" xml:space="preserve">
     <value>Nastavení se nepodařilo uložit: {0}</value>
-  </data>
-  <data name="ConfirmDelete" xml:space="preserve">
-    <value>Potvrdit smazání</value>
-  </data>
-  <data name="ConfirmDeleteMessage" xml:space="preserve">
-    <value>Opravdu chceš smazat tento záznam práce?
-
-Ticket: {0}
-Popis: {1}
-Čas: {2}</value>
   </data>
   <data name="FailedToSave" xml:space="preserve">
     <value>Nepodařilo se uložit: {0}</value>
@@ -477,20 +494,11 @@ Popis: {1}
   <data name="FavoriteShowAsTemplateDesc" xml:space="preserve">
     <value>Před spuštěním otevře dialog s předvyplněnými hodnotami</value>
   </data>
-  <data name="ButtonYes" xml:space="preserve">
-    <value>Ano</value>
-  </data>
-  <data name="ButtonNo" xml:space="preserve">
-    <value>Ne</value>
-  </data>
   <data name="ButtonOK" xml:space="preserve">
     <value>OK</value>
   </data>
   <data name="ButtonRetry" xml:space="preserve">
     <value>Zkusit znovu</value>
-  </data>
-  <data name="ButtonCloseApplication" xml:space="preserve">
-    <value>Zavřít aplikaci</value>
   </data>
 
   <!-- Ovládací prvky oken -->
@@ -744,9 +752,6 @@ Popis: {1}
   <data name="OverlapNewEntry" xml:space="preserve">
     <value>nový záznam {0}</value>
   </data>
-  <data name="OverlapRunning" xml:space="preserve">
-    <value>teď</value>
-  </data>
   <data name="OverlapTrimEnd" xml:space="preserve">
     <value>konec {0} → </value>
   </data>
@@ -780,16 +785,13 @@ Popis: {1}
 
   <!-- Chyby při spuštění -->
   <data name="StartupErrorTitle" xml:space="preserve">
-    <value>Chyba při spuštění</value>
-  </data>
-  <data name="StartupErrorMessage" xml:space="preserve">
-    <value>Aplikaci se nepodařilo spustit:&#xA;&#xA;{0}</value>
+    <value>Aplikaci se nepodařilo spustit</value>
   </data>
   <data name="DatabaseUnavailableTitle" xml:space="preserve">
-    <value>Databáze není dostupná</value>
+    <value>Databázi se nepodařilo otevřít</value>
   </data>
   <data name="DatabaseUnavailableMessage" xml:space="preserve">
-    <value>Databázi se nepodařilo otevřít:&#xA;&#xA;{0}&#xA;&#xA;Pokud je uložená na výměnném disku, připoj ho a zvol Zkusit znovu.</value>
+    <value>Je-li na externím nebo síťovém disku, připoj ho a zkus to znovu.</value>
   </data>
 
   <!-- Notifications -->
