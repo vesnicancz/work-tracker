@@ -421,8 +421,20 @@ Time: {2}</value>
   <data name="TrayOpenPanel" xml:space="preserve">
     <value>Open quick panel</value>
   </data>
-  <data name="TrayStopWork" xml:space="preserve">
-    <value>Stop Work</value>
+  <data name="TrayStopTicket" xml:space="preserve">
+    <value>Stop {0} · {1}</value>
+  </data>
+  <data name="TrayStopWorkRunning" xml:space="preserve">
+    <value>Stop work · {0}</value>
+  </data>
+  <data name="TrayNewEntry" xml:space="preserve">
+    <value>New entry…</value>
+  </data>
+  <data name="TrayMoreFavorites" xml:space="preserve">
+    <value>More favorites</value>
+  </data>
+  <data name="TrayFavoriteTemplate" xml:space="preserve">
+    <value>{0}…</value>
   </data>
   <data name="TrayOpenDialogError" xml:space="preserve">
     <value>Failed to open work entry dialog: {0}</value>

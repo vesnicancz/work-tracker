@@ -716,18 +716,20 @@ Na macOS ikona v menu baru žádné menu nemá, všechno je v panelu.
 
 **Kontextové menu** (pravé tlačítko, na Windows a Linuxu) obsahuje:
 
-1. **Otevřít WorkTracker** — vynutí zobrazení hlavního okna (na Linuxu totéž jako levý klik, když je okno skryté).
-2. **Otevřít rychlý panel** (jen Windows) — otevře flyout, i když levý klik otevírá okno.
-3. **Nový záznam** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu).
-4. **Zastavit práci** — ukončí aktivní záznam, nebo probíhající schůzku teď, třeba když skončila dřív. Položka je **disabled**, když nic neběží.
-5. *(separátor — jen pokud máš alespoň jednu oblíbenou položku)*
-6. **Oblíbené položky** — dynamicky vložené položky z **Nastavení → Oblíbené**, každá se svou ikonou podle režimu:
-   - ⭐ **Zlatá hvězda** — oblíbená je nastavená jako přímá akce. Klik rovnou spustí tracking se zadaným ticketem a popisem.
-   - ✎ **Modrá ikona úpravy** — oblíbená je nastavená jako **šablona** (přepínač „Zobrazit jako šablonu“ v nastavení). Klik otevře dialog vytvoření záznamu s předvyplněnými hodnotami, abys je mohl/a upravit, než práci spustíš.
-7. *(separátor)*
-8. **Ukončit WorkTracker** — definitivně ukončí aplikaci. Jinak ji ukončí jen zavření okna, pokud máš v **Nastavení → Obecné → Při zavření okna** zvolené **Ukončit aplikaci**.
+1. **Zastavit DEMO-151 · 1:25** (jen když práce běží) — ukončí aktivní záznam, nebo probíhající schůzku teď, třeba když skončila dřív. Text říká ticket a dosavadní čas (bez ticketu „Zastavit práci · 1:25“) a čas se mění i v otevřeném menu. Když nic neběží, položka v menu není.
+2. **Nový záznam…** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu). Na Windows je u něj vidět globální zkratka `Ctrl+Shift+W`.
+3. **Otevřít rychlý panel** (jen Windows) — otevře flyout, i když levý klik otevírá okno.
+4. **Otevřít WorkTracker** — vynutí zobrazení hlavního okna (na Linuxu totéž jako levý klik, když je okno skryté).
+5. **Oblíbené položky** (oddělené čarou, jen když nějaké máš) — položky z **Nastavení → Oblíbené**:
+   - ⭐ **Hvězda** — přímá akce, klik rovnou spustí tracking se zadaným ticketem a popisem.
+   - ✎ **Ikona úpravy a tři tečky za názvem** — **šablona** (přepínač „Zobrazit jako šablonu“ v nastavení). Klik otevře dialog vytvoření záznamu s předvyplněnými hodnotami, abys je mohl/a upravit, než práci spustíš.
+   - Do šesti oblíbených jsou všechny přímo v menu. Při více je v menu prvních pět a zbytek v podmenu **Další oblíbené**.
+6. **Nastavení…** — otevře [okno Nastavení](#okno-nastavení) (oddělené čarou od předchozích).
+7. **Ukončit WorkTracker** — definitivně ukončí aplikaci. Jinak ji ukončí jen zavření okna, pokud máš v **Nastavení → Obecné → Při zavření okna** zvolené **Ukončit aplikaci**.
 
-Oblíbené položky jsou přes `RefreshFavoritesMenu` synchronizované okamžitě po každé změně v Nastavení, takže menu je vždy aktuální.
+Na Windows kreslí menu WorkTracker sám ve vzhledu aplikace: jednobarevné ikony v barvě textu, barevné jsou jen hvězda a Zastavit, a při přepnutí světlého a tmavého vzhledu se ikony přebarví. Na Linuxu menu kreslí prostředí ve svém vzhledu, ikony jsou proto středně šedé, aby byly vidět na světlém i tmavém menu.
+
+Oblíbené položky se v menu změní hned po každé změně v Nastavení.
 
 ### Notifikace
 

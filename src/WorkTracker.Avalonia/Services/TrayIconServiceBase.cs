@@ -274,7 +274,14 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	private void OnFlyoutActionRequested(object? sender, TrayPanelAction action)
 	{
 		_flyout?.Dismiss();
+		Perform(action);
+	}
 
+	/// <summary>
+	/// Does what the panel or the menu of the icon asks for.
+	/// </summary>
+	protected void Perform(TrayPanelAction action)
+	{
 		switch (action)
 		{
 			case TrayPanelAction.OpenMainWindow:

@@ -8,7 +8,7 @@ public partial class IconSmokeTests
 {
 	// A name written in place, in a view or in code: set on an icon, or handed to the methods
 	// that take one. Bindings are left out.
-	[GeneratedRegex(@"(?:\bSymbol\s*=\s*|\bRenderMenuIcon\(|\bShowNotification\(message,\s*|\bIconName\s*\?\?\s*)""([^""{]+)""")]
+	[GeneratedRegex(@"(?:\bSymbol\s*=\s*|\bItem\(|\bShowNotification\(message,\s*|\bIconName\s*\?\?\s*)""([^""{]+)""")]
 	private static partial Regex SymbolUse();
 
 	// The icon a plugin asks for in its metadata
@@ -39,7 +39,7 @@ public partial class IconSmokeTests
 			.Where(path => !path.Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin"))
 			.SelectMany(path => SymbolUse().Matches(File.ReadAllText(path)).Select(m => (File: Path.GetFileName(path), Symbol: m.Groups[1].Value)))
 			.ToList();
-		used.Select(use => use.File).Should().Contain(["MainWindow.axaml", "PluginSettingsPageWindows.axaml", "TrayIconService.cs", "NotificationService.cs", "WorkSuggestionOrchestrator.cs"]);
+		used.Select(use => use.File).Should().Contain(["MainWindow.axaml", "PluginSettingsPageWindows.axaml", "TrayMenu.cs", "NotificationService.cs", "WorkSuggestionOrchestrator.cs"]);
 
 		used.Where(use => !Icon.Symbols.Contains(use.Symbol, StringComparer.OrdinalIgnoreCase))
 			.Select(use => $"{use.Symbol} ({use.File})")

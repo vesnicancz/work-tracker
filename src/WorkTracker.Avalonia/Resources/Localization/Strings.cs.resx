@@ -421,8 +421,20 @@ Popis: {1}
   <data name="TrayOpenPanel" xml:space="preserve">
     <value>Otevřít rychlý panel</value>
   </data>
-  <data name="TrayStopWork" xml:space="preserve">
-    <value>Zastavit práci</value>
+  <data name="TrayStopTicket" xml:space="preserve">
+    <value>Zastavit {0} · {1}</value>
+  </data>
+  <data name="TrayStopWorkRunning" xml:space="preserve">
+    <value>Zastavit práci · {0}</value>
+  </data>
+  <data name="TrayNewEntry" xml:space="preserve">
+    <value>Nový záznam…</value>
+  </data>
+  <data name="TrayMoreFavorites" xml:space="preserve">
+    <value>Další oblíbené</value>
+  </data>
+  <data name="TrayFavoriteTemplate" xml:space="preserve">
+    <value>{0}…</value>
   </data>
   <data name="TrayOpenDialogError" xml:space="preserve">
     <value>Nepodařilo se otevřít dialog záznamu práce: {0}</value>
