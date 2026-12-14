@@ -415,9 +415,6 @@ Time: {2}</value>
   <data name="TrayTooltip" xml:space="preserve">
     <value>WorkTracker</value>
   </data>
-  <data name="TrayTooltipActive" xml:space="preserve">
-    <value>WorkTracker - Tracking active</value>
-  </data>
   <data name="TrayTooltipScheduled" xml:space="preserve">
     <value>WorkTracker - In progress until {0}</value>
   </data>

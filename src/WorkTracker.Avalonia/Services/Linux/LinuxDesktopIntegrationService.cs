@@ -199,12 +199,6 @@ public sealed class LinuxDesktopIntegrationService : IDesktopIntegrationService
 		var directory = Path.Combine(_iconsDirectory, "hicolor", $"{size}x{size}", "apps");
 		var path = Path.Combine(directory, $"{DesktopEntry.AppId}.png");
 
-		// The icon never changes for a given app id, so an existing file is already the right one.
-		if (File.Exists(path))
-		{
-			return false;
-		}
-
 		var scaled = Scale(source, size);
 
 		// Scaling needs the rendering platform; where that is unavailable an unscaled icon in the
@@ -213,6 +207,13 @@ public sealed class LinuxDesktopIntegrationService : IDesktopIntegrationService
 		if (scaled.Length == 0)
 		{
 			scaled = source.ToArray();
+		}
+
+		// A file left by a version with another icon is replaced; the same one is left alone, so the
+		// desktop's caches are not refreshed at every start.
+		if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(scaled))
+		{
+			return false;
 		}
 
 		Directory.CreateDirectory(directory);

@@ -29,7 +29,7 @@ raw_version=$3
 
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd "$script_dir/../.." && pwd)
-icon_source=$repo_root/resources/app-ico.png
+icon_source=$repo_root/resources/app-ico-macos.png
 plist_template=$script_dir/Info.plist
 entitlements=$script_dir/entitlements.plist
 

@@ -7,6 +7,7 @@ public static class AppIconProvider
 {
 	private const string AppIconResource = "app-ico.ico";
 	private const string AppImageResource = "app-ico.png";
+	private const string MacOSAppImageResource = "app-ico-macos.png";
 	private const string TrayInactiveIconResource = "app-ico-inactive.ico";
 	private const string TrayActiveIconResource = "app-ico-active.ico";
 	private const string TrayInactiveTemplateResource = "tray-inactive-template.png";
@@ -24,9 +25,11 @@ public static class AppIconProvider
 
 	/// <summary>
 	/// The application icon as a picture, for a page that shows it larger than a window icon. Decoded
-	/// at a size that stays sharp on a high-density display.
+	/// at a size that stays sharp on a high-density display. On macOS it is the icon of the Dock, on
+	/// its plate.
 	/// </summary>
-	public static Bitmap? AppImage => _appImage ??= LoadBitmap(AppImageResource, 256);
+	public static Bitmap? AppImage =>
+		_appImage ??= LoadBitmap(OperatingSystem.IsMacOS() ? MacOSAppImageResource : AppImageResource, 256);
 
 	/// <summary>
 	/// The icon in the notification area on Windows and Linux.

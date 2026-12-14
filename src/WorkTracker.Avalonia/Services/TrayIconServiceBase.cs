@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Avalonia.Views;
@@ -16,9 +17,13 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 {
 	private readonly IActionFeedbackService _actionFeedback;
 	private readonly MainViewModel _viewModel;
+	private readonly TimeProvider _timeProvider;
+	private readonly DispatcherTimer _clockTimer = new();
 	private readonly CancellationTokenSource _cts = new();
 	private TrayFlyoutWindow? _flyout;
 	private bool _isInitialized;
+
+	private const int MaxToolTipLabelLength = 60;
 
 	protected TrayIconServiceBase(
 		IDialogService dialogService,
@@ -28,6 +33,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
 		MainViewModel viewModel,
+		TimeProvider timeProvider,
 		ILogger logger)
 	{
 		DialogService = dialogService;
@@ -37,7 +43,9 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 		_actionFeedback = actionFeedback;
 		MainWindowAccessor = mainWindowAccessor;
 		_viewModel = viewModel;
+		_timeProvider = timeProvider;
 		Logger = logger;
+		_clockTimer.Tick += (_, _) => ShowWorkState();
 	}
 
 	protected IDialogService DialogService { get; }
@@ -75,14 +83,57 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	}
 
 	/// <summary>
-	/// Scheduled work in progress, such as a meeting, counts as work too.
+	/// How long the current work has been going on, null when there is none.
 	/// </summary>
-	protected string ToolTipText =>
-		WorklogStateService.ScheduledWork?.EndTime is { } scheduledEnd
-			? LocalizationService.GetFormattedString("TrayTooltipScheduled", scheduledEnd.ToString("HH:mm"))
-			: WorklogStateService.IsWorking
-				? LocalizationService["TrayTooltipActive"]
-				: LocalizationService["TrayTooltip"];
+	protected TimeSpan? Elapsed
+	{
+		get
+		{
+			if (WorklogStateService.CurrentWork is not { } work)
+			{
+				return null;
+			}
+
+			var now = _timeProvider.GetLocalNow().DateTime;
+			return now > work.StartTime ? now - work.StartTime : TimeSpan.Zero;
+		}
+	}
+
+	/// <summary>
+	/// Scheduled work in progress, such as a meeting, says when it ends; other work says what it is
+	/// and how long it has been going on.
+	/// </summary>
+	protected string ToolTipText
+	{
+		get
+		{
+			if (WorklogStateService.ScheduledWork?.EndTime is { } scheduledEnd)
+			{
+				return LocalizationService.GetFormattedString("TrayTooltipScheduled", scheduledEnd.ToString("HH:mm"));
+			}
+
+			var name = LocalizationService["TrayTooltip"];
+			return WorklogStateService.CurrentWork is { } work && Elapsed is { } elapsed
+				? RunningToolTip(name, work, elapsed)
+				: name;
+		}
+	}
+
+	/// <summary>
+	/// The tooltip of running work: the ticket, or the description of work without one, and the time
+	/// so far. The description is cut short, the notification area of Windows shows 127 characters at most.
+	/// </summary>
+	internal static string RunningToolTip(string name, WorkEntry work, TimeSpan elapsed)
+	{
+		var label = string.IsNullOrWhiteSpace(work.TicketId) ? work.Description?.Trim() : work.TicketId;
+		if (label is { Length: > MaxToolTipLabelLength })
+		{
+			label = label[..MaxToolTipLabelLength].TrimEnd() + "…";
+		}
+
+		var time = DurationFormatter.FormatHoursMinutes(elapsed);
+		return string.IsNullOrEmpty(label) ? $"{name} · {time}" : $"{name} · {label} · {time}";
+	}
 
 	/// <summary>
 	/// What a click on the icon opens. Linux has no panel, so there it is always the window. On macOS
@@ -114,7 +165,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 		CreateIcon();
 
 		WorklogStateService.CurrentWorkChanged += OnCurrentWorkChanged;
-		UpdateWorkState();
+		ShowWorkState();
 
 		LocalizationService.PropertyChanged += OnLocalizationChanged;
 
@@ -139,6 +190,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 
 		WorklogStateService.CurrentWorkChanged -= OnCurrentWorkChanged;
 		LocalizationService.PropertyChanged -= OnLocalizationChanged;
+		_clockTimer.Stop();
 		_cts.Cancel();
 		_cts.Dispose();
 		_flyout?.Close();
@@ -150,7 +202,10 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	/// <summary>Puts the icon on screen.</summary>
 	protected abstract void CreateIcon();
 
-	/// <summary>Shows whether work is running, in the icon, its tooltip and wherever else it matters.</summary>
+	/// <summary>
+	/// Shows whether work is running, in the icon, its tooltip and wherever else it matters. Called
+	/// again at every minute of running work, for the time so far.
+	/// </summary>
 	protected abstract void UpdateWorkState();
 
 	protected abstract void DisposeIcon();
@@ -161,6 +216,26 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	protected virtual void RefreshTexts()
 	{
 		UpdateWorkState();
+	}
+
+	/// <summary>
+	/// Shows the state of the work, and comes back when its next minute begins.
+	/// </summary>
+	private void ShowWorkState()
+	{
+		_clockTimer.Stop();
+		if (IsDisposed)
+		{
+			return;
+		}
+
+		UpdateWorkState();
+
+		if (Elapsed is { } elapsed)
+		{
+			_clockTimer.Interval = TimeSpan.FromMinutes(1) - TimeSpan.FromTicks(elapsed.Ticks % TimeSpan.TicksPerMinute);
+			_clockTimer.Start();
+		}
 	}
 
 	/// <summary>
@@ -224,7 +299,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 
 	private void OnCurrentWorkChanged(object? sender, WorkEntry? currentWork)
 	{
-		UpdateWorkState();
+		ShowWorkState();
 	}
 
 	/// <summary>

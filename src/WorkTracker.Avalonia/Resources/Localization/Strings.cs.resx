@@ -415,9 +415,6 @@ Popis: {1}
   <data name="TrayTooltip" xml:space="preserve">
     <value>WorkTracker</value>
   </data>
-  <data name="TrayTooltipActive" xml:space="preserve">
-    <value>WorkTracker - Sledování aktivní</value>
-  </data>
   <data name="TrayTooltipScheduled" xml:space="preserve">
     <value>WorkTracker - Probíhá do {0}</value>
   </data>

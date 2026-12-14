@@ -35,8 +35,9 @@ public sealed class TrayIconService : TrayIconServiceBase
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
 		MainViewModel viewModel,
+		TimeProvider timeProvider,
 		ILogger<TrayIconService> logger)
-		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, viewModel, logger)
+		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, viewModel, timeProvider, logger)
 	{
 	}
 

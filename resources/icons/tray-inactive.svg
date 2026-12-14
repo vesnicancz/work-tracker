@@ -5,7 +5,7 @@
       <circle cx="46" cy="46" r="20" fill="#000000"/>
     </mask>
   </defs>
-  <image xlink:href="app.svg" width="64" height="64" mask="url(#badge-gap)"/>
+  <image xlink:href="glyph.svg" x="1.92" y="0.92" width="60.16" height="60.16" mask="url(#badge-gap)"/>
   <circle cx="46" cy="46" r="17" fill="#6E7681"/>
   <rect x="38.5" y="37.5" width="5.5" height="17" rx="1" fill="#FFFFFF"/>
   <rect x="48" y="37.5" width="5.5" height="17" rx="1" fill="#FFFFFF"/>
