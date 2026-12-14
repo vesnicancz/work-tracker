@@ -1847,7 +1847,7 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Grid ColumnDefinitions="Auto,Auto" Background="Transparent">
-                    <Grid Name="SwitchAreaGrid" Grid.ColumnSpan="2" TemplatedControl.IsTemplateFocusTarget="True" />
+                    <Grid Name="SwitchAreaGrid" Grid.ColumnSpan="2" />
                     <Panel Name="Texts" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
                         <ContentPresenter Name="PART_OffContentPresenter"
                                           HorizontalAlignment="Right"
@@ -1872,6 +1872,10 @@
                 </Grid>
             </ControlTemplate>
         </Setter>
+    </Style>
+    <!-- The keyboard focus goes around the switch and its text; a style, so macOS can draw it around the switch -->
+    <Style Selector="ToggleSwitch.setting /template/ Grid#SwitchAreaGrid">
+        <Setter Property="TemplatedControl.IsTemplateFocusTarget" Value="True" />
     </Style>
     <Style Selector="ToggleSwitch.setting /template/ Border#OuterBorder">
         <Setter Property="Width" Value="40" />
