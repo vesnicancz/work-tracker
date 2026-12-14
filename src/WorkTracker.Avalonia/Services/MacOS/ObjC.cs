@@ -23,6 +23,13 @@ internal static class ObjC
 	}
 
 	[StructLayout(LayoutKind.Sequential)]
+	public struct NSPoint
+	{
+		public double X;
+		public double Y;
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
 	public struct NSRect
 	{
 		public double X;
@@ -87,6 +94,9 @@ internal static class ObjC
 	public static extern void Send(IntPtr receiver, IntPtr selector, NSSize argument);
 
 	[DllImport(Library, EntryPoint = "objc_msgSend")]
+	public static extern void Send(IntPtr receiver, IntPtr selector, NSRect argument);
+
+	[DllImport(Library, EntryPoint = "objc_msgSend")]
 	public static extern void SendInteger(IntPtr receiver, IntPtr selector, long argument);
 
 	[DllImport(Library, EntryPoint = "objc_msgSend")]
@@ -111,6 +121,23 @@ internal static class ObjC
 		}
 
 		SendRectX64(out var result, receiver, selector);
+		return result;
+	}
+
+	[DllImport(Library, EntryPoint = "objc_msgSend")]
+	private static extern NSRect SendRectArm64(IntPtr receiver, IntPtr selector, NSRect argument);
+
+	[DllImport(Library, EntryPoint = "objc_msgSend_stret")]
+	private static extern void SendRectX64(out NSRect result, IntPtr receiver, IntPtr selector, NSRect argument);
+
+	public static NSRect SendRect(IntPtr receiver, IntPtr selector, NSRect argument)
+	{
+		if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
+		{
+			return SendRectArm64(receiver, selector, argument);
+		}
+
+		SendRectX64(out var result, receiver, selector, argument);
 		return result;
 	}
 

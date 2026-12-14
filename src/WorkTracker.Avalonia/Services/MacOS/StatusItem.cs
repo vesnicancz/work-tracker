@@ -7,6 +7,7 @@ namespace WorkTracker.Avalonia.Services.MacOS;
 
 /// <summary>
 /// An item in the menu bar: an <c>NSStatusItem</c> with a template image, a tooltip and a click.
+/// An overlay can add to the image what a template cannot carry: a color.
 /// <para>
 /// Avalonia's <c>TrayIcon</c> on macOS can only open a native menu: it raises no click and does not
 /// tell where its icon is. A panel under the icon needs both, so the item is created here through the
@@ -22,6 +23,7 @@ internal sealed class StatusItem : IDisposable
 {
 	private const string TargetClassName = "WorkTrackerStatusItemTarget";
 	private const string ActionSelectorName = "statusItemClicked:";
+	private const string OverlayClassName = "WorkTrackerStatusItemOverlay";
 
 	// NSVariableStatusItemLength: the item is as wide as its image.
 	private const double VariableLength = -1;
@@ -50,6 +52,12 @@ internal sealed class StatusItem : IDisposable
 	private static readonly ActionHandler s_actionHandler = OnAction;
 	private static readonly Lazy<IntPtr> s_targetClass = new(RegisterTargetClass);
 
+	[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+	private delegate IntPtr HitTestHandler(IntPtr self, IntPtr selector, ObjC.NSPoint point);
+
+	private static readonly HitTestHandler s_hitTestHandler = (_, _, _) => IntPtr.Zero;
+	private static readonly Lazy<IntPtr> s_overlayClass = new(RegisterOverlayClass);
+
 	// Main thread only, like everything else here.
 	private static readonly Dictionary<IntPtr, StatusItem> s_itemsByTarget = new();
 
@@ -57,6 +65,7 @@ internal sealed class StatusItem : IDisposable
 	private IntPtr _item;
 	private IntPtr _button;
 	private IntPtr _target;
+	private IntPtr _overlay;
 
 	/// <summary>
 	/// Adds the item to the right end of the menu bar, still without an image.
@@ -153,6 +162,94 @@ internal sealed class StatusItem : IDisposable
 	public void SetImage(byte[] png)
 	{
 		var pool = ObjC.objc_autoreleasePoolPush();
+		try
+		{
+			var image = CreateImage(png);
+			if (image == IntPtr.Zero)
+			{
+				return;
+			}
+
+			ObjC.Send(image, ObjC.Selector("setTemplate:"), true);
+
+			// The button keeps its own reference.
+			ObjC.Send(_button, ObjC.Selector("setImage:"), image);
+			ObjC.Send(image, ObjC.Selector("release"));
+		}
+		finally
+		{
+			ObjC.objc_autoreleasePoolPop(pool);
+		}
+	}
+
+	/// <summary>
+	/// Draws <paramref name="png"/> over the image in its own colors; null takes it away. It is as
+	/// large as the image, so what it shows lands where it is drawn in the PNG.
+	/// </summary>
+	public void SetOverlay(byte[]? png)
+	{
+		if (png == null)
+		{
+			if (_overlay != IntPtr.Zero)
+			{
+				ObjC.Send(_overlay, ObjC.Selector("setHidden:"), true);
+			}
+
+			return;
+		}
+
+		var pool = ObjC.objc_autoreleasePoolPush();
+		try
+		{
+			var image = CreateImage(png);
+			if (image == IntPtr.Zero)
+			{
+				return;
+			}
+
+			if (_overlay == IntPtr.Zero)
+			{
+				_overlay = ObjC.Send(ObjC.Send(s_overlayClass.Value, ObjC.Selector("alloc")), ObjC.Selector("init"));
+				ObjC.Send(_button, ObjC.Selector("addSubview:"), _overlay);
+			}
+
+			ObjC.Send(_overlay, ObjC.Selector("setImage:"), image);
+			ObjC.Send(image, ObjC.Selector("release"));
+			ObjC.Send(_overlay, ObjC.Selector("setHidden:"), false);
+		}
+		finally
+		{
+			ObjC.objc_autoreleasePoolPop(pool);
+		}
+
+		AlignOverlay();
+	}
+
+	/// <summary>
+	/// Moves the overlay onto the image. A title next to the image moves it, and the status bar lays
+	/// the button out on the run loop, so this is worth calling again once the run loop had its turn.
+	/// </summary>
+	public void AlignOverlay()
+	{
+		if (_overlay == IntPtr.Zero || _button == IntPtr.Zero)
+		{
+			return;
+		}
+
+		var bounds = ObjC.SendRect(_button, ObjC.Selector("bounds"));
+		var imageRect = ObjC.SendRect(ObjC.Send(_button, ObjC.Selector("cell")), ObjC.Selector("imageRectForBounds:"), bounds);
+		if (imageRect.Width > 0 && imageRect.Height > 0)
+		{
+			ObjC.Send(_overlay, ObjC.Selector("setFrame:"), imageRect);
+		}
+	}
+
+	/// <summary>
+	/// An image of the height the menu bar shows, owned by the caller; zero when
+	/// <paramref name="png"/> cannot be decoded. Needs an autorelease pool around it.
+	/// </summary>
+	private IntPtr CreateImage(byte[] png)
+	{
 		var bytes = GCHandle.Alloc(png, GCHandleType.Pinned);
 		try
 		{
@@ -162,22 +259,17 @@ internal sealed class StatusItem : IDisposable
 			if (image == IntPtr.Zero)
 			{
 				_logger.LogWarning("The menu bar image could not be decoded");
-				return;
+				return IntPtr.Zero;
 			}
 
 			var size = ObjC.SendSize(image, ObjC.Selector("size"));
 			var width = size.Height > 0 ? Math.Round(size.Width * ImageHeight / size.Height) : ImageHeight;
 			ObjC.Send(image, ObjC.Selector("setSize:"), new ObjC.NSSize { Width = width, Height = ImageHeight });
-			ObjC.Send(image, ObjC.Selector("setTemplate:"), true);
-
-			// The button keeps its own reference.
-			ObjC.Send(_button, ObjC.Selector("setImage:"), image);
-			ObjC.Send(image, ObjC.Selector("release"));
+			return image;
 		}
 		finally
 		{
 			bytes.Free();
-			ObjC.objc_autoreleasePoolPop(pool);
 		}
 	}
 
@@ -216,6 +308,13 @@ internal sealed class StatusItem : IDisposable
 
 		s_itemsByTarget.Remove(_target);
 		ObjC.Send(_button, ObjC.Selector("setTarget:"), IntPtr.Zero);
+
+		if (_overlay != IntPtr.Zero)
+		{
+			ObjC.Send(_overlay, ObjC.Selector("removeFromSuperview"));
+			ObjC.Send(_overlay, ObjC.Selector("release"));
+			_overlay = IntPtr.Zero;
+		}
 
 		var pool = ObjC.objc_autoreleasePoolPush();
 		try
@@ -256,6 +355,29 @@ internal sealed class StatusItem : IDisposable
 
 		ObjC.objc_registerClassPair(targetClass);
 		return targetClass;
+	}
+
+	/// <summary>
+	/// An <c>NSImageView</c> subclass that a click passes through (<c>hitTest:</c> returns nil), so
+	/// the button under it gets every click on its image.
+	/// </summary>
+	private static IntPtr RegisterOverlayClass()
+	{
+		var overlayClass = ObjC.objc_allocateClassPair(ObjC.Class("NSImageView"), OverlayClassName, 0);
+		if (overlayClass == IntPtr.Zero)
+		{
+			// Registered already in this process
+			return ObjC.Class(OverlayClassName);
+		}
+
+		if (!ObjC.class_addMethod(
+				overlayClass, ObjC.Selector("hitTest:"), Marshal.GetFunctionPointerForDelegate(s_hitTestHandler), "@@:{CGPoint=dd}"))
+		{
+			throw new InvalidOperationException($"Could not add hitTest: to {OverlayClassName}.");
+		}
+
+		ObjC.objc_registerClassPair(overlayClass);
+		return overlayClass;
 	}
 
 	private static void OnAction(IntPtr self, IntPtr selector, IntPtr sender)

@@ -91,11 +91,21 @@ internal static class Program
 		Check($"the title reads back (is '{Title(item)}')", Title(item) == "0:42");
 		RunLoop(seconds: 1);
 		var widthWithTitle = item.Frame?.Width ?? 0;
+
+		item.SetOverlay(AppIconProvider.GetTrayDotPng() ?? throw new ProbeFailure("the dot image is missing"));
+		var overlay = Overlay(item);
+		Check("the overlay is a subview of the button", overlay != IntPtr.Zero && ObjC.Send(overlay, ObjC.Selector("superview")) == Button(item));
+		CheckOverlayCoversTheImage(item, "next to a title");
+		Check("a click passes through the overlay", ObjC.Send(overlay, ObjC.Selector("hitTest:"), 1.0, 1.0) == IntPtr.Zero);
 		item.SetTitle(string.Empty);
 		Check($"an empty title reads back (is '{Title(item)}')", Title(item) == string.Empty);
 
 		// The status bar lays the item out on the run loop
 		RunLoop(seconds: 1);
+		item.AlignOverlay();
+		CheckOverlayCoversTheImage(item, "without a title");
+		item.SetOverlay(null);
+		Check("taking the overlay away hides it", SendBool(overlay, ObjC.Selector("isHidden")));
 		var frame = item.Frame;
 		Check($"the title makes the item wider ({widthWithTitle} against {frame?.Width})", widthWithTitle > (frame?.Width ?? 0));
 		Console.WriteLine($"frame: {frame}");
@@ -128,6 +138,7 @@ internal static class Program
 
 		item.Dispose();
 		Check("dispose lets go of the button", Button(item) == IntPtr.Zero && item.Frame == null);
+		Check("dispose lets go of the overlay", Overlay(item) == IntPtr.Zero);
 		item.Dispose();
 		Check("a second dispose does nothing", true);
 	}
@@ -147,6 +158,36 @@ internal static class Program
 		var field = typeof(StatusItem).GetField("_button", BindingFlags.Instance | BindingFlags.NonPublic)
 			?? throw new ProbeFailure("StatusItem no longer keeps its button in _button");
 		return (IntPtr)field.GetValue(item)!;
+	}
+
+	/// <summary>
+	/// The view that draws the colored dot over the image, zero until there is one.
+	/// </summary>
+	[SupportedOSPlatform("macos")]
+	private static IntPtr Overlay(StatusItem item)
+	{
+		var field = typeof(StatusItem).GetField("_overlay", BindingFlags.Instance | BindingFlags.NonPublic)
+			?? throw new ProbeFailure("StatusItem no longer keeps its overlay in _overlay");
+		return (IntPtr)field.GetValue(item)!;
+	}
+
+	/// <summary>
+	/// The overlay has the size of the image and lies inside the button.
+	/// </summary>
+	[SupportedOSPlatform("macos")]
+	private static void CheckOverlayCoversTheImage(StatusItem item, string when)
+	{
+		var overlay = ObjC.SendRect(Overlay(item), ObjC.Selector("frame"));
+		var bounds = ObjC.SendRect(Button(item), ObjC.Selector("bounds"));
+		var image = ObjC.SendSize(ObjC.Send(Button(item), ObjC.Selector("image")), ObjC.Selector("size"));
+		Console.WriteLine(
+			$"overlay {when}: {overlay.X},{overlay.Y} {overlay.Width}x{overlay.Height} in a button of {bounds.Width}x{bounds.Height}");
+		Check(
+			$"the overlay {when} is as large as the image ({overlay.Width}x{overlay.Height} against {image.Width}x{image.Height})",
+			Math.Abs(overlay.Width - image.Width) < 0.5 && Math.Abs(overlay.Height - image.Height) < 0.5);
+		Check(
+			$"the overlay {when} lies inside the button",
+			overlay.X >= 0 && overlay.Y >= 0 && overlay.X + overlay.Width <= bounds.Width + 0.5 && overlay.Y + overlay.Height <= bounds.Height + 0.5);
 	}
 
 	[SupportedOSPlatform("macos")]
