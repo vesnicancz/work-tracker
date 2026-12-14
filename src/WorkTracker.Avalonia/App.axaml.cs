@@ -371,6 +371,7 @@ public partial class App : global::Avalonia.Application
 		services.AddSingleton<IHotkeyService, HotkeyService>();
 		services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
 		services.AddSingleton<IClipboardService, ClipboardService>();
+		services.AddSingleton<IFileManagerService, FileManagerService>();
 
 		services.AddSingleton<MainViewModel>();
 		services.AddTransient<WorkEntryEditViewModel>();

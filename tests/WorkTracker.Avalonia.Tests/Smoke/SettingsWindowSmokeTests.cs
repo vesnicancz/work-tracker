@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using WorkTracker.Application;
 using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
@@ -48,6 +49,7 @@ public class SettingsWindowSmokeTests
 		public Mock<ISettingsOrchestrator> Orchestrator { get; } = new();
 
 		public Mock<IClipboardService> Clipboard { get; } = new();
+		public Mock<IFileManagerService> FileManager { get; } = new();
 
 		/// <summary>
 		/// Every setting, autostart change and plugin the view model asked to store, in order.
@@ -88,7 +90,9 @@ public class SettingsWindowSmokeTests
 				localization,
 				new Mock<IAppearanceService>().Object,
 				Clipboard.Object,
-				TimeProvider.System);
+				TimeProvider.System,
+				FileManager.Object,
+				new DatabaseLocation("worktracker.db"));
 		}
 	}
 
@@ -534,71 +538,29 @@ public class SettingsWindowSmokeTests
 		return VisiblePages(window).Single();
 	}
 
-	private static bool OnlyOn(Control control, string platformClass) =>
-		control.GetSelfAndVisualAncestors().OfType<Control>().Any(ancestor => ancestor.Classes.Contains(platformClass));
-
-	private static List<string?> Keys(ScrollViewer page, Func<Border, bool> which) =>
-		page.GetVisualDescendants().OfType<Border>()
-			.Where(key => key.Classes.Contains("keycap") && which(key))
-			.Select(key => (key.Child as TextBlock)?.Text)
-			.ToList();
-
-	/// <summary>
-	/// Each look shows the keys of its own platform. The other look cannot be loaded over the running
-	/// one (the running one keeps hiding its counterpart's parts), so its keys are checked by the class
-	/// that shows them there.
-	/// </summary>
 	[Fact]
-	public Task About_Keycaps_AreNamedAsOnThePlatformOfTheLook() => InWindow((window, _) =>
+	public Task About_Links_OpenTheProjectPages() => InWindow((window, viewModel) =>
 	{
-		string?[] windows = ["Ctrl", "Shift", "W", "Enter"];
-		string?[] mac = ["⌃", "⇧", "W", "↩"];
 		var page = AboutPage(window);
 
-		Keys(page, key => key.IsEffectivelyVisible).Should().Equal(RunsTheMacLook ? mac : windows);
-		Keys(page, key => OnlyOn(key, "winOnly")).Should().Equal(windows);
-		Keys(page, key => OnlyOn(key, "macOnly")).Should().Equal(mac);
+		page.GetVisualDescendants().OfType<HyperlinkButton>()
+			.Where(link => link.IsEffectivelyVisible)
+			.Select(link => link.NavigateUri)
+			.Should().Equal(AboutInfo.UserGuideUri, viewModel.About.ReleaseNotesUri, viewModel.About.ReportBugUri, AboutInfo.RepositoryUri);
 	});
 
 	[Fact]
-	public Task About_VersionLine_WrapsAfterASeparatorBesideCopy_WhenItDoesNotFit() => InWindow((window, _) =>
-	{
-		if (RunsTheMacLook)
-		{
-			// There the buttons are under the text
-			return;
-		}
-
-		var page = AboutPage(window);
-		var card = page.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("aboutApp"));
-		var line = card.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Parent is StackPanel { } panel
-			&& panel.Classes.Contains("versionLine") && text.IsEffectivelyVisible);
-		var copy = card.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("copyVersion"));
-
-		// Too narrow for the line, wide enough for each of its parts
-		card.Width = 640;
-		window.UpdateLayout();
-
-		var text = line.Text!;
-		var rows = line.TextLayout.TextLines;
-		rows.Should().HaveCountGreaterThan(1);
-		rows.SkipLast(1).Select(row => text.Substring(row.FirstTextSourceIndex, row.Length))
-			.Should().OnlyContain(row => row.EndsWith("· \u200B"));
-		var right = line.TranslatePoint(new Point(line.Bounds.Width, 0), card)!.Value.X;
-		var left = copy.TranslatePoint(new Point(0, 0), card)!.Value.X;
-		right.Should().BeLessThanOrEqualTo(left);
-	});
-
-	[Fact]
-	public Task About_UserGuide_IsOneLinkToTheGuide_OnEachLook() => InWindow((window, _) =>
+	public Task About_Open_ShowsTheDataFolderInTheFileManager() => InWindow((window, _, context) =>
 	{
 		var page = AboutPage(window);
-		var links = page.GetVisualDescendants().OfType<HyperlinkButton>().ToList();
+		var open = page.GetVisualDescendants().OfType<Button>().First(button => button.IsEffectivelyVisible
+			&& button.CommandParameter is DataLocation);
+		var center = open.TranslatePoint(new Point(open.Bounds.Width / 2, open.Bounds.Height / 2), window)!.Value;
 
-		links.Should().OnlyContain(link => link.NavigateUri == AboutInfo.UserGuideUri);
-		links.Where(link => link.IsEffectivelyVisible).Should().ContainSingle();
-		links.Should().ContainSingle(link => OnlyOn(link, "winOnly"));
-		links.Should().ContainSingle(link => OnlyOn(link, "macOnly"));
+		window.MouseDown(center, MouseButton.Left);
+		window.MouseUp(center, MouseButton.Left);
+
+		context.FileManager.Verify(f => f.Reveal(WorkTrackerPaths.AppDataDirectory), Times.Once);
 	});
 
 	[Fact]

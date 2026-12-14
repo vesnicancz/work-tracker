@@ -89,9 +89,7 @@
             <!-- Behind the title and the tabs -->
             <SolidColorBrush x:Key="SettingsBarBackground" Color="#F5F6F6F8" />
             <SolidColorBrush x:Key="SwitchOffBackground" Color="#DCDCE0" />
-            <!-- A key of a shortcut. The strip of links under a card is unused here: the page has buttons instead -->
-            <SolidColorBrush x:Key="KeycapBackground" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="KeycapBorder" Color="#24000000" />
+            <!-- The footer of a card -->
             <SolidColorBrush x:Key="CardFooterBackground" Color="Transparent" />
 
             <!-- Flyout of the notification area: the tint over the blur, and the background where the system has none -->
@@ -183,8 +181,6 @@
             <SolidColorBrush x:Key="SettingsBackground" Color="#1E1E21" />
             <SolidColorBrush x:Key="SettingsBarBackground" Color="#FA28282C" />
             <SolidColorBrush x:Key="SwitchOffBackground" Color="#2EFFFFFF" />
-            <SolidColorBrush x:Key="KeycapBackground" Color="#1AFFFFFF" />
-            <SolidColorBrush x:Key="KeycapBorder" Color="#29FFFFFF" />
             <SolidColorBrush x:Key="CardFooterBackground" Color="Transparent" />
 
             <!-- Flyout of the notification area: the tint over the blur, and the background where the system has none -->

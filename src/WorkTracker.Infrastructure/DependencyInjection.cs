@@ -64,6 +64,7 @@ public static class DependencyInjection
 		services.AddTransient<IUnitOfWorkFactory, UnitOfWorkFactory>();
 
 		services.AddSingleton<IWorkDataChangeDetector>(new DatabaseFileChangeDetector(dbPath));
+		services.AddSingleton(new DatabaseLocation(dbPath));
 
 		// Secure storage — secrets stored in native OS credential store
 		// (Windows Credential Manager / macOS Keychain / Linux libsecret)

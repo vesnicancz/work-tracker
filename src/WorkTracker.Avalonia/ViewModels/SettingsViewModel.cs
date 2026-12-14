@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Application;
 using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
@@ -35,7 +36,9 @@ public class SettingsViewModel : ViewModelBase
 		ILocalizationService localization,
 		IAppearanceService appearanceService,
 		IClipboardService clipboard,
-		TimeProvider timeProvider)
+		TimeProvider timeProvider,
+		IFileManagerService fileManager,
+		DatabaseLocation database)
 	{
 		_orchestrator = orchestrator;
 		_logger = logger;
@@ -78,7 +81,7 @@ public class SettingsViewModel : ViewModelBase
 		};
 		var clipboardCopy = new ClipboardCopy(clipboard, timeProvider, logger);
 		Plugins = new PluginSettingsViewModel(orchestrator, localization, clipboardCopy, logger);
-		About = new AboutSettingsViewModel(AboutInfo.Current, localization, clipboardCopy);
+		About = new AboutSettingsViewModel(AboutInfo.Current, DataLocations.Current(database), localization, clipboardCopy, fileManager);
 	}
 
 	public AppearanceSettingsViewModel Appearance { get; }

@@ -11,12 +11,32 @@ public sealed record AboutInfo(string AppVersion, string Runtime, string Operati
 {
 	public const string ProductName = "WorkTracker";
 
-	private const string RepositoryUrl = "https://github.com/vesnicancz/work-tracker";
+	private const string RepositoryHost = "github.com/vesnicancz/work-tracker";
+	private const string RepositoryUrl = $"https://{RepositoryHost}";
 
 	/// <summary>
 	/// The user guide on the default branch, where it describes the released application.
 	/// </summary>
 	public static Uri UserGuideUri { get; } = new($"{RepositoryUrl}/blob/master/docs/user-guide.md");
+
+	public static Uri RepositoryUri { get; } = new(RepositoryUrl);
+
+	/// <summary>
+	/// The repository as the page writes it, without the scheme.
+	/// </summary>
+	public static string RepositoryName => RepositoryHost;
+
+	/// <summary>
+	/// The release of this version. Published builds come from a tag of the version; a build of
+	/// the development has none, and the page of the release is not found.
+	/// </summary>
+	public Uri ReleaseNotesUri => new($"{RepositoryUrl}/releases/tag/v{AppVersion}");
+
+	/// <summary>
+	/// A new issue with <see cref="CopyLine"/> under room for the description: the version and the
+	/// system only, nothing about the user or their data.
+	/// </summary>
+	public Uri ReportBugUri => new($"{RepositoryUrl}/issues/new?body={Uri.EscapeDataString($"\n\n---\n{CopyLine}")}");
 
 	/// <summary>
 	/// The application as it runs.

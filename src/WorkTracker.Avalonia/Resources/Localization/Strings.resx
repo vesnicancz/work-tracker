@@ -557,48 +557,6 @@ Time: {2}</value>
   <data name="About" xml:space="preserve">
     <value>About</value>
   </data>
-  <data name="KeyboardShortcuts" xml:space="preserve">
-    <value>Keyboard Shortcuts</value>
-  </data>
-  <data name="AboutGlobalHotkey" xml:space="preserve">
-    <value>New work entry</value>
-  </data>
-  <data name="AboutGlobalHotkeyDesc" xml:space="preserve">
-    <value>Global shortcut, works even while the window is hidden</value>
-  </data>
-  <data name="AboutEnterKeyDesc" xml:space="preserve">
-    <value>Start tracking from the input field</value>
-  </data>
-  <data name="QuickReference" xml:space="preserve">
-    <value>Quick Reference</value>
-  </data>
-  <data name="AboutStartTracking" xml:space="preserve">
-    <value>Start tracking</value>
-  </data>
-  <data name="AboutStartTrackingDesc" xml:space="preserve">
-    <value>Type a ticket, a description or both and press Enter</value>
-  </data>
-  <data name="AboutJiraFormat" xml:space="preserve">
-    <value>Jira ticket format</value>
-  </data>
-  <data name="AboutJiraFormatDesc" xml:space="preserve">
-    <value>PROJ-123 at the start of the input is detected automatically</value>
-  </data>
-  <data name="AboutFavoritesDesc" xml:space="preserve">
-    <value>Quick-start frequent tasks from the notification area menu</value>
-  </data>
-  <data name="AboutSubmitWorklogs" xml:space="preserve">
-    <value>Submit worklogs</value>
-  </data>
-  <data name="AboutSubmitWorklogsDesc" xml:space="preserve">
-    <value>Send a single day or a whole week to Tempo or another connected service</value>
-  </data>
-  <data name="AboutSystemTray" xml:space="preserve">
-    <value>Notification area</value>
-  </data>
-  <data name="AboutSystemTrayDesc" xml:space="preserve">
-    <value>Start and stop tracking from the notification area icon, even while the window is hidden</value>
-  </data>
   <data name="VersionFormat" xml:space="preserve">
     <value>Version {0}</value>
   </data>
@@ -611,8 +569,44 @@ Time: {2}</value>
   <data name="UserGuide" xml:space="preserve">
     <value>User guide</value>
   </data>
-  <data name="RelatedLinks" xml:space="preserve">
-    <value>Related links</value>
+  <data name="DataSection" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="DataFolder" xml:space="preserve">
+    <value>Data folder</value>
+  </data>
+  <data name="DatabaseFile" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="Logs" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ShowInFileManager" xml:space="preserve">
+    <value>Show in the file manager</value>
+  </data>
+  <data name="ShowInFinder" xml:space="preserve">
+    <value>Show in Finder</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>Links</value>
+  </data>
+  <data name="WhatsNew" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="ReleaseNotesDescription" xml:space="preserve">
+    <value>Changes in version {0}</value>
+  </data>
+  <data name="ReportBug" xml:space="preserve">
+    <value>Report a bug</value>
+  </data>
+  <data name="ReportBugDescription" xml:space="preserve">
+    <value>Opens GitHub with the version and the system filled in</value>
+  </data>
+  <data name="SourceCode" xml:space="preserve">
+    <value>Source code</value>
   </data>
 
   <!-- Suggestions -->
