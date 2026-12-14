@@ -15,9 +15,22 @@ public partial class MainWindow : Window
 	private ITrayIconService? _trayIconService;
 	private ISettingsService? _settingsService;
 
+	/// <summary>
+	/// Shows the grey shapes of the content when the start takes a while; a quick one never shows them.
+	/// </summary>
+	private readonly DispatcherTimer _startupSkeletonTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
+
 	public MainWindow()
 	{
 		InitializeComponent();
+
+		_startupSkeletonTimer.Tick += (_, _) =>
+		{
+			_startupSkeletonTimer.Stop();
+			StartupSidebar.IsVisible = true;
+			StartupContent.IsVisible = true;
+		};
+		_startupSkeletonTimer.Start();
 
 		Closing += OnWindowClosing;
 		// Subscribed here rather than in OnOpened: the window is shown and hidden repeatedly
@@ -83,8 +96,10 @@ public partial class MainWindow : Window
 		_trayIconService = trayIconService;
 		_settingsService = settingsService;
 
-		// Swap loading indicator for main content
-		LoadingPanel.IsVisible = false;
+		// Swap the shapes shown while starting for the content
+		_startupSkeletonTimer.Stop();
+		StartupSidebar.IsVisible = false;
+		StartupContent.IsVisible = false;
 		Sidebar.IsVisible = true;
 		ContentLayer.IsVisible = true;
 

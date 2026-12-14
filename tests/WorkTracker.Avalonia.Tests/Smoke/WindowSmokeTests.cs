@@ -200,7 +200,8 @@ public class WindowSmokeTests
 		window.Initialize(viewModel, tray.Object, harness.Settings.Object);
 
 		window.IsVisible.Should().BeFalse();
-		window.FindControl<ProgressBar>("LoadingPanel")!.IsVisible.Should().BeFalse();
+		window.FindControl<Grid>("StartupSidebar")!.IsVisible.Should().BeFalse();
+		window.FindControl<Border>("StartupContent")!.IsVisible.Should().BeFalse();
 		window.FindControl<Grid>("Sidebar")!.IsVisible.Should().BeTrue();
 		window.FindControl<Border>("ContentLayer")!.IsVisible.Should().BeTrue();
 		window.FindControl<StackPanel>("NotificationHost").Should().NotBeNull();

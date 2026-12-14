@@ -1,8 +1,10 @@
 using System.ComponentModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using WorkTracker.Application.Common;
 using WorkTracker.Application.Services;
@@ -842,6 +844,49 @@ public class MainViewModelTests
 		vm.CanSuggestOnEmptyDay.Should().BeTrue();
 		vm.ShowsTodayLabel.Should().BeFalse();
 		vm.EntriesSummary.Should().Be("NoEntries");
+	});
+
+	[Fact]
+	public Task SlowLoad_ShowsTheLoadingStateAfterTheDelay_UntilTheDayIsLoaded() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		var time = new FakeTimeProvider(new DateTimeOffset(LocalNow, TimeSpan.Zero));
+		time.SetLocalTimeZone(TimeZoneInfo.Utc);
+		harness.Time = time;
+		var load = new TaskCompletionSource<IEnumerable<WorkEntry>>();
+		harness.WorkEntryService
+			.Setup(s => s.GetWorkEntriesByDateAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+			.Returns(load.Task);
+		using var vm = harness.CreateViewModel();
+
+		time.Advance(TimeSpan.FromMilliseconds(299));
+		vm.IsLoading.Should().BeFalse();
+
+		time.Advance(TimeSpan.FromMilliseconds(1));
+		vm.IsLoading.Should().BeTrue();
+		vm.ShowsEntries.Should().BeFalse();
+		vm.ShowsEmptyDay.Should().BeFalse();
+		vm.EntriesSummary.Should().Be("LoadingEntries");
+
+		load.SetResult([]);
+		Dispatcher.UIThread.RunJobs();
+		vm.IsLoading.Should().BeFalse();
+		vm.ShowsEmptyDay.Should().BeTrue();
+	});
+
+	[Fact]
+	public Task QuickLoad_NeverShowsTheLoadingState() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		var time = new FakeTimeProvider(new DateTimeOffset(LocalNow, TimeSpan.Zero));
+		time.SetLocalTimeZone(TimeZoneInfo.Utc);
+		harness.Time = time;
+		using var vm = harness.CreateViewModel();
+
+		time.Advance(TimeSpan.FromSeconds(1));
+
+		vm.IsLoading.Should().BeFalse();
+		vm.ShowsEmptyDay.Should().BeTrue();
 	});
 
 	[Fact]

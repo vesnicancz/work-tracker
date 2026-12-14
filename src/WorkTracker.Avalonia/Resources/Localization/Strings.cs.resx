@@ -925,6 +925,9 @@
   <data name="AddEntryEllipsis" xml:space="preserve">
     <value>Přidat záznam…</value>
   </data>
+  <data name="LoadingEntries" xml:space="preserve">
+    <value>Načítání…</value>
+  </data>
   <data name="EntryCountOne" xml:space="preserve">
     <value>{0} záznam</value>
   </data>

@@ -31,6 +31,11 @@ internal sealed class MainViewModelHarness
 	public Mock<IUiDispatcher> UiDispatcher { get; } = new();
 	public List<WorkEntry> Entries { get; } = new();
 
+	/// <summary>
+	/// The time the view model sees; by default <see cref="LocalNow"/> with real timers.
+	/// </summary>
+	public TimeProvider? Time { get; set; }
+
 	public MainViewModelHarness()
 	{
 		UiDispatcher.Setup(d => d.Post(It.IsAny<Action>())).Callback<Action>(action => action());
@@ -55,6 +60,7 @@ internal sealed class MainViewModelHarness
 		var timeProvider = new Mock<TimeProvider> { CallBase = true };
 		timeProvider.Setup(t => t.GetUtcNow()).Returns(new DateTimeOffset(LocalNow, TimeSpan.Zero));
 		timeProvider.SetupGet(t => t.LocalTimeZone).Returns(TimeZoneInfo.Utc);
+		var time = Time ?? timeProvider.Object;
 
 		return new MainViewModel(
 			WorkEntryService.Object,
@@ -66,7 +72,7 @@ internal sealed class MainViewModelHarness
 			PomodoroService.Object,
 			Settings.Object,
 			Localization.Object,
-			timeProvider.Object,
+			time,
 			UiDispatcher.Object,
 			NullLogger<MainViewModel>.Instance);
 	}

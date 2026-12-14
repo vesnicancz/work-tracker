@@ -362,6 +362,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
   - Běžící záznam poznáš podle zelené tečky u ticketu a tučného popisu.
 - **Den bez záznamů**: místo seznamu je uprostřed, co s tím. Dnes „Na dnešek zatím nic“ s radou, jak začít, a tlačítky **Přidat záznam…** (nový záznam pro zobrazený den) a **Návrhy** (jen s pluginem návrhů). Minulý den „Na tento den nejsou žádné záznamy“ jen s **Přidat záznam…**, budoucí den „Tento den ještě nenastal“ bez tlačítek. Celkový čas „0 min“ je šedý.
 - **Spodní řádek**: počet záznamů („8 záznamů · 1 běží“, bez záznamů „Žádné záznamy“) a celkový čas za den.
+- **Načítání**: když start nebo načtení dne trvá déle než 300 ms (třeba databáze na pomalém disku), jsou místo přehledu dne a seznamu (při startu i místo karty práce) šedé tvary bez animace a spodní řádek říká „Načítání…“. Rychlé načtení je nikdy neukáže, takže okno neproblikne.
 
 Dvojklik na řádek otevře dialog editace záznamu.
 

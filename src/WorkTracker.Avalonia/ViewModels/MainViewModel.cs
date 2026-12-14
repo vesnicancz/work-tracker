@@ -33,6 +33,20 @@ public class MainViewModel : ViewModelBase, IDisposable
 	private readonly IUiDispatcher _uiDispatcher;
 	private readonly ILogger<MainViewModel> _logger;
 	private readonly ITimer _timer;
+
+	/// <summary>
+	/// Shows the loading state when a day takes longer than <see cref="LoadingDelay"/> to load.
+	/// </summary>
+	private readonly ITimer _loadingTimer;
+
+	/// <summary>
+	/// A quicker load never shows the loading state, so it doesn't flash.
+	/// </summary>
+	private static readonly TimeSpan LoadingDelay = TimeSpan.FromMilliseconds(300);
+
+	private int _loadVersion;
+	private bool _isLoadPending;
+	private bool _isLoading;
 	private readonly CancellationTokenSource _cts = new();
 	private bool _disposed;
 	private bool _timerPaused;
@@ -98,6 +112,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		_worklogStateService.WorkEntriesModified += OnWorkEntriesModified;
 
 		_timer = _timeProvider.CreateTimer(_ => _uiDispatcher.Post(OnTimerTick), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+		_loadingTimer = _timeProvider.CreateTimer(_ => _uiDispatcher.Post(OnLoadingDelayElapsed), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
 		StartWorkCommand = new AsyncRelayCommand(StartWorkAsync, CanStartWork);
 		StopWorkCommand = new AsyncRelayCommand(StopWorkAsync, CanStopWork);
@@ -213,6 +228,27 @@ public class MainViewModel : ViewModelBase, IDisposable
 	/// Whether the loaded day has no entries, so the list makes way for what <see cref="EmptyDay"/> offers.
 	/// </summary>
 	public bool IsDayEmpty => _emptyDate != null;
+
+	/// <summary>
+	/// Whether the day has taken a while to load, so its overview and list are shown as grey shapes.
+	/// </summary>
+	public bool IsLoading
+	{
+		get => _isLoading;
+		private set
+		{
+			if (SetProperty(ref _isLoading, value))
+			{
+				OnPropertyChanged(nameof(ShowsEntries));
+				OnPropertyChanged(nameof(ShowsEmptyDay));
+				OnPropertyChanged(nameof(EntriesSummary));
+			}
+		}
+	}
+
+	public bool ShowsEntries => !IsLoading && !IsDayEmpty;
+
+	public bool ShowsEmptyDay => !IsLoading && IsDayEmpty;
 
 	public string? EmptyDayTitle => CurrentEmptyDay is { } day ? _localization[day.TitleKey] : null;
 
@@ -372,6 +408,11 @@ public class MainViewModel : ViewModelBase, IDisposable
 	{
 		get
 		{
+			if (IsLoading)
+			{
+				return _localization["LoadingEntries"];
+			}
+
 			if (WorkEntries.Count == 0)
 			{
 				return _localization["NoEntries"];
@@ -713,6 +754,9 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 	private async Task RefreshWorkEntriesAsync()
 	{
+		var version = ++_loadVersion;
+		_isLoadPending = true;
+		_loadingTimer.Change(LoadingDelay, Timeout.InfiniteTimeSpan);
 		try
 		{
 			_cts.Token.ThrowIfCancellationRequested();
@@ -739,6 +783,24 @@ public class MainViewModel : ViewModelBase, IDisposable
 		{
 			_logger.LogError(ex, "Failed to refresh work entries");
 			_notificationService.ShowError(_localization["FailedToLoadWorkEntries"]);
+		}
+		finally
+		{
+			// A later refresh, for another day, ends the loading itself
+			if (version == _loadVersion && !_disposed)
+			{
+				_isLoadPending = false;
+				_loadingTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+				IsLoading = false;
+			}
+		}
+	}
+
+	private void OnLoadingDelayElapsed()
+	{
+		if (_isLoadPending && !_disposed)
+		{
+			IsLoading = true;
 		}
 	}
 
@@ -987,6 +1049,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 	private void NotifyEmptyDayChanged()
 	{
 		OnPropertyChanged(nameof(IsDayEmpty));
+		OnPropertyChanged(nameof(ShowsEntries));
+		OnPropertyChanged(nameof(ShowsEmptyDay));
 		OnPropertyChanged(nameof(ShowsTodayLabel));
 		OnPropertyChanged(nameof(EmptyDayTitle));
 		OnPropertyChanged(nameof(EmptyDayText));
@@ -1018,6 +1082,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		_cts.Cancel();
 		_cts.Dispose();
 		_timer.Dispose();
+		_loadingTimer.Dispose();
 		_worklogStateService.CurrentWorkChanged -= OnCurrentWorkChanged;
 		_worklogStateService.WorkEntriesModified -= OnWorkEntriesModified;
 		Pomodoro.Dispose();
