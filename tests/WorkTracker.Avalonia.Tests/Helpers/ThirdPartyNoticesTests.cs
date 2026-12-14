@@ -83,8 +83,10 @@ public class ThirdPartyNoticesTests
 	}
 
 	/// <summary>
-	/// The packages that put an assembly, a native library or resources in the output, by name, with
-	/// every version some project restores. Packages that only compile, as analyzers, ship nothing.
+	/// The packages that put an assembly, a native library or resources in the published output, by
+	/// name, with every version some project restores. Packages that only compile, as analyzers, ship
+	/// nothing, and neither does a private reference (<c>PrivateAssets="all"</c>, as EF Core Design for
+	/// the migration tools) with what only it depends on: publishing leaves them out.
 	/// </summary>
 	private static IReadOnlyDictionary<string, IReadOnlyList<Version>> ShippedPackages()
 	{
@@ -96,23 +98,69 @@ public class ThirdPartyNoticesTests
 			File.Exists(assets).Should().BeTrue($"{project} is restored by a build of the solution");
 
 			using var document = JsonDocument.Parse(File.ReadAllText(assets));
+			var frameworks = document.RootElement.GetProperty("project").GetProperty("frameworks");
 			foreach (var target in document.RootElement.GetProperty("targets").EnumerateObject().Where(target => !target.Name.Contains('/')))
 			{
-				foreach (var entry in target.Value.EnumerateObject())
+				var entries = target.Value.EnumerateObject().ToDictionary(
+					entry => entry.Name.Split('/')[0], entry => (Key: entry.Name, entry.Value), StringComparer.OrdinalIgnoreCase);
+				foreach (var name in Published(entries, PublishedReferences(frameworks, target.Name, entries)))
 				{
-					if (entry.Value.GetProperty("type").GetString() != "package" || !Ships(entry.Value))
+					var (key, package) = entries[name];
+					if (package.GetProperty("type").GetString() != "package" || !Ships(package))
 					{
 						continue;
 					}
 
-					var nameAndVersion = entry.Name.Split('/');
-					var versions = packages.TryGetValue(nameAndVersion[0], out var list) ? list : packages[nameAndVersion[0]] = [];
-					versions.Add(Version.Parse(nameAndVersion[1]));
+					var versions = packages.TryGetValue(name, out var list) ? list : packages[name] = [];
+					versions.Add(Version.Parse(key.Split('/')[1]));
 				}
 			}
 		}
 
 		return packages.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<Version>)pair.Value, StringComparer.OrdinalIgnoreCase);
+	}
+
+	/// <summary>
+	/// What the project publishes directly: its package references but the private ones, and the
+	/// projects it references.
+	/// </summary>
+	private static IEnumerable<string> PublishedReferences(
+		JsonElement frameworks, string target, IReadOnlyDictionary<string, (string Key, JsonElement Value)> entries)
+	{
+		var references = frameworks.GetProperty(target).TryGetProperty("dependencies", out var dependencies)
+			? dependencies.EnumerateObject()
+				.Where(dependency => !(dependency.Value.TryGetProperty("suppressParent", out var suppress)
+					&& suppress.GetString()!.Equals("All", StringComparison.OrdinalIgnoreCase)))
+				.Select(dependency => dependency.Name)
+			: [];
+
+		return references.Concat(entries.Where(entry => entry.Value.Value.GetProperty("type").GetString() == "project").Select(entry => entry.Key));
+	}
+
+	/// <summary>
+	/// The references and everything they depend on.
+	/// </summary>
+	private static HashSet<string> Published(IReadOnlyDictionary<string, (string Key, JsonElement Value)> entries, IEnumerable<string> references)
+	{
+		var published = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var pending = new Stack<string>(references);
+		while (pending.TryPop(out var name))
+		{
+			if (!entries.TryGetValue(name, out var entry) || !published.Add(name))
+			{
+				continue;
+			}
+
+			if (entry.Value.TryGetProperty("dependencies", out var dependencies))
+			{
+				foreach (var dependency in dependencies.EnumerateObject())
+				{
+					pending.Push(dependency.Name);
+				}
+			}
+		}
+
+		return published;
 	}
 
 	private static bool Ships(JsonElement package) =>
