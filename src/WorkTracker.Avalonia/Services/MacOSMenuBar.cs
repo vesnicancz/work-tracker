@@ -7,8 +7,9 @@ namespace WorkTracker.Avalonia.Services;
 
 /// <summary>
 /// The menus a macOS application shows in the menu bar: its own menu with About and Settings, and
-/// with a window in front Edit and Window. Without them the application menu offers "About
-/// Avalonia" and the text commands have no place in the menu bar. The titles follow the language.
+/// with a window in front Edit and Window, the main window also File and View with its commands.
+/// Without them the application menu offers "About Avalonia" and the text commands have no place
+/// in the menu bar. The titles follow the language.
 /// </summary>
 public static class MacOSMenuBar
 {
@@ -19,8 +20,22 @@ public static class MacOSMenuBar
 
 	public static void AttachWindowMenus(Window window, ILocalizationService localization)
 	{
-		NativeMenu.SetMenu(window, CreateWindowMenus(window, localization));
+		NativeMenu.SetMenu(window, CreateWindowMenus(window, localization, file: null, view: null));
 	}
+
+	/// <summary>
+	/// The menus of a window with commands of its own, in File and View around Edit.
+	/// </summary>
+	public static void AttachWindowMenus(Window window, ILocalizationService localization, NativeMenu file, NativeMenu view)
+	{
+		NativeMenu.SetMenu(window, CreateWindowMenus(window, localization, file, view));
+	}
+
+	/// <summary>
+	/// An item that runs <paramref name="action"/> on its keys; the menu shows them beside its title.
+	/// </summary>
+	public static NativeMenuItem ShortcutItem(ILocalizationService localization, string key, AppShortcut shortcut, Action action) =>
+		Item(localization, key, action, AppShortcuts.GestureOf(shortcut, DesignPlatform.MacOS));
 
 	/// <summary>
 	/// The start of the application menu; the system's Services, Hide and Quit follow it.
@@ -34,7 +49,7 @@ public static class MacOSMenuBar
 		return menu;
 	}
 
-	internal static NativeMenu CreateWindowMenus(Window window, ILocalizationService localization)
+	internal static NativeMenu CreateWindowMenus(Window window, ILocalizationService localization, NativeMenu? file, NativeMenu? view)
 	{
 		var edit = new NativeMenu();
 		edit.Items.Add(Item(localization, "MenuUndo", () => InTextBox(window, box => box.Undo()), new KeyGesture(Key.Z, KeyModifiers.Meta)));
@@ -59,7 +74,17 @@ public static class MacOSMenuBar
 		windowMenu.Items.Add(Item(localization, "MenuClose", window.Close, new KeyGesture(Key.W, KeyModifiers.Meta)));
 
 		var menu = new NativeMenu();
+		if (file != null)
+		{
+			menu.Items.Add(Submenu(localization, "MenuFile", file));
+		}
+
 		menu.Items.Add(Submenu(localization, "MenuEdit", edit));
+		if (view != null)
+		{
+			menu.Items.Add(Submenu(localization, "MenuView", view));
+		}
+
 		menu.Items.Add(Submenu(localization, "MenuWindow", windowMenu));
 		return menu;
 	}

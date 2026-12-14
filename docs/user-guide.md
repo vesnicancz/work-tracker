@@ -366,7 +366,19 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 
 Dvojklik na řádek otevře dialog editace záznamu.
 
-**Klávesová zkratka:** `Ctrl+Shift+W` pro vytvoření nového work itemu. Na Linuxu ji registruje desktop, viz [Globální zkratka na Linuxu](#globální-zkratka-na-linuxu). Na macOS je to **Control**+Shift+W, viz [Globální zkratka na macOS](#globální-zkratka-na-macos).
+**Zkratky hlavního okna** jsou pevné, jak je zvykem v aplikacích každého systému. Na Windows a Linuxu je ukazují tooltipy tlačítek („Nový záznam (Ctrl+N)“), na macOS nabídky **Soubor** a **Zobrazení** v menu baru (tam je jde změnit v *Nastavení systému → Klávesnice → Klávesové zkratky → Zkratky aplikací*). Dokud je otevřený dialog, nedělají nic.
+
+| Akce | Windows a Linux | macOS |
+|---|---|---|
+| Nový záznam | `Ctrl+N` | `⌘N` |
+| Zastavit práci | `Ctrl+.` | `⇧⌘.` |
+| Návrhy | `Ctrl+L` | `⌘L` |
+| Předchozí / následující den | `Alt+←` / `Alt+→` | `⌘[` / `⌘]` |
+| Dnes | `Ctrl+T` | `⌘T` |
+| Odeslat worklogy | `Ctrl+Shift+S` | `⇧⌘S` |
+| Nastavení | `Ctrl+,` | `⌘,` |
+
+**Globální zkratka:** `Ctrl+Shift+W` pro vytvoření nového work itemu. Na Linuxu ji registruje desktop, viz [Globální zkratka na Linuxu](#globální-zkratka-na-linuxu). Na macOS je to **Control**+Shift+W, viz [Globální zkratka na macOS](#globální-zkratka-na-macos).
 
 ### Globální zkratka na macOS
 

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using System.Windows.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -40,8 +41,81 @@ public partial class MainWindow : Window
 
 		if (OperatingSystem.IsMacOS())
 		{
-			MacOSMenuBar.AttachWindowMenus(this, LocalizationService.Instance);
+			AttachMacMenus(LocalizationService.Instance);
 		}
+		else
+		{
+			// Before a text box can take keys such as Alt+Left
+			AddHandler(KeyDownEvent, OnShortcutKeyDown, RoutingStrategies.Tunnel);
+		}
+	}
+
+	/// <summary>
+	/// The command a shortcut runs.
+	/// </summary>
+	internal static ICommand CommandOf(MainViewModel viewModel, AppShortcut shortcut) => shortcut switch
+	{
+		AppShortcut.NewEntry => viewModel.AddWorkEntryCommand,
+		AppShortcut.StopWork => viewModel.StopWorkCommand,
+		AppShortcut.Suggestions => viewModel.OpenSuggestionsCommand,
+		AppShortcut.PreviousDay => viewModel.PreviousDayCommand,
+		AppShortcut.NextDay => viewModel.NextDayCommand,
+		AppShortcut.Today => viewModel.GoToTodayCommand,
+		AppShortcut.SubmitWorklogs => viewModel.SubmitWorklogCommand,
+		AppShortcut.Settings => viewModel.OpenSettingsCommand,
+		_ => throw new ArgumentOutOfRangeException(nameof(shortcut), shortcut, null)
+	};
+
+	/// <summary>
+	/// Runs the command of a shortcut, not while a dialog covers the window.
+	/// </summary>
+	private bool TryRun(AppShortcut shortcut)
+	{
+		if (DialogHost.IsOpen || DataContext is not MainViewModel viewModel)
+		{
+			return false;
+		}
+
+		var command = CommandOf(viewModel, shortcut);
+		if (!command.CanExecute(null))
+		{
+			return false;
+		}
+
+		command.Execute(null);
+		return true;
+	}
+
+	private void OnShortcutKeyDown(object? sender, KeyEventArgs e)
+	{
+		if (!e.Handled && AppShortcuts.Match(e, PlatformDesign.Current) is { } shortcut && TryRun(shortcut))
+		{
+			e.Handled = true;
+		}
+	}
+
+	/// <summary>
+	/// On macOS the commands and their keys are in the menus of the menu bar, which take the keys.
+	/// </summary>
+	private void AttachMacMenus(ILocalizationService localization)
+	{
+		NativeMenuItem CommandItem(string key, AppShortcut shortcut) =>
+			MacOSMenuBar.ShortcutItem(localization, key, shortcut, () => TryRun(shortcut));
+
+		var file = new NativeMenu();
+		file.Items.Add(CommandItem("MenuNewEntry", AppShortcut.NewEntry));
+		file.Items.Add(CommandItem("StopWork", AppShortcut.StopWork));
+		file.Items.Add(new NativeMenuItemSeparator());
+		file.Items.Add(CommandItem("MenuSubmitWorklogs", AppShortcut.SubmitWorklogs));
+
+		var view = new NativeMenu();
+		view.Items.Add(CommandItem("PreviousDay", AppShortcut.PreviousDay));
+		view.Items.Add(CommandItem("NextDay", AppShortcut.NextDay));
+		view.Items.Add(CommandItem("Today", AppShortcut.Today));
+		view.Items.Add(new NativeMenuItemSeparator());
+		view.Items.Add(CommandItem("Suggestions", AppShortcut.Suggestions));
+
+		MacOSMenuBar.AttachWindowMenus(this, localization, file, view);
 	}
 
 	/// <summary>
