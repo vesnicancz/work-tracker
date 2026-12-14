@@ -4,8 +4,8 @@
              xmlns:services="using:WorkTracker.Avalonia.Services"
              x:Class="WorkTracker.Avalonia.Controls.WindowTitleBar"
              WindowDecorationProperties.ElementRole="TitleBar">
+    <!-- The margin is in the styles, so a platform's style can center the title in the window -->
     <StackPanel Orientation="Horizontal" Spacing="10"
-                Margin="{DynamicResource TitleBarContentMargin}"
                 VerticalAlignment="Center">
         <Image Name="AppIcon" Source="{x:Static services:AppIconProvider.AppImage}" Width="16" Height="16"
                RenderOptions.BitmapInterpolationMode="HighQuality"
