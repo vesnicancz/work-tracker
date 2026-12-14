@@ -652,166 +652,162 @@
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Classes="settingsPage">
 
-                            <!-- The application and the system it runs on. Windows: a card with Copy and the
-                                 links under it, as About in the system settings; macOS: a header with two buttons. -->
-                            <StackPanel Classes="first">
-                                <Border Classes="aboutApp">
-                                    <Grid ColumnDefinitions="Auto,*,Auto">
-                                        <Image Classes="appIcon" Source="{x:Static services:AppIconProvider.AppImage}" />
-                                        <StackPanel Grid.Column="1" Classes="appInfo">
-                                            <TextBlock Classes="appName" Text="{x:Static helpers:AboutInfo.ProductName}" />
-                                            <!-- Windows: one line that wraps after a separator beside Copy; macOS: the system under the version -->
-                                            <StackPanel Classes="versionLine">
-                                                <TextBlock Classes="winOnly"
-                                                           Text="{Binding About.VersionAndSystemText, Converter={x:Static converters:WholePartsConverter.Instance}}" />
-                                                <TextBlock Classes="macOnly" Text="{Binding About.VersionText}" />
-                                                <TextBlock Classes="systemInfo macOnly" Text="{Binding About.SystemText}" />
-                                            </StackPanel>
-                                            <StackPanel Classes="aboutButtons macOnly">
-                                                <HyperlinkButton Classes="settingButton" Theme="{StaticResource {x:Type Button}}"
-                                                                 NavigateUri="{Binding About.UserGuideUri}">
-                                                    <StackPanel Classes="buttonContent">
-                                                        <wt:Icon Symbol="book-open" />
-                                                        <TextBlock Text="{markup:Localize UserGuide}" />
-                                                    </StackPanel>
-                                                </HyperlinkButton>
-                                                <Button Classes="settingButton" Command="{Binding About.CopyVersionInfoCommand}"
-                                                        AutomationProperties.Name="{markup:Localize CopyVersionInfo}">
-                                                    <Panel>
-                                                        <StackPanel Classes="buttonContent" IsVisible="{Binding About.VersionInfoCopy.IsIdle}">
-                                                            <wt:Icon Symbol="copy" />
-                                                            <TextBlock Text="{markup:Localize CopyVersionInfo}" />
-                                                        </StackPanel>
-                                                        <StackPanel Classes="buttonContent copied" IsVisible="{Binding About.VersionInfoCopy.IsCopied}">
-                                                            <wt:Icon Symbol="check" />
-                                                            <TextBlock Text="{markup:Localize Copied}" />
-                                                        </StackPanel>
-                                                        <StackPanel Classes="buttonContent failed" IsVisible="{Binding About.VersionInfoCopy.IsFailed}">
-                                                            <wt:Icon Symbol="warning" />
-                                                            <TextBlock Text="{markup:Localize CopyFailed}" />
-                                                        </StackPanel>
-                                                    </Panel>
-                                                </Button>
-                                            </StackPanel>
+                            <!-- The application and the system it runs on, with Copy on the right as About in the system settings -->
+                            <Border Classes="aboutApp first">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Image Classes="appIcon" Source="{x:Static services:AppIconProvider.AppImage}" />
+                                    <StackPanel Grid.Column="1" Classes="appInfo">
+                                        <TextBlock Classes="appName" Text="{x:Static helpers:AboutInfo.ProductName}" />
+                                        <StackPanel Classes="versionLine">
+                                            <TextBlock Text="{Binding About.VersionText}" />
+                                            <TextBlock Classes="systemInfo" Text="{Binding About.SystemText}" />
                                         </StackPanel>
-                                        <Button Grid.Column="2" Classes="settingButton copyVersion winOnly"
-                                                Command="{Binding About.CopyVersionInfoCommand}"
-                                                AutomationProperties.Name="{markup:Localize CopyVersionInfo}"
-                                                ToolTip.Tip="{markup:Localize CopyVersionInfo}">
-                                            <Panel>
-                                                <StackPanel Classes="buttonContent" IsVisible="{Binding About.VersionInfoCopy.IsIdle}">
-                                                    <wt:Icon Symbol="copy" />
-                                                    <TextBlock Text="{markup:Localize Copy}" />
-                                                </StackPanel>
-                                                <StackPanel Classes="buttonContent copied" IsVisible="{Binding About.VersionInfoCopy.IsCopied}">
-                                                    <wt:Icon Symbol="check" />
-                                                    <TextBlock Text="{markup:Localize Copied}" />
-                                                </StackPanel>
-                                                <StackPanel Classes="buttonContent failed" IsVisible="{Binding About.VersionInfoCopy.IsFailed}">
-                                                    <wt:Icon Symbol="warning" />
-                                                    <TextBlock Text="{markup:Localize CopyFailed}" />
-                                                </StackPanel>
-                                            </Panel>
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                                <Border Classes="aboutLinks winOnly">
-                                    <StackPanel Orientation="Horizontal" Spacing="16">
-                                        <TextBlock Text="{markup:Localize RelatedLinks}" VerticalAlignment="Center" />
-                                        <HyperlinkButton Classes="link" Content="{markup:Localize UserGuide}"
-                                                         NavigateUri="{Binding About.UserGuideUri}" />
                                     </StackPanel>
-                                </Border>
-                            </StackPanel>
+                                    <Button Grid.Column="2" Classes="settingButton copyVersion"
+                                            Command="{Binding About.CopyVersionInfoCommand}"
+                                            AutomationProperties.Name="{markup:Localize CopyVersionInfo}"
+                                            ToolTip.Tip="{markup:Localize CopyVersionInfo}">
+                                        <Panel>
+                                            <!-- Windows says only Copy, as About in the system settings -->
+                                            <StackPanel Classes="buttonContent" IsVisible="{Binding About.VersionInfoCopy.IsIdle}">
+                                                <wt:Icon Symbol="copy" />
+                                                <TextBlock Classes="winOnly" Text="{markup:Localize Copy}" />
+                                                <TextBlock Classes="macOnly" Text="{markup:Localize CopyVersionInfo}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="buttonContent copied" IsVisible="{Binding About.VersionInfoCopy.IsCopied}">
+                                                <wt:Icon Symbol="check" />
+                                                <TextBlock Text="{markup:Localize Copied}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="buttonContent failed" IsVisible="{Binding About.VersionInfoCopy.IsFailed}">
+                                                <wt:Icon Symbol="warning" />
+                                                <TextBlock Text="{markup:Localize CopyFailed}" />
+                                            </StackPanel>
+                                        </Panel>
+                                    </Button>
+                                </Grid>
+                            </Border>
 
-                            <!-- The keys as the platform names them -->
-                            <TextBlock Classes="sectionLabel" Text="{markup:Localize KeyboardShortcuts}" />
-                            <Border Classes="formGroup settings">
+                            <!-- Where the data lies, each shown in the file manager -->
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize DataSection}" />
+                            <Border Classes="formGroup settings joined">
                                 <StackPanel Classes="formRows settings">
                                     <Border Classes="formRow setting">
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
-                                            <wt:Icon Symbol="keyboard" />
+                                            <wt:Icon Symbol="folder" />
                                             <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutGlobalHotkey}" />
-                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutGlobalHotkeyDesc}" />
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize DataFolder}" />
+                                                <TextBlock Classes="pathValue" Text="{Binding About.Locations.DataFolder.Display}" ToolTip.Tip="{Binding About.Locations.DataFolder.Path}" />
                                             </StackPanel>
-                                            <!-- The keys HotkeyService registers -->
-                                            <StackPanel Grid.Column="2" Classes="settingControl keys winOnly">
-                                                <Border Classes="keycap"><TextBlock Text="Ctrl" /></Border>
-                                                <Border Classes="keycap"><TextBlock Text="Shift" /></Border>
-                                                <Border Classes="keycap"><TextBlock Text="W" /></Border>
+                                            <!-- Windows: a button with its name; macOS: an icon button -->
+                                            <Button Grid.Column="2" Classes="settingControl settingButton winOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.DataFolder}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFileManager}"
+                                                    Content="{markup:Localize Open}" />
+                                            <Button Grid.Column="2" Classes="settingControl settingButton reveal macOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.DataFolder}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFinder}"
+                                                    ToolTip.Tip="{markup:Localize ShowInFinder}">
+                                                <wt:Icon Symbol="folder-open" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting" IsVisible="{Binding About.Locations.Database, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="database" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize DatabaseFile}" />
+                                                <TextBlock Classes="pathValue" Text="{Binding About.DatabaseText}" ToolTip.Tip="{Binding About.Locations.Database.Path}" />
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2" Classes="settingControl keys macOnly">
-                                                <Border Classes="keycap"><TextBlock Text="⌃" /></Border>
-                                                <Border Classes="keycap"><TextBlock Text="⇧" /></Border>
-                                                <Border Classes="keycap"><TextBlock Text="W" /></Border>
-                                            </StackPanel>
+                                            <!-- Windows: a button with its name; macOS: an icon button -->
+                                            <Button Grid.Column="2" Classes="settingControl settingButton winOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.Database}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFileManager}"
+                                                    Content="{markup:Localize Open}" />
+                                            <Button Grid.Column="2" Classes="settingControl settingButton reveal macOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.Database}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFinder}"
+                                                    ToolTip.Tip="{markup:Localize ShowInFinder}">
+                                                <wt:Icon Symbol="folder-open" />
+                                            </Button>
                                         </Grid>
                                     </Border>
                                     <Border Classes="formRow setting">
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
-                                            <wt:Icon Symbol="return" />
-                                            <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize AboutEnterKeyDesc}"
-                                                       VerticalAlignment="Center" />
-                                            <StackPanel Grid.Column="2" Classes="settingControl keys winOnly">
-                                                <Border Classes="keycap"><TextBlock Text="Enter" /></Border>
+                                            <wt:Icon Symbol="logs" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize Logs}" />
+                                                <TextBlock Classes="pathValue" Text="{Binding About.Locations.Logs.Display}" ToolTip.Tip="{Binding About.Locations.Logs.Path}" />
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2" Classes="settingControl keys macOnly">
-                                                <Border Classes="keycap"><TextBlock Text="↩" /></Border>
-                                            </StackPanel>
+                                            <!-- Windows: a button with its name; macOS: an icon button -->
+                                            <Button Grid.Column="2" Classes="settingControl settingButton winOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.Logs}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFileManager}"
+                                                    Content="{markup:Localize Open}" />
+                                            <Button Grid.Column="2" Classes="settingControl settingButton reveal macOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.Logs}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFinder}"
+                                                    ToolTip.Tip="{markup:Localize ShowInFinder}">
+                                                <wt:Icon Symbol="folder-open" />
+                                            </Button>
                                         </Grid>
                                     </Border>
                                 </StackPanel>
                             </Border>
 
-                            <!-- One group with a row per feature -->
-                            <TextBlock Classes="sectionLabel" Text="{markup:Localize QuickReference}" />
-                            <Border Classes="formGroup settings joined">
+                            <!-- The project on GitHub; a row opens the browser -->
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize Links}" />
+                            <Border Classes="formGroup settings joined links">
                                 <StackPanel Classes="formRows settings">
-                                    <Border Classes="formRow setting">
-                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
-                                            <wt:Icon Symbol="play" />
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutStartTracking}" />
-                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutStartTrackingDesc}" />
-                                            </StackPanel>
-                                        </Grid>
+                                    <Border Classes="formRow setting link">
+                                        <HyperlinkButton Classes="rowLink" Theme="{StaticResource {x:Type Button}}"
+                                                         NavigateUri="{Binding About.UserGuideUri}">
+                                            <Grid Classes="setting link" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="book-open" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize UserGuide}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="external-link" />
+                                            </Grid>
+                                        </HyperlinkButton>
                                     </Border>
-                                    <Border Classes="formRow setting">
-                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
-                                            <wt:Icon Symbol="ticket" />
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutJiraFormat}" />
-                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutJiraFormatDesc}" />
-                                            </StackPanel>
-                                        </Grid>
+                                    <Border Classes="formRow setting link">
+                                        <HyperlinkButton Classes="rowLink" Theme="{StaticResource {x:Type Button}}"
+                                                         NavigateUri="{Binding About.ReleaseNotesUri}">
+                                            <Grid Classes="setting link" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="whats-new" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize WhatsNew}" />
+                                                    <TextBlock Classes="settingDescription" Text="{Binding About.ReleaseNotesText}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="external-link" />
+                                            </Grid>
+                                        </HyperlinkButton>
                                     </Border>
-                                    <Border Classes="formRow setting">
-                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
-                                            <wt:Icon Symbol="star" />
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize Favorites}" />
-                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutFavoritesDesc}" />
-                                            </StackPanel>
-                                        </Grid>
+                                    <Border Classes="formRow setting link">
+                                        <HyperlinkButton Classes="rowLink" Theme="{StaticResource {x:Type Button}}"
+                                                         NavigateUri="{Binding About.ReportBugUri}">
+                                            <Grid Classes="setting link" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="bug" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize ReportBug}" />
+                                                    <TextBlock Classes="settingDescription" Text="{markup:Localize ReportBugDescription}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="external-link" />
+                                            </Grid>
+                                        </HyperlinkButton>
                                     </Border>
-                                    <Border Classes="formRow setting">
-                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
-                                            <wt:Icon Symbol="send" />
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutSubmitWorklogs}" />
-                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutSubmitWorklogsDesc}" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                    <Border Classes="formRow setting">
-                                        <Grid Classes="overview" ColumnDefinitions="Auto,*">
-                                            <wt:Icon Symbol="timer" />
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AboutSystemTray}" />
-                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AboutSystemTrayDesc}" />
-                                            </StackPanel>
-                                        </Grid>
+                                    <Border Classes="formRow setting link">
+                                        <HyperlinkButton Classes="rowLink" Theme="{StaticResource {x:Type Button}}"
+                                                         NavigateUri="{Binding About.RepositoryUri}">
+                                            <Grid Classes="setting link" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="code" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize SourceCode}" />
+                                                    <TextBlock Classes="settingDescription" Text="{Binding About.RepositoryName}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="external-link" />
+                                            </Grid>
+                                        </HyperlinkButton>
                                     </Border>
                                 </StackPanel>
                             </Border>

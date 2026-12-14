@@ -557,48 +557,6 @@ Popis: {1}
   <data name="About" xml:space="preserve">
     <value>O aplikaci</value>
   </data>
-  <data name="KeyboardShortcuts" xml:space="preserve">
-    <value>Klávesové zkratky</value>
-  </data>
-  <data name="AboutGlobalHotkey" xml:space="preserve">
-    <value>Nový záznam práce</value>
-  </data>
-  <data name="AboutGlobalHotkeyDesc" xml:space="preserve">
-    <value>Globální zkratka, funguje i se skrytým oknem</value>
-  </data>
-  <data name="AboutEnterKeyDesc" xml:space="preserve">
-    <value>Spustit sledování ze vstupního pole</value>
-  </data>
-  <data name="QuickReference" xml:space="preserve">
-    <value>Stručný přehled</value>
-  </data>
-  <data name="AboutStartTracking" xml:space="preserve">
-    <value>Spustit sledování</value>
-  </data>
-  <data name="AboutStartTrackingDesc" xml:space="preserve">
-    <value>Napiš ticket, popis nebo obojí a stiskni Enter</value>
-  </data>
-  <data name="AboutJiraFormat" xml:space="preserve">
-    <value>Formát Jira ticketu</value>
-  </data>
-  <data name="AboutJiraFormatDesc" xml:space="preserve">
-    <value>PROJ-123 na začátku vstupu se rozpozná automaticky</value>
-  </data>
-  <data name="AboutFavoritesDesc" xml:space="preserve">
-    <value>Rychlé spuštění častých úkolů z nabídky v oznamovací oblasti</value>
-  </data>
-  <data name="AboutSubmitWorklogs" xml:space="preserve">
-    <value>Odeslání záznamů</value>
-  </data>
-  <data name="AboutSubmitWorklogsDesc" xml:space="preserve">
-    <value>Odešli jeden den nebo celý týden do Tempa či jiného napojeného systému</value>
-  </data>
-  <data name="AboutSystemTray" xml:space="preserve">
-    <value>Oznamovací oblast</value>
-  </data>
-  <data name="AboutSystemTrayDesc" xml:space="preserve">
-    <value>Z ikony v oznamovací oblasti spustíš a zastavíš sledování, i když je okno skryté</value>
-  </data>
   <data name="VersionFormat" xml:space="preserve">
     <value>Verze {0}</value>
   </data>
@@ -611,8 +569,44 @@ Popis: {1}
   <data name="UserGuide" xml:space="preserve">
     <value>Uživatelská příručka</value>
   </data>
-  <data name="RelatedLinks" xml:space="preserve">
-    <value>Související odkazy</value>
+  <data name="DataSection" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="DataFolder" xml:space="preserve">
+    <value>Datová složka</value>
+  </data>
+  <data name="DatabaseFile" xml:space="preserve">
+    <value>Databáze</value>
+  </data>
+  <data name="Logs" xml:space="preserve">
+    <value>Logy</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Otevřít</value>
+  </data>
+  <data name="ShowInFileManager" xml:space="preserve">
+    <value>Zobrazit ve správci souborů</value>
+  </data>
+  <data name="ShowInFinder" xml:space="preserve">
+    <value>Zobrazit ve Finderu</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>Odkazy</value>
+  </data>
+  <data name="WhatsNew" xml:space="preserve">
+    <value>Co je nového</value>
+  </data>
+  <data name="ReleaseNotesDescription" xml:space="preserve">
+    <value>Seznam změn verze {0}</value>
+  </data>
+  <data name="ReportBug" xml:space="preserve">
+    <value>Nahlásit chybu</value>
+  </data>
+  <data name="ReportBugDescription" xml:space="preserve">
+    <value>Otevře GitHub s vyplněnou verzí a systémem</value>
+  </data>
+  <data name="SourceCode" xml:space="preserve">
+    <value>Zdrojový kód</value>
   </data>
 
   <!-- Suggestions -->

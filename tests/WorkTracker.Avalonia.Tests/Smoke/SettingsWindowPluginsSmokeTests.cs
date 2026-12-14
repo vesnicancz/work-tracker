@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using WorkTracker.Application;
 using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
@@ -65,7 +66,9 @@ internal sealed class PluginsPage
 			localization,
 			new Mock<IAppearanceService>().Object,
 			Clipboard.Object,
-			TimeProvider.System);
+			TimeProvider.System,
+			Mock.Of<IFileManagerService>(),
+			new DatabaseLocation("worktracker.db"));
 		var window = new SettingsWindow { DataContext = viewModel };
 		window.Show();
 

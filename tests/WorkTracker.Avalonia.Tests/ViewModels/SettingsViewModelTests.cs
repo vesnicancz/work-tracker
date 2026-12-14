@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using WorkTracker.Application;
 using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Plugin.Abstractions;
 using WorkTracker.Avalonia.Models;
@@ -81,7 +82,9 @@ public class SettingsViewModelTests
 				Localization.Object,
 				Appearance.Object,
 				new Mock<IClipboardService>().Object,
-				TimeProvider.System);
+				TimeProvider.System,
+				Mock.Of<IFileManagerService>(),
+				new DatabaseLocation("worktracker.db"));
 		}
 	}
 

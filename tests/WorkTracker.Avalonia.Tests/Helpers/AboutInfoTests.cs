@@ -64,4 +64,24 @@ public class AboutInfoTests
 	{
 		AboutInfo.UserGuideUri.Should().Be(new Uri("https://github.com/vesnicancz/work-tracker/blob/master/docs/user-guide.md"));
 	}
+
+	[Fact]
+	public void ReleaseNotes_AreTheReleaseOfTheTagOfTheVersion()
+	{
+		var info = AboutInfo.Create("2.0.0-beta.4", new Version(10, 0, 1), DesignPlatform.Windows, new Version(10, 0, 26100), "Microsoft Windows 10.0.26100", Architecture.X64);
+
+		info.ReleaseNotesUri.Should().Be(new Uri("https://github.com/vesnicancz/work-tracker/releases/tag/v2.0.0-beta.4"));
+	}
+
+	[Fact]
+	public void ReportBug_OpensANewIssueWithTheCopyLineUnderRoomForTheDescription()
+	{
+		var info = AboutInfo.Create("1.6.0", new Version(10, 0, 1), DesignPlatform.Windows, new Version(10, 0, 26100), "Microsoft Windows 10.0.26100", Architecture.X64);
+
+		var uri = info.ReportBugUri;
+
+		uri.GetLeftPart(UriPartial.Path).Should().Be("https://github.com/vesnicancz/work-tracker/issues/new");
+		uri.Query.Should().StartWith("?body=");
+		Uri.UnescapeDataString(uri.Query["?body=".Length..]).Should().Be("\n\n---\nWorkTracker 1.6.0 · .NET 10.0.1 · Windows 11 (build 26100)");
+	}
 }
