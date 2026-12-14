@@ -1,3 +1,4 @@
+using CultureInfo = System.Globalization.CultureInfo;
 using CalendarWeekRule = System.Globalization.CalendarWeekRule;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -7,8 +8,8 @@ using FluentAssertions;
 namespace WorkTracker.Avalonia.Tests.Smoke;
 
 /// <summary>
-/// Week numbers come from the app-wide CalendarDatePicker style, so every picker shows them, and
-/// they are drawn by the theme's CalendarItem template, which a style override could hide.
+/// The calendar's template is the app's own on each platform: it still has to draw the week numbers
+/// (macOS turns them on) and names the days as the culture abbreviates them.
 /// </summary>
 public class CalendarWeekNumbersSmokeTests
 {
@@ -21,14 +22,13 @@ public class CalendarWeekNumbersSmokeTests
 			FirstDayOfWeek = DayOfWeek.Monday,
 			WeekNumberRule = CalendarWeekRule.FirstFourDayWeek,
 			DisplayDate = new DateTime(2026, 1, 15),
+			IsWeekNumberVisible = true,
 		};
 		var window = new Window { Content = picker };
 		window.Show();
 
 		try
 		{
-			picker.IsWeekNumberVisible.Should().BeTrue("the app style turns week numbers on for every picker");
-
 			picker.IsDropDownOpen = true;
 			window.UpdateLayout();
 
@@ -41,13 +41,39 @@ public class CalendarWeekNumbersSmokeTests
 
 			labels.IsVisible.Should().BeTrue();
 			// January 2026 starts on a Thursday, so the first row (from Monday 29 December) is ISO week 1.
-			labels.Children.OfType<ContentControl>().Skip(1).Select(c => c.Content?.ToString())
+			labels.Children.OfType<ContentControl>().Where(label => Grid.GetRow(label) > 0).Select(c => c.Content?.ToString())
 				.Should().StartWith(["1", "2", "3"]);
 		}
 		finally
 		{
 			picker.IsDropDownOpen = false;
 			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task Calendar_NamesTheDaysAsTheCultureAbbreviatesThem() => UiThread.Dispatch(() =>
+	{
+		var culture = CultureInfo.CurrentCulture;
+		CultureInfo.CurrentCulture = new CultureInfo("cs-CZ");
+		var calendar = new Calendar { FirstDayOfWeek = DayOfWeek.Monday, DisplayDate = new DateTime(2026, 12, 9) };
+		var window = new Window { Content = calendar };
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+
+			calendar.GetVisualDescendants().OfType<TextBlock>()
+				.Where(title => title.GetType().Name == "CalendarDayTitle")
+				.OrderBy(Grid.GetColumn)
+				.Select(title => title.Text?.ToLowerInvariant())
+				.Should().Equal("po", "út", "st", "čt", "pá", "so", "ne");
+		}
+		finally
+		{
+			window.Close();
+			CultureInfo.CurrentCulture = culture;
 		}
 	});
 }
