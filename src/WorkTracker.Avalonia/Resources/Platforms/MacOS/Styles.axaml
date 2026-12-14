@@ -1074,6 +1074,113 @@
         <Setter Property="Margin" Value="0,46,0,24" />
     </Style>
 
+    <!-- ===== Messages =====
+         An alert: the icon of the application, with a badge for a warning or an error, then
+         everything centred; buttons of the same width side by side. The destructive button stays
+         plain with a red label. -->
+    <Style Selector="views|AlertView">
+        <Setter Property="Width" Value="280" />
+    </Style>
+    <Style Selector="StackPanel.alertBody">
+        <Setter Property="Margin" Value="20,20,20,16" />
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="Panel.alertAppIcon">
+        <Setter Property="Width" Value="64" />
+        <Setter Property="Height" Value="64" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Panel.alertBadge">
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="0,0,-4,-4" />
+    </Style>
+    <Style Selector="Panel.alertBadge > Ellipse">
+        <Setter Property="Stroke" Value="{DynamicResource DialogBackground}" />
+        <Setter Property="StrokeThickness" Value="2" />
+    </Style>
+    <Style Selector="Panel.alertBadge.warning > Ellipse">
+        <Setter Property="Fill" Value="{DynamicResource OvertimeFill}" />
+    </Style>
+    <Style Selector="Panel.alertBadge.error > Ellipse">
+        <Setter Property="Fill" Value="{DynamicResource DangerFill}" />
+    </Style>
+    <Style Selector="Panel.alertBadge > wt|Icon">
+        <Setter Property="Size" Value="13" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.alertTitle">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="StackPanel.alertNotice">
+        <Setter Property="Spacing" Value="2" />
+    </Style>
+    <Style Selector="StackPanel.alertNotice > TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+    <Style Selector="SelectableTextBlock.alertNoticeValue">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+    <Style Selector="SelectableTextBlock.alertMessage">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="LineHeight" Value="15" />
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.alertDetails">
+        <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="ToggleButton.alertDisclosure">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="ToggleButton.alertDisclosure wt|Icon">
+        <Setter Property="Size" Value="11" />
+    </Style>
+    <Style Selector="Border.alertDetailsBox">
+        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="8,6" />
+    </Style>
+    <Style Selector="SelectableTextBlock.alertDetailsText">
+        <Setter Property="FontSize" Value="10.5" />
+    </Style>
+    <Style Selector="HyperlinkButton.alertCopy">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Grid.dialogFooter.alertFooter">
+        <Setter Property="Margin" Value="16,4,16,16" />
+    </Style>
+    <Style Selector="UniformGrid.alertButtons > Button.dialogButton">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Button.dialogButton.danger">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
+    </Style>
+    <Style Selector="Button.dialogButton.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.dialogButton.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
+    </Style>
+
     <!-- ===== Overlap of a saved entry =====
          A sheet of 520 in the smaller type of macOS -->
     <Style Selector="views|OverlapResolutionView">

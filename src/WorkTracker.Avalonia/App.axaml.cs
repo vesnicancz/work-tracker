@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using WorkTracker.Application;
 using WorkTracker.Application.Plugins;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.Services.Linux;
 using WorkTracker.Avalonia.ViewModels;
@@ -270,35 +271,29 @@ public partial class App : global::Avalonia.Application
 
 	/// <summary>
 	/// Reports a failed bootstrap. A <see cref="DatabaseUnavailableException"/> is recoverable —
-	/// the user can connect the removable drive and try again — so it offers Retry/Close;
-	/// any other failure can only be acknowledged. Returns <c>true</c> when the user chose Retry.
+	/// the user can connect the removable drive and try again — so it offers Retry/Quit;
+	/// any other failure can only end the application. Returns <c>true</c> when the user chose Retry.
 	/// </summary>
 	private static async Task<bool> ShowStartupErrorAsync(
 		IClassicDesktopStyleApplicationLifetime desktop, LocalizationService localization, Exception exception)
 	{
 		var canRetry = exception is DatabaseUnavailableException;
 
-		var (title, message) = exception is DatabaseUnavailableException databaseException
-			? (localization.GetString("DatabaseUnavailableTitle"),
-				localization.GetFormattedString("DatabaseUnavailableMessage", databaseException.DatabasePath))
-			: (localization.GetString("StartupErrorTitle"),
-				localization.GetFormattedString("StartupErrorMessage", exception.Message));
-
-		var errorWindow = new MessageBoxWindow(title, message,
-			canRetry ? MessageBoxButtons.RetryClose : MessageBoxButtons.Ok);
+		var viewModel = new AlertViewModel(exception is DatabaseUnavailableException databaseException
+			? Alerts.DatabaseUnavailable(databaseException.DatabasePath, localization)
+			: Alerts.StartupFailure(exception, localization));
+		var errorWindow = new AlertWindow(viewModel);
 
 		if (desktop.MainWindow is { IsVisible: true } ownerWindow)
 		{
 			await errorWindow.ShowDialog(ownerWindow);
-			return errorWindow.Result && canRetry;
+			return viewModel.DialogResult && canRetry;
 		}
 
 		// Started minimized — the error window is the only window on screen. The lifetime runs in
 		// OnExplicitShutdown, so closing it for a retry cannot end the application.
 		try
 		{
-			// Without an owner the dialog defaults would hide it off-centre and off the taskbar
-			errorWindow.WindowStartupLocation = WindowStartupLocation.CenterScreen;
 			errorWindow.ShowInTaskbar = true;
 			desktop.MainWindow = errorWindow;
 
@@ -308,7 +303,7 @@ public partial class App : global::Avalonia.Application
 			errorWindow.Activate();
 			await closed.Task;
 
-			return errorWindow.Result && canRetry;
+			return viewModel.DialogResult && canRetry;
 		}
 		finally
 		{

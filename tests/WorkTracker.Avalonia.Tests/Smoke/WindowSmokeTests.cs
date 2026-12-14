@@ -7,7 +7,9 @@ using Avalonia.VisualTree;
 using FluentAssertions;
 using Moq;
 using WorkTracker.Avalonia.Controls;
+using Avalonia.Threading;
 using WorkTracker.Avalonia.Tests.ViewModels;
+using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Tests.Common.Builders;
 using WorkTracker.Avalonia.Models;
@@ -308,84 +310,35 @@ public class WindowSmokeTests
 	}
 
 	[Fact]
-	public Task MessageBoxWindow_CanBeConstructedAndShown() => UiThread.Dispatch(() =>
+	public Task AlertWindow_CanBeConstructedAndShown() => UiThread.Dispatch(() =>
 	{
-		var window = new MessageBoxWindow("Title", "Message");
+		var window = new AlertWindow(new AlertViewModel(new Alert("Title", "Message", AlertKind.Error, "OK", Details: "Details")));
 
 		window.Show();
 		window.Close();
 	});
 
 	[Theory]
-	[InlineData(MessageBoxButtons.Ok, "OkPanel")]
-	[InlineData(MessageBoxButtons.YesNo, "YesNoPanel")]
-	[InlineData(MessageBoxButtons.RetryClose, "RetryPanel")]
-	public Task MessageBoxWindow_ShowsOnlyThePanelForTheRequestedButtons(MessageBoxButtons buttons, string expectedPanel)
+	[InlineData(AlertKind.Error, null, Key.Enter, true)]
+	[InlineData(AlertKind.Error, null, Key.Escape, false)]
+	[InlineData(AlertKind.Warning, "Quit", Key.Enter, true)]
+	[InlineData(AlertKind.Warning, "Quit", Key.Escape, false)]
+	[InlineData(AlertKind.Destructive, "Cancel", Key.Enter, false)]
+	[InlineData(AlertKind.Destructive, "Cancel", Key.Escape, false)]
+	public Task AlertWindow_EnterAndEscape_AnswerIt(AlertKind kind, string? cancel, Key key, bool expected)
 		=> UiThread.Dispatch(() =>
 		{
-			var window = new MessageBoxWindow("Title", "Message", buttons);
-			window.Show();
-
-			try
-			{
-				foreach (var panelName in new[] { "OkPanel", "YesNoPanel", "RetryPanel" })
-				{
-					var panel = window.FindControl<StackPanel>(panelName);
-					panel.Should().NotBeNull();
-					panel!.IsVisible.Should().Be(panelName == expectedPanel, $"'{panelName}' visibility for {buttons}");
-				}
-			}
-			finally
-			{
-				window.Close();
-			}
-		});
-
-	[Fact]
-	public Task MessageBoxWindow_RetryButton_ReportsAffirmativeResult() => UiThread.Dispatch(() =>
-	{
-		var window = new MessageBoxWindow("Title", "Message", MessageBoxButtons.RetryClose);
-		window.Show();
-
-		var retryButton = window.FindControl<Button>("RetryButton");
-		retryButton.Should().NotBeNull();
-		retryButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-		window.Result.Should().BeTrue();
-	});
-
-	[Fact]
-	public Task MessageBoxWindow_CloseApplicationButton_ReportsNegativeResult() => UiThread.Dispatch(() =>
-	{
-		var window = new MessageBoxWindow("Title", "Message", MessageBoxButtons.RetryClose);
-		window.Show();
-
-		var closeAppButton = window.FindControl<Button>("CloseAppButton");
-		closeAppButton.Should().NotBeNull();
-		closeAppButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-		window.Result.Should().BeFalse();
-	});
-
-	[Theory]
-	[InlineData(MessageBoxButtons.Ok, Key.Enter, true)]
-	[InlineData(MessageBoxButtons.Ok, Key.Escape, true)]
-	[InlineData(MessageBoxButtons.YesNo, Key.Enter, true)]
-	[InlineData(MessageBoxButtons.YesNo, Key.Escape, false)]
-	[InlineData(MessageBoxButtons.RetryClose, Key.Enter, true)]
-	[InlineData(MessageBoxButtons.RetryClose, Key.Escape, false)]
-	public Task MessageBoxWindow_EnterAndEscape_AnswerIt(MessageBoxButtons buttons, Key key, bool expected)
-		=> UiThread.Dispatch(() =>
-		{
-			var window = new MessageBoxWindow("Title", "Message", buttons);
+			var viewModel = new AlertViewModel(new Alert("Title", "Message", kind, "OK", cancel));
+			var window = new AlertWindow(viewModel);
 			var closed = false;
 			window.Closed += (_, _) => closed = true;
 			window.Show();
+			Dispatcher.UIThread.RunJobs();
 
 			window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null);
 
 			closed.Should().BeTrue();
-			window.Result.Should().Be(expected);
+			viewModel.DialogResult.Should().Be(expected);
 		});
 
 	[Theory]
@@ -405,7 +358,7 @@ public class WindowSmokeTests
 	{
 		InEveryVariant(variant =>
 		{
-			foreach (var window in new Window[] { new MessageBoxWindow("Title", "Message") })
+			foreach (var window in new Window[] { new AlertWindow(new AlertViewModel(new Alert("Title", "Message", AlertKind.Error, "OK", Details: "Details"))) })
 			{
 				window.Show();
 				try

@@ -160,7 +160,7 @@ Co je pro removable média zajištěno:
 
 - **`"Pooling": false`** — bez poolingu se soubor databáze zavírá po každé operaci, takže disk jde bezpečně vysunout i za běhu aplikace (jen ne uprostřed zápisu). S výchozím `"Pooling": true` drží aplikace soubor otevřený po celou dobu běhu a vysunutí by Windows blokovaly.
 - **Journal mode `DELETE`** — aplikace při startu vynucuje rollback journal místo WAL. WAL nechává na disku pomocné soubory `-wal`/`-shm` a na exFAT (bez žurnálování souborového systému) je při náhlém odpojení rizikový.
-- **Opakování pokusu při startu** — když disk při spuštění GUI není připojený, aplikace neskončí, ale zobrazí dialog **Databáze není dostupná** s cestou k databázi a tlačítky **Zkusit znovu** / **Zavřít aplikaci**. Připoj disk a klikni na *Zkusit znovu* — aplikace zopakuje celý start (DI kontejner, migrace, pluginy) bez nutnosti spouštět ji ručně znovu. CLI retry nenabízí — jednorázový příkaz nemá na co čekat — ale vypíše stejnou informaci jako chybovou hlášku a skončí s exit code 1.
+- **Opakování pokusu při startu** — když disk při spuštění GUI není připojený, aplikace neskončí, ale zobrazí dialog **Databázi se nepodařilo otevřít** s cestou k databázi a tlačítky **Zkusit znovu** / **Ukončit**. Připoj disk a klikni na *Zkusit znovu* — aplikace zopakuje celý start (DI kontejner, migrace, pluginy) bez nutnosti spouštět ji ručně znovu. CLI retry nenabízí — jednorázový příkaz nemá na co čekat — ale vypíše stejnou informaci jako chybovou hlášku a skončí s exit code 1.
 
 Omezení:
 
@@ -357,7 +357,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
   - Akce na řádku pod myší a na vybraném řádku:
     - ▶ **Restartovat práci na tomto ticketu** — spustí nový záznam se stejným ticketem a popisem (rychlý restart z historie). U běžícího záznamu se toto tlačítko nezobrazuje.
     - ✎ **Upravit** — otevře dialog editace záznamu.
-    - 🗑 **Smazat** — po potvrzení v dialogu **Potvrdit smazání** záznam odstraní.
+    - 🗑 **Smazat** — po potvrzení v dialogu **Smazat záznam …?** záznam odstraní. Výchozí tlačítko (Enter i Esc) je **Zrušit**.
   - Běžící záznam poznáš podle zelené tečky u ticketu a tučného popisu.
 - **Spodní řádek**: počet záznamů („8 záznamů · 1 běží“) a celkový čas za den.
 
@@ -778,7 +778,7 @@ Když spustíš akci jinde než v hlavním okně, nemusíš její výsledek vid�
 | Plugin externího ovladače, který se nepodařilo spustit, třeba kvůli obsazenému portu | – | vždy |
 | Tray menu: zastavení práce a oblíbená položka | ne, změna je vidět na ikoně | vždy |
 | Tray menu: **Nový záznam** a šablony | ne, otevře se dialog | vždy |
-| Flyout z oznamovací oblasti (Windows) a panel z menu baru (macOS): spuštění, zastavení, oblíbená položka, *Pokračovat* | ne, změna je vidět ve flyoutu | vždy, chybovým oknem |
+| Flyout z oznamovací oblasti (Windows) a panel z menu baru (macOS): spuštění, zastavení, oblíbená položka, *Pokračovat* | ne, změna je vidět ve flyoutu | vždy, chybovou hláškou |
 | Globální zkratka a dialog nového záznamu ze Stream Decku | ne, otevře se dialog | jen v logu |
 
 Když je hlavní okno viditelné a aktivní, ukáže se in‑app toast, jinak OS notifikace. Nová OS notifikace o akci nahradí předchozí, takže se při rychlém mačkání nehromadí.
@@ -855,7 +855,7 @@ Příčina: Běží jiná instance (například CLI ve druhém terminálu), kter
 
 ### Databáze není dostupná (výměnný disk)
 
-Symptomy: při startu GUI se objeví dialog **Databáze není dostupná** s cestou k souboru.
+Symptomy: při startu GUI se objeví dialog **Databázi se nepodařilo otevřít** s cestou k souboru.
 
 Příčina: `Database:Path` míří na disk/mount point, který v tuto chvíli není připojený (flash disk, síťové úložiště), nebo je adresář jen pro čtení.
 

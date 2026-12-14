@@ -316,7 +316,7 @@ Volající (ViewModel, CLI handler) prostě zkontroluje `IsSuccess`:
 var result = await _worklogStateService.StartTrackingAsync(…);
 if (result.IsFailure)
 {
-    await _dialogService.ShowErrorAsync(result.Error);
+    await _dialogService.ShowAlertAsync(Alerts.Failure(_localization["FailedToStartWork"], result, _localization));
     return;
 }
 ```

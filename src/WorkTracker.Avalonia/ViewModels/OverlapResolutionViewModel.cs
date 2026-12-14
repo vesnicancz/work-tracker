@@ -77,7 +77,7 @@ public partial class OverlapResolutionViewModel : ViewModelBase
 	/// "9:00–10:30", or "9:00–now" for an entry still running.
 	/// </summary>
 	internal static string FormatRange(DateTime start, DateTime? end, ILocalizationService localization) =>
-		$"{FormatTime(start)}–{(end is { } value ? FormatTime(value) : localization["OverlapRunning"])}";
+		$"{FormatTime(start)}–{(end is { } value ? FormatTime(value) : localization["TimeNow"])}";
 }
 
 /// <summary>
@@ -92,7 +92,7 @@ public sealed class OverlapAdjustmentRow
 		Description = adjustment.Description;
 
 		var originalRange = OverlapResolutionViewModel.FormatRange(adjustment.OriginalStart, adjustment.OriginalEnd, localization);
-		var originalEnd = adjustment.OriginalEnd is { } end ? OverlapResolutionViewModel.FormatTime(end) : localization["OverlapRunning"];
+		var originalEnd = adjustment.OriginalEnd is { } end ? OverlapResolutionViewModel.FormatTime(end) : localization["TimeNow"];
 		(Symbol, Detail, DetailEmphasis, Verb) = adjustment.Kind switch
 		{
 			OverlapAdjustmentKind.TrimEnd => ("trim",

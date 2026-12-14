@@ -36,7 +36,7 @@ public class OverlapResolutionViewModelTests
 		one.NewEntryLabel.Should().Be("NEW-1");
 		one.NewEntryIsTicket.Should().BeTrue();
 		one.IntroText.Should().Be(" OverlapIntroOne(10:00–11:00)");
-		two.IntroText.Should().Be(" OverlapIntroMany(10:00–OverlapRunning|2)");
+		two.IntroText.Should().Be(" OverlapIntroMany(10:00–TimeNow|2)");
 	}
 
 	[Fact]
