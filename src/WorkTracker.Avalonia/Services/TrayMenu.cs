@@ -49,8 +49,9 @@ internal sealed class TrayMenu
 	private const double IconStrokeThickness = 1.5;
 
 	// Stop is a smaller square than the outlined one of the icon set, filled and without an outline,
-	// in the 24×24 grid
-	private static readonly Geometry s_stopGeometry = new RectangleGeometry(new Rect(5, 5, 14, 14), 2.5, 2.5);
+	// in the 24×24 grid. A geometry belongs to the thread that made it, so it is not kept in a static.
+	private static readonly Rect StopSquare = new(5, 5, 14, 14);
+	private const double StopSquareRadius = 2.5;
 
 	private static readonly Color LinuxIconColor = Color.FromRgb(0x80, 0x80, 0x80);
 
@@ -321,7 +322,7 @@ internal sealed class TrayMenu
 				var brush = new SolidColorBrush(color);
 				if (isStop)
 				{
-					context.DrawGeometry(brush, null, s_stopGeometry);
+					context.DrawGeometry(brush, null, new RectangleGeometry(StopSquare, StopSquareRadius, StopSquareRadius));
 				}
 				else
 				{
