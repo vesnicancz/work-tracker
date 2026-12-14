@@ -1094,7 +1094,7 @@
         <Setter Property="FontSize" Value="11" />
     </Style>
     <Style Selector="wt|OverlapTimeline.overlapRow">
-        <Setter Property="RowHeight" Value="20" />
+        <Setter Property="RowHeight" Value="28" />
         <Setter Property="LabelFontSize" Value="10" />
     </Style>
     <Style Selector="wt|OverlapTimeline.overlapHours">
