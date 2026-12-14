@@ -14,7 +14,7 @@ namespace WorkTracker.Avalonia.Views;
 /// The work suggestions dropped down from the toolbar of the main window. The keys reach it on the
 /// way down, so the arrows move the selection from the search field too: ↑/↓ move it, Enter picks,
 /// ←/→ switch the source unless there is text in the field for the caret to move in, and Esc asks
-/// to close.
+/// to close. Typing anywhere else in a source with a search field goes into the field.
 /// </summary>
 public partial class SuggestionsPopover : UserControl
 {
@@ -32,6 +32,7 @@ public partial class SuggestionsPopover : UserControl
 	{
 		InitializeComponent();
 		AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+		AddHandler(TextInputEvent, OnPreviewTextInput, RoutingStrategies.Tunnel);
 		SuggestionRows.AddHandler(PointerMovedEvent, OnRowPointerMoved, handledEventsToo: true);
 		LayoutUpdated += (_, _) => Fit();
 	}
@@ -119,8 +120,8 @@ public partial class SuggestionsPopover : UserControl
 	}
 
 	/// <summary>
-	/// The first load gives the focus its place. A later switch of the source keeps the focus where
-	/// it is, unless it was in the search field of a source without one.
+	/// The first load gives the focus its place, and so does every switch of the source while the
+	/// focus is in the popover: a source with a search field takes it there, one without into the rows.
 	/// </summary>
 	private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
@@ -129,24 +130,18 @@ public partial class SuggestionsPopover : UserControl
 			return;
 		}
 
-		// Hiding the search field takes the focus away from it
-		var wasInSearch = SearchBox.IsFocused;
 		var wasHere = IsKeyboardFocusWithin;
 
 		// After the bindings have shown the search field or the rows of the new source
 		Dispatcher.UIThread.Post(() =>
 		{
 			// Closed in the meantime
-			if (_viewModel?.SelectedGroup is not { } group || !wasHere || TopLevel.GetTopLevel(this) is not { } topLevel)
+			if (_viewModel?.SelectedGroup == null || !wasHere)
 			{
 				return;
 			}
 
-			var focused = topLevel.FocusManager?.GetFocusedElement();
-			if (ReferenceEquals(focused, this) || (wasInSearch && !group.CanSearch))
-			{
-				FocusInitial();
-			}
+			FocusInitial();
 		}, DispatcherPriority.Loaded);
 	}
 
@@ -186,6 +181,30 @@ public partial class SuggestionsPopover : UserControl
 				e.Handled = true;
 				break;
 		}
+	}
+
+	/// <summary>
+	/// Text typed outside the search field of a source that has one goes into the field, after what
+	/// is there, and the field keeps the focus. Leading spaces are left alone: a row or a button may
+	/// take Space as a press.
+	/// </summary>
+	private void OnPreviewTextInput(object? sender, TextInputEventArgs e)
+	{
+		if (SearchBox.IsFocused || _viewModel?.SelectedGroup is not { CanSearch: true } || string.IsNullOrEmpty(e.Text))
+		{
+			return;
+		}
+
+		var text = SearchBox.Text ?? string.Empty;
+		if ((text.Length == 0 && string.IsNullOrWhiteSpace(e.Text)) || e.Text.Any(char.IsControl))
+		{
+			return;
+		}
+
+		SearchBox.Text = text + e.Text;
+		SearchBox.CaretIndex = SearchBox.Text.Length;
+		SearchBox.Focus();
+		e.Handled = true;
 	}
 
 	private void BringSelectionIntoView()

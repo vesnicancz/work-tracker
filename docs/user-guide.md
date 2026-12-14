@@ -597,7 +597,7 @@ Místo seznamu se může ukázat:
 - **„Žádné návrhy“** — plugin nevrátil žádné položky.
 - **„Nic nenalezeno“** — hledání nic nenašlo. Selhání hledání skončí stejně.
 
-**Klávesnice:** po otevření je kurzor ve vyhledávacím poli, pokud ho zdroj má, jinak v seznamu. `↑` / `↓` posouvá výběr (i z vyhledávacího pole) a na konci seznamu se zastaví, nepřeskočí na druhý konec. `←` / `→` přepíná zdroj, ve vyhledávacím poli jen když je prázdné (s textem posouvá kurzor). `Enter` vybere označený návrh (na tlačítku ho stiskne), `Esc` panel zavře. Najetí myší výběr přesune na řádek pod ní.
+**Klávesnice:** po otevření i po přepnutí zdroje je kurzor ve vyhledávacím poli, pokud ho zdroj má, jinak v seznamu. Psaní mimo pole (třeba po kliknutí do seznamu) jde do pole. `↑` / `↓` posouvá výběr (i z vyhledávacího pole) a na konci seznamu se zastaví, nepřeskočí na druhý konec. `←` / `→` přepíná zdroj, ve vyhledávacím poli jen když je prázdné (s textem posouvá kurzor). `Enter` vybere označený návrh (na tlačítku ho stiskne), `Esc` panel zavře. Najetí myší výběr přesune na řádek pod ní.
 
 **Kliknutí na položku** nebo `Enter` panel zavře a otevře dialog [vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu) s předvyplněnými poli z `WorkSuggestion`:
 
