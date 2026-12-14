@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -363,6 +364,26 @@ public class SettingsWindowSmokeTests
 
 		Descriptions(window).Should().OnlyContain(text => text.IsEffectivelyVisible);
 	});
+
+	/// <summary>
+	/// On macOS the title of the page is in the middle of the window, not of the room right of the
+	/// window buttons that the title bars of other windows keep free.
+	/// </summary>
+	[Fact]
+	public Task MacTitle_IsInTheMiddleOfTheWindow()
+	{
+		Assert.SkipUnless(RunsTheMacLook, "The look of another platform cannot show what the running one hides.");
+
+		return InWindow((window, _) =>
+		{
+			var title = window.GetLogicalDescendants().OfType<WindowTitleBar>()
+				.Single(bar => bar.Classes.Contains("macOnly"))
+				.GetLogicalDescendants().OfType<TextBlock>().Single();
+			var left = title.TranslatePoint(new Point(0, 0), window)!.Value.X;
+
+			(left + title.Bounds.Width / 2).Should().BeApproximately(window.Bounds.Width / 2, 1);
+		});
+	}
 
 	private static bool RunsTheMacLook => PlatformDesign.Current == DesignPlatform.MacOS;
 

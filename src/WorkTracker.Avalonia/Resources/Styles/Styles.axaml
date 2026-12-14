@@ -18,6 +18,9 @@
         <Setter Property="Height" Value="{DynamicResource TitleBarHeight}" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
+    <Style Selector="wt|WindowTitleBar > StackPanel">
+        <Setter Property="Margin" Value="{DynamicResource TitleBarContentMargin}" />
+    </Style>
 
     <!-- The layer the content of a window sits on, above the window's backdrop -->
     <Style Selector="Border.contentLayer">

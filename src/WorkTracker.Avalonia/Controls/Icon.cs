@@ -148,7 +148,6 @@ public class Icon : Control
 	// Logical icon name → Lucide icon
 	private static readonly Dictionary<string, string> Registry = new(StringComparer.OrdinalIgnoreCase)
 	{
-		["app"]           = "clock",
 		["play"]          = "play",
 		["stop"]          = "square",
 		["skip-next"]     = "skip-forward",
