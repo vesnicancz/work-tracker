@@ -1339,6 +1339,25 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="FontFeatures" Value="+tnum" />
     </Style>
+    <!-- The copyright and the license after it, a link in the same small type -->
+    <Style Selector="StackPanel.copyrightLine">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="4" />
+    </Style>
+    <Style Selector="StackPanel.copyrightLine > TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="HyperlinkButton.appLicense">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- The license of WorkTracker in a dialog, as the third-party ones -->
+    <Style Selector="views|AppLicenseView">
+        <Setter Property="Width" Value="660" />
+    </Style>
     <Style Selector="Button.copyVersion">
         <Setter Property="Margin" Value="16,0,0,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -1435,6 +1454,12 @@
         <Setter Property="Height" Value="420" />
         <Setter Property="Padding" Value="24,0" />
     </Style>
+    <!-- One short text: as tall as it is -->
+    <Style Selector="ScrollViewer.licenses.appLicense">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MaxHeight" Value="420" />
+        <Setter Property="Margin" Value="0,0,0,16" />
+    </Style>
     <Style Selector="Expander.license">
         <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
@@ -1457,7 +1482,9 @@
     <Style Selector="HyperlinkButton.licenseLink">
         <Setter Property="Padding" Value="0" />
     </Style>
+    <!-- Selectable, but the dialog opens without a focus frame around the whole text -->
     <Style Selector="SelectableTextBlock.licenseText">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="TextWrapping" Value="Wrap" />

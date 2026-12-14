@@ -544,7 +544,7 @@ public class SettingsWindowSmokeTests
 		var page = AboutPage(window);
 
 		page.GetVisualDescendants().OfType<HyperlinkButton>()
-			.Where(link => link.IsEffectivelyVisible)
+			.Where(link => link.IsEffectivelyVisible && link.NavigateUri != null)
 			.Select(link => link.NavigateUri)
 			.Should().Equal(AboutInfo.UserGuideUri, viewModel.About.ReleaseNotesUri, viewModel.About.ReportBugUri, AboutInfo.RepositoryUri);
 	});
@@ -585,6 +585,23 @@ public class SettingsWindowSmokeTests
 
 		host.IsOpen.Should().BeFalse();
 		window.IsVisible.Should().BeTrue();
+	});
+
+	[Fact]
+	public Task About_License_OpensTheLicenseOfTheApplication() => InWindow((window, _, _) =>
+	{
+		var page = AboutPage(window);
+		var link = page.GetVisualDescendants().OfType<HyperlinkButton>().Single(button => button.IsEffectivelyVisible
+			&& Equals(button.Content, LocalizationService.Instance["MitLicense"]));
+		var center = link.TranslatePoint(new Point(link.Bounds.Width / 2, link.Bounds.Height / 2), window)!.Value;
+
+		window.MouseDown(center, MouseButton.Left);
+		window.MouseUp(center, MouseButton.Left);
+		window.UpdateLayout();
+
+		var host = window.GetVisualDescendants().OfType<DialogHost>().Single();
+		host.Content.Should().BeOfType<AppLicenseView>();
+		host.GetVisualDescendants().OfType<SelectableTextBlock>().Single().Text.Should().Be(AboutInfo.LicenseText);
 	});
 
 	[Fact]

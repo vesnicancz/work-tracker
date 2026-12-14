@@ -614,6 +614,12 @@ Time: {2}</value>
   <data name="ThirdPartyLicensesDescription" xml:space="preserve">
     <value>Avalonia, Lucide, SQLite and more</value>
   </data>
+  <data name="MitLicense" xml:space="preserve">
+    <value>MIT License</value>
+  </data>
+  <data name="AppLicense" xml:space="preserve">
+    <value>WorkTracker license</value>
+  </data>
   <data name="Done" xml:space="preserve">
     <value>Done</value>
   </data>

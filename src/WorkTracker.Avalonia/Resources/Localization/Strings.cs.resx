@@ -614,6 +614,12 @@ Popis: {1}
   <data name="ThirdPartyLicensesDescription" xml:space="preserve">
     <value>Avalonia, Lucide, SQLite a další</value>
   </data>
+  <data name="MitLicense" xml:space="preserve">
+    <value>Licence MIT</value>
+  </data>
+  <data name="AppLicense" xml:space="preserve">
+    <value>Licence aplikace WorkTracker</value>
+  </data>
   <data name="Done" xml:space="preserve">
     <value>Hotovo</value>
   </data>
