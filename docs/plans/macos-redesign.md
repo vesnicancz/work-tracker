@@ -1,6 +1,6 @@
 # macOS nativní vzhled
 
-**Stav:** F9 (ostatní záložky Nastavení) a F10 (ikona aplikace) přidány 2026-12-10, zatím nedodané. Ikona: koncept A (stopky) potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v menu baru a v oznamovací oblasti má při běžící práci tečku vpravo dole, v klidu nic. F7 (denní cíl v přehledu dne) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den. Všechny části *Pořadí dodávky* (viz [windows-redesign.md](windows-redesign.md)) jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z menu baru, kulaté tlačítko stop a akcentový hover v panelu a zvýraznění položky menu baru, dokud je její panel otevřený. Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F12 (dialogy), F13 (stavy hlavního okna) a F14 (klávesové zkratky) přidány 2026-12-14, zatím nedodané; F14 čeká na rozhodnutí o rozsahu (viz tamtéž). F9 (ostatní záložky Nastavení) a F10 (ikona aplikace) přidány 2026-12-10, zatím nedodané. Ikona: koncept A (stopky) potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v menu baru a v oznamovací oblasti má při běžící práci tečku vpravo dole, v klidu nic. F7 (denní cíl v přehledu dne) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den. Všechny části *Pořadí dodávky* (viz [windows-redesign.md](windows-redesign.md)) jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z menu baru, kulaté tlačítko stop a akcentový hover v panelu a zvýraznění položky menu baru, dokud je její panel otevřený. Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude.ai/artifact/7H7qgBVZef2dpZu3MNn7rk. Pro implementaci máš v [`macos-redesign/`](macos-redesign/) totéž ve dvou podobách:
 
@@ -24,6 +24,11 @@ Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude
 | `Settings-Plug-Dark.png` | Nastavení → Pluginy, MCP Server s údaji pro připojení |
 | `Settings-About.png`, `Settings-About-Dark.png` | Nastavení → O aplikaci |
 | `Icon.png` | Ikona aplikace, Dock a menu bar |
+| `Dialogs.png`, `Dialogs-Dark.png` | Dialogy: překryv časů, potvrzení smazání, databáze není dostupná, chyba |
+| `States-Empty.png`, `States-Empty-Dark.png` | Hlavní okno: dnešek bez záznamů, nic neběží |
+| `States-Calendar.png`, `States-Calendar-Dark.png` | Hlavní okno: otevřený kalendář |
+| `States-Loading.png` | Hlavní okno: načítání |
+| `Settings-Keys.png`, `Settings-Keys-Dark.png` | Nastavení → Zkratky |
 
 ## Proč
 
@@ -307,6 +312,59 @@ Podle `Icon.png`. Dnešní ikona (fialový blok s modrou tužkou) nemá tvar ani
 - **Zelená tečka v menu baru** (jako Teams): šablona barvu nést nemůže, takže tečku běžící práce kreslí zeleně druhý obrázek (`tray-active-dot.png`, `#34C759`) položený přes obrázek tlačítka `StatusItem`. Je stejně velký jako šablona a má tečku na stejném místě, o chlup větší, aby tečku šablony pod sebou zakryl; když se nepodaří, zůstane tečka v barvě ikony. Polohu bere z `imageRectForBounds:` a po rozložení lišty se srovná znovu; kliknutí jím prochází na tlačítko. Sonda na macOS v CI hlídá velikost a polohu, vzhled je ověřitelný jen pohledem na Macu.
 - **Zjištění (implementace):** resvg ve vloženém SVG další vložené obrázky nenačte, takže `tray-active.svg` a `tray-inactive.svg` vkládají přímo `glyph.svg` (ne `app.svg`) se stejným zmenšením. Odznak zůstal v dnešní velikosti: menší už v 16 px neukáže trojúhelník ani pauzu. Minutový časovač je v `TrayIconServiceBase`, protože čas v tooltipu ho potřebuje i na Windows a Linuxu. `render.py` kreslí i ikonu Stream Deck pluginu. Na Macu neověřeno.
 - **Testy:** žádné nové pro obrázky; ověřit na Macu Dock (světlý i tmavý), Finder, přepínač aplikací `⌘⇥`, menu bar v obou režimech a ostrost 16 pt.
+
+### F12 — Dialogy (hlášky, potvrzení, překryv)
+
+Podle `Dialogs.png` / `Dialogs-Dark.png`. Nahrazuje `MessageBoxWindow` (dnes jediné okno ve starém stylu). Windows má totéž jako ContentDialog (F12 ve [windows-redesign.md](windows-redesign.md)); ViewModely a texty jsou společné.
+
+- **Mechanismus:** `IDialogService` dostane jednu metodu pro hlášky s popisem (titulek, text, druh *info / varování / chyba / destruktivní potvrzení*, texty tlačítek, volitelné podrobnosti) a samostatný dialog pro překryv. `ShowConfirmationAsync`, `ShowErrorAsync` a spol. se přepíšou na ni, `MessageBoxWindow` se pak odstraní. Hláška nad hlavním oknem je sheet v `DialogHost`, bez hlavního okna (start) samostatné okno.
+- **Alert (macOS):** šířka 272–300, padding 20/16/16, vše na střed: ikona aplikace 64 (u varování a chyby s odznakem 26 px vpravo dole: `triangle-alert` na oranžové, `x` na červené, obrys v barvě alertu), titulek 13 bold, text 11, tlačítka vedle sebe stejně široká (pod sebou, když se nevejdou), primární vpravo akcentové. Destruktivní tlačítko má červený text (`RedText`), výchozí fokus a `Esc` je Zrušit.
+- **Potvrzení smazání:** titulek „Smazat záznam DEMO-151?“ (bez ticketu „Smazat záznam „popis“?“), text „Code review · 9:30–11:10 (1 h 40 min)“ a „Smazání nejde vrátit zpět.“ Tlačítka Zrušit / Smazat. Nahrazuje `ConfirmDeleteMessage` s výčtem Ticket/Popis/Čas.
+- **Překryv časů** (sheet 520, nahrazuje textový `BuildOverlapMessage`):
+  - Titulek „Záznam se překrývá s jinými“ (15 semibold), pod ním 12 px „**CORE-88** 10:30–11:30 zasahuje do 3 záznamů. Po uložení se upraví takto:“ (1 → „do 1 záznamu“).
+  - Časová osa (`role=img`, popis pro čtečku): dva řádky „Teď“ a „Po uložení“, popisky vpravo zarovnané 11 px. Osa od nejdřívějšího dotčeného začátku zaokrouhleného dolů na hodinu po nejpozdější konec nahoru, popisky hodin 10 px. Pruhy 20 px v barvách projektů jako v přehledu dne, ticket 10 px bold uvnitř (ořezaný). Nový záznam v řádku „Teď“ jen čárkovaný obrys 2 px `Orange` bez výplně, v řádku „Po uložení“ plný oranžový. Pod osou legenda „nový záznam CORE-88“.
+  - Seznam úprav ve skupině, řádek na každou `OverlapAdjustment`: dlaždice 22 v barvě projektu s ikonou podle druhu (`scissors` TrimEnd, `move-horizontal` TrimStart, `trash-2` Delete, `split` Split), ticket monospace a popis sekundárně, pod tím 11 px detail („konec 11:10 → **10:30**“, „začátek 11:15 → **11:30**“, „10:45–11:00, celý pod novým záznamem“, „rozdělí se na 9:00–10:30 a 11:30–12:00“), vpravo sloveso („Zkrátí se“, „Posune se“, „Smaže se“, „Rozdělí se“).
+  - Patička: vlevo 11 px „Úpravy nejde vrátit zpět.“, vpravo Zrušit a **Upravit a uložit**. Případ `IsOnlyClosingActiveEntry` dál bez dialogu.
+  - Data pro dialog připraví čistý ViewModel z `OverlapResolutionPlan` a nového záznamu (rozsah osy, pruhy obou řádků, texty řádků) — testovatelné bez UI.
+- **Databáze není dostupná** (při startu, samostatný alert uprostřed obrazovky): titulek „Databázi se nepodařilo otevřít“, text „Soubor není dostupný:“, cesta monospace 10,5 px sekundárně, „Je-li na externím disku, připoj ho a zkus to znovu.“ Tlačítka Ukončit / **Zkusit znovu**. Odkaz „Vybrat jiný soubor databáze…“ z návrhu se nedělá (rozhodnuto 2026-12-14): cestu má jen `Database:Path` v `appsettings.json` a CLI vlastní, takže jiný soubor uložený jen v nastavení GUI by GUI a CLI tiše rozdělil na dvě databáze.
+- **Chyby:** titulek říká, co se nepovedlo („Práci se nepodařilo spustit“ — z dnešních `FailedTo*`), text je lidský a říká, co se stalo s daty. Dva zdroje:
+  - *Neúspěch operace* (`Result` s `ResultError`, dnes `LocalizeError`): jeho přeložený text je už lidský („konec je před začátkem“) a je hlavním textem hlášky, bez podrobností.
+  - *Neočekávaná výjimka* (dnes `FailedTo…: {ex.Message}`): obecný text podle operace, `ex.Message` jen ve sbaleném „Podrobnosti“ (monospace 10,5 v rámečku) s odkazem „Kopírovat podrobnosti“.
+  - Jediné tlačítko OK. Příklad „Worklogy se nepodařilo odeslat … Záznamy zůstaly neodeslané“ z návrhu ukazuje jen vzhled: chyby odesílání ukazuje dialog odeslání (F6) u záznamů, `FailedToSubmitWorklogs` nastane jen při otevírání dialogu.
+- **Testy:** ViewModel překryvu (rozsah osy, všechny čtyři druhy, 1 a více záznamů), výběr textu hlášky pro neúspěch operace a pro výjimku, texty potvrzení smazání s ticketem a bez.
+
+### F13 — Stavy hlavního okna
+
+Podle `States-Empty*.png` (dnešek bez záznamů, nic neběží), `States-Calendar*.png` (otevřený kalendář) a `States-Loading.png` (načítání). Windows v F13 ve [windows-redesign.md](windows-redesign.md).
+
+- **Nic neběží** (karta v sidebaru místo běžící práce): šedá tečka a „Nic neběží“ 12 semibold sekundárně, pod tím 11 px „Naposledy včera 16:30–17:45“ (dnes / včera / datum), ticket monospace akcentem a popis posledního záznamu, tlačítko **Pokračovat** (`play`, výplň `RowHover`) — spustí stejnou práci znovu přes stávající restart záznamu. Bez historie karta jen s „Nic neběží“ a nápovědou „Začni psát do pole Nová práce.“
+- **Prázdný den:**
+  - Přehled dne: „0 min“ sekundární barvou, prázdná osa, čára „teď“ jen dnes. Cíl se podle F7 neukazuje.
+  - Místo tabulky na střed: `calendar-clock` 40 px sekundárně (70 %), titulek 15 semibold, text 12 px max. 380 px, tlačítka „Přidat záznam…“ (nový záznam pro zobrazený den) a „Návrhy“ (jen když je nějaký plugin návrhů).
+  - Texty: dnes „Na dnešek zatím nic“ + „Napiš ticket nebo popis do pole Nová práce a stiskni Enter, spusť oblíbenou položku, nebo přidej záznam zpětně.“; minulý den „Na tento den nejsou žádné záznamy“ + jen Přidat záznam…; budoucí den „Tento den ještě nenastal“ bez tlačítek.
+  - Stavový řádek „Žádné záznamy“ a „Celkem 0 min“.
+- **Načítání** (start, přepnutí dne s pomalou databází): kostry v barvě `TimelineTrack` místo karty běžící práce, přehledu a šesti řádků tabulky, bez spinneru a bez animace. Ukazují se až po 300 ms, aby rychlé načtení neblikalo. Stavový řádek „Načítání…“.
+- **Kalendář** (rozhodnuto 2026-12-14: bez vlastního ovládacího prvku, dokud nebude nezbytný): zůstává dnešní `CalendarDatePicker` / `Calendar` z Avalonie, jen styly a šablona podle návrhu.
+  - Podle návrhu: záhlaví „Prosinec 2026“ 13 semibold a `chevron-left` / `chevron-right`, dny Po–Ne 10 px semibold, den 28×28 kruh (dnes plný akcent s bílým číslem, zvolený den `AccentTint` s `AccentText`, dny jiného měsíce sekundárně 50 %), stín a pozadí popoveru.
+  - Nedělá se, protože to `Calendar` neumí: čísla týdnů, tečky u dnů se záznamy (a s nimi legenda i nový dotaz na dny se záznamy), šipka popoveru a odlišení víkendů, pokud na ně šablona dne nestačí. Tlačítko „Dnes“ zůstává v liště vedle data (už tam je).
+  - Klávesnice a výběr dne zůstávají, jak je `Calendar` má.
+- **Testy:** text „Naposledy …“ (dnes, včera, starší), výběr textu prázdného stavu podle dne.
+
+### F14 — Klávesové zkratky
+
+Podle `Settings-Keys.png` / `Settings-Keys-Dark.png`. Nová záložka **Zkratky** (`keyboard`) mezi Pomodoro a Pluginy; nahrazuje výpis zkratek, který z O aplikaci zmizel. Windows v F14 ve [windows-redesign.md](windows-redesign.md).
+
+- **Otevřené (2026-12-14), před implementací se probere:** Petr chce zkratky podle konvencí systémů. Na macOS jsou zkratky aplikace pevné v nabídkách (mění je Nastavení systému → Klávesnice → Zkratky aplikací) a ve Windows malé aplikace v aplikaci zkratky nepřenastavují (PowerToys jen globální), takže nejspíš: zkratky v aplikaci pevné, ukázané v nabídkách a tooltipech, a přenastavitelné jen globální. Dále: ⌘. pro Zastavit práci koliduje s macOS „⌘. = Zrušit“; na Linuxu přiřazuje globální zkratky desktop přes portál `GlobalShortcuts`, takže nahrávání zkratky v aplikaci tam nedává smysl; konflikt s jinou aplikací spolehlivě hlásí jen Windows (`RegisterHotKey`), Carbon obvykle ne; zamčené Ctrl+, je konvence jen na macOS. Níže je původní návrh.
+
+- **Akce a výchozí zkratky** (macOS / Windows):
+  - *Globální* (fungují i na pozadí, registruje `HotkeyService`): Nový záznam ⌃⇧W / Ctrl+Shift+W; Zastavit nebo pokračovat v práci (nová akce: běží-li práce, zastaví ji, jinak pokračuje v poslední) — bez výchozí; Otevřít panel v menu baru / rychlý panel — bez výchozí; Zobrazit WorkTracker — bez výchozí.
+  - *V aplikaci:* Nový záznam ⌘N / Ctrl+N; Zastavit práci ⌘. / Ctrl+.; Návrhy práce ⌘L / Ctrl+L; Předchozí den ⌘[ / Alt+←; Další den ⌘] / Alt+→; Dnes ⌘T / Ctrl+T; Odeslat worklogy… ⇧⌘S / Ctrl+Shift+S; Nastavení ⌘, / Ctrl+, (zamčená, systémová konvence).
+- **Pole zkratky (macOS):** 132×22, zaoblení 6, zkratka v pořadí ⌃⌥⇧⌘ s mezerami 1 px; prázdné „Nastavit“ terciárně; po najetí křížek 14 px vpravo (odebrat). Klik → nahrávání: akcentový okraj a prstenec, „Stiskni zkratku…“ akcentem; `Esc` zruší, `⌫` zkratku odebere. Zamčená zkratka má čárkovaný okraj a `lock`.
+- **Pravidla:** zkratka musí mít modifikátor (výjimka F1–F12); globální aspoň dva modifikátory. Shoda s jinou akcí → pod řádkem oranžový řádek „⌘N už má **Nový záznam**. Přiřadit ji Návrhům?“ s Zrušit / **Nahradit** (Nahradit ji jinde odebere). Když globální zkratku nejde zaregistrovat (obsazená systémem nebo jinou aplikací), pod názvem červeně „Zkratku používá jiná aplikace, zvol jinou.“ a uloží se předchozí.
+- Pod skupinami „Obnovit výchozí“ (`rotate-ccw`) a nápověda 11 px.
+- **Kde se zkratky projeví:** menu aplikace na macOS (#254) a nabídka v oznamovací oblasti (F11) ukazují aktuální zkratky; uživatelská příručka nemá pevný seznam.
+- **Model:** v `ApplicationSettings` mapa akce → zkratka (text ve formátu `KeyGesture`, `null` = bez zkratky), výchozí hodnoty podle platformy; starší nastavení bez mapy dostane výchozí.
+- **Testy:** serializace a načtení, výchozí hodnoty podle platformy, detekce shody, pravidla modifikátorů, akce Zastavit nebo pokračovat (běží / neběží / bez historie).
 
 ## Akceptační kritéria
 
