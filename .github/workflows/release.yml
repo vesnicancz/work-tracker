@@ -107,6 +107,11 @@ jobs:
           -p:DebugType=none
           -o publish/${{ matrix.artifact }}
 
+      # The license of WorkTracker goes with every copy, next to the executable.
+      - name: Add the license
+        shell: bash
+        run: cp LICENSE publish/${{ matrix.artifact }}/
+
       # See the same step in publish-avalonia for the naming scheme.
       - name: Name the asset
         run: echo "ASSET=WorkTracker-CLI-${GITHUB_REF_NAME#v}-${{ matrix.platform }}" >> "$GITHUB_ENV"
@@ -170,6 +175,13 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:DebugType=none
           -o publish/${{ matrix.artifact }}
+
+      # The license of WorkTracker goes with every copy, next to the executable. In the macOS
+      # bundle it ends up in Contents/Resources, where the bundle step puts every file that is
+      # not code.
+      - name: Add the license
+        shell: bash
+        run: cp LICENSE publish/${{ matrix.artifact }}/
 
       # macOS gets the published output wrapped in an .app bundle: Finder and the Dock take the
       # name and icon from it, the tray item and the notification backend both need its bundle
@@ -274,6 +286,11 @@ jobs:
           -c ${{ env.CONFIGURATION }}
           -p:DebugType=none
           -o publish/${{ matrix.artifact }}
+
+      # The license of WorkTracker goes with every copy, in the folder of the plugin.
+      - name: Add the license
+        shell: bash
+        run: cp LICENSE publish/${{ matrix.artifact }}/
 
       # The two sides of the Stream Deck integration share a protocol, so they ship together: the
       # package for the Stream Deck app goes into the root of the zip, next to the folder of the
