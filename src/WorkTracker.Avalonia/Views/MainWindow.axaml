@@ -105,7 +105,8 @@
                                                TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
 
-                                <Button Classes="flat stop" Command="{Binding StopWorkCommand}" Margin="0,6,0,0">
+                                <Button Classes="flat stop" Command="{Binding StopWorkCommand}" Margin="0,6,0,0"
+                                        ToolTip.Tip="{markup:Localize StopWork, Shortcut=StopWork}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <wt:Icon Symbol="stop" Filled="True" Size="10" VerticalAlignment="Center" />
                                         <TextBlock Text="{markup:Localize StopWork}" VerticalAlignment="Center" />
@@ -286,7 +287,8 @@
 
                 <!-- Bottom actions (always visible) -->
                 <StackPanel Grid.Row="1" Spacing="{DynamicResource NavItemSpacing}" Margin="0,8,0,0">
-                    <Button Classes="flat nav" Command="{Binding SubmitWorklogCommand}">
+                    <Button Classes="flat nav" Command="{Binding SubmitWorklogCommand}"
+                            ToolTip.Tip="{markup:Localize SubmitWorklogs, Shortcut=SubmitWorklogs}">
                         <StackPanel Orientation="Horizontal" Spacing="12" Margin="12,0">
                             <wt:Icon Symbol="cloud-upload" Size="18" VerticalAlignment="Center" />
                             <!-- On macOS the name of a command that opens a dialog ends in an ellipsis -->
@@ -296,7 +298,8 @@
                             </StackPanel>
                         </StackPanel>
                     </Button>
-                    <Button Classes="flat nav" Command="{Binding OpenSettingsCommand}">
+                    <Button Classes="flat nav" Command="{Binding OpenSettingsCommand}"
+                            ToolTip.Tip="{markup:Localize Settings, Shortcut=Settings}">
                         <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,0">
                             <wt:Icon Grid.Column="0" Symbol="settings" Size="18" Margin="0,0,12,0" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="{markup:Localize Settings}" VerticalAlignment="Center" />
@@ -323,18 +326,18 @@
                             <StackPanel Grid.Column="1" Classes="winOnly" Orientation="Horizontal" Spacing="8"
                                         VerticalAlignment="Center">
                                 <Button Classes="flat toolbar" Command="{Binding PreviousDayCommand}"
-                                        ToolTip.Tip="{markup:Localize PreviousDay}">
+                                        ToolTip.Tip="{markup:Localize PreviousDay, Shortcut=PreviousDay}">
                                     <wt:Icon Symbol="chevron-left" Size="16" />
                                 </Button>
                                 <CalendarDatePicker SelectedDate="{Binding SelectedDate}"
                                                     Width="150" Height="{DynamicResource ControlHeight}"
                                                     VerticalAlignment="Center" />
                                 <Button Classes="flat toolbar" Command="{Binding NextDayCommand}"
-                                        ToolTip.Tip="{markup:Localize NextDay}">
+                                        ToolTip.Tip="{markup:Localize NextDay, Shortcut=NextDay}">
                                     <wt:Icon Symbol="chevron-right" Size="16" />
                                 </Button>
                                 <Button Classes="flat toolbar" Command="{Binding GoToTodayCommand}"
-                                        ToolTip.Tip="{markup:Localize GoToToday}" Padding="12,0">
+                                        ToolTip.Tip="{markup:Localize GoToToday, Shortcut=Today}" Padding="12,0">
                                     <TextBlock Text="{markup:Localize Today}" />
                                 </Button>
                                 <Border Width="1" Height="20" Margin="4,0" Background="{DynamicResource SeparatorColor}" />
@@ -344,12 +347,12 @@
                                 </Button>
                                 <Button x:Name="SuggestionsButton" Classes="flat icon" Command="{Binding OpenSuggestionsCommand}"
                                         IsVisible="{Binding HasSuggestionPlugins}"
-                                        ToolTip.Tip="{markup:Localize Suggestions}">
+                                        ToolTip.Tip="{markup:Localize Suggestions, Shortcut=Suggestions}">
                                     <wt:Icon Symbol="lightbulb" Size="18" />
                                 </Button>
                                 <Button Classes="accent" Command="{Binding AddWorkEntryCommand}"
                                         Height="{DynamicResource ControlHeight}" Padding="12,0"
-                                        ToolTip.Tip="{markup:Localize AddNewWorkEntry}">
+                                        ToolTip.Tip="{markup:Localize AddNewWorkEntry, Shortcut=NewEntry}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <wt:Icon Symbol="plus" Size="16" VerticalAlignment="Center" />
                                         <TextBlock Text="{markup:Localize NewEntry}" VerticalAlignment="Center" />
@@ -363,15 +366,15 @@
                                 <Border Classes="capsule">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Button Classes="flat" Width="28" Command="{Binding PreviousDayCommand}"
-                                                ToolTip.Tip="{markup:Localize PreviousDay}">
+                                                ToolTip.Tip="{markup:Localize PreviousDay, Shortcut=PreviousDay}">
                                             <wt:Icon Symbol="chevron-left" Size="16" />
                                         </Button>
                                         <Button Classes="flat" Padding="8,0" Command="{Binding GoToTodayCommand}"
-                                                ToolTip.Tip="{markup:Localize GoToToday}">
+                                                ToolTip.Tip="{markup:Localize GoToToday, Shortcut=Today}">
                                             <TextBlock Text="{markup:Localize Today}" FontWeight="Medium" />
                                         </Button>
                                         <Button Classes="flat" Width="28" Command="{Binding NextDayCommand}"
-                                                ToolTip.Tip="{markup:Localize NextDay}">
+                                                ToolTip.Tip="{markup:Localize NextDay, Shortcut=NextDay}">
                                             <wt:Icon Symbol="chevron-right" Size="16" />
                                         </Button>
                                     </StackPanel>
@@ -390,13 +393,13 @@
                                         </Button>
                                         <Button x:Name="MacSuggestionsButton" Classes="flat" Width="32" Command="{Binding OpenSuggestionsCommand}"
                                                 IsVisible="{Binding HasSuggestionPlugins}"
-                                                ToolTip.Tip="{markup:Localize Suggestions}">
+                                                ToolTip.Tip="{markup:Localize Suggestions, Shortcut=Suggestions}">
                                             <wt:Icon Symbol="lightbulb" Size="16" />
                                         </Button>
                                     </StackPanel>
                                 </Border>
                                 <Button Classes="flat round" Command="{Binding AddWorkEntryCommand}"
-                                        ToolTip.Tip="{markup:Localize AddNewWorkEntry}">
+                                        ToolTip.Tip="{markup:Localize AddNewWorkEntry, Shortcut=NewEntry}">
                                     <wt:Icon Symbol="plus" Size="18" />
                                 </Button>
                             </StackPanel>

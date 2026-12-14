@@ -32,6 +32,21 @@ public class MacOSMenuBarTests
 	});
 
 	[Fact]
+	public Task WindowMenus_PutFileBeforeEditAndViewAfterIt() => UiThread.Dispatch(() =>
+	{
+		var window = new Window();
+		var localization = LocalizationService.Instance;
+		var file = new NativeMenu();
+		file.Items.Add(MacOSMenuBar.ShortcutItem(localization, "MenuNewEntry", AppShortcut.NewEntry, () => { }));
+
+		var menu = MacOSMenuBar.CreateWindowMenus(window, localization, file, new NativeMenu());
+
+		menu.Items.OfType<NativeMenuItem>().Select(item => item.Header)
+			.Should().Equal(localization["MenuFile"], localization["MenuEdit"], localization["MenuView"], localization["MenuWindow"]);
+		Item(file, localization["MenuNewEntry"]).Gesture.Should().Be(new KeyGesture(Key.N, KeyModifiers.Meta));
+	});
+
+	[Fact]
 	public Task EditMenu_ActsOnTheFocusedTextBox() => UiThread.Dispatch(() =>
 	{
 		var box = new TextBox { Text = "one two" };
@@ -42,7 +57,7 @@ public class MacOSMenuBarTests
 		{
 			box.Focus();
 			Dispatcher.UIThread.RunJobs();
-			var edit = Item(MacOSMenuBar.CreateWindowMenus(window, LocalizationService.Instance), LocalizationService.Instance["MenuEdit"]).Menu!;
+			var edit = Item(MacOSMenuBar.CreateWindowMenus(window, LocalizationService.Instance, file: null, view: null), LocalizationService.Instance["MenuEdit"]).Menu!;
 
 			Click(Item(edit, LocalizationService.Instance["MenuSelectAll"]));
 
@@ -67,7 +82,7 @@ public class MacOSMenuBarTests
 			box.Focus();
 			box.SelectAll();
 			Dispatcher.UIThread.RunJobs();
-			var edit = Item(MacOSMenuBar.CreateWindowMenus(window, LocalizationService.Instance), LocalizationService.Instance["MenuEdit"]).Menu!;
+			var edit = Item(MacOSMenuBar.CreateWindowMenus(window, LocalizationService.Instance, file: null, view: null), LocalizationService.Instance["MenuEdit"]).Menu!;
 
 			Click(Item(edit, LocalizationService.Instance["MenuCut"]));
 			Dispatcher.UIThread.RunJobs();
@@ -87,7 +102,7 @@ public class MacOSMenuBarTests
 		window.Show();
 		var closed = false;
 		window.Closed += (_, _) => closed = true;
-		var windowMenu = Item(MacOSMenuBar.CreateWindowMenus(window, LocalizationService.Instance), LocalizationService.Instance["MenuWindow"]).Menu!;
+		var windowMenu = Item(MacOSMenuBar.CreateWindowMenus(window, LocalizationService.Instance, file: null, view: null), LocalizationService.Instance["MenuWindow"]).Menu!;
 
 		windowMenu.Items.OfType<NativeMenuItem>().Should().ContainSingle();
 		Click(Item(windowMenu, LocalizationService.Instance["MenuClose"]));

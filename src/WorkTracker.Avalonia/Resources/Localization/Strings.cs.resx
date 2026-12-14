@@ -1103,6 +1103,18 @@
   <data name="MenuSettings" xml:space="preserve">
     <value>Nastavení…</value>
   </data>
+  <data name="MenuFile" xml:space="preserve">
+    <value>Soubor</value>
+  </data>
+  <data name="MenuView" xml:space="preserve">
+    <value>Zobrazení</value>
+  </data>
+  <data name="MenuNewEntry" xml:space="preserve">
+    <value>Nový záznam…</value>
+  </data>
+  <data name="MenuSubmitWorklogs" xml:space="preserve">
+    <value>Odeslat worklogy…</value>
+  </data>
   <data name="MenuEdit" xml:space="preserve">
     <value>Úpravy</value>
   </data>

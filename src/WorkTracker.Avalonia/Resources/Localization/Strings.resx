@@ -1103,6 +1103,18 @@
   <data name="MenuSettings" xml:space="preserve">
     <value>Settings…</value>
   </data>
+  <data name="MenuFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="MenuView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="MenuNewEntry" xml:space="preserve">
+    <value>New Entry…</value>
+  </data>
+  <data name="MenuSubmitWorklogs" xml:space="preserve">
+    <value>Submit Worklogs…</value>
+  </data>
   <data name="MenuEdit" xml:space="preserve">
     <value>Edit</value>
   </data>
