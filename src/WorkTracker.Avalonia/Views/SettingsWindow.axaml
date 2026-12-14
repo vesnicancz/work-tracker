@@ -661,6 +661,13 @@
                                         <StackPanel Classes="versionLine">
                                             <TextBlock Text="{Binding About.VersionText}" />
                                             <TextBlock Classes="systemInfo" Text="{Binding About.SystemText}" />
+                                            <!-- The copyright and the license of WorkTracker, which opens in a dialog -->
+                                            <StackPanel Classes="copyrightLine">
+                                                <TextBlock Classes="systemInfo" Text="{x:Static helpers:AboutInfo.Copyright}" />
+                                                <TextBlock Classes="systemInfo" Text="·" />
+                                                <HyperlinkButton Classes="appLicense" Content="{markup:Localize MitLicense}"
+                                                                 Command="{Binding About.ShowAppLicenseCommand}" />
+                                            </StackPanel>
                                         </StackPanel>
                                     </StackPanel>
                                     <Button Grid.Column="2" Classes="settingButton copyVersion"

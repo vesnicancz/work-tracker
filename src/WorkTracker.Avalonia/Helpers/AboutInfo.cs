@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using WorkTracker.Avalonia.Services;
 
@@ -20,6 +21,23 @@ public sealed record AboutInfo(string AppVersion, string Runtime, string Operati
 	public static Uri UserGuideUri { get; } = new($"{RepositoryUrl}/blob/master/docs/user-guide.md");
 
 	public static Uri RepositoryUri { get; } = new(RepositoryUrl);
+
+	/// <summary>
+	/// The copyright of the build, as "© 2026 Petr Musil".
+	/// </summary>
+	public static string Copyright { get; } = FormatCopyright(
+		typeof(AboutInfo).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty);
+
+	/// <summary>
+	/// The license of WorkTracker, the <c>LICENSE</c> of the repository.
+	/// </summary>
+	public static string LicenseText => ThirdPartyNotices.Read("WorkTracker-LICENSE.txt").TrimEnd();
+
+	/// <summary>
+	/// The copyright sign in place of the "Copyright (c)" the assembly carries.
+	/// </summary>
+	public static string FormatCopyright(string copyright) =>
+		copyright.Replace("Copyright (c)", "©", StringComparison.OrdinalIgnoreCase).Trim();
 
 	/// <summary>
 	/// The repository as the page writes it, without the scheme.

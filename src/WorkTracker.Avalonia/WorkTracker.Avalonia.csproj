@@ -66,6 +66,7 @@
     <EmbeddedResource Include="Resources\Licenses\*" LogicalName="Licenses/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Controls\Lucide-LICENSE.txt" LogicalName="Licenses/Lucide-ISC.txt" />
     <EmbeddedResource Include="Resources\Fonts\OFL.txt" LogicalName="Licenses/JetBrainsMono-OFL.txt" />
+    <EmbeddedResource Include="..\..\LICENSE" Link="Resources\Licenses\WorkTracker-LICENSE.txt" LogicalName="Licenses/WorkTracker-LICENSE.txt" />
   </ItemGroup>
 
   <ItemGroup>

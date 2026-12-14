@@ -36,7 +36,13 @@ public class AboutSettingsViewModel : ViewModelBase
 			}
 		});
 		ShowLicensesCommand = new RelayCommand(() => LicensesRequested?.Invoke(this, EventArgs.Empty));
+		ShowAppLicenseCommand = new RelayCommand(() => AppLicenseRequested?.Invoke(this, EventArgs.Empty));
 	}
+
+	/// <summary>
+	/// The page asks the window to show the license of WorkTracker in a dialog.
+	/// </summary>
+	public event EventHandler? AppLicenseRequested;
 
 	/// <summary>
 	/// The page asks the window to show the licenses of the third-party components in a dialog.
@@ -93,6 +99,8 @@ public class AboutSettingsViewModel : ViewModelBase
 	public IRelayCommand<DataLocation> RevealCommand { get; }
 
 	public IRelayCommand ShowLicensesCommand { get; }
+
+	public IRelayCommand ShowAppLicenseCommand { get; }
 
 	/// <summary>
 	/// The texts composed from resources, so a language switch has to refresh them.

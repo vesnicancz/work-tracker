@@ -441,6 +441,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 **O aplikaci**:
 
 - Ikona aplikace, název, **verze** a pod ní verze .NET a systému (např. „.NET 10.0.1 · Windows 11 (build 26100)“, na macOS „macOS 26.1 (Apple silicon)“, na Linuxu název distribuce).
+- Pod tím copyright a **Licence MIT**, která otevře text licence aplikace (na Windows a Linuxu v dialogu, na macOS v listu).
 - **Kopírovat** (na macOS **Kopírovat informace o verzi**) vpravo dá do schránky verzi aplikace, .NET a systému na jeden řádek, např. `WorkTracker 1.6.0 · .NET 10.0.1 · Windows 11 (build 26100)`, aby šel vložit do hlášení chyby. Tlačítko pak na dvě sekundy ukáže „Zkopírováno“, nebo „Nepodařilo se zkopírovat“, když schránku drží jiný program.
 - **Data** — kde aplikace má svá data:
   - **Datová složka** — nastavení, logy a výchozí databáze. Na Windows `%LOCALAPPDATA%\WorkTracker`, na macOS `~/Library/Application Support/WorkTracker`, na Linuxu `~/.local/share/WorkTracker`.

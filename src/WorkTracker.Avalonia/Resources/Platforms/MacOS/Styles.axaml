@@ -609,9 +609,12 @@
     <Style Selector="StackPanel.versionLine">
         <Setter Property="Spacing" Value="2" />
     </Style>
-    <Style Selector="StackPanel.versionLine > TextBlock.systemInfo">
+    <Style Selector="StackPanel.versionLine > TextBlock.systemInfo, StackPanel.copyrightLine > TextBlock">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+    </Style>
+    <Style Selector="HyperlinkButton.appLicense">
+        <Setter Property="FontSize" Value="11" />
     </Style>
     <Style Selector="StackPanel.buttonContent">
         <Setter Property="Spacing" Value="5" />

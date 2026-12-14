@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
 
@@ -32,15 +33,17 @@ public partial class SettingsWindow : Window
 
 		if (DataContext is SettingsViewModel settings)
 		{
-			settings.About.LicensesRequested += OnLicensesRequested;
+			settings.About.LicensesRequested += (_, _) => ShowDialog(
+				new ThirdPartyLicensesView { DataContext = new ThirdPartyLicensesViewModel(LocalizationService.Instance) });
+			settings.About.AppLicenseRequested += (_, _) => ShowDialog(new AppLicenseView { DataContext = AboutInfo.LicenseText });
 		}
 	}
 
-	private void OnLicensesRequested(object? sender, EventArgs e)
+	private void ShowDialog(Control content)
 	{
 		if (!DialogHost.IsOpen)
 		{
-			_ = DialogHost.ShowAsync(new ThirdPartyLicensesView { DataContext = new ThirdPartyLicensesViewModel(LocalizationService.Instance) });
+			_ = DialogHost.ShowAsync(content);
 		}
 	}
 

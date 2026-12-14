@@ -84,4 +84,22 @@ public class AboutInfoTests
 		uri.Query.Should().StartWith("?body=");
 		Uri.UnescapeDataString(uri.Query["?body=".Length..]).Should().Be("\n\n---\nWorkTracker 1.6.0 · .NET 10.0.1 · Windows 11 (build 26100)");
 	}
+
+	[Fact]
+	public void Copyright_WritesTheSignInPlaceOfTheWords()
+	{
+		AboutInfo.FormatCopyright("Copyright (c) 2026 Petr Musil").Should().Be("© 2026 Petr Musil");
+	}
+
+	[Fact]
+	public void Copyright_IsTheOneOfTheBuild()
+	{
+		AboutInfo.Copyright.Should().StartWith("© ");
+	}
+
+	[Fact]
+	public void LicenseText_IsTheLicenseOfTheRepository()
+	{
+		AboutInfo.LicenseText.Should().StartWith("MIT License").And.Contain("Permission is hereby granted");
+	}
 }
