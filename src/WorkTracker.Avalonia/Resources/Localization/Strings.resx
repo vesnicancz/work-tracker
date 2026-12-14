@@ -1049,6 +1049,18 @@
   <data name="NothingRunning" xml:space="preserve">
     <value>Nothing running</value>
   </data>
+  <data name="LastWorkToday" xml:space="preserve">
+    <value>Last: today {0}</value>
+  </data>
+  <data name="LastWorkYesterday" xml:space="preserve">
+    <value>Last: yesterday {0}</value>
+  </data>
+  <data name="LastWorkOn" xml:space="preserve">
+    <value>Last: {0} {1}</value>
+  </data>
+  <data name="NothingRunningHint" xml:space="preserve">
+    <value>Start typing in the New work field.</value>
+  </data>
   <data name="TodayTotal" xml:space="preserve">
     <value>Today in total</value>
   </data>

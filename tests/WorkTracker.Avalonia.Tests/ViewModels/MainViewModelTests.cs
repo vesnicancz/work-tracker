@@ -807,5 +807,25 @@ public class MainViewModelTests
 
 		vm.RecentWork.Should().BeEmpty();
 		vm.HasRecentWork.Should().BeFalse();
+		vm.LastWork.Should().BeNull();
+		vm.LastWorkDisplay.Should().BeNull();
+	});
+
+	[Fact]
+	public Task RefreshRecentWorkAsync_OffersTheWorkFinishedLastToContinue() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTicketId("CORE-91").WithTimes(LocalNow.AddHours(-5), LocalNow.AddHours(-4)).Build());
+		harness.Entries.Add(new WorkEntryBuilder().WithId(2).WithTicketId("DEMO-148").WithTimes(LocalNow.AddHours(-3), LocalNow.AddHours(-1)).Build());
+		UseFormattedStrings(harness);
+		using var vm = harness.CreateViewModel();
+		var raised = new List<string?>();
+		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+		await vm.RefreshRecentWorkAsync();
+
+		vm.LastWork!.Entry.Id.Should().Be(2);
+		vm.LastWorkDisplay.Should().Be("LastWorkToday:9:00–11:00");
+		raised.Should().Contain([nameof(MainViewModel.LastWork), nameof(MainViewModel.LastWorkDisplay)]);
 	});
 }

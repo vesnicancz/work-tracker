@@ -390,11 +390,25 @@ public class MainViewModel : ViewModelBase, IDisposable
 			if (SetProperty(ref _recentWork, value))
 			{
 				OnPropertyChanged(nameof(HasRecentWork));
+				OnPropertyChanged(nameof(LastWork));
+				OnPropertyChanged(nameof(LastWorkDisplay));
 			}
 		}
 	}
 
 	public bool HasRecentWork => RecentWork.Count > 0;
+
+	/// <summary>
+	/// The work finished last, which the card shown while nothing runs offers to continue.
+	/// </summary>
+	public WorkEntryRowViewModel? LastWork => RecentWork.Count > 0 ? RecentWork[0] : null;
+
+	/// <summary>
+	/// When <see cref="LastWork"/> ran, said from today: "today", "yesterday" or the date.
+	/// </summary>
+	public string? LastWorkDisplay => LastWork is { } work
+		? LastWorkText.Format(work.Entry, _timeProvider.GetLocalNow().DateTime, _localization)
+		: null;
 
 	/// <summary>
 	/// The time worked today, whichever day the main window shows. Refreshed with <see cref="RecentWork"/>.
@@ -894,6 +908,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			UpdateRunningRows(now);
 			OnPropertyChanged(nameof(IsSelectedDateToday));
 			OnPropertyChanged(nameof(ShowsTodayLabel));
+			OnPropertyChanged(nameof(LastWorkDisplay));
 		}
 	}
 

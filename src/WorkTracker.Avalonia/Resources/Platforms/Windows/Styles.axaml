@@ -112,6 +112,18 @@
         <Setter Property="Height" Value="22" />
         <Setter Property="Padding" Value="8,0" />
     </Style>
+    <Style Selector="Border.idleBadge">
+        <Setter Property="Background" Value="{DynamicResource TimelineTrack}" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <!-- A standard button: the accent one is Start work under it -->
+    <Style Selector="Button.continue">
+        <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
     <Style Selector="ListBoxItem:selected Border.selectionMark">
         <Setter Property="IsVisible" Value="True" />
     </Style>

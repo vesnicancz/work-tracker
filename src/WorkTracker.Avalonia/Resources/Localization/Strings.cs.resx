@@ -1049,6 +1049,18 @@
   <data name="NothingRunning" xml:space="preserve">
     <value>Nic neběží</value>
   </data>
+  <data name="LastWorkToday" xml:space="preserve">
+    <value>Naposledy dnes {0}</value>
+  </data>
+  <data name="LastWorkYesterday" xml:space="preserve">
+    <value>Naposledy včera {0}</value>
+  </data>
+  <data name="LastWorkOn" xml:space="preserve">
+    <value>Naposledy {0} {1}</value>
+  </data>
+  <data name="NothingRunningHint" xml:space="preserve">
+    <value>Začni psát do pole Nová práce.</value>
+  </data>
   <data name="TodayTotal" xml:space="preserve">
     <value>Dnes celkem</value>
   </data>
