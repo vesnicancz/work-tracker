@@ -1,7 +1,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wt="using:WorkTracker.Avalonia.Controls"
-        xmlns:views="using:WorkTracker.Avalonia.Views">
+        xmlns:views="using:WorkTracker.Avalonia.Views"
+        xmlns:converters="using:WorkTracker.Avalonia.Converters">
 
     <!-- Native frame with the traffic lights over the client area, on the system's blurred
          backdrop (vibrancy). Only translucent surfaces, such as the sidebar, let it show. -->
@@ -1535,5 +1536,99 @@
     </Style>
     <Style Selector="Border.popoverFooter TextBlock">
         <Setter Property="FontSize" Value="11" />
+    </Style>
+
+    <!-- Calendar: the month and year on the left of the header, back and forward on the right, the weeks numbered -->
+    <Style Selector="CalendarDatePicker">
+        <!-- Week rule and first day come from the current culture: ISO 8601 for Czech. -->
+        <Setter Property="IsWeekNumberVisible" Value="True" />
+    </Style>
+    <Style Selector="CalendarItem">
+        <Setter Property="DayTitleTemplate">
+            <Template x:DataType="x:String">
+                <wt:CalendarDayTitle IsCapitalized="True"
+                                     FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Template>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="10,8,10,10">
+                    <Grid RowDefinitions="30,Auto">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                            <Button Name="PART_HeaderButton" Classes="flat calendarHeader">
+                                <Button.ContentTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding Converter={x:Static converters:CapitalizeConverter.Instance}}" />
+                                    </DataTemplate>
+                                </Button.ContentTemplate>
+                            </Button>
+                            <Button Name="PART_PreviousButton" Grid.Column="1" Classes="flat calendarNav">
+                                <wt:Icon Symbol="chevron-left" Size="14" />
+                            </Button>
+                            <Button Name="PART_NextButton" Grid.Column="2" Classes="flat calendarNav">
+                                <wt:Icon Symbol="chevron-right" Size="14" />
+                            </Button>
+                        </Grid>
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto" Grid.IsSharedSizeScope="True">
+                        <Grid Name="PART_ElementWeekNumberLabels" Grid.Column="0" IsVisible="False" MinWidth="24">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="20" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                            </Grid.RowDefinitions>
+                        </Grid>
+                        <Grid Name="PART_MonthView" Grid.Column="1" IsVisible="False">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="20" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                        <Grid Name="PART_YearView" Grid.ColumnSpan="2" IsVisible="False"
+                              RowDefinitions="*,*,*" ColumnDefinitions="*,*,*,*" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CalendarItem /template/ Grid#PART_ElementWeekNumberLabels > ContentControl">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.calendarHeader">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.calendarNav">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 </Styles>

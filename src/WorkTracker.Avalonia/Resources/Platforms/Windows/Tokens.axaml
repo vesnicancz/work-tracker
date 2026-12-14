@@ -244,6 +244,10 @@
     <x:Double x:Key="EmptyDayTitleFontSize">20</x:Double>
     <x:Double x:Key="EmptyDayTextFontSize">14</x:Double>
     <x:Double x:Key="EmptyDayTextMaxWidth">420</x:Double>
+    <x:Double x:Key="CalendarCellWidth">43</x:Double>
+    <x:Double x:Key="CalendarCellHeight">38</x:Double>
+    <x:Double x:Key="CalendarDaySize">36</x:Double>
+    <x:Double x:Key="CalendarDayFontSize">14</x:Double>
     <x:Double x:Key="TimelineBarHeight">20</x:Double>
     <x:Double x:Key="TimelineLabelFontSize">11</x:Double>
     <x:Double x:Key="GoalBarHeight">4</x:Double>

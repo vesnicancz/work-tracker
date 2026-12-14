@@ -25,6 +25,7 @@ public class CalendarFlyoutButton : Button
 	public CalendarFlyoutButton()
 	{
 		var flyout = new Flyout { Content = _calendar };
+		flyout.FlyoutPresenterClasses.Add("calendar");
 		flyout.Opening += (_, _) =>
 		{
 			flyout.Placement = Placement;
