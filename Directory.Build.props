@@ -10,6 +10,9 @@
     <!--<CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>-->
     <!--<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>-->
     <NuGetAuditMode>direct</NuGetAuditMode>
+
+    <Authors>Petr Musil</Authors>
+    <Copyright>Copyright (c) 2026 Petr Musil</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

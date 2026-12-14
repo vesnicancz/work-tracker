@@ -295,6 +295,10 @@ The detailed documentation is currently available in Czech only.
 
 When reporting a bug, include the application version (`WorkTracker.CLI version`), the OS, the .NET version, the steps to reproduce and the logs from `%LocalAppData%\WorkTracker\logs\`.
 
+## License
+
+[MIT](LICENSE)
+
 ## Contact
 
 - [GitHub Issues](https://github.com/vesnicancz/work-tracker/issues)
