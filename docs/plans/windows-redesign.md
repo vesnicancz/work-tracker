@@ -1,6 +1,6 @@
 # Windows 11 nativní vzhled
 
-**Stav:** F9 (ostatní záložky Nastavení) a F10 (ikona) přidány 2026-12-10, zatím nedodané. Ikona: koncept A potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v oznamovací oblasti zůstává barevná, při běžící práci se zelenou tečkou. F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F11 (nabídka v oznamovací oblasti) přidána 2026-12-14, zatím nedodaná. F9 (ostatní záložky Nastavení) a F10 (ikona) přidány 2026-12-10, zatím nedodané. Ikona: koncept A potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v oznamovací oblasti zůstává barevná, při běžící práci se zelenou tečkou. F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Sesterský plán k [macos-redesign.md](macos-redesign.md). Obě platformy mají stejný obsah a stejné nové funkce, liší se jazykem ovládání. Co je společné, je popsané tam a tady se na to jen odkazuje — **implementuje se jednou pro obě platformy**.
 
@@ -27,6 +27,7 @@ Vizuální návrh je na canvasu na stránce *Windows* (soukromý, otevře ho jen
 | `Win-Settings-Plug-Mcp-Dark.png` | Nastavení → Pluginy › MCP Server, údaje pro připojení |
 | `Win-Settings-About.png`, `Win-Settings-About-Dark.png` | Nastavení → O aplikaci |
 | `Win-Icon.png` | Ikona aplikace, hlavní panel a oznamovací oblast |
+| `Win-TrayMenu.png` | Nabídka v oznamovací oblasti (pravé tlačítko), nic neběží / běží práce |
 
 ## Proč
 
@@ -205,6 +206,30 @@ Podle `Win-Icon.png`. Znak je stejný jako na macOS (`glyph.svg`, jediný zdroj)
 - **Testy:** text tooltipu (běží / neběží) a přepsání starší ikony na Linuxu.
 - **Ověřit:** měřítko 100/125/150/200 % (16, 20, 24, 32 px), čitelnost na světlém i tmavém hlavním panelu.
 
+### F11 — Nabídka v oznamovací oblasti (pravé tlačítko)
+
+Podle `Win-TrayMenu.png` (světlá i tmavá, nic neběží / běží práce). Na Windows není nabídka nativní Win32 menu: Avalonia 12.2.1 (`TrayIconImpl.OnRightClicked`) otevře vlastní okno bez rámečku (`TrayPopupRoot`, průhledné, `Topmost`) s `MenuFlyoutPresenter` a z každé `NativeMenuItem` udělá běžný `MenuItem` (`NativeMenuBarPresenter.CreateContainerForNativeItem`). **Styly aplikace na ni tedy platí.** Přenáší se jen nadpis (text), ikona (bitmapa), zkratka (`Gesture`), zaškrtnutí, `IsEnabled`, `IsVisible`, tooltip a podnabídka; vlastní obsah položky nejde. Na Linuxu jde nabídka přes DBus a styly se jí netýkají, platí tam jen změny obsahu.
+
+- **Vzhled** (styly ve `Resources/Platforms/Windows/Styles.axaml`, selektory `MenuFlyoutPresenter` a `MenuFlyoutPresenter > MenuItem`; jiné `MenuFlyout` aplikace dnes nemá, kdyby přibyly, mají vypadat stejně):
+  - Panel: zaoblení 8, padding 4/0, `MinWidth` 240, pozadí `#F9F9F9` / `#2C2C2C` (nový token `MenuBackground`), okraj 1 px `rgba(0,0,0,.10)` / `rgba(0,0,0,.35)`, stín flyoutu jako u ostatních vyskakovacích prvků. Akryl ne (viz *Mimo rozsah*).
+  - Položka: výška 32, okraj 0/4, padding 0/12, zaoblení zvýraznění 4 (hover `RowHoverBackground`), sloupec ikony 16 a mezera 12, text 14. Zkratka vpravo 12 px `TextSecondary` s odstupem 28. Šipka podnabídky `chevron-right` 14.
+  - Oddělovač 1 px `Separator` token, okraje 4 nahoře a dole, přes celou šířku.
+- **Ikony:** jednobarevné v barvě textu jako kontextové nabídky Windows 11. Barvu mají jen hvězdička oblíbených (`#E5A50A` / `#FCE100`) a Zastavit (`#E0581F` / `#FF8A5C`); zelená pro Nový záznam a červená pro Ukončit z #239 odpadají. Protože nabídka bere jen bitmapu, kreslí se ikony pro aktuální motiv aplikace a při `ActualThemeVariantChanged` se vymění (cache podle symbolu a motivu).
+  - **Ostrost (chyba dnes):** `RenderMenuIcon` kreslí `RenderTargetBitmap` 16×16 px při 96 DPI, takže na 150 % a 200 % je ikona rozmazaná. Kreslit v rozlišení podle `DesktopScaling` (např. 32 px s DPI 192 pro 200 %), aby měla 16 DIP a ostré hrany.
+- **Obsah a pořadí:**
+  1. *Jen když běží práce:* „Zastavit DEMO-151 · 1:25“ (bez ticketu „Zastavit práci · 1:25“, popis se nepřidává). Čas se aktualizuje po minutě i v otevřené nabídce (nadpis je vázaný). Za ní oddělovač. Když nic neběží, položka i oddělovač z nabídky zmizí (dnes je položka šedá). `Separator` z `NativeMenuItemSeparator` nemá vazbu na viditelnost, proto obojí vkládat a odebírat jako oblíbené, ne přes `IsVisible`.
+  2. „Nový záznam…“ se zkratkou `Ctrl+Shift+W` (`Gesture`, jen zobrazení; globální zkratka zůstává, jak je).
+  3. „Otevřít rychlý panel“ (`panel-bottom-open`), „Otevřít WorkTracker“ (`app-window`).
+  4. Oddělovač a oblíbené: hvězdička, u šablony `file-pen` a tři tečky v nadpisu (otevře dialog). Do 6 položek přímo v nabídce, při více prvních 5 a podnabídka „Další oblíbené“ se zbytkem.
+  5. Oddělovač, „Nastavení…“ (`settings`, nové; jako `TrayPanelAction.Settings`) a „Ukončit WorkTracker“ (`power`).
+- Tři tečky v nadpisech jen u položek, které otevřou okno nebo dialog k dalšímu zadání (Nový záznam…, Nastavení…, šablona…), ne u Otevřít.
+- **Linux (rozhodnuto 2026-12-14):** nabídku kreslí desktop přes DBus ve svém motivu, který aplikace nezná, takže ikony v barvě textu podle motivu aplikace by mohly zmizet (světlá aplikace, tmavý panel). Ikony jsou tam středně šedé `#808080`, hvězda a Zastavit si nechávají dnešní střední tóny (`#E5A50A`, `#F06A2B`). Položka „Otevřít rychlý panel“ na Linuxu není (panel tam není) a zkratka u Nového záznamu taky ne (desktop může globální zkratce přiřadit jinou klávesu).
+- **Texty:** „Nový záznam…“, šablona „Název…“, „Další oblíbené“ a obě podoby Zastavit mají vlastní klíče (`TrayNewEntry`, `TrayFavoriteTemplate`, `TrayMoreFavorites`, `TrayStopTicket`, `TrayStopWorkRunning`); `NewEntry` bez tří teček sdílí tlačítko v okně, panel i menu na macOS. „Nastavení…“ je `MenuSettings` z nabídky aplikace na macOS. `TrayStopWork` odpadl.
+- **Ostrost:** ikony se kreslí pro měřítko hlavní obrazovky, jejíž hlavní panel má oznamovací oblast, pixel na pixel; kreslení pro největší měřítko a zmenšení v položce tah rozmazalo a ikony vypadaly větší. Kreslí se znovu i při změně stavu práce, kdyby hlavní okno vzniklo až po nabídce. Tah je 1,5 jako v návrhu (kontextové nabídky Windows 11), ne 1,75 jako jinde v aplikaci. Zastavit je jako v návrhu plný čtverec 14 × 14 jednotek se zaoblením 2,5 bez obrysu, menší než obrysový `square` ze sady ikon.
+- **Testy:** sestavení nabídky (neběží / běží, 0, 6 a 7 oblíbených), text položky Zastavit s ticketem a bez, výměna ikon při změně motivu.
+- **Zjištění (implementace):** ověřeno dekompilací Avalonie 12.2.1: `TrayIconImpl.OnRightClicked` dává do `TrayIconMenuFlyoutPresenter` přímo `NativeMenu.Items`, takže otevřená nabídka sleduje přidané a odebrané položky; `NativeMenuItemPresenter` má styl `MenuItem` a nadpis, ikonu, zkratku i viditelnost má vázané. Nabídku sestavuje `TrayMenu` (testovatelná bez ikony v liště); položky vkládá znovu jen při změně jejich sady, minuta mění jen nadpis. Okno nabídky je bez rámečku a průhledné, takže panel kreslí stín sám do okraje 8 px. Šipku podnabídky šablona Fluent nastavuje napevno, zmenšuje ji transformace. Ikona je bitmapa se 96 DPI a počtem pixelů podle měřítka, kterou rámeček ikony položky (16 bodů) zmenší: bitmapu s vyšším DPI `Image` v položce ukázal jen z části a zvětšenou. Hvězda bere token `FavoriteStar` (jako panel a okno), ne `#E5A50A` / `#FCE100` z návrhu; ikona Zastavit nový token `StopIcon`, panel `MenuBackground` a `MenuBorder` (v macOS tokenech jen kvůli stejné sadě klíčů). Ikona rychlého panelu zůstala `panel-bottom` (`panel-bottom-open` v sadě ikon není). Styly ověřeny jen headless renderem stejných ovládacích prvků, ne v oznamovací oblasti.
+- **Ověřit na Windows:** měřítko 100/150/200 %, světlý i tmavý motiv aplikace, otevření u ikony v rozbalené oblasti (`^`), klávesnice (šipky, Enter, Esc).
+
 ## Akceptační kritéria
 
 - Windows 11: světlý i tmavý vzhled odpovídá screenshotům (rozměry ±2 px, barvy z tokenů). Přepnutí režimu i barvy zvýraznění ve Windows se projeví bez restartu.
@@ -224,6 +249,7 @@ Podle `Win-Icon.png`. Znak je stejný jako na macOS (`glyph.svg`, jediný zdroj)
 - Widgety, Jump List, notifikace s tlačítky.
 - Jakékoli změny v Application, Domain, Infrastructure a pluginech, kromě R6 a R7 z macOS plánu.
 - Lokalizace textů pluginů (viz *Mimo rozsah* v macOS plánu).
+- Akryl pod nabídkou v oznamovací oblasti: okno nabídky má v Avalonii pevně `TransparencyLevelHint = Transparent` a jde poznat jen podle názvu, obcházet to nestojí za to.
 
 ## Pořadí dodávky
 
@@ -240,6 +266,7 @@ Společné pro oba plány, každý bod je samostatný PR:
 9. Návrhy práce jako popover / flyout na obou platformách (F8), včetně odstranění `SuggestionsWindow`.
 10. Ostatní záložky Nastavení na obou platformách (F9), Pluginy jako samostatný PR.
 11. Ikona aplikace a ikony v menu baru / oznamovací oblasti (F10).
+12. Nabídka v oznamovací oblasti (F11).
 
 ## Zjištění
 

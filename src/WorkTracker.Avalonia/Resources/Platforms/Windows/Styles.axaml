@@ -45,6 +45,62 @@
         <Setter Property="WindowDecorations" Value="None" />
     </Style>
 
+    <!-- ===== Menu of the notification area =====
+         Avalonia draws it on Windows as a MenuFlyoutPresenter in a window of its own, without a
+         frame and transparent, so the panel draws its own corners, border and shadow, in the room
+         its margin leaves. The submenu is a popup of its MenuItem. -->
+    <Style Selector="MenuFlyoutPresenter">
+        <Setter Property="Background" Value="{DynamicResource MenuBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MenuBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinWidth" Value="240" />
+        <Setter Property="Margin" Value="8" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter /template/ Border#LayoutRoot">
+        <Setter Property="Padding" Value="0,4" />
+        <Setter Property="BoxShadow" Value="0 4 8 0 #26000000" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter MenuItem">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter MenuItem:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter MenuItem /template/ TextBlock#PART_InputGestureText">
+        <Setter Property="Margin" Value="28,0,0,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <!-- The template sets the size of the chevron itself, so it is scaled down instead -->
+    <Style Selector="MenuFlyoutPresenter MenuItem /template/ Path#PART_ChevronPath">
+        <Setter Property="Fill" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="RenderTransform" Value="scale(0.6)" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter MenuItem /template/ Popup#PART_Popup > Border">
+        <Setter Property="Background" Value="{DynamicResource MenuBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MenuBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="0,4" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter Separator">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="Background" Value="{DynamicResource SeparatorColor}" />
+    </Style>
+
     <!-- ===== Main window ===== -->
     <Style Selector="Grid.sidebar">
         <Setter Property="Margin" Value="{DynamicResource SidebarPadding}" />

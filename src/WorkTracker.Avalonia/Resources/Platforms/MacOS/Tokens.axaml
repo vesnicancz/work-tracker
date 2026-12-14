@@ -102,6 +102,12 @@
             <!-- Popover from the toolbar (work suggestions): opaque, as a popup in the window cannot blur what lies under it -->
             <SolidColorBrush x:Key="PopoverBackground" Color="#F6F6F9" />
             <SolidColorBrush x:Key="PopoverBorder" Color="#24000000" />
+
+            <!-- Menu of the notification area, which macOS does not have: its menu bar menus are native.
+                 Here because both platforms define the same tokens. -->
+            <SolidColorBrush x:Key="MenuBackground" Color="#F6F6F9" />
+            <SolidColorBrush x:Key="MenuBorder" Color="#24000000" />
+            <SolidColorBrush x:Key="StopIcon" Color="#FF6A2B" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -188,6 +194,10 @@
 
             <SolidColorBrush x:Key="PopoverBackground" Color="#2C2C32" />
             <SolidColorBrush x:Key="PopoverBorder" Color="#24FFFFFF" />
+
+            <SolidColorBrush x:Key="MenuBackground" Color="#2C2C32" />
+            <SolidColorBrush x:Key="MenuBorder" Color="#24FFFFFF" />
+            <SolidColorBrush x:Key="StopIcon" Color="#FF8A5C" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

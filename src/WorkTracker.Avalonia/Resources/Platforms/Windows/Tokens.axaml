@@ -104,6 +104,11 @@
             <!-- Flyout from the toolbar (work suggestions): the acrylic's color, opaque, as a popup in the window cannot blur what lies under it -->
             <SolidColorBrush x:Key="PopoverBackground" Color="#F3F5F9" />
             <SolidColorBrush x:Key="PopoverBorder" Color="#1A000000" />
+
+            <!-- Menu of the notification area: the panel, and the icon of the item that stops the running work -->
+            <SolidColorBrush x:Key="MenuBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="MenuBorder" Color="#1A000000" />
+            <SolidColorBrush x:Key="StopIcon" Color="#E0581F" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -190,6 +195,10 @@
 
             <SolidColorBrush x:Key="PopoverBackground" Color="#242830" />
             <SolidColorBrush x:Key="PopoverBorder" Color="#1AFFFFFF" />
+
+            <SolidColorBrush x:Key="MenuBackground" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="MenuBorder" Color="#59000000" />
+            <SolidColorBrush x:Key="StopIcon" Color="#FF8A5C" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
