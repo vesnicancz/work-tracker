@@ -18,8 +18,6 @@ namespace WorkTracker.Avalonia.Services;
 [SupportedOSPlatform("macos")]
 public sealed class MenuBarIconService : TrayIconServiceBase
 {
-	private readonly TimeProvider _timeProvider;
-	private readonly DispatcherTimer _clockTimer = new();
 	private StatusItem? _statusItem;
 
 	public MenuBarIconService(
@@ -32,10 +30,8 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 		MainViewModel viewModel,
 		TimeProvider timeProvider,
 		ILogger<MenuBarIconService> logger)
-		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, viewModel, logger)
+		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, viewModel, timeProvider, logger)
 	{
-		_timeProvider = timeProvider;
-		_clockTimer.Tick += (_, _) => UpdateClock();
 	}
 
 	public override void Show()
@@ -82,37 +78,11 @@ public sealed class MenuBarIconService : TrayIconServiceBase
 		}
 
 		_statusItem.SetToolTip(ToolTipText);
-		UpdateClock();
-	}
-
-	/// <summary>
-	/// Shows the hours and minutes of the work going on, and comes back when the minute turns.
-	/// </summary>
-	private void UpdateClock()
-	{
-		_clockTimer.Stop();
-		if (_statusItem == null)
-		{
-			return;
-		}
-
-		if (WorklogStateService.CurrentWork is not { } work)
-		{
-			_statusItem.SetTitle(string.Empty);
-			return;
-		}
-
-		var now = _timeProvider.GetLocalNow().DateTime;
-		var elapsed = now > work.StartTime ? now - work.StartTime : TimeSpan.Zero;
-		_statusItem.SetTitle(DurationFormatter.FormatHoursMinutes(elapsed));
-
-		_clockTimer.Interval = TimeSpan.FromMinutes(1) - TimeSpan.FromTicks(elapsed.Ticks % TimeSpan.TicksPerMinute);
-		_clockTimer.Start();
+		_statusItem.SetTitle(Elapsed is { } elapsed ? DurationFormatter.FormatHoursMinutes(elapsed) : string.Empty);
 	}
 
 	protected override void DisposeIcon()
 	{
-		_clockTimer.Stop();
 		if (_statusItem != null)
 		{
 			_statusItem.Clicked -= OnClicked;

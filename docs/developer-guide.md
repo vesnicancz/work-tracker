@@ -656,7 +656,7 @@ WorkTracker.app/
     ├── MacOS/                  # jen apphost a nativní knihovny (.dylib/.so)
     └── Resources/
         ├── appsettings.json    # zbytek publish outputu
-        └── WorkTracker.icns    # vygenerováno z resources/app-ico.png
+        └── WorkTracker.icns    # vygenerováno z resources/app-ico-macos.png
 ```
 
 **Do `Contents/MacOS/` patří výhradně kód.** `codesign` každý soubor v tomto adresáři pečetí jako vnořený code object, takže obyčejný datový soubor shodí `codesign --verify --strict` hláškou `code object is not signed at all / In subcomponent: …`. Skript proto publish output rozděluje: spustitelná binárka a nativní knihovny do `MacOS/`, všechno ostatní do `Resources/`.

@@ -1,6 +1,6 @@
 # Windows 11 nativní vzhled
 
-**Stav:** F9 (ostatní záložky Nastavení) a F10 (ikona) přidány 2026-12-10, zatím nedodané. F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F9 (ostatní záložky Nastavení) a F10 (ikona) přidány 2026-12-10, zatím nedodané. Ikona: koncept A potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v oznamovací oblasti zůstává barevná s dnešním odznakem stavu. F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Sesterský plán k [macos-redesign.md](macos-redesign.md). Obě platformy mají stejný obsah a stejné nové funkce, liší se jazykem ovládání. Co je společné, je popsané tam a tady se na to jen odkazuje — **implementuje se jednou pro obě platformy**.
 
@@ -193,15 +193,17 @@ Podle `Win-Settings-Fav*.png`, `Win-Settings-Pomo*.png`, `Win-Settings-Plug*.png
 
 ### F10 — Ikona aplikace a ikona v oznamovací oblasti
 
-Podle `Win-Icon.png`. Koncept a stav výběru popisuje F10 v [macos-redesign.md](macos-redesign.md).
+Podle `Win-Icon.png`. Znak je stejný jako na macOS (`glyph.svg`, jediný zdroj); rozhodnutí a skládání v `render.py` popisuje F10 v [macos-redesign.md](macos-redesign.md).
 
 - **Zdroje** v [`windows-redesign/icons/`](windows-redesign/icons/):
-  - `app.svg` — Fluent ikona bez podkladu (mřížka 48). Z ní `app-ico.ico` ve všech velikostech z `render.py` (každá velikost zvlášť, jako dnes).
-  - `tray-active-light.svg`, `tray-inactive-light.svg`, `tray-active-dark.svg`, `tray-inactive-dark.svg` — jednobarevný znak jako ikony systému, ve světlé a tmavé verzi podle motivu hlavního panelu. Neběží: prázdné stopky. Běží: vyplněný oblouk a zelená tečka vpravo dole (`#0F7B0F` / `#6CCB5F`, obrys v barvě panelu).
-- Dnešní barevné ikony s odznakem (`tray-active.svg`, `tray-inactive.svg`, `app-ico-active/inactive.ico`) se nahrazují. Motiv hlavního panelu je `SystemUsesLightTheme` v `HKCU\…\Themes\Personalize` (ne `AppsUseLightTheme`); při změně (`WM_SETTINGCHANGE` „ImmersiveColorSet“) se ikona vymění bez restartu.
+  - `glyph.svg` — společný znak (kopie z `macos-redesign/icons/`).
+  - `app.svg` — `glyph.svg` na 94 % bez podkladu. Z ní `app-ico.ico` ve všech velikostech z `render.py` (každá velikost zvlášť, jako dnes).
+  - Jednobarevné `tray-*-light.svg` a `tray-*-dark.svg` se **nepoužijí** (rozhodnuto 2026-12-14): ikony aplikací v oznamovací oblasti Windows jsou běžně barevné, jednobarevné jsou jen systémové. `Win-Icon.png` je v dolní části kreslí ještě jednobarevně.
+- **Oznamovací oblast:** barevný znak s dnešním odznakem vpravo dole (běží: zelené kolečko s trojúhelníkem, neběží: šedé s pauzou, výřez kolem odznaku maskou). `resources/icons/tray-active.svg` a `tray-inactive.svg` vkládají `app.svg`, takže se s ním změní samy; motiv hlavního panelu se nečte.
 - Tooltip ikony: „WorkTracker · DEMO-151 · 1:25“, když běží práce, jinak „WorkTracker“.
-- Linux používá `app.svg` (hicolor) a ikonu v liště ve světlé verzi.
-- **Ověřit:** měřítko 100/125/150/200 % (16, 20, 24, 32 px), světlý a tmavý hlavní panel, přepnutí motivu za běhu.
+- Linux používá `app.svg` (hicolor) a stejné ikony do lišty jako Windows. `LinuxDesktopIntegrationService.InstallIcon` dnes existující soubor nepřepisuje, takže by stávající instalace zůstaly u staré ikony: přepsat, když se obsah liší.
+- **Testy:** text tooltipu (běží / neběží) a přepsání starší ikony na Linuxu.
+- **Ověřit:** měřítko 100/125/150/200 % (16, 20, 24, 32 px), čitelnost na světlém i tmavém hlavním panelu.
 
 ## Akceptační kritéria
 
@@ -237,7 +239,7 @@ Společné pro oba plány, každý bod je samostatný PR:
 8. Denní cíl v přehledu dne na obou platformách (F7). Nastavení cíle už je hotové (#240).
 9. Návrhy práce jako popover / flyout na obou platformách (F8), včetně odstranění `SuggestionsWindow`.
 10. Ostatní záložky Nastavení na obou platformách (F9), Pluginy jako samostatný PR.
-11. Ikona aplikace a ikony v menu baru / oznamovací oblasti (F10), až Petr vybere koncept.
+11. Ikona aplikace a ikony v menu baru / oznamovací oblasti (F10).
 
 ## Zjištění
 

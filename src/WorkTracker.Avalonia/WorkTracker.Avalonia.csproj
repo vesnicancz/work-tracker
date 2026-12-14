@@ -57,6 +57,7 @@
     <EmbeddedResource Include="..\..\resources\tray-inactive-template.png" Link="Resources\Icons\tray-inactive-template.png" LogicalName="tray-inactive-template.png" />
     <!-- Source for the hicolor icons installed by LinuxDesktopIntegrationService -->
     <EmbeddedResource Include="..\..\resources\app-ico.png" Link="Resources\Icons\app-ico.png" LogicalName="app-ico.png" />
+    <EmbeddedResource Include="..\..\resources\app-ico-macos.png" Link="Resources\Icons\app-ico-macos.png" LogicalName="app-ico-macos.png" />
   </ItemGroup>
 
   <ItemGroup>

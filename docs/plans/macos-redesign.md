@@ -1,6 +1,6 @@
 # macOS nativní vzhled
 
-**Stav:** F9 (ostatní záložky Nastavení) a F10 (ikona aplikace) přidány 2026-12-10, zatím nedodané; u F10 Petr ještě vybírá koncept. F7 (denní cíl v přehledu dne) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den. Všechny části *Pořadí dodávky* (viz [windows-redesign.md](windows-redesign.md)) jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z menu baru, kulaté tlačítko stop a akcentový hover v panelu a zvýraznění položky menu baru, dokud je její panel otevřený. Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F9 (ostatní záložky Nastavení) a F10 (ikona aplikace) přidány 2026-12-10, zatím nedodané. Ikona: koncept A (stopky) potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v menu baru a v oznamovací oblasti si nechává dnešní odznak stavu. F7 (denní cíl v přehledu dne) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí R1–R5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 a jeho rozhodnutí R6 a R7 potvrzena tentýž den. Všechny části *Pořadí dodávky* (viz [windows-redesign.md](windows-redesign.md)) jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z menu baru, kulaté tlačítko stop a akcentový hover v panelu a zvýraznění položky menu baru, dokud je její panel otevřený. Mechanismus tokenů a stylů popisuje tamtéž sekce *Mechanismus vzhledu*. Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude.ai/artifact/7H7qgBVZef2dpZu3MNn7rk. Pro implementaci máš v [`macos-redesign/`](macos-redesign/) totéž ve dvou podobách:
 
@@ -23,7 +23,7 @@ Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude
 | `Settings-Plug.png` | Nastavení → Pluginy, Tempo s výsledkem testu připojení |
 | `Settings-Plug-Dark.png` | Nastavení → Pluginy, MCP Server s údaji pro připojení |
 | `Settings-About.png`, `Settings-About-Dark.png` | Nastavení → O aplikaci |
-| `Icon.png` | Ikona aplikace (koncepty A a B), Dock a menu bar |
+| `Icon.png` | Ikona aplikace, Dock a menu bar |
 
 ## Proč
 
@@ -277,16 +277,23 @@ Podle `Settings-Fav*.png`, `Settings-Pomo*.png`, `Settings-Plug*.png` a `Setting
 
 ### F10 — Ikona aplikace a ikona v menu baru
 
-Podle `Icon.png`. Dnešní ikona (fialový blok s modrou tužkou) nemá tvar ani mřížku ikon macOS a nesedí k akcentu aplikace. Návrh má dva koncepty; **plán popisuje koncept A (stopky s obloukem dne), dokud Petr nevybere jinak.** Koncept B je dnešní motiv překreslený do mřížky macOS.
+Podle `Icon.png`. Dnešní ikona (fialový blok s modrou tužkou) nemá tvar ani mřížku ikon macOS a nesedí k akcentu aplikace. **Rozhodnuto (2026-12-14):** stopky s obloukem dne a **jeden znak pro všechny systémy** — stejný tvar, barvy i proporce; macOS ho jen podloží zaobleným čtvercem, protože Dock (a macOS 26) jiný tvar nepřijme, Windows a Linux ho mají bez podkladu.
 
 - **Zdroje** jsou hotové v [`macos-redesign/icons/`](macos-redesign/icons/) a nahrazují soubory v `resources/icons/`:
-  - `app-macos.svg` — ikona macOS na mřížce 1024 (squircle 824, okraj 100, poloměr 185, stín v souboru). Z ní `app-ico.png` 1024 pro `.icns`.
-  - `app.svg` — ikona Windows/Linux (Fluent, bez podkladu) na mřížce 48. Z ní `.ico` a Linux hicolor.
-  - `tray-active-template.svg`, `tray-inactive-template.svg` — šablony do menu baru (jen alfa). Neběží: prázdné stopky. Běží: vyplněný oblouk 5/6 kruhu.
-  - `app-macos-dark.svg` — tmavá varianta pro macOS 26, použitelná jen z asset katalogu (Icon Composer / `actool`); s obyčejným `.icns` ji systém nepoužije. Volitelný krok, viz *Mimo rozsah*.
-- `render.py` musí kreslit macOS PNG z `app-macos.svg` a `.ico` z `app.svg` (dnes oboje z `app.svg`). SVG používají `feDropShadow`, resvg je vykreslí (ověřeno resvg-py).
-- **Menu bar:** uplynulý čas vedle ikony už `MenuBarIconService` ukazuje (Zjištění, bod 7); jen se vymění obrázky. Šablona se vykresluje 18 pt jako dnes.
-- **Testy:** žádné nové; ověřit na Macu Dock (světlý i tmavý), Finder, přepínač aplikací `⌘⇥`, menu bar v obou režimech a ostrost 16 pt.
+  - `glyph.svg` — **jediný zdroj znaku** (stopky v boxu 1024: korunka, boční tlačítko, stopa oblouku `#BFE0FF`, oblouk 5/6 kruhu, ručička a střed v přechodu `#3AA0FF` → `#0A5CC2`, jemný stín). Tvar se mění jen tady.
+  - `app-macos.svg` — `glyph.svg` na 66 % na světlém zaobleném čtverci (`#FFFFFF` → `#E9EEF6`, mřížka 1024: čtverec 824, okraj 100, poloměr 185, stín v souboru); stopa oblouku jako v `glyph.svg` (světlejší `#CFE6FF` z přiloženého souboru se nedělá). Z ní nový `app-ico-macos.png` 1024: zdroj pro `.icns` (`build/macos/make-app-bundle.sh`) a obrázek stránky *O aplikaci* na macOS.
+  - `app.svg` — `glyph.svg` na 94 % bez podkladu. Z ní `app-ico.ico` a `app-ico.png` 1024: Linux hicolor a stránka *O aplikaci* na Windows a Linuxu. `app-ico.png` má dnes všechny tři role (`.icns`, hicolor, *O aplikaci*), proto se dělí na dva soubory.
+  - `app.svg` a `app-macos.svg` v `resources/icons/` znak nekopírují, vkládají `glyph.svg` přes `<image href>` se zmenšením (stejně dnes ikony do lišty vkládají `app.svg`); `render.py` nic neskládá. Přiložené `app-macos.svg` a `app.svg` jsou referenční vzhled.
+  - Do `resources/icons/` jdou SVG bez bloku `<metadata>` (podpis původu má 8 kB, kresba 1 kB, a po první úpravě přestane platit).
+  - Šablona do menu baru (jen alfa): prázdné stopky z přiloženého `tray-inactive-template.svg` (korunka, boční tlačítko, 24 px mřížka) nahradí `app-template.svg`. Stav nese **dnešní odznak** vpravo dole (běží: trojúhelník, neběží: pauza, výřez kolem odznaku maskou), takže tvar stopek je pro oba stavy stejný a `resources/icons/tray-active-template.svg` a `tray-inactive-template.svg` se mění jen o mřížku. Přiložený `tray-active-template.svg` (vyplněný oblouk) se nepoužije.
+  - `app-macos-dark.svg` — tmavá varianta pro macOS 26 (stejný znak na tmavém podkladu, stopa `#1F3B60`), použitelná jen z asset katalogu (Icon Composer / `actool`); s obyčejným `.icns` ji systém nepoužije. Volitelný krok, viz *Mimo rozsah*.
+- SVG používají `feDropShadow` a `transform`, resvg je vykreslí (ověřeno resvg-py).
+- **Menu bar:** uplynulý čas vedle ikony už `MenuBarIconService` ukazuje (Zjištění, bod 7); jen se vymění obrázky. Šablona se vykresluje 18 pt jako dnes. `Icon.png` kreslí menu bar ještě bez odznaku.
+- **Malé velikosti:** po prvním vykreslení zkontrolovat 16–24 px (prstenec má v 16 px asi 1,5 px, odznak zakrývá pravou dolní čtvrtinu). Když znak nedrží, přidat zjednodušenou variantu pro malé velikosti (silnější tah, bez stínu a stopy) nebo zmenšit odznak.
+- **Stream Deck:** `streamdeck-plugin/…/imgs/plugin.png` a `plugin@2x.png` nesou dnešní ikonu, vymění se za `app.svg`.
+- **Otevřené:** barevný odznak u jednobarevné ikony v menu baru (jako Teams). Šablona barvu nést nemůže, odznak by byl druhý obrázek položený přes tlačítko `StatusItem`; samostatný krok po výměně ikon, laditelný jen na Macu.
+- **Zjištění (implementace):** resvg ve vloženém SVG další vložené obrázky nenačte, takže `tray-active.svg` a `tray-inactive.svg` vkládají přímo `glyph.svg` (ne `app.svg`) se stejným zmenšením. Odznak zůstal v dnešní velikosti: menší už v 16 px neukáže trojúhelník ani pauzu. Minutový časovač je v `TrayIconServiceBase`, protože čas v tooltipu ho potřebuje i na Windows a Linuxu. `render.py` kreslí i ikonu Stream Deck pluginu. Na Macu neověřeno.
+- **Testy:** žádné nové pro obrázky; ověřit na Macu Dock (světlý i tmavý), Finder, přepínač aplikací `⌘⇥`, menu bar v obou režimech a ostrost 16 pt.
 
 ## Akceptační kritéria
 
