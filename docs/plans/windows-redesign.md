@@ -1,6 +1,6 @@
 # Windows 11 nativní vzhled
 
-**Stav:** F11 (nabídka v oznamovací oblasti) přidána 2026-12-14, zatím nedodaná. F9 (ostatní záložky Nastavení) a F10 (ikona) přidány 2026-12-10, zatím nedodané. Ikona: koncept A potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v oznamovací oblasti zůstává barevná, při běžící práci se zelenou tečkou. F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F12 (dialogy), F13 (stavy hlavního okna) a F14 (klávesové zkratky) přidány 2026-12-14, zatím nedodané; F14 čeká na rozhodnutí o rozsahu (viz F14 v [macos-redesign.md](macos-redesign.md)). F11 (nabídka v oznamovací oblasti) přidána 2026-12-14, zatím nedodaná. F9 (ostatní záložky Nastavení) a F10 (ikona) přidány 2026-12-10, zatím nedodané. Ikona: koncept A potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v oznamovací oblasti zůstává barevná, při běžící práci se zelenou tečkou. F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Sesterský plán k [macos-redesign.md](macos-redesign.md). Obě platformy mají stejný obsah a stejné nové funkce, liší se jazykem ovládání. Co je společné, je popsané tam a tady se na to jen odkazuje — **implementuje se jednou pro obě platformy**.
 
@@ -28,6 +28,11 @@ Vizuální návrh je na canvasu na stránce *Windows* (soukromý, otevře ho jen
 | `Win-Settings-About.png`, `Win-Settings-About-Dark.png` | Nastavení → O aplikaci |
 | `Win-Icon.png` | Ikona aplikace, hlavní panel a oznamovací oblast |
 | `Win-TrayMenu.png` | Nabídka v oznamovací oblasti (pravé tlačítko), nic neběží / běží práce |
+| `Win-Dialogs.png`, `Win-Dialogs-Dark.png` | Dialogy: překryv časů, potvrzení smazání, databáze není dostupná, chyba |
+| `Win-States-Empty.png`, `Win-States-Empty-Dark.png` | Hlavní okno: dnešek bez záznamů, nic neběží |
+| `Win-States-Calendar.png`, `Win-States-Calendar-Dark.png` | Hlavní okno: otevřený kalendář |
+| `Win-States-Loading.png` | Hlavní okno: načítání |
+| `Win-Settings-Keys.png`, `Win-Settings-Keys-Dark.png` | Nastavení → Zkratky |
 
 ## Proč
 
@@ -230,6 +235,33 @@ Podle `Win-TrayMenu.png` (světlá i tmavá, nic neběží / běží práce). Na
 - **Zjištění (implementace):** ověřeno dekompilací Avalonie 12.2.1: `TrayIconImpl.OnRightClicked` dává do `TrayIconMenuFlyoutPresenter` přímo `NativeMenu.Items`, takže otevřená nabídka sleduje přidané a odebrané položky; `NativeMenuItemPresenter` má styl `MenuItem` a nadpis, ikonu, zkratku i viditelnost má vázané. Nabídku sestavuje `TrayMenu` (testovatelná bez ikony v liště); položky vkládá znovu jen při změně jejich sady, minuta mění jen nadpis. Okno nabídky je bez rámečku a průhledné, takže panel kreslí stín sám do okraje 8 px. Šipku podnabídky šablona Fluent nastavuje napevno, zmenšuje ji transformace. Ikona je bitmapa se 96 DPI a počtem pixelů podle měřítka, kterou rámeček ikony položky (16 bodů) zmenší: bitmapu s vyšším DPI `Image` v položce ukázal jen z části a zvětšenou. Hvězda bere token `FavoriteStar` (jako panel a okno), ne `#E5A50A` / `#FCE100` z návrhu; ikona Zastavit nový token `StopIcon`, panel `MenuBackground` a `MenuBorder` (v macOS tokenech jen kvůli stejné sadě klíčů). Ikona rychlého panelu zůstala `panel-bottom` (`panel-bottom-open` v sadě ikon není). Styly ověřeny jen headless renderem stejných ovládacích prvků, ne v oznamovací oblasti.
 - **Ověřit na Windows:** měřítko 100/150/200 %, světlý i tmavý motiv aplikace, otevření u ikony v rozbalené oblasti (`^`), klávesnice (šipky, Enter, Esc).
 
+### F12 — Dialogy (hlášky, potvrzení, překryv)
+
+Podle `Win-Dialogs.png` / `Win-Dialogs-Dark.png`. Obsah, texty, mechanismus a testy popisuje F12 v [macos-redesign.md](macos-redesign.md); tady jen vzhled.
+
+- **ContentDialog:** šířka 440–540 (překryv 540), zaoblení 8, padding 24, titulek 20 semibold Display (u varování a chyby vlevo ikona 28: ikona aplikace, nebo červený kruh s `x`), text 14 sekundárně. Patička 24 px na `foot` (`#F3F3F3` / `#202020`) s linkou nahoře, tlačítka 32 px stejně široká, primární vlevo akcentové. Destruktivní Smazat je vlevo červené (`#C42B1C` / `#FF99A4` s tmavým textem), výchozí fokus a `Esc` je Zrušit. Smoke přes okno jako u ostatních dialogů.
+- **Překryv:** osa s popisky 12 px, řádky úprav 24px dlaždice se zaoblením 4, ticket Cascadia Mono 13, detail 12. Tlačítka **Upravit a uložit** / Zrušit.
+- **Databáze:** cesta v InfoBaru Warning (`triangle-alert`, `cautionBg`). Tlačítka **Zkusit znovu** / Ukončit. Samostatné okno s ikonou aplikace, protože hlavní okno ještě není. Odkaz na výběr jiného souboru se nedělá (viz F12 v macOS plánu).
+- **Chyba:** podrobnosti jako sbalený Expander (řádek 40 s „Podrobnosti“ a vpravo „Kopírovat“ s `copy`), obsah Cascadia Mono 12.
+
+### F13 — Stavy hlavního okna
+
+Podle `Win-States-Empty*.png`, `Win-States-Calendar*.png` a `Win-States-Loading.png`. Chování a texty viz F13 v [macos-redesign.md](macos-redesign.md).
+
+- **Nic neběží:** štítek „Nic neběží“ (výška 22, plně zaoblený, `TimelineTrack`, sekundární text, šedá tečka), Naposledy…, ticket a popis, tlačítko **Pokračovat** standardní (ne akcentové — akcentové je „Zahájit práci“ pod ním).
+- **Prázdný den:** `calendar-clock` 48 px sekundárně, titulek 20 semibold Display, text 14 max. 420 px, tlačítka 32 px.
+- **Načítání:** kostry se zaoblením 4, řádky 36.
+- **Kalendář:** dnešní `CalendarDatePicker` / `Calendar` z Avalonie ve flyoutu pod tlačítkem s datem, jen styly a šablona podle návrhu (viz F13 v [macos-redesign.md](macos-redesign.md)): záhlaví 48 „prosinec 2026“ 14 semibold s `chevron-up` / `chevron-down` 32×32, dny „po … ne“ 12, buňky 36 kruh (dnes akcent s `AccentFg`). Čísla týdnů, tečky a legenda se nedělají.
+
+### F14 — Klávesové zkratky
+
+Podle `Win-Settings-Keys.png` / `Win-Settings-Keys-Dark.png`. Akce, výchozí zkratky, pravidla a model viz F14 v [macos-redesign.md](macos-redesign.md). Položka navigace **Zkratky** (`keyboard`) mezi Pomodoro a Pluginy. Rozsah je otevřený, viz tamtéž; níže je původní návrh.
+
+- Skupiny jako spojené karty s řádky 56, u nadpisu *Globální* vpravo 12 px „Fungují i tehdy, když je WorkTracker na pozadí.“
+- **Zkratka jako u PowerToys:** klávesy jako akcentové čipy 28 px (zaoblení 4, mezera 4) a vpravo ikonové tlačítko `pencil` „Změnit zkratku“. Bez zkratky „Nenastaveno“ sekundárně a tlačítko „Nastavit“. Nahrávání přímo v řádku: rámeček s akcentovou spodní linkou 2 px, stisknuté modifikátory jako neutrální čipy a „+ …“, vedle `x` Zrušit. Zamčená zkratka neutrální čipy a `lock`.
+- Shoda: řádek pod zkratkou s oranžovým nádechem, `triangle-alert`, text a tlačítka **Nahradit** / Zrušit. Neregistrovatelná globální zkratka: červený text pod názvem (`RegisterHotKey` vrátí chybu).
+- Dole „Obnovit výchozí“ s `rotate-ccw` a nápověda 12 px.
+
 ## Akceptační kritéria
 
 - Windows 11: světlý i tmavý vzhled odpovídá screenshotům (rozměry ±2 px, barvy z tokenů). Přepnutí režimu i barvy zvýraznění ve Windows se projeví bez restartu.
@@ -267,6 +299,9 @@ Společné pro oba plány, každý bod je samostatný PR:
 10. Ostatní záložky Nastavení na obou platformách (F9), Pluginy jako samostatný PR.
 11. Ikona aplikace a ikony v menu baru / oznamovací oblasti (F10).
 12. Nabídka v oznamovací oblasti (F11).
+13. Dialogy na obou platformách (F12); překryv časů jako samostatný PR, potom ostatní hlášky a odstranění `MessageBoxWindow`.
+14. Stavy hlavního okna (F13); styly kalendáře jako samostatný PR.
+15. Klávesové zkratky (F14), až se rozhodne o rozsahu.
 
 ## Zjištění
 
