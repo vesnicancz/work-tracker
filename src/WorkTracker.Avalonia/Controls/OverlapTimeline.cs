@@ -26,6 +26,9 @@ public class OverlapTimeline : Control
 	public static readonly StyledProperty<double> RowHeightProperty =
 		AvaloniaProperty.Register<OverlapTimeline, double>(nameof(RowHeight), 20);
 
+	public static readonly StyledProperty<double> BarInsetProperty =
+		AvaloniaProperty.Register<OverlapTimeline, double>(nameof(BarInset), 4);
+
 	public static readonly StyledProperty<double> LabelFontSizeProperty =
 		AvaloniaProperty.Register<OverlapTimeline, double>(nameof(LabelFontSize), 10);
 
@@ -37,7 +40,7 @@ public class OverlapTimeline : Control
 
 	static OverlapTimeline()
 	{
-		AffectsRender<OverlapTimeline>(BarsProperty, HoursProperty, TrackBrushProperty, LabelBrushProperty, TextElement.FontFamilyProperty);
+		AffectsRender<OverlapTimeline>(BarsProperty, HoursProperty, BarInsetProperty, TrackBrushProperty, LabelBrushProperty, TextElement.FontFamilyProperty);
 		AffectsMeasure<OverlapTimeline>(RowHeightProperty, LabelFontSizeProperty, HoursProperty);
 	}
 
@@ -64,6 +67,16 @@ public class OverlapTimeline : Control
 	{
 		get => GetValue(RowHeightProperty);
 		set => SetValue(RowHeightProperty, value);
+	}
+
+	/// <summary>
+	/// The space between the track and the bars of the entries, above and below; the outline of the
+	/// new entry takes it too, so it stands around the bars it reaches into.
+	/// </summary>
+	public double BarInset
+	{
+		get => GetValue(BarInsetProperty);
+		set => SetValue(BarInsetProperty, value);
 	}
 
 	public double LabelFontSize
@@ -109,11 +122,15 @@ public class OverlapTimeline : Control
 		}
 
 		var row = new Rect(0, 0, width, RowHeight);
-		var radius = Math.Round(RowHeight / 5);
+		var trackRadius = Math.Round(RowHeight / 5);
 		if (TrackBrush != null)
 		{
-			context.DrawRectangle(TrackBrush, null, row, radius, radius);
+			context.DrawRectangle(TrackBrush, null, row, trackRadius, trackRadius);
 		}
+
+		var inset = Math.Clamp(BarInset, 0, RowHeight / 2 - 1);
+		var barHeight = RowHeight - 2 * inset;
+		var radius = Math.Round(barHeight / 5);
 
 		var typeface = new Typeface(fontFamily, FontStyle.Normal, FontWeight.Bold);
 		foreach (var bar in Bars ?? [])
@@ -124,15 +141,19 @@ public class OverlapTimeline : Control
 				continue;
 			}
 
-			var block = new Rect(bar.Start * width, 0, Math.Max(bar.Length * width - SegmentGap, 2), RowHeight);
+			var x = bar.Start * width;
+			var barWidth = Math.Max(bar.Length * width - SegmentGap, 2);
 			if (bar.Kind == OverlapBarKind.NewOutline)
 			{
-				// Only where the new entry will be: over the entries it reaches into, not hiding them
+				// Only where the new entry will be: around the entries it reaches into, not hiding them
 				var half = OutlineThickness / 2;
 				var pen = new Pen(brush, OutlineThickness, new DashStyle([2, 1.5], 0));
-				context.DrawRectangle(null, pen, block.Deflate(half), radius - half, radius - half);
+				var outline = new Rect(x, 0, barWidth, RowHeight).Deflate(half);
+				context.DrawRectangle(null, pen, outline, trackRadius - half, trackRadius - half);
 				continue;
 			}
+
+			var block = new Rect(x, inset, barWidth, barHeight);
 
 			context.DrawRectangle(brush, null, block, radius, radius);
 			if (bar.Label is { } text && LabelBrush != null)
@@ -145,7 +166,7 @@ public class OverlapTimeline : Control
 				};
 				if (label.MaxTextWidth > 0)
 				{
-					context.DrawText(label, new Point(block.X + LabelPadding, (RowHeight - label.Height) / 2));
+					context.DrawText(label, new Point(block.X + LabelPadding, block.Y + (barHeight - label.Height) / 2));
 				}
 			}
 		}

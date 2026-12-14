@@ -498,7 +498,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="wt|OverlapTimeline.overlapRow">
-        <Setter Property="RowHeight" Value="22" />
+        <Setter Property="RowHeight" Value="30" />
         <Setter Property="LabelFontSize" Value="11" />
         <Setter Property="TrackBrush" Value="{DynamicResource TimelineTrack}" />
         <Setter Property="LabelBrush" Value="White" />
