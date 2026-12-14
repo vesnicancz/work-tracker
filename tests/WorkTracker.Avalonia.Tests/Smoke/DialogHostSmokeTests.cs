@@ -1,5 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using FluentAssertions;
 using WorkTracker.Avalonia.Controls;
@@ -33,6 +37,91 @@ public class DialogHostSmokeTests
 
 			inPopup.IsFocused.Should().BeTrue();
 			inDialog.IsFocused.Should().BeFalse();
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	/// <summary>
+	/// The keyboard focus frame shows when the keyboard moves the focus, not because a dialog opened.
+	/// </summary>
+	[Fact]
+	public Task FocusContent_OnAButton_ShowsNoFocusFrame() => UiThread.Dispatch(() =>
+	{
+		var button = new Button { Content = "Cancel" };
+		var host = new DialogHost();
+		var window = new Window { Content = host };
+		window.Show();
+
+		try
+		{
+			_ = host.ShowAsync(new StackPanel { Children = { button } });
+			Dispatcher.UIThread.RunJobs();
+			host.FocusContent();
+			Dispatcher.UIThread.RunJobs();
+
+			button.IsFocused.Should().BeTrue();
+			AdornerLayer.GetAdornerLayer(button)!.Children.Should().BeEmpty();
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task FocusContent_OnATextField_SelectsItsText() => UiThread.Dispatch(() =>
+	{
+		var field = new TextBox { Text = "PROJ-1" };
+		var host = new DialogHost();
+		var window = new Window { Content = host };
+		window.Show();
+
+		try
+		{
+			_ = host.ShowAsync(new StackPanel { Children = { field } });
+			Dispatcher.UIThread.RunJobs();
+			host.FocusContent();
+			Dispatcher.UIThread.RunJobs();
+
+			field.IsFocused.Should().BeTrue();
+			field.SelectedText.Should().Be("PROJ-1");
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task FocusRing_FollowsTheCornersOfTheControl() => UiThread.Dispatch(() =>
+	{
+		var button = new Button
+		{
+			Content = "Save",
+			CornerRadius = new CornerRadius(6),
+			FocusAdorner = new FuncTemplate<Control>(() => new FocusRing
+			{
+				Margin = new Thickness(-3),
+				BorderThickness = new Thickness(2),
+				InnerBrush = Brushes.White
+			})
+		};
+		var window = new Window { Content = button };
+		window.Show();
+
+		try
+		{
+			button.Focus(NavigationMethod.Tab);
+			Dispatcher.UIThread.RunJobs();
+
+			var ring = AdornerLayer.GetAdornerLayer(button)!.Children.OfType<FocusRing>().Should().ContainSingle().Subject;
+			ring.CornerRadius.Should().Be(new CornerRadius(9), "the ring lies 3 px outside a control with corners of 6");
+			var inner = ring.Child.Should().BeOfType<Border>().Subject;
+			inner.CornerRadius.Should().Be(new CornerRadius(7), "the inner stroke starts inside the outer one of 2 px");
+			inner.BorderBrush.Should().Be(Brushes.White);
 		}
 		finally
 		{

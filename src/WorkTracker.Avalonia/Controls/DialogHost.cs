@@ -146,7 +146,9 @@ public class DialogHost : ContentControl
 
 	/// <summary>
 	/// Moves the keyboard into the dialog unless the focus is already inside: to the dialog itself
-	/// when it takes focus, otherwise to its first field.
+	/// when it takes focus, otherwise to its first field. A text field gets it as by Tab, which
+	/// selects its text; anything else without the keyboard focus frame, which the dialog opening
+	/// is no reason to show.
 	/// </summary>
 	public void FocusContent()
 	{
@@ -158,6 +160,6 @@ public class DialogHost : ContentControl
 		var first = content.GetSelfAndVisualDescendants()
 			.OfType<InputElement>()
 			.FirstOrDefault(element => element.Focusable && element.IsEffectivelyVisible && element.IsEffectivelyEnabled);
-		first?.Focus(NavigationMethod.Tab);
+		first?.Focus(first is TextBox ? NavigationMethod.Tab : NavigationMethod.Unspecified);
 	}
 }

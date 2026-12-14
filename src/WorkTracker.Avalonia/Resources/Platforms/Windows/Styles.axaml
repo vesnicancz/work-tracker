@@ -275,4 +275,13 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+
+    <!-- Keyboard focus as Windows 11 draws it: an outer and an inner stroke around the control -->
+    <Style Selector="wt|FocusRing">
+        <Setter Property="Margin" Value="-3" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusStrokeOuter}" />
+        <Setter Property="InnerBrush" Value="{DynamicResource FocusStrokeInner}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
 </Styles>

@@ -1495,6 +1495,25 @@
         <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Margin" Value="0,0,2,0" />
     </Style>
+    <!-- Keyboard focus as macOS draws it: the accent around the control -->
+    <Style Selector="wt|FocusRing">
+        <Setter Property="Margin" Value="-3" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="Opacity" Value="0.45" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <!-- The ring goes around the switch and the box, not around their labels too. The switches of the
+         Fluent template mark their whole area in the template itself, which a style can't change. -->
+    <Style Selector="ToggleSwitch.setting /template/ Grid#SwitchAreaGrid">
+        <Setter Property="TemplatedControl.IsTemplateFocusTarget" Value="False" />
+    </Style>
+    <Style Selector="ToggleSwitch.setting /template/ Border#OuterBorder">
+        <Setter Property="TemplatedControl.IsTemplateFocusTarget" Value="True" />
+    </Style>
+    <Style Selector="CheckBox /template/ Border#NormalRectangle">
+        <Setter Property="TemplatedControl.IsTemplateFocusTarget" Value="True" />
+    </Style>
     <Style Selector="Border.focusRing">
         <Setter Property="Margin" Value="-3" />
         <Setter Property="BorderThickness" Value="3" />

@@ -23,6 +23,10 @@
             <SolidColorBrush x:Key="RowHoverBackground" Color="#0F000000" />
             <SolidColorBrush x:Key="RowSelectedBackground" Color="#14000000" />
 
+            <!-- Keyboard focus: kept for the same set of keys; the ring on macOS is the accent -->
+            <SolidColorBrush x:Key="FocusStrokeOuter" Color="#E4000000" />
+            <SolidColorBrush x:Key="FocusStrokeInner" Color="#B3FFFFFF" />
+
             <!-- Text -->
             <SolidColorBrush x:Key="TextPrimary" Color="#1D1D1F" />
             <SolidColorBrush x:Key="TextSecondary" Color="#6E6E73" />
@@ -127,6 +131,9 @@
             <SolidColorBrush x:Key="ToastGlassBackground" Color="#D92C2C2E" />
             <SolidColorBrush x:Key="RowHoverBackground" Color="#14FFFFFF" />
             <SolidColorBrush x:Key="RowSelectedBackground" Color="#1FFFFFFF" />
+
+            <SolidColorBrush x:Key="FocusStrokeOuter" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="FocusStrokeInner" Color="#B3000000" />
 
             <SolidColorBrush x:Key="TextPrimary" Color="#F5F5F7" />
             <SolidColorBrush x:Key="TextSecondary" Color="#A1A1A6" />
