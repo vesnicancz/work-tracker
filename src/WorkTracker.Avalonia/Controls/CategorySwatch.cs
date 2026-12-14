@@ -13,9 +13,12 @@ public class CategorySwatch : Control
 	public static readonly StyledProperty<int> CategoryIndexProperty =
 		AvaloniaProperty.Register<CategorySwatch, int>(nameof(CategoryIndex));
 
+	public static readonly StyledProperty<double> RadiusProperty =
+		AvaloniaProperty.Register<CategorySwatch, double>(nameof(Radius), 2);
+
 	static CategorySwatch()
 	{
-		AffectsRender<CategorySwatch>(CategoryIndexProperty);
+		AffectsRender<CategorySwatch>(CategoryIndexProperty, RadiusProperty);
 	}
 
 	public CategorySwatch()
@@ -31,12 +34,18 @@ public class CategorySwatch : Control
 		set => SetValue(CategoryIndexProperty, value);
 	}
 
+	public double Radius
+	{
+		get => GetValue(RadiusProperty);
+		set => SetValue(RadiusProperty, value);
+	}
+
 	public override void Render(DrawingContext context)
 	{
 		var brush = ThemeBrush.Find(this, ThemeBrush.CategoryKey(CategoryIndex));
 		if (brush != null)
 		{
-			context.DrawRectangle(brush, null, new Rect(Bounds.Size), 2, 2);
+			context.DrawRectangle(brush, null, new Rect(Bounds.Size), Radius, Radius);
 		}
 	}
 }

@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:markup="using:WorkTracker.Avalonia.Markup"
+             xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+             xmlns:wt="using:WorkTracker.Avalonia.Controls"
+             x:Class="WorkTracker.Avalonia.Views.OverlapResolutionView"
+             x:DataType="vm:OverlapResolutionViewModel"
+             KeyboardNavigation.TabNavigation="Cycle">
+
+    <!-- Asks before an entry that overlaps others is saved: the time axis before and after the
+         save, then a row for every entry that gives way. A sheet on macOS, a dialog on Windows. -->
+    <Grid RowDefinitions="Auto,Auto">
+
+        <StackPanel Grid.Row="0" Classes="overlapBody">
+
+            <TextBlock Classes="dialogTitle" Text="{markup:Localize OverlapResolutionTitle}" />
+            <!-- The runs touch: the spaces between them come from the texts -->
+            <TextBlock Classes="overlapIntro"><Run Classes.ticket="{Binding NewEntryIsTicket}" Text="{Binding NewEntryLabel}" FontWeight="Bold" /><Run Text="{Binding IntroText}" /></TextBlock>
+
+            <!-- The axis: now and after the save, the hours under them, the legend of the new entry -->
+            <Grid Classes="overlapAxis" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                  AutomationProperties.Name="{markup:Localize OverlapResolutionTitle}">
+                <TextBlock Grid.Row="0" Classes="overlapRowLabel" Text="{markup:Localize OverlapNow}" />
+                <wt:OverlapTimeline Grid.Row="0" Grid.Column="1" Classes="overlapRow" Bars="{Binding Preview.Before}" />
+                <TextBlock Grid.Row="1" Classes="overlapRowLabel" Text="{markup:Localize OverlapAfter}" />
+                <wt:OverlapTimeline Grid.Row="1" Grid.Column="1" Classes="overlapRow" Bars="{Binding Preview.After}" />
+                <wt:OverlapTimeline Grid.Row="2" Grid.Column="1" Classes="overlapHours" Hours="{Binding Preview.Hours}" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Classes="overlapLegend">
+                    <Border Classes="overlapLegendMark" />
+                    <TextBlock Text="{Binding LegendText}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Classes="formGroup settings joined overlapRows">
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OverlapAdjustmentRow">
+                            <Border Classes="formRow setting overlapAdjustment">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Panel Classes="overlapTile">
+                                        <wt:CategorySwatch CategoryIndex="{Binding CategoryIndex}" />
+                                        <wt:Icon Symbol="{Binding Symbol}" />
+                                    </Panel>
+                                    <StackPanel Grid.Column="1" Classes="overlapEntry">
+                                        <TextBlock Classes="overlapEntryName"><Run Classes="ticket" Text="{Binding TicketId}" /><Run Classes="overlapDescription" Text="{Binding DescriptionText}" /></TextBlock>
+                                        <TextBlock Classes="overlapDetail"><Run Text="{Binding Detail}" /><Run Text="{Binding DetailEmphasis}" FontWeight="SemiBold" /></TextBlock>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Classes="overlapVerb" Text="{Binding Verb}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+        </StackPanel>
+
+        <!-- Windows: the main action first, on the darker strip -->
+        <Border Grid.Row="1" Classes="dialogFooter winOnly">
+            <Grid ColumnDefinitions="*,8,*">
+                <Button Grid.Column="0" Classes="accent dialogButton"
+                        Content="{markup:Localize OverlapConfirm}"
+                        Command="{Binding ConfirmCommand}" />
+                <Button Grid.Column="2" Classes="dialogButton"
+                        Content="{markup:Localize Cancel}"
+                        Command="{Binding CancelCommand}" />
+            </Grid>
+        </Border>
+
+        <!-- macOS: that it can't be undone on the left, the main action last -->
+        <Grid Grid.Row="1" Classes="dialogFooter macOnly" ColumnDefinitions="*,Auto,8,Auto">
+            <TextBlock Classes="fieldNote" VerticalAlignment="Center" Text="{markup:Localize OverlapNoUndo}" />
+            <Button Grid.Column="1" Classes="dialogButton"
+                    Content="{markup:Localize Cancel}"
+                    Command="{Binding CancelCommand}" />
+            <Button Grid.Column="3" Classes="accent dialogButton"
+                    Content="{markup:Localize OverlapConfirm}"
+                    Command="{Binding ConfirmCommand}" />
+        </Grid>
+
+    </Grid>
+</UserControl>

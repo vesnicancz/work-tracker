@@ -1,6 +1,8 @@
-using System.Text;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Application.Common;
+using WorkTracker.Application.Services;
+using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Domain.Services;
 using WorkTracker.Avalonia.Services;
@@ -10,19 +12,25 @@ namespace WorkTracker.Avalonia.Orchestrators;
 public class WorkEntryEditOrchestrator : IWorkEntryEditOrchestrator
 {
 	private readonly IWorklogStateService _worklogStateService;
+	private readonly IWorkEntryService _workEntryService;
 	private readonly IDialogService _dialogService;
 	private readonly ILocalizationService _localization;
+	private readonly TimeProvider _timeProvider;
 	private readonly ILogger<WorkEntryEditOrchestrator> _logger;
 
 	public WorkEntryEditOrchestrator(
 		IWorklogStateService worklogStateService,
+		IWorkEntryService workEntryService,
 		IDialogService dialogService,
 		ILocalizationService localization,
+		TimeProvider timeProvider,
 		ILogger<WorkEntryEditOrchestrator> logger)
 	{
 		_worklogStateService = worklogStateService;
+		_workEntryService = workEntryService;
 		_dialogService = dialogService;
 		_localization = localization;
+		_timeProvider = timeProvider;
 		_logger = logger;
 	}
 
@@ -45,8 +53,7 @@ public class WorkEntryEditOrchestrator : IWorkEntryEditOrchestrator
 	{
 		return SaveWithOverlapHandlingAsync(
 			excludeEntryId: null,
-			startDateTime,
-			endDateTime,
+			new OverlapNewEntry(ticketId, description, startDateTime, endDateTime),
 			async (plan, ct) => (Result)await _worklogStateService.CreateWorkEntryWithResolutionAsync(ticketId, startDateTime, description, endDateTime, plan, ct),
 			async ct => (Result)await _worklogStateService.CreateWorkEntryAsync(ticketId, startDateTime, description, endDateTime, ct),
 			cancellationToken);
@@ -56,8 +63,7 @@ public class WorkEntryEditOrchestrator : IWorkEntryEditOrchestrator
 	{
 		return SaveWithOverlapHandlingAsync(
 			excludeEntryId: entryId,
-			startDateTime,
-			endDateTime,
+			new OverlapNewEntry(ticketId, description, startDateTime, endDateTime),
 			(plan, ct) => _worklogStateService.UpdateWorkEntryWithResolutionAsync(entryId, ticketId, startDateTime, endDateTime, description, plan, ct),
 			ct => _worklogStateService.UpdateWorkEntryAsync(entryId, ticketId, startDateTime, endDateTime, description, ct),
 			cancellationToken);
@@ -65,22 +71,18 @@ public class WorkEntryEditOrchestrator : IWorkEntryEditOrchestrator
 
 	private async Task<Result<bool>> SaveWithOverlapHandlingAsync(
 		int? excludeEntryId,
-		DateTime startDateTime,
-		DateTime? endDateTime,
+		OverlapNewEntry entry,
 		Func<OverlapResolutionPlan, CancellationToken, Task<Result>> withResolution,
 		Func<CancellationToken, Task<Result>> withoutResolution,
 		CancellationToken cancellationToken)
 	{
-		var plan = await _worklogStateService.ComputeOverlapResolutionAsync(excludeEntryId, startDateTime, endDateTime, cancellationToken);
+		var plan = await _worklogStateService.ComputeOverlapResolutionAsync(excludeEntryId, entry.Start, entry.End, cancellationToken);
 
 		if (plan.HasAdjustments)
 		{
 			if (!plan.IsOnlyClosingActiveEntry)
 			{
-				var message = BuildOverlapMessage(plan);
-				var confirmed = await _dialogService.ShowConfirmationAsync(message, _localization["OverlapResolutionTitle"]);
-
-				if (!confirmed)
+				if (!await ConfirmOverlapAsync(entry, plan, cancellationToken))
 				{
 					return Result.Success(false);
 				}
@@ -106,44 +108,16 @@ public class WorkEntryEditOrchestrator : IWorkEntryEditOrchestrator
 		return Result.Success(true);
 	}
 
-	private string BuildOverlapMessage(OverlapResolutionPlan plan)
+	/// <summary>
+	/// Shows how the entry changes the others, in the colours their projects have in the overview of
+	/// its day.
+	/// </summary>
+	private async Task<bool> ConfirmOverlapAsync(OverlapNewEntry entry, OverlapResolutionPlan plan, CancellationToken cancellationToken)
 	{
-		var sb = new StringBuilder();
-		sb.AppendLine(_localization["OverlapResolutionMessage"]);
-		sb.AppendLine();
-
-		foreach (var adjustment in plan.Adjustments)
-		{
-			var entryLabel = !string.IsNullOrWhiteSpace(adjustment.TicketId)
-				? adjustment.TicketId
-				: adjustment.Description ?? "?";
-
-			switch (adjustment.Kind)
-			{
-				case OverlapAdjustmentKind.TrimEnd:
-					sb.AppendLine(_localization.GetFormattedString("OverlapTrimEnd",
-						entryLabel,
-						adjustment.OriginalEnd?.ToString("HH:mm") ?? "∞",
-						adjustment.NewEnd?.ToString("HH:mm") ?? "?"));
-					break;
-
-				case OverlapAdjustmentKind.TrimStart:
-					sb.AppendLine(_localization.GetFormattedString("OverlapTrimStart",
-						entryLabel,
-						adjustment.OriginalStart.ToString("HH:mm"),
-						adjustment.NewStart?.ToString("HH:mm") ?? "?"));
-					break;
-
-				case OverlapAdjustmentKind.Delete:
-					sb.AppendLine(_localization.GetFormattedString("OverlapDelete", entryLabel));
-					break;
-
-				case OverlapAdjustmentKind.Split:
-					sb.AppendLine(_localization.GetFormattedString("OverlapSplit", entryLabel));
-					break;
-			}
-		}
-
-		return sb.ToString().TrimEnd();
+		var now = _timeProvider.GetLocalNow().DateTime;
+		var day = entry.Start.Date;
+		var dayEntries = await _workEntryService.GetWorkEntriesByDateAsync(day, cancellationToken);
+		var overview = DayOverview.Build(dayEntries, day, now, TimelineRange.Default, null);
+		return await _dialogService.ShowOverlapResolutionAsync(entry, plan, overview, now);
 	}
 }

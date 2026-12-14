@@ -1,4 +1,5 @@
 using WorkTracker.Domain.Entities;
+using WorkTracker.Domain.Services;
 using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.ViewModels;
 
@@ -39,6 +40,14 @@ public interface IDialogService
 	/// <param name="title">Dialog title</param>
 	/// <returns>True if user confirmed, false otherwise</returns>
 	Task<bool> ShowConfirmationAsync(string message, string title = "Confirm");
+
+	/// <summary>
+	/// Asks whether to save an entry that overlaps others, over the form it is saved from if that is
+	/// open. True when the user chose to adjust them and save.
+	/// </summary>
+	/// <param name="day">The overview of the entry's day, for the colours of the projects.</param>
+	/// <param name="now">The end of an entry still running.</param>
+	Task<bool> ShowOverlapResolutionAsync(OverlapNewEntry entry, OverlapResolutionPlan plan, DayOverview day, DateTime now);
 
 	/// <summary>
 	/// Shows an error message dialog

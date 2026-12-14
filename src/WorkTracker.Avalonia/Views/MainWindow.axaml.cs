@@ -160,7 +160,7 @@ public partial class MainWindow : Window
 		}
 
 		// Whoever waits for an open dialog gets its answer: not saved
-		DialogHost.Close();
+		DialogHost.CloseAll();
 		SuggestionsPopup.Close();
 
 		(DataContext as IDisposable)?.Dispose();

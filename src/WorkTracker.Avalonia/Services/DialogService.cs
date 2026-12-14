@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Domain.Entities;
+using WorkTracker.Domain.Services;
 using WorkTracker.Avalonia;
 using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Services;
@@ -209,6 +210,40 @@ public sealed class DialogService : IDialogService
 	public Task<bool> ShowConfirmationAsync(string message, string title = "Confirm")
 	{
 		return ShowMessageBoxAsync(title, message, MessageBoxButtons.YesNo);
+	}
+
+	public async Task<bool> ShowOverlapResolutionAsync(OverlapNewEntry entry, OverlapResolutionPlan plan, DayOverview day, DateTime now)
+	{
+		if (_mainWindowAccessor.MainWindow is not MainWindow mainWindow)
+		{
+			_logger.LogWarning("Overlap dialog requested before the main window exists");
+			return false;
+		}
+
+		// Over the form the entry is saved from, which comes back on Cancel. Without one it has the
+		// window to itself, unless a modal window would hide it.
+		var host = mainWindow.DialogHost;
+		if (!host.IsOpen && ActivateOpenModal())
+		{
+			return false;
+		}
+
+		using var scope = _scopeFactory.CreateScope();
+		var localization = scope.ServiceProvider.GetRequiredService<ILocalizationService>();
+		var viewModel = new OverlapResolutionViewModel(entry, plan, day.CategoryIndexOf, now, localization);
+		var view = new OverlapResolutionView { DataContext = viewModel };
+		viewModel.CloseAction = () =>
+		{
+			if (ReferenceEquals(host.Content, view))
+			{
+				host.Close();
+			}
+		};
+
+		mainWindow.CloseSuggestions();
+		_mainWindowAccessor.BringForward();
+		await host.ShowOverAsync(view);
+		return viewModel.DialogResult;
 	}
 
 	public Task ShowErrorAsync(string message, string title = "Error")

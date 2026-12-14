@@ -65,6 +65,15 @@ public sealed record DayOverview(
 	public static DayOverview Empty { get; } = Build([], DateTime.MinValue, DateTime.MaxValue, TimelineRange.Default, null);
 
 	/// <summary>
+	/// The colour of the project of a ticket that day, as <see cref="DayOverviewCategory.Index"/>:
+	/// -1 for a ticket without a project or of a project the day has no time for.
+	/// </summary>
+	public int CategoryIndexOf(string? ticketId) =>
+		ProjectOf(ticketId) is { } project
+			? Categories.FirstOrDefault(category => category.Project == project)?.Index ?? -1
+			: -1;
+
+	/// <summary>
 	/// The project a ticket belongs to: its prefix before the first dash, upper-cased.
 	/// </summary>
 	/// <returns><c>null</c> when there is no ticket or it has no such prefix.</returns>

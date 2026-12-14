@@ -727,22 +727,55 @@ Time: {2}</value>
     <value>Time for a long break!</value>
   </data>
   <data name="OverlapResolutionTitle" xml:space="preserve">
-    <value>Time Overlap Detected</value>
+    <value>The entry overlaps others</value>
   </data>
-  <data name="OverlapResolutionMessage" xml:space="preserve">
-    <value>This entry overlaps with existing entries. The following adjustments will be made:</value>
+  <data name="OverlapIntroOne" xml:space="preserve">
+    <value>{0} reaches into 1 entry. After saving it changes like this:</value>
+  </data>
+  <data name="OverlapIntroMany" xml:space="preserve">
+    <value>{0} reaches into {1} entries. After saving they change like this:</value>
+  </data>
+  <data name="OverlapNow" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="OverlapAfter" xml:space="preserve">
+    <value>After saving</value>
+  </data>
+  <data name="OverlapNewEntry" xml:space="preserve">
+    <value>new entry {0}</value>
+  </data>
+  <data name="OverlapRunning" xml:space="preserve">
+    <value>now</value>
   </data>
   <data name="OverlapTrimEnd" xml:space="preserve">
-    <value>{0}: End time will be adjusted from {1} to {2}</value>
+    <value>end {0} → </value>
   </data>
   <data name="OverlapTrimStart" xml:space="preserve">
-    <value>{0}: Start time will be adjusted from {1} to {2}</value>
+    <value>start {0} → </value>
   </data>
   <data name="OverlapDelete" xml:space="preserve">
-    <value>{0}: Will be removed (completely covered)</value>
+    <value>{0}, all under the new entry</value>
   </data>
   <data name="OverlapSplit" xml:space="preserve">
-    <value>{0}: Will be split into two entries</value>
+    <value>splits into {0} and {1}</value>
+  </data>
+  <data name="OverlapVerbTrimEnd" xml:space="preserve">
+    <value>Shortened</value>
+  </data>
+  <data name="OverlapVerbTrimStart" xml:space="preserve">
+    <value>Moved</value>
+  </data>
+  <data name="OverlapVerbDelete" xml:space="preserve">
+    <value>Deleted</value>
+  </data>
+  <data name="OverlapVerbSplit" xml:space="preserve">
+    <value>Split</value>
+  </data>
+  <data name="OverlapNoUndo" xml:space="preserve">
+    <value>The changes can’t be undone.</value>
+  </data>
+  <data name="OverlapConfirm" xml:space="preserve">
+    <value>Adjust and save</value>
   </data>
 
   <!-- Startup errors -->
