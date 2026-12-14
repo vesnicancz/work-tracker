@@ -215,6 +215,9 @@ public class Icon : Control
 		["code"]          = "code",
 		["external-link"] = "arrow-up-right",
 		["license"]       = "scale",
+		["trim"]          = "scissors",
+		["shift"]         = "move-horizontal",
+		["split"]         = "split",
 		// The tiles of the bundled plugins, by the names their metadata gives
 		["clock-arrow-up"] = "clock-arrow-up",
 		["building-2"]    = "building-2",

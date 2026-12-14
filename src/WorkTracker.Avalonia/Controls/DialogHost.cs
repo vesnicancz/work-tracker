@@ -13,10 +13,11 @@ namespace WorkTracker.Avalonia.Controls;
 /// from what is behind. How the dialog sits in the window (a card in the middle, a sheet at the top)
 /// is up to the styles of the platform. The keyboard is kept in the dialog as well: focus that lands
 /// on anything else in the window while a dialog is open goes back to it, so keys cannot reach the
-/// controls behind.
+/// controls behind. A dialog can open over another one, which comes back when it closes.
 /// </summary>
 public class DialogHost : ContentControl
 {
+	private readonly Stack<(object? Content, TaskCompletionSource Closed, IInputElement? Focus)> _below = new();
 	private TaskCompletionSource? _closed;
 	private IInputElement? _focusBefore;
 	private TopLevel? _topLevel;
@@ -50,10 +51,48 @@ public class DialogHost : ContentControl
 		return _closed.Task;
 	}
 
+	/// <summary>
+	/// Shows <paramref name="content"/> over the dialog already open, which waits under it and comes
+	/// back, focus and all, once this one closes; without one, as <see cref="ShowAsync"/>.
+	/// </summary>
+	public Task ShowOverAsync(Control content)
+	{
+		if (_closed is not { } below)
+		{
+			return ShowAsync(content);
+		}
+
+		_below.Push((Content, below, _topLevel?.FocusManager?.GetFocusedElement()));
+		_closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		Content = content;
+		Dispatcher.UIThread.Post(FocusContent, DispatcherPriority.Loaded);
+		return _closed.Task;
+	}
+
+	/// <summary>
+	/// Closes the dialog on top; one it was opened over comes back.
+	/// </summary>
 	public void Close()
 	{
 		if (_closed is not { } closed)
 		{
+			return;
+		}
+
+		if (_below.TryPop(out var below))
+		{
+			_closed = below.Closed;
+			Content = below.Content;
+			closed.SetResult();
+			if (below.Focus is { } focus)
+			{
+				Dispatcher.UIThread.Post(() => focus.Focus(), DispatcherPriority.Loaded);
+			}
+			else
+			{
+				Dispatcher.UIThread.Post(FocusContent, DispatcherPriority.Loaded);
+			}
+
 			return;
 		}
 
@@ -66,6 +105,17 @@ public class DialogHost : ContentControl
 		_focusBefore = null;
 		Closed?.Invoke(this, EventArgs.Empty);
 		closed.SetResult();
+	}
+
+	/// <summary>
+	/// Closes every open dialog, the ones under the top one too.
+	/// </summary>
+	public void CloseAll()
+	{
+		while (IsOpen)
+		{
+			Close();
+		}
 	}
 
 	private void OnWindowGotFocus(object? sender, FocusChangedEventArgs e)

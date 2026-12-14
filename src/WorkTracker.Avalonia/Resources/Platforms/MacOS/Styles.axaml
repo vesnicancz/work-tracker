@@ -1073,6 +1073,50 @@
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Margin" Value="0,46,0,24" />
     </Style>
+
+    <!-- ===== Overlap of a saved entry =====
+         A sheet of 520 in the smaller type of macOS -->
+    <Style Selector="views|OverlapResolutionView">
+        <Setter Property="Width" Value="520" />
+    </Style>
+    <Style Selector="StackPanel.overlapBody">
+        <Setter Property="Margin" Value="20,18,20,14" />
+        <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="StackPanel.overlapBody > TextBlock.dialogTitle">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.overlapIntro">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.overlapRowLabel, StackPanel.overlapLegend > TextBlock, TextBlock.overlapDetail, TextBlock.overlapVerb">
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="wt|OverlapTimeline.overlapRow">
+        <Setter Property="RowHeight" Value="20" />
+        <Setter Property="LabelFontSize" Value="10" />
+    </Style>
+    <Style Selector="wt|OverlapTimeline.overlapHours">
+        <Setter Property="LabelFontSize" Value="10" />
+    </Style>
+    <Style Selector="Border.formGroup.joined Border.formRow.setting.overlapAdjustment">
+        <Setter Property="Padding" Value="10,7" />
+    </Style>
+    <Style Selector="Panel.overlapTile">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+    </Style>
+    <Style Selector="Panel.overlapTile > wt|CategorySwatch">
+        <Setter Property="Radius" Value="5" />
+    </Style>
+    <Style Selector="Panel.overlapTile > wt|Icon">
+        <Setter Property="Size" Value="13" />
+    </Style>
+    <Style Selector="TextBlock.overlapEntryName">
+        <Setter Property="FontSize" Value="13" />
+    </Style>
     <Style Selector="Grid.submitBody">
         <Setter Property="Margin" Value="20,20,20,14" />
     </Style>

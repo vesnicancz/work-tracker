@@ -64,4 +64,71 @@ public class DialogHostSmokeTests
 			window.Close();
 		}
 	});
+
+	[Fact]
+	public Task DialogOverAnother_ClosesBackToIt_WithItsFocus() => UiThread.Dispatch(async () =>
+	{
+		var first = new TextBox();
+		var form = new StackPanel { Children = { new Button { Content = "Save" }, first } };
+		var inOver = new Button { Content = "Confirm" };
+		var host = new DialogHost();
+		var window = new Window { Content = host };
+		window.Show();
+
+		try
+		{
+			var closedEvents = 0;
+			host.Closed += (_, _) => closedEvents++;
+			var formClosed = host.ShowAsync(form);
+			Dispatcher.UIThread.RunJobs();
+			first.Focus();
+
+			var overClosed = host.ShowOverAsync(new StackPanel { Children = { inOver } });
+			Dispatcher.UIThread.RunJobs();
+			inOver.IsFocused.Should().BeTrue();
+
+			host.Close();
+			await overClosed;
+			Dispatcher.UIThread.RunJobs();
+
+			host.Content.Should().BeSameAs(form);
+			host.IsOpen.Should().BeTrue();
+			first.IsFocused.Should().BeTrue();
+			formClosed.IsCompleted.Should().BeFalse();
+			closedEvents.Should().Be(0);
+
+			host.Close();
+			await formClosed;
+			host.IsOpen.Should().BeFalse();
+			closedEvents.Should().Be(1);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task CloseAll_AnswersEveryOpenDialog() => UiThread.Dispatch(async () =>
+	{
+		var host = new DialogHost();
+		var window = new Window { Content = host };
+		window.Show();
+
+		try
+		{
+			var formClosed = host.ShowAsync(new Button());
+			var overClosed = host.ShowOverAsync(new Button());
+
+			host.CloseAll();
+
+			await Task.WhenAll(formClosed, overClosed);
+			host.IsOpen.Should().BeFalse();
+			host.Content.Should().BeNull();
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
 }

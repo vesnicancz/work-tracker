@@ -66,6 +66,8 @@
             <!-- Work past the daily target: its part of the timeline and its text -->
             <SolidColorBrush x:Key="OvertimeFill" Color="#F7630C" />
             <SolidColorBrush x:Key="OvertimeText" Color="#9D4100" />
+            <!-- The entry being saved in the overlap dialog -->
+            <SolidColorBrush x:Key="NewEntryFill" Color="#F7630C" />
             <SolidColorBrush x:Key="FavoriteStar" Color="#E8A200" />
             <SolidColorBrush x:Key="RowSeparator" Color="#0D000000" />
             <SolidColorBrush x:Key="RowAlternateBackground" Color="Transparent" />
@@ -160,6 +162,8 @@
             <SolidColorBrush x:Key="NowLine" Color="#FF99A4" />
             <SolidColorBrush x:Key="OvertimeFill" Color="#F7630C" />
             <SolidColorBrush x:Key="OvertimeText" Color="#FFB066" />
+            <!-- The entry being saved in the overlap dialog -->
+            <SolidColorBrush x:Key="NewEntryFill" Color="#F7630C" />
             <SolidColorBrush x:Key="FavoriteStar" Color="#FFB900" />
             <SolidColorBrush x:Key="RowSeparator" Color="#0DFFFFFF" />
             <SolidColorBrush x:Key="RowAlternateBackground" Color="Transparent" />

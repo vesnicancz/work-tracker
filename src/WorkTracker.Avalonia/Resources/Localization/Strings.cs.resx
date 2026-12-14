@@ -727,22 +727,55 @@ Popis: {1}
     <value>Čas na dlouhou pauzu!</value>
   </data>
   <data name="OverlapResolutionTitle" xml:space="preserve">
-    <value>Detekován překryv časů</value>
+    <value>Záznam se překrývá s jinými</value>
   </data>
-  <data name="OverlapResolutionMessage" xml:space="preserve">
-    <value>Tento záznam koliduje s existujícími. Budou provedeny následující úpravy:</value>
+  <data name="OverlapIntroOne" xml:space="preserve">
+    <value>{0} zasahuje do 1 záznamu. Po uložení se upraví takto:</value>
+  </data>
+  <data name="OverlapIntroMany" xml:space="preserve">
+    <value>{0} zasahuje do {1} záznamů. Po uložení se upraví takto:</value>
+  </data>
+  <data name="OverlapNow" xml:space="preserve">
+    <value>Teď</value>
+  </data>
+  <data name="OverlapAfter" xml:space="preserve">
+    <value>Po uložení</value>
+  </data>
+  <data name="OverlapNewEntry" xml:space="preserve">
+    <value>nový záznam {0}</value>
+  </data>
+  <data name="OverlapRunning" xml:space="preserve">
+    <value>teď</value>
   </data>
   <data name="OverlapTrimEnd" xml:space="preserve">
-    <value>{0}: Konec bude zkrácen z {1} na {2}</value>
+    <value>konec {0} → </value>
   </data>
   <data name="OverlapTrimStart" xml:space="preserve">
-    <value>{0}: Začátek bude posunut z {1} na {2}</value>
+    <value>začátek {0} → </value>
   </data>
   <data name="OverlapDelete" xml:space="preserve">
-    <value>{0}: Bude smazán (kompletně překryt)</value>
+    <value>{0}, celý pod novým záznamem</value>
   </data>
   <data name="OverlapSplit" xml:space="preserve">
-    <value>{0}: Bude rozdělen na dva záznamy</value>
+    <value>rozdělí se na {0} a {1}</value>
+  </data>
+  <data name="OverlapVerbTrimEnd" xml:space="preserve">
+    <value>Zkrátí se</value>
+  </data>
+  <data name="OverlapVerbTrimStart" xml:space="preserve">
+    <value>Posune se</value>
+  </data>
+  <data name="OverlapVerbDelete" xml:space="preserve">
+    <value>Smaže se</value>
+  </data>
+  <data name="OverlapVerbSplit" xml:space="preserve">
+    <value>Rozdělí se</value>
+  </data>
+  <data name="OverlapNoUndo" xml:space="preserve">
+    <value>Úpravy nejde vrátit zpět.</value>
+  </data>
+  <data name="OverlapConfirm" xml:space="preserve">
+    <value>Upravit a uložit</value>
   </data>
 
   <!-- Chyby při spuštění -->
