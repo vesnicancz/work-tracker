@@ -240,6 +240,10 @@
     <x:Double x:Key="PageTitleFontSize">20</x:Double>
     <x:Double x:Key="PageSubtitleFontSize">12</x:Double>
     <Thickness x:Key="ContentSideMargin">24,0</Thickness>
+    <x:Double x:Key="EmptyDayIconSize">48</x:Double>
+    <x:Double x:Key="EmptyDayTitleFontSize">20</x:Double>
+    <x:Double x:Key="EmptyDayTextFontSize">14</x:Double>
+    <x:Double x:Key="EmptyDayTextMaxWidth">420</x:Double>
     <x:Double x:Key="TimelineBarHeight">20</x:Double>
     <x:Double x:Key="TimelineLabelFontSize">11</x:Double>
     <x:Double x:Key="GoalBarHeight">4</x:Double>

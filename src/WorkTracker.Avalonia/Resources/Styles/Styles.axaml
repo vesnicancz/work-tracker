@@ -296,6 +296,46 @@
         <Setter Property="Opacity" Value="0.8" />
     </Style>
 
+    <!-- ===== A day without entries ===== -->
+    <Style Selector="StackPanel.emptyDay">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Spacing" Value="8" />
+        <Setter Property="Margin" Value="24,0,24,48" />
+    </Style>
+    <Style Selector="wt|Icon.emptyDay">
+        <Setter Property="Size" Value="{DynamicResource EmptyDayIconSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Opacity" Value="0.7" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="TextBlock.emptyDayTitle">
+        <Setter Property="FontFamily" Value="{DynamicResource FontFamilyDisplay}" />
+        <Setter Property="FontSize" Value="{DynamicResource EmptyDayTitleFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.emptyDayText">
+        <Setter Property="FontSize" Value="{DynamicResource EmptyDayTextFontSize}" />
+        <Setter Property="MaxWidth" Value="{DynamicResource EmptyDayTextMaxWidth}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Button.emptyDay">
+        <Setter Property="Padding" Value="12,0" />
+    </Style>
+    <Style Selector="StackPanel.emptyDayActions">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+
     <!-- ===== Sidebar ===== -->
     <Style Selector="TextBox.workInput">
         <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
