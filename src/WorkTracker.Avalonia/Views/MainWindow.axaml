@@ -46,10 +46,34 @@
                      HorizontalAlignment="Right" VerticalAlignment="Center"
                      Margin="0,0,18,0" IsHitTestVisible="False" IsVisible="False" />
 
-            <!-- Loading state (visible before initialization completes) -->
-            <ProgressBar x:Name="LoadingPanel" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                         IsIndeterminate="True" Width="180" Height="3"
-                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <!-- Before the start completes: grey shapes where the content will be, shown when it takes a while -->
+            <Grid x:Name="StartupSidebar" Classes="sidebar" Grid.Row="1" Grid.Column="0" IsVisible="False">
+                <Border Classes="card" VerticalAlignment="Top">
+                    <StackPanel Spacing="10">
+                        <Border Classes="skeleton" Width="96" HorizontalAlignment="Left" />
+                        <Border Classes="skeleton" Width="146" Height="28" HorizontalAlignment="Left" />
+                        <Border Classes="skeleton" Width="70" HorizontalAlignment="Left" />
+                        <Border Classes="skeleton" Width="166" HorizontalAlignment="Left" />
+                        <Border Classes="skeleton" Height="{DynamicResource ControlHeight}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Border x:Name="StartupContent" Classes="contentLayer main" Grid.Column="1" IsVisible="False">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Panel Grid.Row="0" MinHeight="{DynamicResource HeaderMinHeight}">
+                        <wt:WindowDragArea />
+                        <TextBlock Classes="pageTitle" Text="{markup:Localize WorkEntries}"
+                                   Margin="{DynamicResource HeaderPadding}" VerticalAlignment="Center"
+                                   IsHitTestVisible="False" />
+                    </Panel>
+                    <views:DaySkeleton Grid.Row="1" />
+                    <Border Grid.Row="2" Classes="statusBar" Height="{DynamicResource StatusBarHeight}"
+                            Padding="{DynamicResource ContentSideMargin}">
+                        <TextBlock Classes="secondary" Text="{markup:Localize LoadingEntries}"
+                                   FontSize="12" VerticalAlignment="Center" />
+                    </Border>
+                </Grid>
+            </Border>
 
             <!-- ===== Sidebar (hidden until initialized) ===== -->
             <Grid x:Name="Sidebar" Classes="sidebar" Grid.Row="1" Grid.Column="0"
@@ -391,7 +415,8 @@
 
                     <!-- Day overview -->
                     <Border Grid.Row="1" Classes="card overview" Padding="16,12,16,8"
-                            Margin="{DynamicResource ContentSideMargin}">
+                            Margin="{DynamicResource ContentSideMargin}"
+                            IsVisible="{Binding !IsLoading}">
                         <StackPanel Spacing="6">
                             <!-- The total, and how it stands against the daily target -->
                             <StackPanel Orientation="Horizontal" Spacing="10">
@@ -463,7 +488,7 @@
                     <!-- Entries: the header and the rows share their column widths -->
                     <Border Grid.Row="2" Margin="{DynamicResource ContentSideMargin}" Padding="0,12,0,0"
                             BorderBrush="{DynamicResource SeparatorColor}" BorderThickness="0,0,0,1"
-                            IsVisible="{Binding !IsDayEmpty}">
+                            IsVisible="{Binding ShowsEntries}">
                         <Grid Classes="entryHeader" ColumnDefinitions="15*,41*,9*,9*,13*,13*" Height="28">
                             <TextBlock Grid.Column="0" Text="{markup:Localize Ticket}" />
                             <TextBlock Grid.Column="1" Text="{markup:Localize Description}" />
@@ -474,7 +499,7 @@
                     </Border>
 
                     <ListBox x:Name="WorkEntriesList" Grid.Row="3" Classes="entries"
-                             IsVisible="{Binding !IsDayEmpty}"
+                             IsVisible="{Binding ShowsEntries}"
                              Margin="{DynamicResource ContentSideMargin}"
                              ItemsSource="{Binding WorkEntries}"
                              SelectedItem="{Binding SelectedWorkEntry}"
@@ -538,7 +563,7 @@
                     </ListBox>
 
                     <!-- A day without entries: what to do about it instead of an empty list -->
-                    <StackPanel Grid.Row="3" Classes="emptyDay" IsVisible="{Binding IsDayEmpty}">
+                    <StackPanel Grid.Row="3" Classes="emptyDay" IsVisible="{Binding ShowsEmptyDay}">
                         <wt:Icon Classes="emptyDay" Symbol="calendar-clock" />
                         <TextBlock Classes="emptyDayTitle" Text="{Binding EmptyDayTitle}" />
                         <TextBlock Classes="emptyDayText" Text="{Binding EmptyDayText}"
@@ -561,6 +586,9 @@
                         </StackPanel>
                     </StackPanel>
 
+                    <!-- A day that takes a while to load -->
+                    <views:DaySkeleton Grid.Row="1" Grid.RowSpan="3" IsVisible="{Binding IsLoading}" />
+
                     <!-- Status row -->
                     <Border Grid.Row="4" Classes="statusBar" Height="{DynamicResource StatusBarHeight}"
                             Padding="{DynamicResource ContentSideMargin}">
@@ -569,7 +597,9 @@
                                        FontSize="12" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                 <TextBlock Classes="secondary" Text="{markup:Localize Total}" FontSize="12" />
-                                <TextBlock Classes="num" Text="{Binding DayTotalDisplay}" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Classes="num" Text="{Binding DayTotalDisplay}" FontSize="12" FontWeight="SemiBold"
+                                           IsVisible="{Binding !IsLoading}" />
+                                <TextBlock Text="—" FontSize="12" FontWeight="SemiBold" IsVisible="{Binding IsLoading}" />
                             </StackPanel>
                         </Grid>
                     </Border>

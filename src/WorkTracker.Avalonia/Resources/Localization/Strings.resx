@@ -925,6 +925,9 @@
   <data name="AddEntryEllipsis" xml:space="preserve">
     <value>Add entry…</value>
   </data>
+  <data name="LoadingEntries" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
   <data name="EntryCountOne" xml:space="preserve">
     <value>{0} entry</value>
   </data>
