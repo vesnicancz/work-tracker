@@ -1,6 +1,6 @@
 # Windows 11 nativní vzhled
 
-**Stav:** F12 (dialogy) a F13 (stavy hlavního okna) dodané 2026-12-14. F14 (klávesové zkratky) přidán 2026-12-14, zatím nedodaný; F14 čeká na rozhodnutí o rozsahu (viz F14 v [macos-redesign.md](macos-redesign.md)). F11 (nabídka v oznamovací oblasti) přidána 2026-12-14, zatím nedodaná. F9 (ostatní záložky Nastavení) a F10 (ikona) přidány 2026-12-10, zatím nedodané. Ikona: koncept A potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v oznamovací oblasti zůstává barevná, při běžící práci se zelenou tečkou. F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
+**Stav:** F12 (dialogy), F13 (stavy hlavního okna) a F14 (klávesové zkratky, v rozsahu rozhodnutém 2026-12-14, viz F14 v [macos-redesign.md](macos-redesign.md)) dodané 2026-12-14. F11 (nabídka v oznamovací oblasti) přidána 2026-12-14, zatím nedodaná. F9 (ostatní záložky Nastavení) a F10 (ikona) přidány 2026-12-10, zatím nedodané. Ikona: koncept A potvrzen 2026-12-14, jeden znak pro všechny systémy; ikona v oznamovací oblasti zůstává barevná, při běžící práci se zelenou tečkou. F7 (denní cíl) a F8 (návrhy práce) přidány 2026-12-10. Rozhodnutí W1–W5 potvrzena 2026-12-09, dialog odeslání (F6) přidán 2026-12-10 s rozhodnutími R6 a R7 z macOS plánu (potvrzena tentýž den). Všechny části *Pořadí dodávky* jsou dodané (2026-12-10). Petr odložil: znění Pomodora v panelu z oznamovací oblasti a rozdělení kliků na ikonu v oznamovací oblasti (levý klik okno, pravý klik flyout); odložené body macOS jsou ve [stavu macOS plánu](macos-redesign.md). Odkazy do kódu ověř proti aktuálnímu stavu.
 
 Sesterský plán k [macos-redesign.md](macos-redesign.md). Obě platformy mají stejný obsah a stejné nové funkce, liší se jazykem ovládání. Co je společné, je popsané tam a tady se na to jen odkazuje — **implementuje se jednou pro obě platformy**.
 
@@ -257,12 +257,13 @@ Podle `Win-States-Empty*.png`, `Win-States-Calendar*.png` a `Win-States-Loading.
 
 ### F14 — Klávesové zkratky
 
-Podle `Win-Settings-Keys.png` / `Win-Settings-Keys-Dark.png`. Akce, výchozí zkratky, pravidla a model viz F14 v [macos-redesign.md](macos-redesign.md). Položka navigace **Zkratky** (`keyboard`) mezi Pomodoro a Pluginy. Rozsah je otevřený, viz tamtéž; níže je původní návrh.
+Podle `Win-Settings-Keys.png` / `Win-Settings-Keys-Dark.png`. Akce, výchozí zkratky, pravidla a model viz F14 v [macos-redesign.md](macos-redesign.md). Rozsah rozhodnutý 2026-12-14 viz tamtéž: záložka Zkratky nevznikla, globální zkratka je řádek v Obecné a zkratky v aplikaci jsou pevné. Níže je původní návrh.
 
 - Skupiny jako spojené karty s řádky 56, u nadpisu *Globální* vpravo 12 px „Fungují i tehdy, když je WorkTracker na pozadí.“
 - **Zkratka jako u PowerToys:** klávesy jako akcentové čipy 28 px (zaoblení 4, mezera 4) a vpravo ikonové tlačítko `pencil` „Změnit zkratku“. Bez zkratky „Nenastaveno“ sekundárně a tlačítko „Nastavit“. Nahrávání přímo v řádku: rámeček s akcentovou spodní linkou 2 px, stisknuté modifikátory jako neutrální čipy a „+ …“, vedle `x` Zrušit. Zamčená zkratka neutrální čipy a `lock`.
 - Shoda: řádek pod zkratkou s oranžovým nádechem, `triangle-alert`, text a tlačítka **Nahradit** / Zrušit. Neregistrovatelná globální zkratka: červený text pod názvem (`RegisterHotKey` vrátí chybu).
 - Dole „Obnovit výchozí“ s `rotate-ccw` a nápověda 12 px.
+- **Zjištění (implementace):** řádek globální zkratky ukazuje klávesy textem („Ctrl+Shift+W“) a vedle tlačítko Změnit, ne čipy a `pencil`; při nahrávání je místo kláves akcentově „Stiskni zkratku…“ a tlačítko Zrušit, chyba je červený řádek pod popisem. Na Linuxu je popis jiný (klávesy přiřazuje desktop) a tlačítko chybí. Zkratky v aplikaci ukazují tooltipy tlačítek lišty a postranního panelu. Mechanismus popisují zjištění u F14 v [macos-redesign.md](macos-redesign.md).
 
 ## Akceptační kritéria
 
@@ -303,7 +304,7 @@ Společné pro oba plány, každý bod je samostatný PR:
 12. Nabídka v oznamovací oblasti (F11).
 13. Dialogy na obou platformách (F12); překryv časů jako samostatný PR, potom ostatní hlášky a odstranění `MessageBoxWindow`.
 14. Stavy hlavního okna (F13); styly kalendáře jako samostatný PR.
-15. Klávesové zkratky (F14), až se rozhodne o rozsahu.
+15. Klávesové zkratky (F14): pevné zkratky v aplikaci, potom měnitelná globální zkratka.
 
 ## Zjištění
 
