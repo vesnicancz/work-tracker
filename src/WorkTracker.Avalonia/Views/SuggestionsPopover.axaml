@@ -13,8 +13,11 @@
          give it the popover with an arrow (macOS) or the flyout (Windows, Linux). -->
     <Panel Classes="popoverRoot">
         <Border x:Name="Chrome" Classes="popover">
-            <!-- The rows take the height that is left; the code limits the card to the room below the button -->
-            <DockPanel x:Name="Card" ClipToBounds="True">
+            <!-- The rows take the height that is left; the code limits the card to the room below the button.
+                 What does not fit is cut off, but not the focus ring of the search field, which lies over
+                 the edges of the card. -->
+            <Panel Margin="-4" ClipToBounds="True">
+            <DockPanel x:Name="Card" Margin="4">
 
                 <!-- Header: the title, the day, and Refresh, which turns busy while loading -->
                 <Grid DockPanel.Dock="Top" Classes="popoverHeader" ColumnDefinitions="Auto,Auto,*,Auto">
@@ -170,6 +173,7 @@
                 </DockPanel>
                 </Panel>
             </DockPanel>
+            </Panel>
         </Border>
 
         <!-- The arrow to the button (macOS); the code points it at the button's centre -->
