@@ -29,7 +29,7 @@
                                 <Ellipse DockPanel.Dock="Right" Classes="pendingDot"
                                          IsVisible="{Binding HasPendingChanges}"
                                          ToolTip.Tip="{markup:Localize UnappliedChanges}" />
-                                <TextBlock Classes="pluginRowName" Text="{Binding Name}" />
+                                <TextBlock Classes="pluginRowName" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
                             </DockPanel>
                             <Panel Grid.Column="2">
                                 <!-- The warning takes the place of the dot: the last apply failed -->
