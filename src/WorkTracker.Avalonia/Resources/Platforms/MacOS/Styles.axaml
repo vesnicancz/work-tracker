@@ -794,7 +794,7 @@
         <Setter Property="FontSize" Value="13" />
     </Style>
     <Style Selector="Border.pluginSidebar">
-        <Setter Property="Width" Value="200" />
+        <Setter Property="Width" Value="220" />
         <Setter Property="Background" Value="{DynamicResource SidebarBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SeparatorColor}" />
         <Setter Property="BorderThickness" Value="0,0,1,0" />
@@ -852,6 +852,10 @@
         <Setter Property="Width" Value="7" />
         <Setter Property="Height" Value="7" />
         <Setter Property="Fill" Value="{DynamicResource SuccessFill}" />
+    </Style>
+    <!-- Green on the accent fill of the selected row has no contrast -->
+    <Style Selector="ListBox.pluginList ListBoxItem:selected Ellipse.enabledDot">
+        <Setter Property="Fill" Value="{DynamicResource AccentForeground}" />
     </Style>
     <Style Selector="Panel.warningMark > wt|Icon">
         <Setter Property="Size" Value="13" />

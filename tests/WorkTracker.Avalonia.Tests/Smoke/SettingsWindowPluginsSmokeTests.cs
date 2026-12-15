@@ -311,6 +311,25 @@ public class SettingsWindowPluginsSmokeTests
 	});
 
 	[Fact]
+	public Task MacLook_TheDotOfTheSelectedRow_IsWhite_AndTheNameHasATooltip() => TwoPlugins().Show(macLook: true, (window, viewModel) =>
+	{
+		var list = PluginList(window);
+		Ellipse Dot(PluginViewModel plugin) => list.ContainerFromItem(plugin)!.GetVisualDescendants().OfType<Ellipse>().Single(e => e.Classes.Contains("enabledDot"));
+		var (first, second) = (viewModel.Plugins.Items[0], viewModel.Plugins.Items[1]);
+		first.IsEnabled = true;
+		second.IsEnabled = true;
+		window.UpdateLayout();
+
+		object? Resource(string key) => window.TryFindResource(key, window.ActualThemeVariant, out var value) ? value : null;
+
+		Dot(first).Fill.Should().BeSameAs(Resource("SuccessFill"));
+		Dot(second).Fill.Should().BeSameAs(Resource("AccentForeground"), "the selected row has the accent fill");
+
+		var name = list.ContainerFromItem(first)!.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("pluginRowName"));
+		ToolTip.GetTip(name).Should().Be(first.Name, "a long name is cut short");
+	});
+
+	[Fact]
 	public Task MacLook_ARow_ShowsADotWhenEnabled_AndAWarningWhenTheApplyFailed() => TwoPlugins().Show(macLook: true, (window, viewModel) =>
 	{
 		var list = PluginList(window);
