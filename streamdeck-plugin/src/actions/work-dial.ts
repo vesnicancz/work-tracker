@@ -1,6 +1,7 @@
 import streamDeck, { action, type DialDownEvent, type DialRotateEvent, SingletonAction, type TouchTapEvent, type WillAppearEvent } from "@elgato/streamdeck";
 
 import type { WorkTrackerClient } from "../client";
+import { PALETTE } from "../palette";
 import type { CommandResult } from "../protocol";
 import { StartShift } from "../start-shift";
 import { getLatestStartShiftMinutes, getWorkDialView } from "../work-dial-view";
@@ -97,7 +98,7 @@ export class WorkDial extends SingletonAction {
 		const view = getWorkDialView(this.#client.state, new Date(), this.#startShift.minutes);
 
 		await dial.setFeedback({
-			title: { value: view.title, color: view.color },
+			title: { value: view.title, color: PALETTE.secondaryText },
 			value: { value: view.value, color: view.color }
 		});
 	}

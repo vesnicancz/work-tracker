@@ -13,7 +13,7 @@
 				"weight": 500
 			},
 			"value": "WorkTracker",
-			"color": "#5C6370"
+			"color": "#A1A1A6"
 		},
 		{
 			"key": "value",
@@ -25,7 +25,7 @@
 				"weight": 600
 			},
 			"value": "Offline",
-			"color": "#5C6370"
+			"color": "#636366"
 		}
 	]
 }

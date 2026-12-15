@@ -1,12 +1,15 @@
 import { addDays, formatMonthDay, getCalendarDaysBetween, parseDateString, startOfDay, startOfWeek, toDateString, WEEKDAYS } from "./dates.ts";
+import { PALETTE } from "./palette.ts";
 import type { RemoteState, WorkedTimeSummary } from "./protocol";
 
-// One Dark Pro, same as the application
-const RUNNING_COLOR = "#98C379";
-const IDLE_COLOR = "#ABB2BF";
-const OFFLINE_COLOR = "#5C6370";
-const EARLIER_COLOR = "#5C6370";
-const PROGRESS_COLOR = "#61AFEF";
+const RUNNING_COLOR = PALETTE.running;
+const IDLE_COLOR = PALETTE.text;
+const OFFLINE_COLOR = PALETTE.muted;
+const EARLIER_COLOR = PALETTE.muted;
+
+const BAR_WIDTH = 176;
+const BAR_HEIGHT = 16;
+const TRACK_HEIGHT = 8;
 
 /** How far back the dial goes: the day this many days ago, or the week it belongs to. */
 export const HISTORY_DAYS = 14;
@@ -32,9 +35,20 @@ export type WorkedTimeView = {
 	title: string;
 	value: string;
 	color: string;
-	/** How much of the target is done, 0 to 100. */
-	progress: number;
-	progressColor: string;
+	progress: ProgressBar;
+};
+
+/**
+ * The bar under the value. Up to the target it runs to the target; past it, it runs to the time worked,
+ * with a mark where the target was, as the overview of the day in the application.
+ */
+export type ProgressBar = {
+	/** How much of the bar is filled, 0 to 1. */
+	filled: number;
+	/** Where the target is, 0 to 1, once the work went past it. */
+	target: number | null;
+	color: string;
+	overtimeColor: string;
 };
 
 /**
@@ -79,7 +93,7 @@ export function getHistoryKey(selection: WorkedTimeSelection): string | null {
  */
 export function getWorkedTimeView(state: RemoteState | null, selection: WorkedTimeSelection, now: Date, history?: WorkedTimeHistory): WorkedTimeView {
 	if (state === null) {
-		return { title: "WorkTracker", value: "Offline", color: OFFLINE_COLOR, progress: 0, progressColor: OFFLINE_COLOR };
+		return { title: "WorkTracker", value: "Offline", color: OFFLINE_COLOR, progress: EMPTY_BAR };
 	}
 
 	if (selection.date !== null) {
@@ -92,18 +106,18 @@ export function getWorkedTimeView(state: RemoteState | null, selection: WorkedTi
 
 	// A WorkTracker from before worked time
 	if (time === null) {
-		return { title, value: "—", color: OFFLINE_COLOR, progress: 0, progressColor: OFFLINE_COLOR };
+		return { title, value: "—", color: OFFLINE_COLOR, progress: EMPTY_BAR };
 	}
 
 	const sinceReceived = time.running ? Math.max(0, (now.getTime() - state.receivedAt) / 1000) : 0;
 	const worked = (isToday ? time.todaySeconds : time.weekSeconds) + sinceReceived;
 	const target = isToday ? time.dailyTargetSeconds : time.weeklyTargetSeconds;
 
-	return { title, ...getProgressView(worked, target, time.running ? RUNNING_COLOR : IDLE_COLOR) };
+	return { title, ...getProgressView(worked, target, time.running ? RUNNING_COLOR : IDLE_COLOR, false) };
 }
 
 function getHistoryView(title: string, history: WorkedTimeHistory | undefined): WorkedTimeView {
-	const empty = { title, color: EARLIER_COLOR, progress: 0, progressColor: EARLIER_COLOR };
+	const empty = { title, color: EARLIER_COLOR, progress: EMPTY_BAR };
 
 	if (history === undefined || history === "loading") {
 		return { ...empty, value: "…" };
@@ -117,16 +131,54 @@ function getHistoryView(title: string, history: WorkedTimeHistory | undefined): 
 		return { ...empty, value: "—" };
 	}
 
-	return { title, ...getProgressView(history.seconds, history.targetSeconds, EARLIER_COLOR) };
+	return { title, ...getProgressView(history.seconds, history.targetSeconds, EARLIER_COLOR, true) };
 }
 
-function getProgressView(worked: number, target: number, color: string): Omit<WorkedTimeView, "title"> {
-	return {
-		value: `${formatHoursMinutes(worked)} / ${formatHoursMinutes(target)}`,
-		color,
-		progress: target > 0 ? Math.min(100, Math.floor((worked / target) * 100)) : 0,
-		progressColor: target > 0 && worked >= target ? RUNNING_COLOR : PROGRESS_COLOR
-	};
+const EMPTY_BAR: ProgressBar = { filled: 0, target: null, color: PALETTE.muted, overtimeColor: PALETTE.muted };
+
+/**
+ * A past period keeps the shape of its bar, dimmed.
+ */
+function getProgressView(worked: number, target: number, color: string, isPast: boolean): Omit<WorkedTimeView, "title"> {
+	const value = `${formatHoursMinutes(worked)} / ${formatHoursMinutes(target)}`;
+	const dimmed = (fill: string) => isPast ? PALETTE.muted : fill;
+
+	if (target <= 0) {
+		return { value, color, progress: EMPTY_BAR };
+	}
+
+	if (worked < target) {
+		return { value, color, progress: { filled: worked / target, target: null, color: dimmed(PALETTE.accentFill), overtimeColor: dimmed(PALETTE.overtime) } };
+	}
+
+	return { value, color, progress: { filled: 1, target: target / worked, color: dimmed(PALETTE.running), overtimeColor: dimmed(PALETTE.overtime) } };
+}
+
+/**
+ * As a data URI for the pixmap of the layout: the track, the fill, and past the target the overtime and
+ * the mark of the target across the whole height.
+ */
+export function renderProgressBar(bar: ProgressBar): string {
+	const top = (BAR_HEIGHT - TRACK_HEIGHT) / 2;
+	const radius = TRACK_HEIGHT / 2;
+	const width = (fraction: number) => (fraction * BAR_WIDTH).toFixed(1);
+	const parts = [`<rect width="${BAR_WIDTH}" height="${TRACK_HEIGHT}" fill="${PALETTE.track}"/>`];
+
+	if (bar.target === null) {
+		parts.push(`<rect width="${width(bar.filled)}" height="${TRACK_HEIGHT}" fill="${bar.color}"/>`);
+	} else {
+		parts.push(`<rect width="${width(bar.target)}" height="${TRACK_HEIGHT}" fill="${bar.color}"/>`);
+		parts.push(`<rect x="${width(bar.target)}" width="${width(1 - bar.target)}" height="${TRACK_HEIGHT}" fill="${bar.overtimeColor}"/>`);
+	}
+
+	const track = `<clipPath id="track"><rect width="${BAR_WIDTH}" height="${TRACK_HEIGHT}" rx="${radius}"/></clipPath>`
+		+ `<g transform="translate(0 ${top})" clip-path="url(#track)">${parts.join("")}</g>`;
+	const mark = bar.target === null
+		? ""
+		: `<rect x="${(bar.target * BAR_WIDTH - 1).toFixed(1)}" width="2" height="${BAR_HEIGHT}" rx="1" fill="${PALETTE.targetMark}"/>`;
+
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${BAR_WIDTH}" height="${BAR_HEIGHT}" viewBox="0 0 ${BAR_WIDTH} ${BAR_HEIGHT}">${track}${mark}</svg>`;
+	return `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
 }
 
 /**

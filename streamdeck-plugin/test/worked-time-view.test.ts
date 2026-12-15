@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { formatHoursMinutes, getHistoryKey, getWorkedTimeView, moveSelection, togglePeriod } from "../src/worked-time-view.ts";
+import { PALETTE } from "../src/palette.ts";
+import { formatHoursMinutes, getHistoryKey, getWorkedTimeView, moveSelection, renderProgressBar, togglePeriod } from "../src/worked-time-view.ts";
 
 const pomodoro = { phase: "idle", remainingSeconds: 0, completedPomodoros: 0, pomodorosBeforeLongBreak: 4 } as const;
 
@@ -101,7 +102,9 @@ describe("getWorkedTimeView", () => {
 
 		assert.equal(view.title, "Today");
 		assert.equal(view.value, "5:42 / 8:00");
-		assert.equal(view.progress, 71);
+		assert.equal(view.progress.filled.toFixed(3), (342 / 480).toFixed(3));
+		assert.equal(view.progress.target, null);
+		assert.equal(view.progress.color, PALETTE.accentFill);
 	});
 
 	it("shows the week against the weekly target", () => {
@@ -109,7 +112,7 @@ describe("getWorkedTimeView", () => {
 
 		assert.equal(view.title, "This week");
 		assert.equal(view.value, "32:15 / 40:00");
-		assert.equal(view.progress, 80);
+		assert.equal(view.progress.filled.toFixed(3), (1935 / 2400).toFixed(3));
 	});
 
 	it("counts on from the state while work is running", () => {
@@ -131,12 +134,10 @@ describe("getWorkedTimeView", () => {
 		assert.notEqual(running.color, idle.color);
 	});
 
-	it("fills the bar and changes its color once the target is reached", () => {
-		const below = getWorkedTimeView(stateWith(workedTime), today, now);
-		const over = getWorkedTimeView(stateWith({ ...workedTime, todaySeconds: 9 * 3600 }), today, now);
+	it("past the target, runs the bar to the time worked: green up to the target, amber after it", () => {
+		const over = getWorkedTimeView(stateWith({ ...workedTime, todaySeconds: 10 * 3600 }), today, now);
 
-		assert.equal(over.progress, 100);
-		assert.notEqual(over.progressColor, below.progressColor);
+		assert.deepEqual(over.progress, { filled: 1, target: 0.8, color: PALETTE.running, overtimeColor: PALETTE.overtime });
 	});
 
 	it("shows a dash for a WorkTracker that does not send worked time", () => {
@@ -160,7 +161,8 @@ describe("getWorkedTimeView", () => {
 			const current = getWorkedTimeView(stateWith(workedTime), today, now);
 
 			assert.equal(past.value, "6:12 / 8:00");
-			assert.equal(past.progress, 77);
+			assert.equal(past.progress.filled.toFixed(3), (372 / 480).toFixed(3));
+			assert.equal(past.progress.color, PALETTE.muted, "dimmed");
 			assert.notEqual(past.color, current.color);
 		});
 
@@ -172,5 +174,25 @@ describe("getWorkedTimeView", () => {
 			assert.equal(value("failed"), "Failed");
 			assert.equal(value("unsupported"), "—");
 		});
+	});
+});
+
+describe("renderProgressBar", () => {
+	const decode = (uri) => Buffer.from(uri.replace("data:image/svg+xml;base64,", ""), "base64").toString("utf8");
+
+	it("fills the track up to the time worked", () => {
+		const svg = decode(renderProgressBar({ filled: 0.5, target: null, color: PALETTE.accentFill, overtimeColor: PALETTE.overtime }));
+
+		assert.match(svg, new RegExp(`<rect width="88.0" height="8" fill="${PALETTE.accentFill}"/>`));
+		assert.doesNotMatch(svg, new RegExp(PALETTE.overtime));
+		assert.doesNotMatch(svg, new RegExp(PALETTE.targetMark));
+	});
+
+	it("past the target, draws the overtime after it and marks it across the whole height", () => {
+		const svg = decode(renderProgressBar({ filled: 1, target: 0.8, color: PALETTE.running, overtimeColor: PALETTE.overtime }));
+
+		assert.match(svg, new RegExp(`<rect width="140.8" height="8" fill="${PALETTE.running}"/>`));
+		assert.match(svg, new RegExp(`<rect x="140.8" width="35.2" height="8" fill="${PALETTE.overtime}"/>`));
+		assert.match(svg, new RegExp(`<rect x="139.8" width="2" height="16" rx="1" fill="${PALETTE.targetMark}"/>`));
 	});
 });

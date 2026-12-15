@@ -1,12 +1,12 @@
 import { formatMonthDay, getCalendarDaysBetween, WEEKDAYS } from "./dates.ts";
+import { PALETTE } from "./palette.ts";
 import type { RemoteState, ScheduledWork, WorkItem } from "./protocol";
 
-// One Dark Pro, same as the application
-const TRACKING_COLOR = "#98C379";
-const SCHEDULED_COLOR = "#61AFEF";
-const IDLE_COLOR = "#ABB2BF";
-const OFFLINE_COLOR = "#5C6370";
-const EARLIER_COLOR = "#5C6370";
+const TRACKING_COLOR = PALETTE.running;
+const SCHEDULED_COLOR = PALETTE.accentText;
+const IDLE_COLOR = PALETTE.text;
+const OFFLINE_COLOR = PALETTE.muted;
+const EARLIER_COLOR = PALETTE.muted;
 
 const DAYS_SHOWN_AS_WEEKDAY = 6;
 
