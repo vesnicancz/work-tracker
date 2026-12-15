@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { PALETTE } from "../src/palette.ts";
 import { formatElapsed, getLatestStartShiftMinutes, getWorkDialView } from "../src/work-dial-view.ts";
 
 const pomodoro = { phase: "idle", remainingSeconds: 0, completedPomodoros: 0, pomodorosBeforeLongBreak: 4 } as const;
@@ -33,8 +34,12 @@ describe("getLatestStartShiftMinutes", () => {
 });
 
 describe("getWorkDialView", () => {
-	it("shows offline without a connection", () => {
-		assert.equal(getWorkDialView(null, now).value, "Offline");
+	it("shows offline, dimmed, without a connection", () => {
+		assert.deepEqual(getWorkDialView("offline", now), { title: "WorkTracker", value: "Offline", color: PALETTE.muted });
+	});
+
+	it("asks for an update when WorkTracker speaks another version", () => {
+		assert.deepEqual(getWorkDialView("incompatible", now), { title: "WorkTracker", value: "Update", color: PALETTE.error });
 	});
 
 	it("shows the ticket and running time of active work", () => {

@@ -92,8 +92,13 @@ describe("getSuggestionKeyView", () => {
 		assert.equal(getSuggestionKeyView({ ...ticket, ticketId: null, title }, false).lines[2].text, "na serveru", "without an icon the line keeps its length");
 	});
 
-	it("shortens a long ticket ID", () => {
-		assert.equal(getSuggestionKeyView({ ...ticket, ticketId: "LONGPROJECT-12345" }, false).heading.text, "LONGPROJE…");
+	it("shortens a ticket ID to what fits the key, ellipsis included, by the width of its characters", () => {
+		const heading = (ticketId) => getSuggestionKeyView({ ...ticket, ticketId }, false).heading.text;
+
+		assert.equal(heading("WORKTRACK-1234"), "WORKT…");
+		assert.equal(heading("PROJ-123"), "PROJ-123");
+		assert.equal(heading("DEV-12345"), "DEV-12…");
+		assert.equal(heading("ČEZ-1234"), "ČEZ-1234", "a letter with a diacritic is as wide as the letter");
 	});
 });
 
@@ -189,7 +194,7 @@ describe("getNextKeyView", () => {
 	const texts = (view) => view.lines.map((line) => line.text);
 
 	it("says it is loading", () => {
-		const view = getNextKeyView(new KeyBoard(async () => ({ success: true }), readSuggestions), "lightbulb");
+		const view = getNextKeyView(new KeyBoard(async () => ({ success: true }), readSuggestions), "lightbulb", null);
 
 		assert.equal(view.icon.symbol, "loader");
 		assert.deepEqual(texts(view), ["Loading"]);
@@ -198,42 +203,67 @@ describe("getNextKeyView", () => {
 	it("says when loading failed", async () => {
 		const board = new KeyBoard(async () => ({ success: false, error: "Not connected." }), readSuggestions);
 		await board.load();
-		const view = getNextKeyView(board, "lightbulb");
+		const view = getNextKeyView(board, "lightbulb", null);
 
 		assert.deepEqual(view.icon, { symbol: "circle-exclamation-point", color: PALETTE.error });
 		assert.deepEqual(texts(view), ["Failed"]);
 	});
 
 	it("says when there is nothing to show, with the icon of the board, dimmed", async () => {
-		const view = getNextKeyView(await loadedBoard([]), "star");
+		const view = getNextKeyView(await loadedBoard([]), "star", null);
 
 		assert.deepEqual(view.icon, { symbol: "star", color: PALETTE.muted });
 		assert.deepEqual(texts(view), ["None"]);
 	});
 
 	it("shows the page and offers more", async () => {
-		const view = getNextKeyView(await loadedBoard([ticket, ticket], [], 1), "lightbulb");
+		const view = getNextKeyView(await loadedBoard([ticket, ticket], [], 1), "lightbulb", null);
 
 		assert.equal(view.icon.symbol, "chevron-right");
 		assert.deepEqual(texts(view), ["1 / 2", "More"]);
 	});
 
 	it("does not offer more on a single page", async () => {
-		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket]), "lightbulb")), ["1 / 1"]);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket]), "lightbulb", null)), ["1 / 1"]);
 	});
 
 	it("names a source that failed under the page, while others loaded", async () => {
-		const view = getNextKeyView(await loadedBoard([ticket, ticket], ["Jira"], 1), "lightbulb");
+		const view = getNextKeyView(await loadedBoard([ticket, ticket], ["Jira"], 1), "lightbulb", null);
 
 		assert.deepEqual(texts(view), ["1 / 2", "More", "! Jira"]);
 		assert.equal(view.lines[2].color, PALETTE.error);
 	});
 
-	it("says which source failed when nothing else is there", async () => {
-		const view = getNextKeyView(await loadedBoard([], ["Jira"]), "lightbulb");
+	it("names each failed source while they fit, otherwise the first and how many more", async () => {
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket], ["Jira", "Tempo"]), "lightbulb", null)), ["1 / 1", "! Jira", "! Tempo"]);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket, ticket], ["Jira", "Tempo"], 1), "lightbulb", null)), ["1 / 2", "More", "! Jira +1"]);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket, ticket], ["O365 Calendar", "Jira", "Tempo"], 1), "lightbulb", null)), ["1 / 2", "More", "! O365 C… +2"]);
+	});
+
+	it("says which source failed when nothing else is there, in red as under a page", async () => {
+		const view = getNextKeyView(await loadedBoard([], ["Jira"]), "lightbulb", null);
 
 		assert.equal(view.icon.symbol, "circle-exclamation-point");
 		assert.deepEqual(texts(view), ["Failed", "Jira"]);
+		assert.equal(view.lines[1].color, PALETTE.error);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([], ["Jira", "Tempo"]), "lightbulb", null)), ["Failed", "Jira +1"]);
+	});
+
+	it("says it is offline, dimmed, as the dials do, whatever the board", async () => {
+		const board = new KeyBoard(async () => ({ success: false, error: "WorkTracker is not connected." }), readSuggestions);
+		await board.load();
+		const view = getNextKeyView(board, "lightbulb", "offline");
+
+		assert.deepEqual(view.icon, { symbol: "power", color: PALETTE.muted });
+		assert.deepEqual(view.lines, [{ text: "Offline", color: PALETTE.muted }]);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket]), "lightbulb", "offline")), ["Offline"]);
+	});
+
+	it("asks for an update when WorkTracker speaks another version", () => {
+		const view = getNextKeyView(new KeyBoard(async () => ({ success: true }), readSuggestions), "lightbulb", "incompatible");
+
+		assert.deepEqual(view.icon, { symbol: "triangle-alert", color: PALETTE.error });
+		assert.deepEqual(view.lines, [{ text: "Update", color: PALETTE.error }]);
 	});
 });
 

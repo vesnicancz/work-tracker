@@ -151,10 +151,10 @@ export class WorkedTimeDial extends SingletonAction<Settings> {
 
 	async #render(action: Dial): Promise<void> {
 		const selection = this.#getDial(action).selection;
-		const view = getWorkedTimeView(this.#client.state, selection, new Date(), this.#loadHistory(selection));
+		const view = getWorkedTimeView(this.#client.state ?? this.#client.disconnection, selection, new Date(), this.#loadHistory(selection));
 
 		await action.setFeedback({
-			title: { value: view.title, color: PALETTE.secondaryText },
+			label: { value: view.title, color: PALETTE.secondaryText },
 			value: { value: view.value, color: view.color },
 			progress: renderProgressBar(view.progress)
 		});

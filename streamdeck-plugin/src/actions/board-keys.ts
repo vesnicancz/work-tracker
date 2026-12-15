@@ -1,4 +1,4 @@
-import streamDeck, { type KeyDownEvent, SingletonAction, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
+import streamDeck, { DeviceType, type KeyDownEvent, SingletonAction, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 
 import type { WorkTrackerClient } from "../client";
 import type { KeyBoard } from "../key-board";
@@ -8,7 +8,13 @@ import type { CommandResult } from "../protocol";
 type Key = KeyDownEvent["action"];
 
 /**
- * Switches the whole device to a profile with a board. Lives in the user's own profile.
+ * The devices the profiles with the boards are made for, as in the manifest.
+ */
+const BOARD_DEVICE_TYPES: readonly DeviceType[] = [DeviceType.StreamDeckPlus];
+
+/**
+ * Switches the whole device to a profile with a board. Lives in the user's own profile. A device without
+ * such a profile would not switch at all, so the key says so instead.
  */
 export abstract class OpenBoardKey extends SingletonAction {
 	readonly #profile: string;
@@ -19,6 +25,12 @@ export abstract class OpenBoardKey extends SingletonAction {
 	}
 
 	override async onKeyDown(ev: KeyDownEvent): Promise<void> {
+		if (!BOARD_DEVICE_TYPES.includes(ev.action.device.type)) {
+			streamDeck.logger.warn(`There is no ${this.#profile} for the device type ${ev.action.device.type}.`);
+			await ev.action.showAlert();
+			return;
+		}
+
 		await streamDeck.profiles.switchToProfile(ev.action.device.id, this.#profile, 0);
 	}
 }
@@ -113,34 +125,50 @@ export abstract class BoardItemKey<T> extends SingletonAction {
  * Turns the pages of a board, and tells how loading it went.
  */
 export abstract class NextBoardKey extends SingletonAction {
+	readonly #client: WorkTrackerClient;
 	readonly #board: KeyBoard<unknown>;
 
 	/** What the key shows with nothing on the board. */
 	protected abstract readonly emptySymbol: KeySymbol;
 
-	constructor(board: KeyBoard<unknown>) {
+	constructor(client: WorkTrackerClient, board: KeyBoard<unknown>) {
 		super();
+		this.#client = client;
 		this.#board = board;
 
 		board.onChanged(() => this.#renderAll());
+		client.onStateChanged(() => this.#renderAll());
 	}
 
 	override async onWillAppear(ev: WillAppearEvent): Promise<void> {
 		if (ev.action.isKey()) {
-			await ev.action.setImage(renderKeyImage(getNextKeyView(this.#board, this.emptySymbol)));
+			await ev.action.setImage(this.#renderImage());
 		}
 	}
 
-	override onKeyDown(): void {
+	/**
+	 * A board that failed to load has no pages to turn, so a press tries again.
+	 */
+	override async onKeyDown(): Promise<void> {
+		if (this.#board.status === "failed") {
+			await this.#board.load();
+			return;
+		}
+
 		this.#board.nextPage();
 	}
 
 	#renderAll(): void {
 		for (const key of this.actions) {
 			if (key.isKey()) {
-				void key.setImage(renderKeyImage(getNextKeyView(this.#board, this.emptySymbol)));
+				void key.setImage(this.#renderImage());
 			}
 		}
+	}
+
+	#renderImage(): string {
+		const disconnection = this.#client.state === null ? this.#client.disconnection : null;
+		return renderKeyImage(getNextKeyView(this.#board, this.emptySymbol, disconnection));
 	}
 }
 

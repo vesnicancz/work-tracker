@@ -52,9 +52,11 @@ export class WorkDial extends SingletonAction {
 		await this.#toggleWork(ev.action);
 	}
 
-	override onDialRotate(ev: DialRotateEvent): void {
+	override async onDialRotate(ev: DialRotateEvent): Promise<void> {
 		const activeWork = this.#client.state?.activeWork;
 		if (!activeWork) {
+			// Without tracked work there is no start to correct
+			await ev.action.showAlert();
 			return;
 		}
 
@@ -95,10 +97,10 @@ export class WorkDial extends SingletonAction {
 	}
 
 	async #render(dial: Dial): Promise<void> {
-		const view = getWorkDialView(this.#client.state, new Date(), this.#startShift.minutes);
+		const view = getWorkDialView(this.#client.state ?? this.#client.disconnection, new Date(), this.#startShift.minutes);
 
 		await dial.setFeedback({
-			title: { value: view.title, color: PALETTE.secondaryText },
+			label: { value: view.title, color: PALETTE.secondaryText },
 			value: { value: view.value, color: view.color }
 		});
 	}

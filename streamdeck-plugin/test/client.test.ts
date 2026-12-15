@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, it } from "node:test";
 
-import { WorkTrackerClient } from "../src/client.ts";
+import { PROTOCOL_VERSION, WorkTrackerClient } from "../src/client.ts";
 
 const state = {
 	type: "state",
@@ -136,5 +136,29 @@ describe("WorkTrackerClient", () => {
 		assert.equal(states[1], null);
 		assert.notEqual(states[2], null);
 		assert.equal(connections, 2);
+	});
+
+	it("tells a WorkTracker of another protocol version from one that is not there", async () => {
+		const pipePath = createPipePath();
+		const sockets = [];
+		server = await listen(pipePath, (socket) => {
+			sockets.push(socket);
+			socket.on("error", () => {});
+			socket.write(`${JSON.stringify({ ...state, protocol: PROTOCOL_VERSION + 1 })}\n`);
+		});
+
+		client = new WorkTrackerClient(pipePath);
+		assert.equal(client.disconnection, "offline");
+
+		const incompatible = nextState(client);
+		client.start();
+		assert.equal(await incompatible, null, "heard of even though there was no state before");
+		assert.equal(client.disconnection, "incompatible");
+		assert.match((await client.send("toggleWork")).error, /Update both/);
+
+		const disconnected = nextState(client);
+		sockets[0].destroy();
+		assert.equal(await disconnected, null);
+		assert.equal(client.disconnection, "offline");
 	});
 });
