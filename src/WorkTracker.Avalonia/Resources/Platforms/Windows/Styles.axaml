@@ -143,6 +143,14 @@
         <Setter Property="BoxShadow" Value="0 32 64 0 #8F000000, 0 2 21 0 #8C000000" />
     </Style>
 
+    <!-- ===== Settings: a text field of a plugin, right of its label and description ===== -->
+    <Style Selector="TextBox.pluginInput">
+        <Setter Property="Width" Value="280" />
+    </Style>
+    <Style Selector="TextBox.pluginInput.number">
+        <Setter Property="Width" Value="120" />
+    </Style>
+
     <!-- ===== Submit worklogs =====
          A row without a ticket the provider requires shows the empty field, framed as an error -->
     <!-- Room for the scroll bar, which the Fluent theme lays over the content -->

@@ -922,19 +922,18 @@
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="MaxWidth" Value="250" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="Margin" Value="0,6,0,0" />
     </Style>
+    <!-- As wide as the room right of the labels: long values (a tenant GUID) stay whole -->
     <Style Selector="TextBox.pluginInput">
-        <Setter Property="Width" Value="250" />
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Height" Value="22" />
         <Setter Property="MinHeight" Value="22" />
         <Setter Property="Padding" Value="7,0" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="BorderThickness" Value="0.5" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
     <Style Selector="TextBox.pluginInput:focus /template/ Border#PART_BorderElement">
         <Setter Property="BorderThickness" Value="0.5" />

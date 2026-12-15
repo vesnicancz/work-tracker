@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -54,6 +55,24 @@ public class SettingsWindowPluginFieldsSmokeTests
 		page.GetVisualDescendants().OfType<TextBox>()
 			.Where(t => t.DataContext is ConfigurationFieldViewModel && t.Classes.Contains("pluginInput"))
 			.ToDictionary(t => ((ConfigurationFieldViewModel)t.DataContext!).Key);
+
+	/// <summary>
+	/// On macOS the fields and their notes reach the right edge of the detail, where the switch of the
+	/// header ends, so that a long value (a tenant GUID) stays whole.
+	/// </summary>
+	[Fact]
+	public Task MacFields_ReachTheRightEdgeOfTheDetail() => CreatePage().Show(macLook: true, (window, viewModel) =>
+	{
+		var page = Detail(window, viewModel, macLook: true);
+		var boxes = Boxes(page);
+		var pluginSwitch = page.GetVisualDescendants().OfType<ToggleSwitch>().Single(s => s.Classes.Contains("pluginSwitch"));
+		var note = page.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("pluginFieldNote") && t.IsEffectivelyVisible);
+		double Right(Control control) => control.TranslatePoint(new Point(control.Bounds.Width, 0), page)!.Value.X;
+
+		Right(boxes["Url"]).Should().BeApproximately(Right(pluginSwitch), 0.5);
+		Right(note).Should().BeApproximately(Right(pluginSwitch), 0.5);
+		boxes["Port"].Bounds.Width.Should().BeLessThan(boxes["Url"].Bounds.Width, "a number stays short");
+	});
 
 	[Theory]
 	[InlineData(false)]
