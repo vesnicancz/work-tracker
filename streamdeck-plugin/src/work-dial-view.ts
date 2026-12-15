@@ -1,11 +1,12 @@
+import type { Disconnection } from "./client";
 import { formatMonthDay, getCalendarDaysBetween, WEEKDAYS } from "./dates.ts";
+import { getDisconnectionText } from "./disconnection.ts";
 import { PALETTE } from "./palette.ts";
 import type { RemoteState, ScheduledWork, WorkItem } from "./protocol";
 
 const TRACKING_COLOR = PALETTE.running;
 const SCHEDULED_COLOR = PALETTE.accentText;
 const IDLE_COLOR = PALETTE.text;
-const OFFLINE_COLOR = PALETTE.muted;
 const EARLIER_COLOR = PALETTE.muted;
 
 const DAYS_SHOWN_AS_WEEKDAY = 6;
@@ -21,9 +22,10 @@ export type WorkDialView = {
 /**
  * What the work dial shows on its part of the touch strip.
  */
-export function getWorkDialView(state: RemoteState | null, now: Date, startShiftMinutes: number = 0): WorkDialView {
-	if (state === null) {
-		return { title: "WorkTracker", value: "Offline", color: OFFLINE_COLOR };
+export function getWorkDialView(state: RemoteState | Disconnection, now: Date, startShiftMinutes: number = 0): WorkDialView {
+	if (typeof state === "string") {
+		const { text, color } = getDisconnectionText(state);
+		return { title: "WorkTracker", value: text, color };
 	}
 
 	if (state.activeWork !== null) {

@@ -1,3 +1,5 @@
+import type { Disconnection } from "./client";
+import { getDisconnectionText } from "./disconnection.ts";
 import type { KeyBoard } from "./key-board";
 import { PALETTE } from "./palette.ts";
 import type { Favorite, RemoteState, Suggestion, WorkItem } from "./protocol";
@@ -12,11 +14,16 @@ const ERROR_COLOR = PALETTE.error;
 const OVER_COLOR = PALETTE.muted;
 
 const KEY_SIZE = 144;
-const HEADING_MAX_CHARACTERS = 10;
+const TEXT_INSET = 10;
+const HEADING_SIZE = 26;
+/** The heading may run up to the edge, as its width is an estimate on the safe side. */
+const HEADING_MAX_WIDTH = KEY_SIZE - TEXT_INSET;
 const LINE_MAX_CHARACTERS = 12;
 /** The last line ends before the icon of the kind in the corner. */
 const LAST_LINE_MAX_CHARACTERS = LINE_MAX_CHARACTERS - 3;
 const MAX_LINES = 3;
+/** Below the icon of a state key. */
+const MAX_STATE_LINES = 3;
 const FONT_FAMILY = "'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif";
 
 /**
@@ -31,7 +38,9 @@ const ICONS = {
 	"file-pen": "M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34 M14 2v5a1 1 0 0 0 1 1h5 M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z",
 	lightbulb: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5 M9 18h6 M10 22h4",
 	loader: "M12 2v4 M16.2 7.8l2.9-2.9 M18 12h4 M16.2 16.2l2.9 2.9 M12 18v4 M4.9 19.1l2.9-2.9 M2 12h4 M4.9 4.9l2.9 2.9",
+	power: "M12 2v10 M18.4 6.6a9 9 0 1 1-12.77.04",
 	star: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z",
+	"triangle-alert": "M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01",
 	ticket: "M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z M13 5v2 M13 17v2 M13 11v2"
 } as const;
 
@@ -101,7 +110,7 @@ export function getSuggestionKeyView(suggestion: Suggestion, isActive: boolean, 
 
 	return {
 		layout: "item",
-		heading: heading ? { text: truncate(heading, HEADING_MAX_CHARACTERS), color: headingColor } : null,
+		heading: heading ? { text: fitHeading(heading), color: headingColor } : null,
 		lines: wrapLines(suggestion.title, icon !== null).map((text) => ({ text, color: lineColor })),
 		icon,
 		isRunning: isActive
@@ -127,7 +136,7 @@ export function getFavoriteKeyView(favorite: Favorite, isActive: boolean): ItemK
 
 	return {
 		layout: "item",
-		heading: favorite.ticketId ? { text: truncate(favorite.ticketId, HEADING_MAX_CHARACTERS), color: headingColor } : null,
+		heading: favorite.ticketId ? { text: fitHeading(favorite.ticketId), color: headingColor } : null,
 		lines: wrapLines(name, true).map((text) => ({ text, color: lineColor })),
 		icon: favorite.showAsTemplate
 			? { symbol: "file-pen", color: PALETTE.secondaryText }
@@ -143,8 +152,14 @@ export function getEmptyKeyView(): ItemKeyView {
 /**
  * The key that turns the pages, which also tells how loading went: the page, and below it the sources
  * that failed while others loaded. With nothing to show it says why, with the icon of the board.
+ * Without a connection to WorkTracker it says that instead, as the dials do.
  */
-export function getNextKeyView(board: KeyBoard<unknown>, emptySymbol: KeySymbol): StateKeyView {
+export function getNextKeyView(board: KeyBoard<unknown>, emptySymbol: KeySymbol, disconnection: Disconnection | null): StateKeyView {
+	if (disconnection !== null) {
+		const { text, color } = getDisconnectionText(disconnection);
+		return { layout: "state", icon: { symbol: disconnection === "incompatible" ? "triangle-alert" : "power", color }, lines: [{ text, color }] };
+	}
+
 	if (board.status === "loading") {
 		return { layout: "state", icon: { symbol: "loader", color: TEXT_COLOR }, lines: [{ text: "Loading", color: TEXT_COLOR }] };
 	}
@@ -158,22 +173,33 @@ export function getNextKeyView(board: KeyBoard<unknown>, emptySymbol: KeySymbol)
 			? {
 				layout: "state",
 				icon: { symbol: "circle-exclamation-point", color: ERROR_COLOR },
-				lines: [{ text: "Failed", color: ERROR_COLOR }, ...board.failedSources.map((source) => ({ text: truncate(source, LINE_MAX_CHARACTERS), color: PALETTE.secondaryText }))].slice(0, 2)
+				lines: [{ text: "Failed", color: ERROR_COLOR }, ...getFailureLines(board.failedSources, "", 1)]
 			}
 			: { layout: "state", icon: { symbol: emptySymbol, color: OVER_COLOR }, lines: [{ text: "None", color: OVER_COLOR }] };
 	}
 
-	const failures = board.failedSources.map((source) => ({ text: truncate(`! ${source}`, LINE_MAX_CHARACTERS), color: ERROR_COLOR }));
+	const lines = [
+		{ text: `${board.page + 1} / ${board.pageCount}`, color: TEXT_COLOR },
+		...(board.pageCount > 1 ? [{ text: "More", color: PALETTE.secondaryText }] : [])
+	];
 
 	return {
 		layout: "state",
 		icon: { symbol: "chevron-right", color: TEXT_COLOR },
-		lines: [
-			{ text: `${board.page + 1} / ${board.pageCount}`, color: TEXT_COLOR },
-			...(board.pageCount > 1 ? [{ text: "More", color: PALETTE.secondaryText }] : []),
-			...failures
-		].slice(0, 3)
+		lines: [...lines, ...getFailureLines(board.failedSources, "! ", MAX_STATE_LINES - lines.length)]
 	};
+}
+
+/**
+ * The failed sources in red, a line each while they fit, otherwise the first with the count of the rest.
+ */
+function getFailureLines(sources: readonly string[], prefix: string, maxLines: number): KeyLine[] {
+	if (sources.length <= maxLines) {
+		return sources.map((source) => ({ text: truncate(`${prefix}${source}`, LINE_MAX_CHARACTERS), color: ERROR_COLOR }));
+	}
+
+	const rest = ` +${sources.length - 1}`;
+	return [{ text: `${truncate(`${prefix}${sources[0]}`, LINE_MAX_CHARACTERS - rest.length)}${rest}`, color: ERROR_COLOR }];
 }
 
 /**
@@ -245,12 +271,12 @@ export function renderKeyImage(view: KeyView): string {
 		let baseline = 38;
 
 		if (view.heading) {
-			parts.push(renderText(view.heading, 10, baseline, 26, 700));
+			parts.push(renderText(view.heading, TEXT_INSET, baseline, HEADING_SIZE, 700));
 			baseline += 34;
 		}
 
 		for (const line of view.lines) {
-			parts.push(renderText(line, 10, baseline, 22, 400));
+			parts.push(renderText(line, TEXT_INSET, baseline, 22, 400));
 			baseline += 28;
 		}
 
@@ -270,6 +296,49 @@ export function renderKeyImage(view: KeyView): string {
 function getHeading(suggestion: Suggestion): string | null {
 	// Sent with the local offset, so the digits in the text are already the local time
 	return suggestion.startTime !== null ? suggestion.startTime.slice(11, 16) : suggestion.ticketId;
+}
+
+/**
+ * As much of the heading as fits the key, so that its ellipsis isn't cut off at the edge: ticket keys in
+ * capitals are much wider than the same number of other characters.
+ */
+function fitHeading(text: string): string {
+	if (getHeadingWidth(text) <= HEADING_MAX_WIDTH) {
+		return text;
+	}
+
+	const characters = [...text];
+	while (characters.length > 0 && getHeadingWidth(`${characters.join("")}…`) > HEADING_MAX_WIDTH) {
+		characters.pop();
+	}
+
+	return `${characters.join("").trimEnd()}…`;
+}
+
+/**
+ * The characters of the heading by their width in hundredths of the font size: the wider of Segoe UI Bold
+ * and Arial Bold, rounded up. A letter with a diacritic is as wide as the letter, anything else counts as
+ * the widest.
+ */
+const HEADING_WIDTHS = new Map(Object.entries({
+	30: " ',.ijl",
+	35: "!:;I`|",
+	40: "()-[]frt{}",
+	45: "/\\",
+	50: "\"*z",
+	60: "#$0123456789J_aceksvxy",
+	65: "?FLTZbdghnopqu",
+	70: "EPSVXY",
+	75: "+<=>ABCDKRU^~",
+	80: "GHNOQw",
+	85: "&",
+	90: "%",
+	95: "m",
+	100: "@MW…"
+}).flatMap(([width, characters]) => [...characters].map((character) => [character, Number(width) / 100] as const)));
+
+function getHeadingWidth(text: string): number {
+	return [...text].reduce((width, character) => width + (HEADING_WIDTHS.get(character.normalize("NFD")[0]) ?? 1) * HEADING_SIZE, 0);
 }
 
 function truncate(text: string, maxCharacters: number): string {

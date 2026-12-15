@@ -3,7 +3,7 @@
 	"id": "com.vesnicancz.worktracker.layout.worked-time",
 	"items": [
 		{
-			"key": "title",
+			"key": "label",
 			"type": "text",
 			"rect": [12, 10, 176, 26],
 			"alignment": "left",

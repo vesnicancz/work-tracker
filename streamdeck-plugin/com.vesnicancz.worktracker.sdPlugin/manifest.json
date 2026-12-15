@@ -35,7 +35,9 @@
 			"Controllers": [
 				"Encoder"
 			],
+			"UserTitleEnabled": false,
 			"Encoder": {
+				"Icon": "imgs/work-state",
 				"layout": "layouts/work.json",
 				"TriggerDescription": {
 					"Rotate": "Adjust start time",
@@ -57,7 +59,9 @@
 			"Controllers": [
 				"Encoder"
 			],
+			"UserTitleEnabled": false,
 			"Encoder": {
+				"Icon": "imgs/worked-time-state",
 				"layout": "layouts/worked-time.json",
 				"TriggerDescription": {
 					"Rotate": "Earlier / later",
@@ -80,6 +84,7 @@
 				"Keypad"
 			],
 			"SupportedInMultiActions": false,
+			"SupportedInKeyLogicActions": false,
 			"States": [
 				{
 					"Image": "imgs/suggestions-state"
@@ -130,9 +135,10 @@
 				"Keypad"
 			],
 			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
 			"States": [
 				{
-					"Image": "imgs/suggestions-back-state"
+					"Image": "imgs/back-state"
 				}
 			]
 		},
@@ -145,6 +151,7 @@
 				"Keypad"
 			],
 			"SupportedInMultiActions": false,
+			"SupportedInKeyLogicActions": false,
 			"States": [
 				{
 					"Image": "imgs/favorites-state"
@@ -195,9 +202,10 @@
 				"Keypad"
 			],
 			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
 			"States": [
 				{
-					"Image": "imgs/suggestions-back-state"
+					"Image": "imgs/back-state"
 				}
 			]
 		}

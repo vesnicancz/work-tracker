@@ -1,4 +1,6 @@
+import type { Disconnection } from "./client";
 import { addDays, formatMonthDay, getCalendarDaysBetween, parseDateString, startOfDay, startOfWeek, toDateString, WEEKDAYS } from "./dates.ts";
+import { getDisconnectionText } from "./disconnection.ts";
 import { PALETTE } from "./palette.ts";
 import type { RemoteState, WorkedTimeSummary } from "./protocol";
 
@@ -91,9 +93,10 @@ export function getHistoryKey(selection: WorkedTimeSelection): string | null {
  * What the worked time dial shows on its part of the touch strip: the time worked in the period against
  * its target, and a bar that turns green once the target is reached. A past period is dimmed.
  */
-export function getWorkedTimeView(state: RemoteState | null, selection: WorkedTimeSelection, now: Date, history?: WorkedTimeHistory): WorkedTimeView {
-	if (state === null) {
-		return { title: "WorkTracker", value: "Offline", color: OFFLINE_COLOR, progress: EMPTY_BAR };
+export function getWorkedTimeView(state: RemoteState | Disconnection, selection: WorkedTimeSelection, now: Date, history?: WorkedTimeHistory): WorkedTimeView {
+	if (typeof state === "string") {
+		const { text, color } = getDisconnectionText(state);
+		return { title: "WorkTracker", value: text, color, progress: EMPTY_BAR };
 	}
 
 	if (selection.date !== null) {

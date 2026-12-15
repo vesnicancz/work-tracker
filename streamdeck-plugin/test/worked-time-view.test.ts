@@ -93,8 +93,16 @@ describe("getHistoryKey", () => {
 
 describe("getWorkedTimeView", () => {
 	it("shows offline without a connection", () => {
-		assert.equal(getWorkedTimeView(null, today, now).value, "Offline");
-		assert.equal(getWorkedTimeView(null, day("2026-11-17"), now).value, "Offline");
+		assert.equal(getWorkedTimeView("offline", today, now).value, "Offline");
+		assert.equal(getWorkedTimeView("offline", day("2026-11-17"), now).value, "Offline");
+		assert.equal(getWorkedTimeView("offline", today, now).color, PALETTE.muted);
+	});
+
+	it("asks for an update when WorkTracker speaks another version", () => {
+		const view = getWorkedTimeView("incompatible", today, now);
+
+		assert.equal(view.value, "Update");
+		assert.equal(view.color, PALETTE.error);
 	});
 
 	it("shows today against the daily target", () => {

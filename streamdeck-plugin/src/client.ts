@@ -13,6 +13,11 @@ const COMMAND_TIMEOUT_MS = 10000;
 // Longer than WorkTracker's own limit, so that a slow suggestion plugin gets reported from there
 const SUGGESTIONS_TIMEOUT_MS = 30000;
 
+/**
+ * Why there is no state: WorkTracker isn't there, or it speaks another version of the protocol.
+ */
+export type Disconnection = "offline" | "incompatible";
+
 type StateListener = (state: RemoteState | null) => void;
 
 type PendingCommand = {
@@ -41,6 +46,13 @@ export class WorkTrackerClient {
 
 	constructor(pipePath: string) {
 		this.#pipePath = pipePath;
+	}
+
+	/**
+	 * What is wrong while there is no state. Listeners hear of a change to it as a change to no state.
+	 */
+	get disconnection(): Disconnection {
+		return this.#incompatible ? "incompatible" : "offline";
 	}
 
 	onStateChanged(listener: StateListener): void {
@@ -133,8 +145,8 @@ export class WorkTrackerClient {
 	#onMessage(message: ServerMessage): void {
 		if (message.type === "state") {
 			if (message.protocol !== undefined && message.protocol !== PROTOCOL_VERSION) {
-				this.#incompatible = true;
-				if (this.state !== null) {
+				if (!this.#incompatible) {
+					this.#incompatible = true;
 					this.#setState(null);
 				}
 				return;
@@ -155,6 +167,7 @@ export class WorkTrackerClient {
 	}
 
 	#onClose(): void {
+		const wasIncompatible = this.#incompatible;
 		this.#socket = null;
 		this.#incompatible = false;
 
@@ -164,7 +177,7 @@ export class WorkTrackerClient {
 		}
 		this.#pending.clear();
 
-		if (this.state !== null) {
+		if (this.state !== null || wasIncompatible) {
 			this.#setState(null);
 		}
 
