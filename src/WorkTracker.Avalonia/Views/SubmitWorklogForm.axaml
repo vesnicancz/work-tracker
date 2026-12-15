@@ -152,7 +152,6 @@
                                                                  PlaceholderText="{markup:Localize AddTicket}"
                                                                  MaxLength="50"
                                                                  AutomationProperties.Name="{markup:Localize Ticket}" />
-                                                        <Border Classes="cellUnderline" />
                                                     </Panel>
 
                                                     <Panel Grid.Column="2" Classes="cell descriptionCell">
@@ -160,7 +159,6 @@
                                                         <TextBox Classes="cellEditor"
                                                                  Text="{Binding Description, UpdateSourceTrigger=LostFocus}"
                                                                  AutomationProperties.Name="{markup:Localize Description}" />
-                                                        <Border Classes="cellUnderline" />
                                                     </Panel>
 
                                                     <Panel Grid.Column="3" Classes="cell" IsVisible="{Binding !IsAggregated}">
@@ -168,7 +166,6 @@
                                                         <TextBox Classes="cellEditor num"
                                                                  Text="{Binding StartTimeDisplay, UpdateSourceTrigger=LostFocus}"
                                                                  AutomationProperties.Name="{markup:Localize Start}" />
-                                                        <Border Classes="cellUnderline" />
                                                     </Panel>
 
                                                     <Panel Grid.Column="4" Classes="cell" IsVisible="{Binding !IsAggregated}">
@@ -176,7 +173,6 @@
                                                         <TextBox Classes="cellEditor num"
                                                                  Text="{Binding EndTimeDisplay, UpdateSourceTrigger=LostFocus}"
                                                                  AutomationProperties.Name="{markup:Localize End}" />
-                                                        <Border Classes="cellUnderline" />
                                                     </Panel>
 
                                                     <Panel Grid.Column="4" Classes="cell" IsVisible="{Binding IsAggregated}">
@@ -191,7 +187,6 @@
                                                                  IsVisible="{Binding IsAggregated}"
                                                                  HorizontalContentAlignment="Right"
                                                                  AutomationProperties.Name="{markup:Localize Duration}" />
-                                                        <Border Classes="cellUnderline" />
                                                     </Panel>
                                                 </Grid>
                                             </Border>

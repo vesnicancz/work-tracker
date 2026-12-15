@@ -1257,6 +1257,9 @@
   <data name="QuitWorkTracker_MacOS" xml:space="preserve">
     <value>Quit WorkTracker</value>
   </data>
+  <data name="ExitApplication_MacOS" xml:space="preserve">
+    <value>Quit WorkTracker</value>
+  </data>
   <data name="StartMinimized_MacOS" xml:space="preserve">
     <value>Start in the menu bar only</value>
   </data>

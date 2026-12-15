@@ -1257,6 +1257,9 @@
   <data name="QuitWorkTracker_MacOS" xml:space="preserve">
     <value>Ukončit WorkTracker</value>
   </data>
+  <data name="ExitApplication_MacOS" xml:space="preserve">
+    <value>Ukončit WorkTracker</value>
+  </data>
   <data name="StartMinimized_MacOS" xml:space="preserve">
     <value>Spustit jen v menu baru</value>
   </data>

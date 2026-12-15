@@ -81,6 +81,26 @@ public partial class DesignTokensSmokeTests
 	}
 
 	/// <summary>
+	/// Under a dialog inside the window WinUI lays its smoke, black at 30 % in both variants; a
+	/// macOS sheet does not dim the window at all, its layer only takes the input.
+	/// </summary>
+	[Theory]
+	[InlineData("Windows", "#4D000000")]
+	[InlineData("MacOS", "Transparent")]
+	public void Tokens_DialogSmoke_IsThePlatformsOwn(string platform, string expected)
+	{
+		var tokens = XDocument.Load(TokensFile(platform));
+
+		var smokes = VariantDictionaries(tokens)
+			.SelectMany(d => d.Elements())
+			.Where(e => (string?)e.Attribute(Xaml + "Key") is "DialogSmoke" or "WideDialogSmoke")
+			.Select(e => (string?)e.Attribute("Color"))
+			.ToList();
+
+		smokes.Should().HaveCount(4).And.AllBe(expected);
+	}
+
+	/// <summary>
 	/// A key a view uses but nothing defines resolves to nothing at runtime, silently: the property
 	/// just keeps its default. This finds those at build-test time, in both variants.
 	/// </summary>

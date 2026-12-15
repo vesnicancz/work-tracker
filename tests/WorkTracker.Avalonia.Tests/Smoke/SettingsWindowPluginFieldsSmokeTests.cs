@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -106,6 +107,42 @@ public class SettingsWindowPluginFieldsSmokeTests
 		var texts = PluginsPage.VisibleTexts(page);
 		texts.Should().Contain("Your API token", "the field description is the user's only hint for what goes in");
 		texts.Should().Contain("Flag", "a switch has its label beside or before it");
+	});
+
+	/// <summary>
+	/// A focused field looks the same everywhere on a platform: on Windows its bottom edge turns into
+	/// the accent line, on macOS the ring lies around it, and neither the field nor the form cuts the
+	/// ring off.
+	/// </summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public Task FocusedField_TakesTheFocusLookOfThePlatform(bool macLook) => CreatePage().Show(macLook, (window, viewModel) =>
+	{
+		var page = Detail(window, viewModel, macLook);
+		var url = Boxes(page)["Url"];
+		Border Frame() => url.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_BorderElement");
+		object? Resource(string key) => window.TryFindResource(key, window.ActualThemeVariant, out var value) ? value : null;
+
+		Frame().BorderBrush.Should().BeSameAs(Resource("InputBorderRest"));
+
+		url.Focus();
+		PluginsPage.Settle(window);
+
+		if (macLook)
+		{
+			Frame().BorderBrush.Should().BeSameAs(Resource("InputBorderRest"));
+			Frame().BoxShadow.Should().Be(Resource("InputFocusRing"));
+			url.GetVisualAncestors().OfType<Visual>().TakeWhile(v => v != page)
+				.Prepend(url)
+				.Where(v => v is not ScrollViewer and not ScrollContentPresenter)
+				.Should().OnlyContain(v => !v.ClipToBounds, "the ring lies outside the field");
+		}
+		else
+		{
+			Frame().BorderBrush.Should().BeSameAs(Resource("InputFocusBorder"));
+			Frame().BorderThickness.Should().Be(new Thickness(1, 1, 1, 2));
+		}
 	});
 
 	[Theory]

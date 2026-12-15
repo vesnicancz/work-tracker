@@ -58,6 +58,31 @@ public class AppearanceServiceTests
 	});
 
 	/// <summary>
+	/// The Fluent theme fills a checked box and an accent button with the picked color and white on
+	/// it, while the accent token is the shifted fill with its foreground; in dark they differ.
+	/// </summary>
+	[Theory]
+	[InlineData(AppearanceMode.Light)]
+	[InlineData(AppearanceMode.Dark)]
+	public Task Apply_FluentChecksSwitchesAndAccentButtons_TakeTheAccentFillAndForeground(string mode) => InRestoredApp((app, sut) =>
+	{
+		Assert.SkipWhen(PlatformDesign.Current == DesignPlatform.MacOS, "macOS keeps the Fluent checks: its fill is the picked color");
+
+		sut.Apply(mode, AccentColorCatalog.System);
+
+		var fill = Brush(app, "Accent");
+		var foreground = Brush(app, "AccentForeground");
+		foreach (var key in new[] { "CheckBoxCheckBackgroundFillChecked", "RadioButtonOuterEllipseCheckedFill", "ToggleSwitchFillOn", "AccentButtonBackground" })
+		{
+			Brush(app, key).Should().Be(fill, key);
+		}
+		foreach (var key in new[] { "CheckBoxCheckGlyphForegroundChecked", "RadioButtonCheckGlyphFill", "ToggleSwitchKnobFillOn", "AccentButtonForeground" })
+		{
+			Brush(app, key).Should().Be(foreground, key);
+		}
+	});
+
+	/// <summary>
 	/// The accent is derived for one variant, so a switch of the variant alone has to derive it again.
 	/// </summary>
 	[Fact]

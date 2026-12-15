@@ -29,6 +29,57 @@ public class WindowSmokeTests
 	});
 
 	/// <summary>
+	/// The window has a fixed size; on a small screen at a large scaling it would reach under the
+	/// taskbar, so once open it is capped at the working area of its screen.
+	/// </summary>
+	[Fact]
+	public Task MainWindow_OnceOpen_IsCappedAtTheWorkingAreaOfItsScreen() => UiThread.Dispatch(() =>
+	{
+		var window = new MainWindow();
+
+		window.Show();
+		try
+		{
+			var screen = window.Screens.ScreenFromWindow(window)!;
+			window.MaxHeight.Should().BeLessThanOrEqualTo(screen.WorkingArea.Height / screen.Scaling);
+			window.MaxWidth.Should().BeLessThanOrEqualTo(screen.WorkingArea.Width / screen.Scaling);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	/// <summary>
+	/// The menu of the notification area is the content of a frameless window of its own and draws
+	/// its shadow into its margin; a context menu, the one of a text field, is not and keeps the
+	/// Fluent look.
+	/// </summary>
+	[Fact]
+	public Task TrayMenuStyle_TakesOnlyAMenuThatIsTheContentOfItsWindow() => UiThread.Dispatch(() =>
+	{
+		Assert.SkipWhen(PlatformDesign.Current == DesignPlatform.MacOS, "macOS draws the menu natively");
+		var trayMenu = new MenuFlyoutPresenter();
+		var otherMenu = new MenuFlyoutPresenter();
+		var trayWindow = new Window { Content = trayMenu };
+		var otherWindow = new Window { Content = new Panel { Children = { otherMenu } } };
+
+		trayWindow.Show();
+		otherWindow.Show();
+		try
+		{
+			trayMenu.CornerRadius.Should().Be(new global::Avalonia.CornerRadius(8));
+			trayMenu.Margin.Should().Be(new global::Avalonia.Thickness(8));
+			otherMenu.Margin.Should().Be(default(global::Avalonia.Thickness));
+		}
+		finally
+		{
+			trayWindow.Close();
+			otherWindow.Close();
+		}
+	});
+
+	/// <summary>
 	/// Runs <paramref name="body"/> once per theme variant and puts the application back on the
 	/// variant it had, so one test cannot leak its variant into the next.
 	/// </summary>

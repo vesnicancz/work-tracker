@@ -115,9 +115,6 @@
                                 </StackPanel>
                             </TextBox.InnerRightContent>
                         </TextBox>
-                        <!-- The accent ring around the focused field (macOS), the accent line under it (Windows) -->
-                        <Border Classes="focusRing" IsHitTestVisible="False" />
-                        <Border Classes="focusLine" IsHitTestVisible="False" />
                     </Panel>
 
                     <!-- The plugin failed -->
