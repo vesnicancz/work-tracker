@@ -136,13 +136,17 @@
         <!-- macOS: buttons of the same width side by side, the main action last -->
         <Grid Grid.Row="1" Classes="dialogFooter macOnly alertFooter">
             <UniformGrid Classes="alertButtons" Rows="1">
+                <!-- The button Return presses is drawn as the default one: Cancel before something that can't be undone -->
                 <Button x:Name="MacCancel" Classes="dialogButton alertCancel"
+                        Classes.accent="{Binding !IsPrimaryDefault}"
+                        wt:DialogHost.IsDefault="{Binding !IsPrimaryDefault}"
                         IsVisible="{Binding HasCancel}"
                         Content="{Binding CancelButton}"
                         Command="{Binding CancelCommand}" />
                 <Button x:Name="MacPrimary" Classes="dialogButton alertPrimary"
                         Classes.accent="{Binding !IsDestructive}"
                         Classes.danger="{Binding IsDestructive}"
+                        wt:DialogHost.IsDefault="{Binding IsPrimaryDefault}"
                         Content="{Binding PrimaryButton}"
                         Command="{Binding ConfirmCommand}" />
             </UniformGrid>

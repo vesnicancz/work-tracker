@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
 
@@ -18,6 +19,9 @@ public partial class AlertView : UserControl
 	{
 		InitializeComponent();
 		KeyDown += OnKeyDown;
+
+		// In a window of its own there is no dialog host to send Return from a button to the default one
+		AddHandler(KeyDownEvent, (_, e) => DialogHost.PressDefaultButton(this, e), RoutingStrategies.Tunnel);
 	}
 
 	/// <summary>
@@ -36,7 +40,8 @@ public partial class AlertView : UserControl
 	}
 
 	/// <summary>
-	/// Escape cancels, Enter takes the default button wherever the focus is, except on another button.
+	/// Escape cancels, Enter takes the default button wherever the focus is. On another button it
+	/// takes that one on Windows; on macOS it never gets here.
 	/// </summary>
 	private void OnKeyDown(object? sender, KeyEventArgs e)
 	{

@@ -94,10 +94,16 @@ public partial class SettingsWindow : Window
 		=> platform == DesignPlatform.MacOS && key == Key.W && modifiers == KeyModifiers.Meta;
 
 	/// <summary>
-	/// Every change is stored when it is made, so there is nothing to confirm and Esc just closes.
-	/// On the page of a plugin, Esc and Alt+Left go back to the list instead. A control that uses Esc
-	/// itself, an open drop-down for one, handles it first. In a text box Esc does nothing: closing
-	/// there would drop what is being typed into a plugin field or a favorite.
+	/// Esc closes the window on Windows and Linux; the settings of a macOS application close only with
+	/// Command-W.
+	/// </summary>
+	internal static bool EscapeClosesWindow(DesignPlatform platform) => platform != DesignPlatform.MacOS;
+
+	/// <summary>
+	/// Every change is stored when it is made, so there is nothing to confirm and Esc just closes,
+	/// except on macOS. On the page of a plugin, Esc and Alt+Left go back to the list instead. A control
+	/// that uses Esc itself, an open drop-down for one, handles it first. In a text box Esc does nothing:
+	/// closing there would drop what is being typed into a plugin field or a favorite.
 	/// </summary>
 	protected override void OnKeyDown(KeyEventArgs e)
 	{
@@ -133,7 +139,7 @@ public partial class SettingsWindow : Window
 		{
 			e.Handled = true;
 		}
-		else if (escape)
+		else if (escape && EscapeClosesWindow(PlatformDesign.Current))
 		{
 			e.Handled = true;
 			Close();

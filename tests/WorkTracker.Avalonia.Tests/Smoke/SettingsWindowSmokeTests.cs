@@ -45,6 +45,15 @@ public class SettingsWindowSmokeTests
 		SettingsWindow.IsMacCloseKey(key, modifiers, platform).Should().Be(expected);
 	}
 
+	[Theory]
+	[InlineData(DesignPlatform.Windows, true)]
+	[InlineData(DesignPlatform.Linux, true)]
+	[InlineData(DesignPlatform.MacOS, false)]
+	public void Escape_ClosesTheWindow_ExceptOnMacOS(DesignPlatform platform, bool expected)
+	{
+		SettingsWindow.EscapeClosesWindow(platform).Should().Be(expected);
+	}
+
 	/// <summary>
 	/// The window over a real view model whose orchestrator records what it is asked to store.
 	/// </summary>
@@ -219,7 +228,7 @@ public class SettingsWindowSmokeTests
 	});
 
 	[Fact]
-	public Task Escape_ClosesTheWindow() => InWindow((window, _) =>
+	public Task Escape_ClosesTheWindow_OfThePlatform() => InWindow((window, _) =>
 	{
 		var closed = false;
 		window.Closed += (_, _) => closed = true;
@@ -227,7 +236,7 @@ public class SettingsWindowSmokeTests
 
 		window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
 
-		closed.Should().BeTrue();
+		closed.Should().Be(SettingsWindow.EscapeClosesWindow(PlatformDesign.Current));
 	});
 
 	private static ComboBox DropDown(SettingsWindow window, string nameKey) =>

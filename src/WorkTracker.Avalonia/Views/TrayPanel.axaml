@@ -68,7 +68,8 @@
                              HorizontalAlignment="Right" VerticalAlignment="Center"
                              Margin="0,0,8,0" IsHitTestVisible="False" />
                     <Button Grid.Column="1" Classes="accent trayStart winOnly" Command="{Binding StartWorkCommand}"
-                            ToolTip.Tip="{markup:Localize StartWork}">
+                            ToolTip.Tip="{markup:Localize StartWork}"
+                            AutomationProperties.Name="{markup:Localize StartWork}">
                         <wt:Icon Symbol="play" Filled="True" Size="10" />
                     </Button>
                 </Grid>
@@ -161,12 +162,14 @@
                         <Panel Grid.Column="2" VerticalAlignment="Center">
                             <Button Classes="flat toolbar trayIconButton" Command="{Binding Pomodoro.SkipPhaseCommand}"
                                     IsVisible="{Binding Pomodoro.IsRunning}"
-                                    ToolTip.Tip="{markup:Localize PomodoroSkip}">
+                                    ToolTip.Tip="{markup:Localize PomodoroSkip}"
+                                    AutomationProperties.Name="{markup:Localize PomodoroSkip}">
                                 <wt:Icon Symbol="skip-next" Filled="True" Size="10" />
                             </Button>
                             <Button Classes="flat toolbar trayIconButton" Command="{Binding Pomodoro.StartCommand}"
                                     IsVisible="{Binding !Pomodoro.IsRunning}"
-                                    ToolTip.Tip="{markup:Localize PomodoroStart}">
+                                    ToolTip.Tip="{markup:Localize PomodoroStart}"
+                                    AutomationProperties.Name="{markup:Localize PomodoroStart}">
                                 <wt:Icon Symbol="play" Filled="True" Size="10" />
                             </Button>
                         </Panel>
@@ -188,19 +191,23 @@
                 </Button>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
                     <Button Classes="flat trayAction" Tag="{x:Static views:TrayPanelAction.OpenMainWindow}" Click="OnActionClick"
-                            ToolTip.Tip="{markup:Localize OpenWorkTracker}">
+                            ToolTip.Tip="{markup:Localize OpenWorkTracker}"
+                            AutomationProperties.Name="{markup:Localize OpenWorkTracker}">
                         <wt:Icon Symbol="window" Size="16" />
                     </Button>
                     <Button Classes="flat trayAction" Tag="{x:Static views:TrayPanelAction.SubmitWorklogs}" Click="OnActionClick"
-                            ToolTip.Tip="{markup:Localize SubmitWorklogs}">
+                            ToolTip.Tip="{markup:Localize SubmitWorklogs}"
+                            AutomationProperties.Name="{markup:Localize SubmitWorklogs}">
                         <wt:Icon Symbol="cloud-upload" Size="16" />
                     </Button>
                     <Button Classes="flat trayAction" Tag="{x:Static views:TrayPanelAction.Settings}" Click="OnActionClick"
-                            ToolTip.Tip="{markup:Localize Settings}">
+                            ToolTip.Tip="{markup:Localize Settings}"
+                            AutomationProperties.Name="{markup:Localize Settings}">
                         <wt:Icon Symbol="settings" Size="16" />
                     </Button>
                     <Button Classes="flat trayAction" Tag="{x:Static views:TrayPanelAction.Quit}" Click="OnActionClick"
-                            ToolTip.Tip="{markup:Localize QuitWorkTracker}">
+                            ToolTip.Tip="{markup:Localize QuitWorkTracker}"
+                            AutomationProperties.Name="{markup:Localize QuitWorkTracker}">
                         <wt:Icon Symbol="power" Size="16" />
                     </Button>
                 </StackPanel>

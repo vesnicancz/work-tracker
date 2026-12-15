@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.VisualTree;
+using WorkTracker.Avalonia.Controls;
 
 namespace WorkTracker.Avalonia.Services;
 
@@ -71,7 +73,10 @@ public static class MacOSMenuBar
 			windowMenu.Items.Add(Item(localization, "MenuZoom", () => window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized));
 		}
 
-		windowMenu.Items.Add(Item(localization, "MenuClose", window.Close, new KeyGesture(Key.W, KeyModifiers.Meta)));
+		// A window with a sheet open doesn't close, as in AppKit: the sheet would lose what it holds
+		var close = Item(localization, "MenuClose", () => CloseUnlessDialogOpen(window), new KeyGesture(Key.W, KeyModifiers.Meta));
+		windowMenu.Items.Add(close);
+		windowMenu.NeedsUpdate += (_, _) => close.IsEnabled = !HasOpenDialog(window);
 
 		var menu = new NativeMenu();
 		if (file != null)
@@ -87,6 +92,16 @@ public static class MacOSMenuBar
 
 		menu.Items.Add(Submenu(localization, "MenuWindow", windowMenu));
 		return menu;
+	}
+
+	private static bool HasOpenDialog(Window window) => window.GetVisualDescendants().OfType<DialogHost>().Any(host => host.IsOpen);
+
+	private static void CloseUnlessDialogOpen(Window window)
+	{
+		if (!HasOpenDialog(window))
+		{
+			window.Close();
+		}
 	}
 
 	private static NativeMenuItem Item(ILocalizationService localization, string key, Action action, KeyGesture? gesture = null)

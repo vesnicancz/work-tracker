@@ -223,7 +223,7 @@ public class SettingsWindowPluginsSmokeTests
 
 		window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
 
-		closed.Should().BeTrue();
+		closed.Should().Be(SettingsWindow.EscapeClosesWindow(PlatformDesign.Current));
 	});
 
 	[Fact]

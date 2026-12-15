@@ -17,7 +17,7 @@ public partial class OverlapResolutionView : UserControl
 	}
 
 	/// <summary>
-	/// Escape cancels wherever the focus is; Enter is left to the focused button.
+	/// Escape cancels wherever the focus is; Enter is left to the focused button, on macOS to the default one.
 	/// </summary>
 	private void OnKeyDown(object? sender, KeyEventArgs e)
 	{
