@@ -196,6 +196,9 @@ Podle `Win-Settings-Fav*.png`, `Win-Settings-Pomo*.png`, `Win-Settings-Plug*.png
   - Podstránka: hlavička karty (dlaždice 40, název 16 semibold, popis, verze a autor, přepínač) a pod ní spojená karta s poli (řádek 56, popisek s případným popisem vlevo, TextBox / PasswordBox s tlačítkem odhalení 280 px vpravo). Výsledek testu jako InfoBar (úspěch: `okBg` a `circle-check`, chyba: InfoBar Error). Patička: „Otestovat připojení“ vlevo, „Neuložené změny“ a „Použít“ vpravo.
   - Údaje pro připojení: karta s řádky, hodnota monospace, vpravo tlačítko „Kopírovat“ s `copy`; po kopírování na 2 s „✓ Zkopírováno“ v zelené. Pod kartou 12 px „Token se nikdy nezobrazuje, jen kopíruje.“
 - **O aplikaci** (přepracováno 2026-12-14, obsah viz F9 v macOS plánu): hlavička jako karta s ikonou 56 px, „WorkTracker“ 20 semibold Display, pod tím dva řádky 12 px sekundárně „Verze 2.0.0-beta.4“ a „.NET 10.0.1 · Windows 11 Pro 24H2“, vpravo „Kopírovat“ (jako O systému ve Windows). Pod nadpisy *Data* a *Odkazy* spojené karty s řádky 56 (ikona 20, titulek, popis; u dat cesta monospace): Data mají vpravo tlačítko „Otevřít“ (Průzkumník, soubor označí přes `/select,`), cesta datové složky se ukazuje jako `%LOCALAPPDATA%\WorkTracker`. Odkazy mají vpravo `arrow-up-right`. Licence jako samostatná karta s `chevron-right`, otevře ContentDialog se seznamem. Rozhodnutí a zjištění z implementace (systém bez edice a „24H2“, licence v samostatném PR, Otevřít u databáze soubor jen označí) viz F9 v macOS plánu.
+- **Revize implementace (2026-12-15, podle Petrových screenshotů z Windows):**
+  - *Podstránka pluginu:* TextBox je zhruba 420 px široký, takže popisy polí vlevo se lámou do tří až čtyř řádků („Azure AD App Registration Client ID (requires …)“). Podle návrhu 280 px (`Win-Settings-Plug-Tempo.png`); sloupec popisku dostane zbytek. Jinak odpovídá návrhu. *Zjištění:* pole už 280 px má, screenshot je při škálování 150 % (420 fyzických px); beze změny.
+  - *Licence:* `Expander` má výchozí pozadí Fluent tématu, v tmavém skoro černé (`#0A0A0A`) a s ostrým kontrastem vůči dialogu. Hlavička i obsah jako ostatní karty: pozadí `CardBackground`, okraj `CardStroke`, rozbalený obsah `CardInnerBackground`, mezera mezi kartami 4. Patička se Zavřít je v pořádku.
 
 ### F10 — Ikona aplikace a ikona v oznamovací oblasti
 
@@ -305,6 +308,7 @@ Společné pro oba plány, každý bod je samostatný PR:
 13. Dialogy na obou platformách (F12); překryv časů jako samostatný PR, potom ostatní hlášky a odstranění `MessageBoxWindow`.
 14. Stavy hlavního okna (F13); styly kalendáře jako samostatný PR.
 15. Klávesové zkratky (F14): pevné zkratky v aplikaci, potom měnitelná globální zkratka.
+16. Stream Deck plugin podle [streamdeck-redesign.md](streamdeck-redesign.md): paleta, ikony druhu na klávesách, nové ikony akcí.
 
 ## Zjištění
 
