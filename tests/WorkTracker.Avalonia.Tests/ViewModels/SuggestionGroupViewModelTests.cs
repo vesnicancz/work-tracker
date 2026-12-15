@@ -136,12 +136,13 @@ public class SuggestionGroupViewModelTests
 
 		vm.SearchText = "valid";
 		vm.Items.Should().ContainSingle("the query waits for the typing to pause");
-		await WaitUntil(() => vm.Items.Count == 2);
+		await WaitUntil(() => !vm.IsSearching);
+
+		vm.Items.Should().HaveCount(2);
 
 		vm.SelectedItem.Should().BeSameAs(vm.Items[0]);
 		vm.HasNoSearchResult.Should().BeFalse();
 		vm.Count.Should().Be(1, "the tab counts the suggestions of the source, not the search results");
-		vm.IsSearching.Should().BeFalse();
 	}
 
 	[Fact]
@@ -152,7 +153,7 @@ public class SuggestionGroupViewModelTests
 		var vm = CreateSearchable();
 
 		vm.SearchText = "nothing";
-		await WaitUntil(() => vm.Items.Count == 0);
+		await WaitUntil(() => !vm.IsSearching);
 
 		vm.HasNoSearchResult.Should().BeTrue();
 		vm.IsEmpty.Should().BeFalse();
@@ -183,6 +184,10 @@ public class SuggestionGroupViewModelTests
 		return new SuggestionGroupViewModel(_orchestrator.Object, group, new DateTime(2026, 4, 22), [], TimeProvider.System);
 	}
 
+	/// <summary>
+	/// A search finishes on another thread. Wait for <c>IsSearching</c>, which it clears last, not for
+	/// the rows, which change before the rest of the state follows them.
+	/// </summary>
 	private static async Task WaitUntil(Func<bool> condition)
 	{
 		var deadline = DateTime.UtcNow.AddSeconds(5);
