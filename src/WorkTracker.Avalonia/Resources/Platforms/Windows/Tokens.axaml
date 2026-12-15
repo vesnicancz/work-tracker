@@ -19,6 +19,15 @@
             <SolidColorBrush x:Key="CardBorder" Color="#0F000000" />
             <SolidColorBrush x:Key="InputBackground" Color="#BFFFFFFF" />
             <SolidColorBrush x:Key="InputBorder" Color="#14000000" />
+            <!-- The border of a text field at rest: its bottom edge darker, as WinUI draws it. The
+                 gradient runs from the top and is turned upside down, so it holds at any height. -->
+            <LinearGradientBrush x:Key="InputBorderRest" StartPoint="0,0" EndPoint="0,3" TransformOrigin="50%,50%">
+                <LinearGradientBrush.Transform>
+                    <ScaleTransform ScaleY="-1" />
+                </LinearGradientBrush.Transform>
+                <GradientStop Offset="0.33" Color="#73000000" />
+                <GradientStop Offset="1" Color="#14000000" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="SeparatorColor" Color="#14000000" />
             <SolidColorBrush x:Key="ToastBackground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ToastGlassBackground" Color="#FFFFFF" />
@@ -82,10 +91,10 @@
             <SolidColorBrush x:Key="ToolbarControlBackground" Color="#BFFFFFFF" />
             <SolidColorBrush x:Key="ToolbarControlBorder" Color="#14000000" />
 
-            <!-- Dialog inside the window -->
-            <SolidColorBrush x:Key="DialogSmoke" Color="#6B000000" />
+            <!-- Dialog inside the window: the smoke of WinUI, black at 30 % in both variants -->
+            <SolidColorBrush x:Key="DialogSmoke" Color="#4D000000" />
             <!-- Unused here: a dialog as wide as most of the window is a window of its own -->
-            <SolidColorBrush x:Key="WideDialogSmoke" Color="#6B000000" />
+            <SolidColorBrush x:Key="WideDialogSmoke" Color="#4D000000" />
             <SolidColorBrush x:Key="DialogBackground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="DialogBorder" Color="#33757575" />
             <SolidColorBrush x:Key="DialogFooterBackground" Color="#F3F3F3" />
@@ -127,6 +136,13 @@
             <SolidColorBrush x:Key="CardBorder" Color="#12FFFFFF" />
             <SolidColorBrush x:Key="InputBackground" Color="#0FFFFFFF" />
             <SolidColorBrush x:Key="InputBorder" Color="#14FFFFFF" />
+            <LinearGradientBrush x:Key="InputBorderRest" StartPoint="0,0" EndPoint="0,3" TransformOrigin="50%,50%">
+                <LinearGradientBrush.Transform>
+                    <ScaleTransform ScaleY="-1" />
+                </LinearGradientBrush.Transform>
+                <GradientStop Offset="0.33" Color="#8CFFFFFF" />
+                <GradientStop Offset="1" Color="#14FFFFFF" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="SeparatorColor" Color="#14FFFFFF" />
             <SolidColorBrush x:Key="ToastBackground" Color="#2C2C2C" />
             <SolidColorBrush x:Key="ToastGlassBackground" Color="#2C2C2C" />
@@ -185,8 +201,8 @@
             <SolidColorBrush x:Key="ToolbarControlBorder" Color="#14FFFFFF" />
 
             <!-- Dialog inside the window -->
-            <SolidColorBrush x:Key="DialogSmoke" Color="#6B000000" />
-            <SolidColorBrush x:Key="WideDialogSmoke" Color="#6B000000" />
+            <SolidColorBrush x:Key="DialogSmoke" Color="#4D000000" />
+            <SolidColorBrush x:Key="WideDialogSmoke" Color="#4D000000" />
             <SolidColorBrush x:Key="DialogBackground" Color="#2B2B2B" />
             <SolidColorBrush x:Key="DialogBorder" Color="#14FFFFFF" />
             <SolidColorBrush x:Key="DialogFooterBackground" Color="#202020" />

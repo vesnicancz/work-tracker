@@ -1,5 +1,5 @@
-using Avalonia;
 using Avalonia.Controls;
+using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Views;
@@ -21,19 +21,7 @@ public partial class SubmitWorklogWindow : Window
 	protected override void OnOpened(EventArgs e)
 	{
 		base.OnOpened(e);
-		if (Screens.ScreenFromWindow(this) is not { } screen)
-		{
-			return;
-		}
-
-		var area = screen.WorkingArea;
-		var scaling = screen.Scaling;
-		MaxHeight = Math.Max(MinHeight, area.Height / scaling);
-		var height = (int)(Math.Min(Height, MaxHeight) * scaling);
-		if (Position.Y < area.Y || Position.Y + height > area.Bottom)
-		{
-			Position = new PixelPoint(Position.X, area.Y + Math.Max(0, (area.Height - height) / 2));
-		}
+		ScreenFit.KeepWithinWorkingArea(this);
 	}
 
 	/// <summary>

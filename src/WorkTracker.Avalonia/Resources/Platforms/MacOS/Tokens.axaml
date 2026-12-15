@@ -17,6 +17,8 @@
             <SolidColorBrush x:Key="CardBorder" Color="#0F000000" />
             <SolidColorBrush x:Key="InputBackground" Color="#D9FFFFFF" />
             <SolidColorBrush x:Key="InputBorder" Color="#1F000000" />
+            <!-- A text field at rest: one color all round -->
+            <SolidColorBrush x:Key="InputBorderRest" Color="#1F000000" />
             <SolidColorBrush x:Key="SeparatorColor" Color="#17000000" />
             <SolidColorBrush x:Key="ToastBackground" Color="#F6F6F6" />
             <SolidColorBrush x:Key="ToastGlassBackground" Color="#D9F6F6F6" />
@@ -80,10 +82,9 @@
             <SolidColorBrush x:Key="ToolbarControlBackground" Color="#EBFFFFFF" />
             <SolidColorBrush x:Key="ToolbarControlBorder" Color="#14000000" />
 
-            <!-- Dialog inside the window -->
-            <SolidColorBrush x:Key="DialogSmoke" Color="#61000000" />
-            <!-- Under a dialog as wide as most of the window -->
-            <SolidColorBrush x:Key="WideDialogSmoke" Color="#2E000000" />
+            <!-- Dialog inside the window: a sheet does not dim the window, the layer only takes the input -->
+            <SolidColorBrush x:Key="DialogSmoke" Color="Transparent" />
+            <SolidColorBrush x:Key="WideDialogSmoke" Color="Transparent" />
             <SolidColorBrush x:Key="DialogBackground" Color="#F2F2F7" />
             <SolidColorBrush x:Key="DialogBorder" Color="#1F000000" />
             <SolidColorBrush x:Key="DialogFooterBackground" Color="Transparent" />
@@ -126,6 +127,7 @@
             <SolidColorBrush x:Key="CardBorder" Color="#1AFFFFFF" />
             <SolidColorBrush x:Key="InputBackground" Color="#40000000" />
             <SolidColorBrush x:Key="InputBorder" Color="#24FFFFFF" />
+            <SolidColorBrush x:Key="InputBorderRest" Color="#24FFFFFF" />
             <SolidColorBrush x:Key="SeparatorColor" Color="#17FFFFFF" />
             <SolidColorBrush x:Key="ToastBackground" Color="#2C2C2E" />
             <SolidColorBrush x:Key="ToastGlassBackground" Color="#D92C2C2E" />
@@ -183,9 +185,9 @@
             <SolidColorBrush x:Key="ToolbarControlBackground" Color="#14FFFFFF" />
             <SolidColorBrush x:Key="ToolbarControlBorder" Color="#1FFFFFFF" />
 
-            <!-- Dialog inside the window -->
-            <SolidColorBrush x:Key="DialogSmoke" Color="#61000000" />
-            <SolidColorBrush x:Key="WideDialogSmoke" Color="#61000000" />
+            <!-- Dialog inside the window: a sheet does not dim the window, the layer only takes the input -->
+            <SolidColorBrush x:Key="DialogSmoke" Color="Transparent" />
+            <SolidColorBrush x:Key="WideDialogSmoke" Color="Transparent" />
             <SolidColorBrush x:Key="DialogBackground" Color="#2C2C32" />
             <SolidColorBrush x:Key="DialogBorder" Color="#1FFFFFFF" />
             <SolidColorBrush x:Key="DialogFooterBackground" Color="Transparent" />
@@ -219,7 +221,9 @@
          Medium or SemiBold, so those came out bold. Inter stands in where the system name does
          not resolve. -->
     <FontFamily x:Key="FontFamilyBody">.AppleSystemUIFont, fonts:Inter#Inter, $Default</FontFamily>
-    <FontFamily x:Key="FontFamilyMono">SF Mono, Menlo, avares://WorkTracker.Avalonia/Resources/Fonts/JetBrainsMono-Regular.ttf#JetBrains Mono, monospace</FontFamily>
+    <!-- SF Mono by its system name as well: the plain name is not registered (it comes with
+         Terminal and Xcode), and Menlo after it has no SemiBold -->
+    <FontFamily x:Key="FontFamilyMono">.AppleSystemUIFontMonospaced, SF Mono, Menlo, avares://WorkTracker.Avalonia/Resources/Fonts/JetBrainsMono-Regular.ttf#JetBrains Mono, monospace</FontFamily>
     <x:Double x:Key="FontSizeBody">13</x:Double>
     <x:Double x:Key="TimerFontSize">36</x:Double>
 

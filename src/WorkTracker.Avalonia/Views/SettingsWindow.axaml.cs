@@ -31,6 +31,16 @@ public partial class SettingsWindow : Window
 		AddHandler(KeyDownEvent, OnRecordShortcutKeyDown, RoutingStrategies.Tunnel);
 	}
 
+	/// <summary>
+	/// The window has a fixed size, which a small screen at a large scaling can't hold; on Linux
+	/// the system's title bar comes on top of it.
+	/// </summary>
+	protected override void OnOpened(EventArgs e)
+	{
+		base.OnOpened(e);
+		ScreenFit.KeepWithinWorkingArea(this);
+	}
+
 	protected override void OnClosed(EventArgs e)
 	{
 		base.OnClosed(e);

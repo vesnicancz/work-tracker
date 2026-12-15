@@ -211,6 +211,18 @@
         <Setter Property="Foreground" Value="{DynamicResource ComboBoxDropDownGlyphForeground}" />
     </Style>
 
+    <!-- ===== Text fields =====
+         Every text field has the same frame, the platform's Styles.axaml draws it focused. The
+         fields inside a date picker and a number box (PART_TextBox) draw none: the control around
+         them is the field. -->
+    <Style Selector="TextBox">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderRest}" />
+    </Style>
+    <!-- The Fluent theme paints the hovered field on the border inside the template -->
+    <Style Selector="TextBox:not(#PART_TextBox):pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderRest}" />
+    </Style>
+
     <!-- ===== Text ===== -->
     <Style Selector="TextBlock.secondary">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
@@ -439,7 +451,6 @@
     <Style Selector="TextBox.workInput">
         <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     </Style>
     <!-- The Fluent theme paints these states on the border inside the template -->
@@ -755,20 +766,17 @@
     </Style>
     <Style Selector="Border.formRow TextBox, Border.formRow DatePicker">
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    </Style>
+    <Style Selector="Border.formRow DatePicker">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
     </Style>
     <Style Selector="Border.formRow TextBox">
         <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
     </Style>
     <!-- The Fluent theme paints these states on the border inside the template -->
-    <Style Selector="Border.formRow TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Style Selector="Border.formRow TextBox:pointerover /template/ Border#PART_BorderElement, Border.formRow TextBox:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
-    </Style>
-    <Style Selector="Border.formRow TextBox:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
     </Style>
     <Style Selector="TextBox.ticket">
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
@@ -1146,16 +1154,6 @@
     </Style>
     <Style Selector="TextBox.cellEditor.ticket">
         <Setter Property="FontSize" Value="12" />
-    </Style>
-    <!-- An accent line under the edited field, where a platform draws one -->
-    <Style Selector="Border.cellUnderline">
-        <Setter Property="IsVisible" Value="False" />
-        <Setter Property="IsHitTestVisible" Value="False" />
-        <Setter Property="Height" Value="2" />
-        <Setter Property="Margin" Value="1,0" />
-        <Setter Property="VerticalAlignment" Value="Bottom" />
-        <Setter Property="CornerRadius" Value="0,0,2,2" />
-        <Setter Property="Background" Value="{DynamicResource Accent}" />
     </Style>
     <Style Selector="Panel.cell:focus-within > TextBox.cellEditor">
         <Setter Property="Opacity" Value="1" />
@@ -1547,7 +1545,7 @@
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderRest}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
         <Setter Property="Increment" Value="1" />
@@ -1572,9 +1570,6 @@
                 </ButtonSpinner>
             </ControlTemplate>
         </Setter>
-    </Style>
-    <Style Selector="NumericUpDown.stepper:focus-within">
-        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
     </Style>
     <Style Selector="ButtonSpinner.stepper">
         <Setter Property="MinWidth" Value="0" />
@@ -2231,16 +2226,10 @@
         <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     </Style>
-    <Style Selector="TextBox.pluginInput:pointerover /template/ Border#PART_BorderElement">
+    <Style Selector="TextBox.pluginInput:pointerover /template/ Border#PART_BorderElement, TextBox.pluginInput:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
-    </Style>
-    <Style Selector="TextBox.pluginInput:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
     </Style>
     <Style Selector="TextBox.pluginInput.password">
         <Setter Property="PasswordChar" Value="●" />
@@ -2615,21 +2604,6 @@
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="Cursor" Value="Arrow" />
-    </Style>
-    <Style Selector="Border.focusRing">
-        <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <!-- Focused, the field keeps its thin frame and gets an accent line at the bottom -->
-    <Style Selector="TextBox.suggestionSearch:focus /template/ Border#PART_BorderElement">
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="Border.focusLine">
-        <Setter Property="IsVisible" Value="False" />
-        <Setter Property="Height" Value="2" />
-        <Setter Property="VerticalAlignment" Value="Bottom" />
-        <Setter Property="CornerRadius" Value="0,0,4,4" />
-        <Setter Property="Background" Value="{DynamicResource Accent}" />
     </Style>
 
     <!-- What shows instead of the rows: loading, the plugin's error, nothing to suggest, nothing found -->

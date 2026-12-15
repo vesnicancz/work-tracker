@@ -48,8 +48,9 @@
     <!-- ===== Menu of the notification area =====
          Avalonia draws it on Windows as a MenuFlyoutPresenter in a window of its own, without a
          frame and transparent, so the panel draws its own corners, border and shadow, in the room
-         its margin leaves. The submenu is a popup of its MenuItem. -->
-    <Style Selector="MenuFlyoutPresenter">
+         its margin leaves. The submenu is a popup of its MenuItem. The menu is the content of its
+         window, unlike a context menu (the one of a text field), which a popup hosts. -->
+    <Style Selector=":is(Window) > MenuFlyoutPresenter">
         <Setter Property="Background" Value="{DynamicResource MenuBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MenuBorder}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -57,14 +58,14 @@
         <Setter Property="MinWidth" Value="240" />
         <Setter Property="Margin" Value="8" />
     </Style>
-    <Style Selector="MenuFlyoutPresenter /template/ Border#LayoutRoot">
+    <Style Selector=":is(Window) > MenuFlyoutPresenter /template/ Border#LayoutRoot">
         <Setter Property="Padding" Value="0,4" />
         <Setter Property="BoxShadow" Value="0 4 8 0 #26000000" />
     </Style>
-    <Style Selector="MenuFlyoutPresenter /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Style Selector=":is(Window) > MenuFlyoutPresenter /template/ ItemsPresenter#PART_ItemsPresenter">
         <Setter Property="Margin" Value="0" />
     </Style>
-    <Style Selector="MenuFlyoutPresenter MenuItem">
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem">
         <Setter Property="Height" Value="32" />
         <Setter Property="Margin" Value="4,0" />
         <Setter Property="Padding" Value="12,0" />
@@ -72,30 +73,30 @@
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
-    <Style Selector="MenuFlyoutPresenter MenuItem:selected /template/ Border#PART_LayoutRoot">
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem:selected /template/ Border#PART_LayoutRoot">
         <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
     </Style>
-    <Style Selector="MenuFlyoutPresenter MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
-    <Style Selector="MenuFlyoutPresenter MenuItem /template/ TextBlock#PART_InputGestureText">
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem /template/ TextBlock#PART_InputGestureText">
         <Setter Property="Margin" Value="28,0,0,0" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
     </Style>
     <!-- The template sets the size of the chevron itself, so it is scaled down instead -->
-    <Style Selector="MenuFlyoutPresenter MenuItem /template/ Path#PART_ChevronPath">
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem /template/ Path#PART_ChevronPath">
         <Setter Property="Fill" Value="{DynamicResource TextSecondary}" />
         <Setter Property="RenderTransform" Value="scale(0.6)" />
     </Style>
-    <Style Selector="MenuFlyoutPresenter MenuItem /template/ Popup#PART_Popup > Border">
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem /template/ Popup#PART_Popup > Border">
         <Setter Property="Background" Value="{DynamicResource MenuBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MenuBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="0,4" />
     </Style>
-    <Style Selector="MenuFlyoutPresenter Separator">
+    <Style Selector=":is(Window) > MenuFlyoutPresenter Separator">
         <Setter Property="Height" Value="1" />
         <Setter Property="Margin" Value="0,4" />
         <Setter Property="Background" Value="{DynamicResource SeparatorColor}" />
@@ -143,6 +144,18 @@
         <Setter Property="BoxShadow" Value="0 32 64 0 #8F000000, 0 2 21 0 #8C000000" />
     </Style>
 
+    <!-- ===== Text fields =====
+         Focused, a field keeps its frame and its bottom edge turns into a line of the accent,
+         2 high, as WinUI draws it. The number box is a field too. -->
+    <Style Selector="TextBox:not(#PART_TextBox):focus-within /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputFocusBorder}" />
+        <Setter Property="BorderThickness" Value="1,1,1,2" />
+    </Style>
+    <Style Selector="NumericUpDown.stepper:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputFocusBorder}" />
+        <Setter Property="BorderThickness" Value="1,1,1,2" />
+    </Style>
+
     <!-- ===== Settings: a text field of a plugin, right of its label and description ===== -->
     <Style Selector="TextBox.pluginInput">
         <Setter Property="Width" Value="280" />
@@ -159,14 +172,6 @@
     </Style>
     <Style Selector="Border.submitColumnHeader">
         <Setter Property="Padding" Value="0,0,12,0" />
-    </Style>
-    <!-- The edited cell: a quiet frame and the accent line under it, as a WinUI text box has -->
-    <Style Selector="Panel.cell:focus-within > Border.cellUnderline">
-        <Setter Property="IsVisible" Value="True" />
-    </Style>
-    <Style Selector="TextBox.cellEditor:focus /template/ Border#PART_BorderElement">
-        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Border.submitRow.missing Panel.ticketCell > TextBox.cellEditor">
         <Setter Property="Opacity" Value="1" />
@@ -198,11 +203,6 @@
     <Style Selector="Button.flat.icon.open">
         <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
         <Setter Property="BorderThickness" Value="1" />
-    </Style>
-
-    <!-- The focused suggestions search: an accent line under the field, as in Fluent -->
-    <Style Selector="Panel.searchField:focus-within > Border.focusLine">
-        <Setter Property="IsVisible" Value="True" />
     </Style>
 
     <!-- Calendar: the month and year on the left of the header, up and down on the right, a line under it -->

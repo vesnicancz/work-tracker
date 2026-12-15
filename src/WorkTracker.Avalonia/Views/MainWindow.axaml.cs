@@ -152,6 +152,9 @@ public partial class MainWindow : Window
 	{
 		base.OnOpened(e);
 
+		// The window has a fixed size, which a small screen at a large scaling can't hold
+		ScreenFit.KeepWithinWorkingArea(this);
+
 		if (OperatingSystem.IsMacOS())
 		{
 			UnifiedTitleBar.Apply(this);

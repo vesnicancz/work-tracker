@@ -253,13 +253,17 @@
     <Style Selector="Grid.dialogFooter TextBlock.fieldNote">
         <Setter Property="Margin" Value="0" />
     </Style>
-    <Style Selector="Button.dialogButton">
-        <Setter Property="Height" Value="30" />
-        <Setter Property="MinWidth" Value="84" />
-        <Setter Property="Padding" Value="14,0" />
-        <Setter Property="CornerRadius" Value="15" />
+    <!-- One push button in every dialog and in the settings: 24 high with corners of 6, as macOS draws it -->
+    <Style Selector="Button.dialogButton, :is(Button).settingButton">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="6" />
     </Style>
-    <!-- A plain capsule: a faint fill, lighter than the Fluent theme's grey -->
+    <Style Selector="Button.dialogButton">
+        <Setter Property="MinWidth" Value="84" />
+        <Setter Property="Padding" Value="12,0" />
+    </Style>
+    <!-- A plain button: a faint fill, lighter than the Fluent theme's grey -->
     <Style Selector="Button.dialogButton:not(.accent)">
         <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
         <Setter Property="FontWeight" Value="Medium" />
@@ -517,14 +521,19 @@
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="CornerRadius" Value="6" />
     </Style>
-    <Style Selector="NumericUpDown.stepper:focus-within">
-        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    <!-- The field of the number box takes the ring of a focused text field, which the box and its
+         spinner would cut off at their bounds -->
+    <Style Selector="ButtonSpinner.stepper:focus-within /template/ Border#Field">
+        <Setter Property="BoxShadow" Value="{DynamicResource InputFocusRing}" />
+    </Style>
+    <Style Selector="NumericUpDown.stepper, ButtonSpinner.stepper">
+        <Setter Property="ClipToBounds" Value="False" />
     </Style>
     <Style Selector="ButtonSpinner.stepper">
         <Setter Property="Template">
             <ControlTemplate>
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Border Width="44" Height="22"
+                    <Border Name="Field" Width="44" Height="22"
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
@@ -602,10 +611,7 @@
         <Setter Property="FontSize" Value="11" />
     </Style>
     <Style Selector=":is(Button).settingButton">
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Height" Value="24" />
         <Setter Property="Padding" Value="10,0" />
-        <Setter Property="CornerRadius" Value="6" />
     </Style>
 
     <!-- About: a header without a card, the version and the system under the name, Copy on the right -->
@@ -740,10 +746,6 @@
     </Style>
     <Style Selector="views|ThirdPartyLicensesView Grid.dialogFooter">
         <Setter Property="Margin" Value="20,14,20,20" />
-    </Style>
-    <Style Selector="views|ThirdPartyLicensesView Button.dialogButton">
-        <Setter Property="Height" Value="24" />
-        <Setter Property="CornerRadius" Value="12" />
     </Style>
 
     <!-- A switch without text: 32 by 19, with a white knob -->
@@ -888,7 +890,7 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
-                    <ContentPresenter Name="PART_ContentPresenter"
+                    <ContentPresenter Name="Presenter"
                                       Content="{TemplateBinding Content}"
                                       ContentTemplate="{TemplateBinding ContentTemplate}"
                                       Padding="{TemplateBinding Padding}"
@@ -897,8 +899,15 @@
             </ControlTemplate>
         </Setter>
     </Style>
+    <!-- The selected row takes the accent and everything on it its foreground, as in the other lists -->
     <Style Selector="ListBox.pluginList ListBoxItem:selected">
-        <Setter Property="Background" Value="{DynamicResource AccentTint}" />
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="ListBox.pluginList ListBoxItem:selected TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
+    </Style>
+    <Style Selector="ListBox.pluginList ListBoxItem:selected Ellipse.pendingDot">
+        <Setter Property="Fill" Value="{DynamicResource AccentForeground}" />
     </Style>
     <!-- A heading is a row that cannot be selected; it keeps the look of a heading, not of a disabled row -->
     <Style Selector="ListBox.pluginList ListBoxItem.groupHeading">
@@ -933,6 +942,9 @@
     <Style Selector="Panel.warningMark > wt|Icon">
         <Setter Property="Size" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+    </Style>
+    <Style Selector="ListBox.pluginList ListBoxItem:selected Panel.warningMark > wt|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
     </Style>
 
     <Style Selector="StackPanel.pluginDetail">
@@ -976,8 +988,10 @@
         <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
     </Style>
 
-    <!-- The form: a label column, right-aligned, and the fields -->
+    <!-- The form: a label column, right-aligned, and the fields. The fields reach its right edge, so
+         it does not clip, or it would cut the focus ring off. -->
     <Style Selector="ItemsControl.pluginForm">
+        <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="ItemsPanel">
             <ItemsPanelTemplate>
                 <StackPanel Spacing="8" />
@@ -1010,10 +1024,6 @@
         <Setter Property="Padding" Value="7,0" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="BorderThickness" Value="0.5" />
-    </Style>
-    <Style Selector="TextBox.pluginInput:focus /template/ Border#PART_BorderElement">
-        <Setter Property="BorderThickness" Value="0.5" />
     </Style>
     <Style Selector="TextBox.pluginInput.multiline">
         <Setter Property="Height" Value="NaN" />
@@ -1258,8 +1268,6 @@
     </Style>
     <Style Selector="UniformGrid.alertButtons > Button.dialogButton">
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="CornerRadius" Value="6" />
         <Setter Property="FontSize" Value="13" />
     </Style>
     <Style Selector="Button.dialogButton.danger">
@@ -1449,10 +1457,6 @@
     <Style Selector="Button.submitReset">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
     </Style>
-    <Style Selector="Button.submitButton">
-        <Setter Property="MinWidth" Value="84" />
-        <Setter Property="Padding" Value="14,0" />
-    </Style>
     <Style Selector="Button.submitButton.accent">
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
@@ -1546,20 +1550,16 @@
     <Style Selector="TextBlock.sourceCount">
         <Setter Property="FontSize" Value="11" />
     </Style>
-    <!-- Search: the magnifier at the start, the clear button at the end and an accent ring around the focused field -->
+    <!-- Search: the magnifier at the start and the clear button at the end -->
     <Style Selector="TextBox.suggestionSearch">
         <Setter Property="Height" Value="28" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="CornerRadius" Value="7" />
         <Setter Property="Padding" Value="0,0,4,0" />
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="TextBox.suggestionSearch:pointerover /template/ Border#PART_BorderElement, TextBox.suggestionSearch:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="TextBox.suggestionSearch wt|Icon.searchIcon">
         <Setter Property="Size" Value="14" />
@@ -1590,15 +1590,17 @@
     <Style Selector="CheckBox /template/ Border#NormalRectangle">
         <Setter Property="TemplatedControl.IsTemplateFocusTarget" Value="True" />
     </Style>
-    <Style Selector="Border.focusRing">
-        <Setter Property="Margin" Value="-3" />
-        <Setter Property="BorderThickness" Value="3" />
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-        <Setter Property="Opacity" Value="0.45" />
+    <!-- A focused text field keeps its frame and gets the same ring, whether the keyboard or the
+         pointer put the focus there. The number box draws it around its field. -->
+    <Style Selector="TextBox:not(#PART_TextBox):focus-within /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderRest}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BoxShadow" Value="{DynamicResource InputFocusRing}" />
     </Style>
-    <Style Selector="Panel.searchField:focus-within > Border.focusRing">
-        <Setter Property="IsVisible" Value="True" />
+    <!-- The field and the error frame of its template clip to their bounds, which would cut the
+         ring off; the text scrolls inside a presenter that clips by itself -->
+    <Style Selector="TextBox:not(#PART_TextBox), TextBox:not(#PART_TextBox) /template/ DataValidationErrors">
+        <Setter Property="ClipToBounds" Value="False" />
     </Style>
     <Style Selector="ScrollViewer.suggestionList">
         <Setter Property="MaxHeight" Value="350" />

@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -78,6 +80,16 @@ public sealed class AppearanceService : IAppearanceService
 		resources["AccentText"] = new SolidColorBrush(accent.Text);
 		resources["AccentTint"] = new SolidColorBrush(accent.Tint);
 
+		// A focused text field: Windows turns its bottom edge into a line of the accent, 2 high, and
+		// macOS lays a ring of the accent around it
+		var inputBorder = FindColor("InputBorder", variant) ?? Colors.Transparent;
+		resources["InputFocusBorder"] = BottomEdge(accent.Fill, inputBorder, 2);
+		resources["InputFocusRing"] = new BoxShadows(new BoxShadow
+		{
+			Spread = 3,
+			Color = Color.FromArgb((byte)Math.Round(0.45 * 255), accent.Fill.R, accent.Fill.G, accent.Fill.B)
+		});
+
 		// The Fluent theme paints its own controls (check boxes, sliders, focus, selection) from these.
 		// It picks a lighter shade in the dark variant and a darker one in the light variant by
 		// itself, so the shades start from the picked color, not from the already shifted fill.
@@ -88,7 +100,60 @@ public sealed class AppearanceService : IAppearanceService
 		resources["SystemAccentColorDark1"] = AccentPalette.ShiftLightness(picked, -0.055);
 		resources["SystemAccentColorDark2"] = AccentPalette.ShiftLightness(picked, -0.11);
 		resources["SystemAccentColorDark3"] = AccentPalette.ShiftLightness(picked, -0.165);
+
+		if (PlatformDesign.Current != DesignPlatform.MacOS)
+		{
+			ApplyAccentToFluentChecks(resources, accent);
+		}
 	}
+
+	/// <summary>
+	/// Check boxes, radio buttons, switches and accent buttons take the shifted fill and its
+	/// foreground, as in WinUI, not the picked color the Fluent theme gives them with white on it.
+	/// Under the pointer and pressed the checks fade a little, like the fills of WinUI; the accent
+	/// buttons do so by their own styles.
+	/// </summary>
+	private static void ApplyAccentToFluentChecks(IResourceDictionary resources, AccentColors accent)
+	{
+		var fill = new SolidColorBrush(accent.Fill);
+		var hover = new SolidColorBrush(accent.Fill, 0.9);
+		var pressed = new SolidColorBrush(accent.Fill, 0.8);
+		var glyph = new SolidColorBrush(accent.Foreground);
+
+		foreach (var (state, brush) in new[] { ("", fill), ("PointerOver", hover), ("Pressed", pressed) })
+		{
+			resources[$"CheckBoxCheckBackgroundFillChecked{state}"] = brush;
+			resources[$"CheckBoxCheckBackgroundFillIndeterminate{state}"] = brush;
+			resources[$"CheckBoxCheckBackgroundStrokeIndeterminate{state}"] = brush;
+			resources[$"CheckBoxCheckGlyphForegroundChecked{state}"] = glyph;
+			resources[$"CheckBoxCheckGlyphForegroundIndeterminate{state}"] = glyph;
+			resources[$"RadioButtonOuterEllipseCheckedFill{state}"] = brush;
+			resources[$"RadioButtonOuterEllipseCheckedStroke{state}"] = brush;
+			resources[$"RadioButtonCheckGlyphFill{state}"] = glyph;
+			resources[$"ToggleSwitchFillOn{state}"] = brush;
+			resources[$"ToggleSwitchStrokeOn{state}"] = brush;
+			resources[$"ToggleSwitchKnobFillOn{state}"] = glyph;
+		}
+
+		resources["CheckBoxCheckBackgroundStrokeCheckedPointerOver"] = hover;
+		resources["CheckBoxCheckBackgroundStrokeCheckedPressed"] = pressed;
+		resources["AccentButtonBackground"] = fill;
+		resources["AccentButtonForeground"] = glyph;
+	}
+
+	/// <summary>
+	/// A border brush whose bottom <paramref name="height"/> is <paramref name="edge"/> and the rest
+	/// <paramref name="rest"/>, whatever the height of the control, as WinUI draws a text field.
+	/// The gradient runs from the top and is turned upside down.
+	/// </summary>
+	private static LinearGradientBrush BottomEdge(Color edge, Color rest, double height) => new()
+	{
+		StartPoint = new RelativePoint(0, 0, RelativeUnit.Absolute),
+		EndPoint = new RelativePoint(0, height, RelativeUnit.Absolute),
+		Transform = new ScaleTransform(1, -1),
+		TransformOrigin = RelativePoint.Center,
+		GradientStops = { new GradientStop(edge, 1), new GradientStop(rest, 1) }
+	};
 
 	private Color? FindColor(string key, ThemeVariant variant) =>
 		_app.TryGetResource(key, variant, out var resource) && resource is ISolidColorBrush brush ? brush.Color : null;

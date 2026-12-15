@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -311,7 +312,7 @@ public class SettingsWindowPluginsSmokeTests
 	});
 
 	[Fact]
-	public Task MacLook_TheDotOfTheSelectedRow_IsWhite_AndTheNameHasATooltip() => TwoPlugins().Show(macLook: true, (window, viewModel) =>
+	public Task MacLook_TheSelectedRow_TakesTheAccent_WithItsTextAndDotInTheAccentForeground() => TwoPlugins().Show(macLook: true, (window, viewModel) =>
 	{
 		var list = PluginList(window);
 		Ellipse Dot(PluginViewModel plugin) => list.ContainerFromItem(plugin)!.GetVisualDescendants().OfType<Ellipse>().Single(e => e.Classes.Contains("enabledDot"));
@@ -325,8 +326,16 @@ public class SettingsWindowPluginsSmokeTests
 		Dot(first).Fill.Should().BeSameAs(Resource("SuccessFill"));
 		Dot(second).Fill.Should().BeSameAs(Resource("AccentForeground"), "the selected row has the accent fill");
 
-		var name = list.ContainerFromItem(first)!.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("pluginRowName"));
-		ToolTip.GetTip(name).Should().Be(first.Name, "a long name is cut short");
+		TextBlock Name(PluginViewModel plugin) => list.ContainerFromItem(plugin)!.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("pluginRowName"));
+		var selectedRow = (ListBoxItem)list.ContainerFromItem(second)!;
+		selectedRow.IsSelected.Should().BeTrue();
+		selectedRow.Background.Should().BeSameAs(Resource("Accent"));
+		Name(second).Foreground.Should().BeSameAs(Resource("AccentForeground"));
+		Name(first).Foreground.Should().NotBeSameAs(Resource("AccentForeground"));
+		// The Fluent fills of a selected or hovered item must not cover the row
+		selectedRow.GetVisualDescendants().OfType<ContentPresenter>().Single(p => p.Name == "Presenter").Background.Should().BeNull();
+
+		ToolTip.GetTip(Name(first)).Should().Be(first.Name, "a long name is cut short");
 	});
 
 	[Fact]
