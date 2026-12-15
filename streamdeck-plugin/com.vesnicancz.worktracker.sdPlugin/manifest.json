@@ -108,7 +108,7 @@
 			"Name": "Next suggestions",
 			"Tooltip": "Shows the next page of suggestions.",
 			"VisibleInActionsList": false,
-			"Icon": "imgs/suggestions",
+			"Icon": "imgs/next",
 			"Controllers": [
 				"Keypad"
 			],
@@ -125,7 +125,7 @@
 			"Name": "Close suggestions",
 			"Tooltip": "Goes back to the previous profile.",
 			"VisibleInActionsList": false,
-			"Icon": "imgs/suggestions",
+			"Icon": "imgs/back",
 			"Controllers": [
 				"Keypad"
 			],
@@ -173,7 +173,7 @@
 			"Name": "Next favorites",
 			"Tooltip": "Shows the next page of favorites.",
 			"VisibleInActionsList": false,
-			"Icon": "imgs/favorites",
+			"Icon": "imgs/next",
 			"Controllers": [
 				"Keypad"
 			],
@@ -190,7 +190,7 @@
 			"Name": "Close favorites",
 			"Tooltip": "Goes back to the previous profile.",
 			"VisibleInActionsList": false,
-			"Icon": "imgs/favorites",
+			"Icon": "imgs/back",
 			"Controllers": [
 				"Keypad"
 			],
