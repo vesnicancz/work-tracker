@@ -3,6 +3,7 @@
              xmlns:markup="using:WorkTracker.Avalonia.Markup"
              xmlns:converters="using:WorkTracker.Avalonia.Converters"
              xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+             xmlns:wt="using:WorkTracker.Avalonia.Controls"
              x:Class="WorkTracker.Avalonia.Views.WorkEntryEditForm"
              x:DataType="vm:WorkEntryEditViewModel"
              KeyboardNavigation.TabNavigation="Cycle">
@@ -29,8 +30,9 @@
 
                     <Border Classes="formRow">
                         <Grid Classes="field" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-                            <TextBlock Classes="fieldLabel" Text="{markup:Localize Ticket}" />
+                            <TextBlock x:Name="TicketLabel" Classes="fieldLabel" Text="{markup:Localize Ticket}" />
                             <TextBox Classes="fieldControl ticket"
+                                     AutomationProperties.LabeledBy="{Binding #TicketLabel}"
                                      Text="{Binding TicketId, Mode=TwoWay}"
                                      MaxLength="50" />
                         </Grid>
@@ -38,8 +40,9 @@
 
                     <Border Classes="formRow">
                         <Grid Classes="field top" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-                            <TextBlock Classes="fieldLabel" Text="{markup:Localize Description}" />
+                            <TextBlock x:Name="DescriptionLabel" Classes="fieldLabel" Text="{markup:Localize Description}" />
                             <TextBox x:Name="DescriptionBox" Classes="fieldControl"
+                                     AutomationProperties.LabeledBy="{Binding #DescriptionLabel}"
                                      Text="{Binding Description, Mode=TwoWay}"
                                      MaxLength="500"
                                      AcceptsReturn="True"
@@ -51,13 +54,16 @@
 
                     <Border x:Name="StartRow" Classes="formRow">
                         <Grid Classes="field" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-                            <TextBlock Classes="fieldLabel" Text="{markup:Localize Start}" />
+                            <TextBlock x:Name="StartLabel" Classes="fieldLabel" Text="{markup:Localize Start}" />
                             <Grid Classes="fieldControl dateTime" ColumnDefinitions="*,Auto">
                                 <DatePicker Grid.Column="0" Classes="winOnly"
+                                            AutomationProperties.LabeledBy="{Binding #StartLabel}"
                                             SelectedDate="{Binding StartDate, Mode=TwoWay, Converter={x:Static converters:DateTimeToOffsetConverter.Instance}}" />
                                 <CalendarDatePicker Grid.Column="0" Classes="macOnly"
+                                                    AutomationProperties.LabeledBy="{Binding #StartLabel}"
                                                     SelectedDate="{Binding StartDate}" />
                                 <TextBox x:Name="StartTimeBox" Grid.Column="1" Classes="time"
+                                         AutomationProperties.LabeledBy="{Binding #StartLabel}"
                                          Text="{Binding StartTime, Mode=TwoWay, Converter={StaticResource TimeSpanToStringConverter}, ConverterParameter='HH:mm'}"
                                          PlaceholderText="HH:mm" />
                             </Grid>
@@ -70,21 +76,25 @@
                                       IsChecked="{Binding HasEndTime}"
                                       Content="{markup:Localize SetEndTime}" />
                             <Grid Classes="macOnly" ColumnDefinitions="*,Auto">
-                                <TextBlock Text="{markup:Localize SetEndTime}" VerticalAlignment="Center" />
-                                <ToggleSwitch Grid.Column="1" Classes="bare" IsChecked="{Binding HasEndTime}" />
+                                <TextBlock x:Name="SetEndTimeLabel" Text="{markup:Localize SetEndTime}" VerticalAlignment="Center" />
+                                <ToggleSwitch Grid.Column="1" Classes="bare" IsChecked="{Binding HasEndTime}"
+                                              AutomationProperties.LabeledBy="{Binding #SetEndTimeLabel}" />
                             </Grid>
                         </Panel>
                     </Border>
 
                     <Border Classes="formRow" IsVisible="{Binding HasEndTime}">
                         <Grid Classes="field" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
-                            <TextBlock Classes="fieldLabel" Text="{markup:Localize End}" />
+                            <TextBlock x:Name="EndLabel" Classes="fieldLabel" Text="{markup:Localize End}" />
                             <Grid Classes="fieldControl dateTime" ColumnDefinitions="*,Auto">
                                 <DatePicker Grid.Column="0" Classes="winOnly"
+                                            AutomationProperties.LabeledBy="{Binding #EndLabel}"
                                             SelectedDate="{Binding EndDate, Mode=TwoWay, Converter={x:Static converters:DateTimeToOffsetConverter.Instance}}" />
                                 <CalendarDatePicker Grid.Column="0" Classes="macOnly"
+                                                    AutomationProperties.LabeledBy="{Binding #EndLabel}"
                                                     SelectedDate="{Binding EndDate}" />
                                 <TextBox x:Name="EndTimeBox" Grid.Column="1" Classes="time"
+                                         AutomationProperties.LabeledBy="{Binding #EndLabel}"
                                          Text="{Binding EndTime, Mode=TwoWay, Converter={StaticResource TimeSpanToStringConverter}, ConverterParameter='HH:mm'}"
                                          PlaceholderText="HH:mm" />
                             </Grid>
@@ -130,7 +140,7 @@
             <Button Grid.Column="1" Classes="dialogButton"
                     Content="{markup:Localize Cancel}"
                     Command="{Binding CancelCommand}" />
-            <Button Grid.Column="3" Classes="accent dialogButton"
+            <Button Grid.Column="3" Classes="accent dialogButton" wt:DialogHost.IsDefault="True"
                     Content="{markup:Localize Save}"
                     Command="{Binding SaveCommand}" />
         </Grid>

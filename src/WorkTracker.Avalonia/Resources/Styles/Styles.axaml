@@ -877,11 +877,13 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="KeyboardNavigation.IsTabStop" Value="False" />
     </Style>
     <Style Selector="SelectableTextBlock.alertMessage">
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="LineHeight" Value="20" />
         <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="KeyboardNavigation.IsTabStop" Value="False" />
     </Style>
     <Style Selector="SelectableTextBlock.alertDetailsText">
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
@@ -889,6 +891,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="KeyboardNavigation.IsTabStop" Value="False" />
     </Style>
     <!-- The details: folded under a header with the way to copy them, in a box like an Expander -->
     <Style Selector="Border.alertDetailsCard">
@@ -1935,9 +1938,10 @@
     <Style Selector="HyperlinkButton.licenseLink">
         <Setter Property="Padding" Value="0" />
     </Style>
-    <!-- Selectable, but the dialog opens without a focus frame around the whole text -->
+    <!-- Selectable, but the dialog opens without a focus frame around the whole text, and Tab passes it by -->
     <Style Selector="SelectableTextBlock.licenseText">
         <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="KeyboardNavigation.IsTabStop" Value="False" />
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="TextWrapping" Value="Wrap" />

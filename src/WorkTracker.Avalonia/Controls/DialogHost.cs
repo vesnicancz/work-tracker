@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -22,7 +24,24 @@ public class DialogHost : ContentControl
 	private IInputElement? _focusBefore;
 	private TopLevel? _topLevel;
 
+	/// <summary>
+	/// Marks the button Return presses in a dialog also with the focus on another button, as the
+	/// default button of a macOS dialog does; Space presses the focused one. Only the macOS buttons of
+	/// a dialog are marked: on Windows Enter presses the focused button.
+	/// </summary>
+	public static readonly AttachedProperty<bool> IsDefaultProperty =
+		AvaloniaProperty.RegisterAttached<DialogHost, Button, bool>("IsDefault");
+
+	public DialogHost()
+	{
+		AddHandler(KeyDownEvent, (_, e) => PressDefaultButton(this, e), RoutingStrategies.Tunnel);
+	}
+
 	public bool IsOpen => _closed != null;
+
+	public static bool GetIsDefault(Button button) => button.GetValue(IsDefaultProperty);
+
+	public static void SetIsDefault(Button button, bool value) => button.SetValue(IsDefaultProperty, value);
 
 	/// <summary>
 	/// Raised after a dialog closed and the focus went back to where it was before, if that is still there.
@@ -70,9 +89,6 @@ public class DialogHost : ContentControl
 	}
 
 	/// <summary>
-	/// Closes the dialog on top; one it was opened over comes back.
-	/// </summary>
-	/// <summary>
 	/// The dialog lies over the window and never makes it larger: a window as tall as its content
 	/// (Settings on macOS) keeps the height of its page.
 	/// </summary>
@@ -92,6 +108,9 @@ public class DialogHost : ContentControl
 		return base.ArrangeOverride(finalSize);
 	}
 
+	/// <summary>
+	/// Closes the dialog on top; one it was opened over comes back.
+	/// </summary>
 	public void Close()
 	{
 		if (_closed is not { } closed)
@@ -162,6 +181,31 @@ public class DialogHost : ContentControl
 		}
 
 		return false;
+	}
+
+	/// <summary>
+	/// Return on a button presses the default button of <paramref name="dialog"/> instead, if it shows
+	/// one; it has to come before the focused button takes the key. Anywhere else the dialog decides
+	/// what Return does.
+	/// </summary>
+	internal static void PressDefaultButton(Visual dialog, KeyEventArgs e)
+	{
+		if (e.Handled || e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || e.Source is not Button focused || GetIsDefault(focused))
+		{
+			return;
+		}
+
+		var button = dialog.GetVisualDescendants().OfType<Button>().FirstOrDefault(candidate => GetIsDefault(candidate) && candidate.IsEffectivelyVisible);
+		if (button == null)
+		{
+			return;
+		}
+
+		e.Handled = true;
+		if (button.IsEffectivelyEnabled && ControlAutomationPeer.CreatePeerForElement(button) is IInvokeProvider invoke)
+		{
+			invoke.Invoke();
+		}
 	}
 
 	/// <summary>

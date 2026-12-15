@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -252,5 +253,60 @@ public class DialogHostSmokeTests
 		{
 			window.Close();
 		}
+	});
+
+	/// <summary>
+	/// Two buttons in a dialog, Cancel first as on macOS, and which of them Return pressed.
+	/// </summary>
+	private static void PressReturnOnCancel(Control dialog, Button cancel, Action check)
+	{
+		var host = new DialogHost();
+		var window = new Window { Content = host };
+		window.Show();
+
+		try
+		{
+			_ = host.ShowAsync(dialog);
+			Dispatcher.UIThread.RunJobs();
+			cancel.Focus(NavigationMethod.Tab);
+
+			window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+
+			check();
+		}
+		finally
+		{
+			window.Close();
+		}
+	}
+
+	[Fact]
+	public Task Return_OnAnotherButton_PressesTheDefaultOne() => UiThread.Dispatch(() =>
+	{
+		var pressed = new List<string>();
+		var cancel = new Button { Content = "Cancel" };
+		var save = new Button { Content = "Save" };
+		DialogHost.SetIsDefault(save, true);
+		cancel.Click += (_, _) => pressed.Add("cancel");
+		save.Click += (_, _) => pressed.Add("save");
+
+		PressReturnOnCancel(new StackPanel { Children = { cancel, save } }, cancel, () => pressed.Should().Equal("save"));
+	});
+
+	/// <summary>
+	/// Windows marks no default button, and a macOS one it hides: Enter stays with the focused button.
+	/// </summary>
+	[Fact]
+	public Task Return_WithoutAVisibleDefaultButton_PressesTheFocusedOne() => UiThread.Dispatch(() =>
+	{
+		var pressed = new List<string>();
+		var cancel = new Button { Content = "Cancel" };
+		var save = new Button { Content = "Save" };
+		DialogHost.SetIsDefault(save, true);
+		cancel.Click += (_, _) => pressed.Add("cancel");
+		save.Click += (_, _) => pressed.Add("save");
+
+		PressReturnOnCancel(new StackPanel { Children = { cancel, new Panel { IsVisible = false, Children = { save } } } }, cancel,
+			() => pressed.Should().Equal("cancel"));
 	});
 }

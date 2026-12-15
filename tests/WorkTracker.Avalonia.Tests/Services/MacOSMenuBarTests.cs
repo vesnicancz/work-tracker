@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using FluentAssertions;
+using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Tests.Services;
@@ -108,5 +109,36 @@ public class MacOSMenuBarTests
 		Click(Item(windowMenu, LocalizationService.Instance["MenuClose"]));
 
 		closed.Should().BeTrue();
+	});
+
+	/// <summary>
+	/// A window doesn't close under a sheet, which would lose what it holds.
+	/// </summary>
+	[Fact]
+	public Task WindowMenu_DoesNotCloseTheWindow_WhileADialogIsOpen() => UiThread.Dispatch(() =>
+	{
+		var host = new DialogHost();
+		var window = new Window { Content = host, CanMinimize = false, CanMaximize = false };
+		window.Show();
+		var closed = false;
+		window.Closed += (_, _) => closed = true;
+
+		try
+		{
+			_ = host.ShowAsync(new Button { Content = "Save" });
+			var windowMenu = Item(MacOSMenuBar.CreateWindowMenus(window, LocalizationService.Instance, file: null, view: null), LocalizationService.Instance["MenuWindow"]).Menu!;
+			var close = Item(windowMenu, LocalizationService.Instance["MenuClose"]);
+
+			Click(close);
+			closed.Should().BeFalse();
+
+			host.Close();
+			Click(close);
+			closed.Should().BeTrue();
+		}
+		finally
+		{
+			window.Close();
+		}
 	});
 }

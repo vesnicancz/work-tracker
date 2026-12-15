@@ -73,7 +73,7 @@
             <Button Grid.Column="1" Classes="dialogButton"
                     Content="{markup:Localize Cancel}"
                     Command="{Binding CancelCommand}" />
-            <Button Grid.Column="3" Classes="accent dialogButton"
+            <Button Grid.Column="3" Classes="accent dialogButton" wt:DialogHost.IsDefault="True"
                     Content="{markup:Localize OverlapConfirm}"
                     Command="{Binding ConfirmCommand}" />
         </Grid>
