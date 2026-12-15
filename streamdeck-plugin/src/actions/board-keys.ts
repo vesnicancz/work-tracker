@@ -2,7 +2,7 @@ import streamDeck, { type KeyDownEvent, SingletonAction, type WillAppearEvent, t
 
 import type { WorkTrackerClient } from "../client";
 import type { KeyBoard } from "../key-board";
-import { getEmptyKeyView, getNextKeyView, type KeyView, renderKeyImage } from "../key-view";
+import { getBackKeyView, getEmptyKeyView, getNextKeyView, type KeySymbol, type KeyView, renderKeyImage } from "../key-view";
 import type { CommandResult } from "../protocol";
 
 type Key = KeyDownEvent["action"];
@@ -115,6 +115,9 @@ export abstract class BoardItemKey<T> extends SingletonAction {
 export abstract class NextBoardKey extends SingletonAction {
 	readonly #board: KeyBoard<unknown>;
 
+	/** What the key shows with nothing on the board. */
+	protected abstract readonly emptySymbol: KeySymbol;
+
 	constructor(board: KeyBoard<unknown>) {
 		super();
 		this.#board = board;
@@ -124,7 +127,7 @@ export abstract class NextBoardKey extends SingletonAction {
 
 	override async onWillAppear(ev: WillAppearEvent): Promise<void> {
 		if (ev.action.isKey()) {
-			await ev.action.setImage(renderKeyImage(getNextKeyView(this.#board)));
+			await ev.action.setImage(renderKeyImage(getNextKeyView(this.#board, this.emptySymbol)));
 		}
 	}
 
@@ -135,7 +138,7 @@ export abstract class NextBoardKey extends SingletonAction {
 	#renderAll(): void {
 		for (const key of this.actions) {
 			if (key.isKey()) {
-				void key.setImage(renderKeyImage(getNextKeyView(this.#board)));
+				void key.setImage(renderKeyImage(getNextKeyView(this.#board, this.emptySymbol)));
 			}
 		}
 	}
@@ -145,6 +148,12 @@ export abstract class NextBoardKey extends SingletonAction {
  * Leaves a board without starting anything.
  */
 export abstract class CloseBoardKey extends SingletonAction {
+	override async onWillAppear(ev: WillAppearEvent): Promise<void> {
+		if (ev.action.isKey()) {
+			await ev.action.setImage(renderKeyImage(getBackKeyView()));
+		}
+	}
+
 	override async onKeyDown(ev: KeyDownEvent): Promise<void> {
 		await streamDeck.profiles.switchToProfile(ev.action.device.id);
 	}
