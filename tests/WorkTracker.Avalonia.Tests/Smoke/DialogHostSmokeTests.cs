@@ -15,6 +15,39 @@ namespace WorkTracker.Avalonia.Tests.Smoke;
 /// </summary>
 public class DialogHostSmokeTests
 {
+	/// <summary>
+	/// A window as tall as its content (Settings on macOS) keeps the height of its page under a taller
+	/// dialog, and the dialog shrinks into it, so that its list scrolls.
+	/// </summary>
+	[Fact]
+	public Task ATallDialog_DoesNotMakeTheWindowTaller_AndFitsInIt() => UiThread.Dispatch(() =>
+	{
+		var list = new ScrollViewer { Content = new Border { Height = 2000 } };
+		var host = new DialogHost();
+		var window = new Window
+		{
+			Width = 600,
+			SizeToContent = SizeToContent.Height,
+			Content = new Grid { Children = { new Border { Height = 400 }, host } },
+		};
+		window.Show();
+
+		try
+		{
+			_ = host.ShowAsync(list);
+			Dispatcher.UIThread.RunJobs();
+			window.UpdateLayout();
+
+			window.Bounds.Height.Should().Be(400);
+			list.Bounds.Height.Should().BeLessThan(400);
+			list.TranslatePoint(new Point(0, list.Bounds.Height), window)!.Value.Y.Should().BeLessThanOrEqualTo(400);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
 	[Fact]
 	public Task Focus_InAPopupOfTheDialog_StaysThere() => UiThread.Dispatch(() =>
 	{

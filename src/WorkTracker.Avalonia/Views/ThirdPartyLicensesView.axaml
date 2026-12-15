@@ -13,6 +13,8 @@
         <TextBlock Grid.Row="0" Classes="dialogTitle licensesTitle" Text="{markup:Localize ThirdPartyLicenses}" />
 
         <ScrollViewer Grid.Row="1" Classes="licenses" HorizontalScrollBarVisibility="Disabled">
+            <!-- Separate cards on Windows, the rows of one group on macOS -->
+            <Border Classes="licenseGroup">
             <ItemsControl ItemsSource="{Binding Components}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ThirdPartyLicenseViewModel">
@@ -30,12 +32,15 @@
                                 <HyperlinkButton Classes="licenseLink" Content="{Binding Url}" NavigateUri="{Binding Url}" />
                                 <TextBlock Classes="settingDescription" Text="{Binding PackagesText}"
                                            IsVisible="{Binding PackagesText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                <SelectableTextBlock Classes="licenseText" Text="{Binding Text}" />
+                                <ScrollViewer Classes="licenseText" HorizontalScrollBarVisibility="Disabled">
+                                    <SelectableTextBlock Classes="licenseText" Text="{Binding Text}" />
+                                </ScrollViewer>
                             </StackPanel>
                         </Expander>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </Border>
         </ScrollViewer>
 
         <!-- Windows: Close on the right of the strip; macOS: Done on the right -->
