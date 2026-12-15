@@ -10,8 +10,8 @@ public class GoranG3WorklogPluginTests : IAsyncDisposable
 
 	private static readonly Dictionary<string, string> ValidConfig = new()
 	{
-		["GoranBaseUrl"] = "https://moonfish-g3.goran.cz",
-		["ProjectCode"] = "000.GOR",
+		["GoranBaseUrl"] = "https://your-instance.goran.cz",
+		["ProjectCode"] = "000.ABC",
 		["EntraClientId"] = "00000000-0000-0000-0000-000000000000",
 		["EntraTenantId"] = "00000000-0000-0000-0000-000000000001",
 		["EntraScopes"] = "api://test/Mcp.Access"
