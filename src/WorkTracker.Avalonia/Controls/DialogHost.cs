@@ -72,6 +72,26 @@ public class DialogHost : ContentControl
 	/// <summary>
 	/// Closes the dialog on top; one it was opened over comes back.
 	/// </summary>
+	/// <summary>
+	/// The dialog lies over the window and never makes it larger: a window as tall as its content
+	/// (Settings on macOS) keeps the height of its page.
+	/// </summary>
+	protected override Size MeasureOverride(Size availableSize)
+	{
+		base.MeasureOverride(availableSize);
+		return default;
+	}
+
+	/// <summary>
+	/// Measured again in the room the window gives it, so that a dialog taller than that can shrink and
+	/// scroll its content.
+	/// </summary>
+	protected override Size ArrangeOverride(Size finalSize)
+	{
+		base.MeasureOverride(finalSize);
+		return base.ArrangeOverride(finalSize);
+	}
+
 	public void Close()
 	{
 		if (_closed is not { } closed)

@@ -2,6 +2,8 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
@@ -638,7 +640,15 @@ public class SettingsWindowSmokeTests
 
 		var host = window.GetVisualDescendants().OfType<DialogHost>().Single();
 		host.IsOpen.Should().BeTrue();
-		host.GetVisualDescendants().OfType<Expander>().Should().HaveCount(ThirdPartyNotices.Components.Count);
+		var components = host.GetVisualDescendants().OfType<Expander>().ToList();
+		components.Should().HaveCount(ThirdPartyNotices.Components.Count);
+
+		// Opened, the header keeps its own look; the Fluent styles of a checked toggle paint no accent on it
+		components[0].IsExpanded = true;
+		window.UpdateLayout();
+		components[0].GetVisualDescendants().OfType<SelectableTextBlock>().Should().ContainSingle(text => text.IsEffectivelyVisible);
+		components[0].GetVisualDescendants().OfType<ToggleButton>().Single()
+			.GetVisualDescendants().OfType<ContentPresenter>().Should().OnlyContain(presenter => presenter.Background == null);
 
 		window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
 

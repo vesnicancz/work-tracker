@@ -1831,18 +1831,90 @@
     <Style Selector="TextBlock.licensesTitle">
         <Setter Property="Margin" Value="24,20,24,12" />
     </Style>
+    <!-- Shorter in a low window -->
     <Style Selector="ScrollViewer.licenses">
-        <Setter Property="Height" Value="420" />
+        <Setter Property="MaxHeight" Value="420" />
         <Setter Property="Padding" Value="24,0" />
     </Style>
     <!-- One short text: as tall as it is -->
     <Style Selector="ScrollViewer.licenses.appLicense">
-        <Setter Property="Height" Value="NaN" />
-        <Setter Property="MaxHeight" Value="420" />
         <Setter Property="Margin" Value="0,0,0,16" />
     </Style>
+    <!-- A component: a header that opens to its text below it. An own template, so that each look
+         draws it as its cards or its rows; the Fluent one paints backgrounds of its own. A card here,
+         the text on the lighter strip below the header. -->
     <Style Selector="Expander.license">
         <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        ClipToBounds="True">
+                    <StackPanel>
+                        <ToggleButton Name="Toggle" Classes="licenseHeader"
+                                      IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <wt:Icon Name="LeadingChevron" Classes="licenseChevron" Symbol="chevron-right" />
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center"
+                                                  Content="{TemplateBinding Header}"
+                                                  ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                                <wt:Icon Grid.Column="2" Name="TrailingChevron" Classes="licenseChevron" Symbol="chevron-down" />
+                            </Grid>
+                        </ToggleButton>
+                        <Border Name="Body" IsVisible="{TemplateBinding IsExpanded}">
+                            <ContentPresenter Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton.licenseHeader">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="Padding" Value="16,0,12,0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <!-- Not PART_ContentPresenter: the Fluent styles of a checked toggle paint that one -->
+                <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton.licenseHeader:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+    </Style>
+    <Style Selector="Expander.license /template/ wt|Icon.licenseChevron">
+        <Setter Property="Size" Value="16" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Expander.license /template/ wt|Icon#LeadingChevron">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Expander.license /template/ wt|Icon#TrailingChevron">
+        <Setter Property="Margin" Value="16,0,0,0" />
+    </Style>
+    <Style Selector="Expander.license:expanded /template/ wt|Icon#TrailingChevron">
+        <Setter Property="RenderTransform" Value="rotate(180deg)" />
+    </Style>
+    <Style Selector="Expander.license /template/ Border#Body">
+        <Setter Property="Background" Value="{DynamicResource CardFooterBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="16" />
     </Style>
     <Style Selector="TextBlock.licenseName">
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
