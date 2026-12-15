@@ -13,7 +13,7 @@
 				"weight": 500
 			},
 			"value": "WorkTracker",
-			"color": "#5C6370"
+			"color": "#A1A1A6"
 		},
 		{
 			"key": "value",
@@ -26,17 +26,12 @@
 				"weight": 600
 			},
 			"value": "Offline",
-			"color": "#5C6370"
+			"color": "#636366"
 		},
 		{
 			"key": "progress",
-			"type": "bar",
-			"rect": [12, 80, 176, 8],
-			"subtype": 0,
-			"border_w": 0,
-			"bar_bg_c": "#3E4452",
-			"bar_fill_c": "#61AFEF",
-			"value": 0
+			"type": "pixmap",
+			"rect": [12, 76, 176, 16]
 		}
 	]
 }

@@ -1,11 +1,13 @@
 import { action, type DialDownEvent, type DialRotateEvent, SingletonAction, type TouchTapEvent, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 
 import type { WorkTrackerClient } from "../client";
+import { PALETTE } from "../palette";
 import type { CommandResult } from "../protocol";
 import {
 	getHistoryKey,
 	getWorkedTimeView,
 	moveSelection,
+	renderProgressBar,
 	togglePeriod,
 	type WorkedTimeHistory,
 	type WorkedTimePeriod,
@@ -152,9 +154,9 @@ export class WorkedTimeDial extends SingletonAction<Settings> {
 		const view = getWorkedTimeView(this.#client.state, selection, new Date(), this.#loadHistory(selection));
 
 		await action.setFeedback({
-			title: { value: view.title, color: view.color },
+			title: { value: view.title, color: PALETTE.secondaryText },
 			value: { value: view.value, color: view.color },
-			progress: { value: view.progress, bar_fill_c: view.progressColor }
+			progress: renderProgressBar(view.progress)
 		});
 	}
 }
