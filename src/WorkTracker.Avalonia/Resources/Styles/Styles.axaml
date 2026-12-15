@@ -2152,7 +2152,6 @@
     <!-- A text field of a plugin. The field type decides how it behaves: a secret is masked (with the
          reveal button in it), a multi-line value gets room to wrap, a number is narrow. -->
     <Style Selector="TextBox.pluginInput">
-        <Setter Property="Width" Value="280" />
         <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="{DynamicResource InputBackground}" />
@@ -2184,7 +2183,6 @@
         <Setter Property="VerticalContentAlignment" Value="Top" />
     </Style>
     <Style Selector="TextBox.pluginInput.number">
-        <Setter Property="Width" Value="120" />
         <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
     <Style Selector="Button.flat.reveal">
