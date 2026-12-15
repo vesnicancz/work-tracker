@@ -39,7 +39,9 @@ export class SuggestionKey extends BoardItemKey<Suggestion> {
 }
 
 @action({ UUID: "com.vesnicancz.worktracker.suggestions-next" })
-export class NextSuggestionsKey extends NextBoardKey {}
+export class NextSuggestionsKey extends NextBoardKey {
+	protected readonly emptySymbol = "lightbulb";
+}
 
 @action({ UUID: "com.vesnicancz.worktracker.suggestions-back" })
 export class CloseSuggestionsKey extends CloseBoardKey {}
