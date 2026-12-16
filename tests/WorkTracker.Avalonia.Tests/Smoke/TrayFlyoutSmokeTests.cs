@@ -314,7 +314,8 @@ public class TrayFlyoutSmokeTests
 		var (window, panel) = Open(viewModel);
 		try
 		{
-			foreach (var button in panel.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("trayAction")))
+			// The footer with these buttons is the Windows look; on macOS the panel has rows of a menu instead
+			foreach (var button in panel.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("trayAction") && b.IsEffectivelyVisible))
 			{
 				ToolTip.SetIsOpen(button, true);
 				Dispatcher.UIThread.RunJobs();
