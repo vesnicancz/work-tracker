@@ -221,15 +221,26 @@ public sealed class TempoWorklogPlugin(IHttpClientFactory httpClientFactory, ILo
 			if (result.IsSuccess)
 			{
 				successful++;
+				continue;
 			}
-			else
+
+			// A token Tempo refuses is refused for every worklog, so the rest fail for the same reason
+			// without being sent
+			var isRefused = result.ErrorCategory == PluginErrorCategory.Authentication;
+			IEnumerable<int> failedIndexes = isRefused ? Enumerable.Range(index, worklogList.Count - index) : [index];
+			foreach (var failedIndex in failedIndexes)
 			{
 				failed++;
 				errors.Add(new WorklogSubmissionError
 				{
-					WorklogIndex = index,
+					WorklogIndex = failedIndex,
 					ErrorMessage = result.Error ?? "Unknown error"
 				});
+			}
+
+			if (isRefused)
+			{
+				break;
 			}
 		}
 
@@ -303,8 +314,25 @@ public sealed class TempoWorklogPlugin(IHttpClientFactory httpClientFactory, ILo
 					return PluginResult<bool>.Success(true);
 				}
 
-				var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-				lastError = $"Upload failed: {response.StatusCode} - {errorContent}";
+				var errorContent = (await response.Content.ReadAsStringAsync(cancellationToken)).Trim();
+				var status = $"{(int)response.StatusCode} {response.StatusCode}";
+				var detail = errorContent.Length > 0 ? $" - {errorContent}" : string.Empty;
+
+				if (response.StatusCode == HttpStatusCode.Unauthorized)
+				{
+					return PluginResult<bool>.Failure(
+						$"Tempo did not accept the API token ({status}). It may have expired: create a new one in Tempo under Settings > API Integration and enter it in the settings of this plugin.{detail}",
+						PluginErrorCategory.Authentication);
+				}
+
+				if (response.StatusCode == HttpStatusCode.Forbidden)
+				{
+					return PluginResult<bool>.Failure(
+						$"Tempo refused the worklog ({status}). The API token may not be allowed to manage worklogs.{detail}",
+						PluginErrorCategory.Authentication);
+				}
+
+				lastError = $"Upload failed: {status}{detail}";
 
 				if (attempt < MaxRetries && RetryableStatusCodes.Contains(response.StatusCode))
 				{
