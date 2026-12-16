@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAssertions;
@@ -82,6 +83,34 @@ public class ToolbarCalendarSmokeTests
 			Dispatcher.UIThread.RunJobs();
 
 			calendar.SelectedDate.Should().Be(before);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	/// <summary>
+	/// The date field of the Windows toolbar is a date picker; its frame is the picker's, so the text
+	/// field inside stays clear when the pointer is over it, as it does over the calendar button.
+	/// </summary>
+	[Fact]
+	public Task DatePicker_HoveredOverItsField_KeepsTheFieldClear() => UiThread.Dispatch(() =>
+	{
+		var picker = new CalendarDatePicker { Width = 150, SelectedDate = new DateTime(2026, 12, 16) };
+		var window = new Window { Content = picker };
+		window.Show();
+		Dispatcher.UIThread.RunJobs();
+
+		try
+		{
+			var field = picker.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "PART_TextBox");
+			((IPseudoClasses)field.Classes).Set(":pointerover", true);
+			((IPseudoClasses)picker.Classes).Set(":pointerover", true);
+			Dispatcher.UIThread.RunJobs();
+
+			var fill = field.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_BorderElement").Background;
+			fill.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.A.Should().Be(0, "the field must not fill a box of its own");
 		}
 		finally
 		{
