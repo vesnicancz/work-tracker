@@ -25,14 +25,27 @@
             <!-- Options: the day or the week, the mode, and where to -->
             <Grid Grid.Row="1" Classes="submitOptions" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto"
                   IsEnabled="{Binding !IsSending}">
-                <wt:CalendarFlyoutButton x:Name="DateButton" Classes="flat toolbar submitDate"
-                                   SelectedDate="{Binding SelectedDate}"
-                                   ToolTip.Tip="{markup:Localize SelectDate}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Classes="num" Text="{Binding DateCaption}" VerticalAlignment="Center" />
-                        <wt:Icon Symbol="calendar" VerticalAlignment="Center" />
-                    </StackPanel>
-                </wt:CalendarFlyoutButton>
+                <!-- The day or the week, with arrows to the one before and after, as in the main window -->
+                <StackPanel Classes="submitPeriod" Orientation="Horizontal">
+                    <Button Classes="flat toolbar submitDate step" Command="{Binding PreviousPeriodCommand}"
+                            ToolTip.Tip="{Binding PreviousPeriodTip}"
+                            AutomationProperties.Name="{Binding PreviousPeriodTip}">
+                        <wt:Icon Symbol="chevron-left" />
+                    </Button>
+                    <wt:CalendarFlyoutButton x:Name="DateButton" Classes="flat toolbar submitDate"
+                                       SelectedDate="{Binding SelectedDate}"
+                                       ToolTip.Tip="{markup:Localize SelectDate}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Classes="num" Text="{Binding DateCaption}" VerticalAlignment="Center" />
+                            <wt:Icon Symbol="calendar" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </wt:CalendarFlyoutButton>
+                    <Button Classes="flat toolbar submitDate step" Command="{Binding NextPeriodCommand}"
+                            ToolTip.Tip="{Binding NextPeriodTip}"
+                            AutomationProperties.Name="{Binding NextPeriodTip}">
+                        <wt:Icon Symbol="chevron-right" />
+                    </Button>
+                </StackPanel>
 
                 <Panel Grid.Column="1" Classes="submitOption">
                     <CheckBox x:Name="WeekCheckBox" Classes="winOnly"

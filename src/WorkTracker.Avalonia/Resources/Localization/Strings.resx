@@ -93,6 +93,12 @@
   <data name="NextDay" xml:space="preserve">
     <value>Next day</value>
   </data>
+  <data name="PreviousWeek" xml:space="preserve">
+    <value>Previous week</value>
+  </data>
+  <data name="NextWeek" xml:space="preserve">
+    <value>Next week</value>
+  </data>
   <data name="GoToToday" xml:space="preserve">
     <value>Go to today</value>
   </data>

@@ -71,6 +71,8 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		ResetCommand = new RelayCommand(ResetToOriginal);
 		InvertSelectionCommand = new RelayCommand(InvertSelection);
 		SelectAllCommand = new RelayCommand(SelectAll);
+		PreviousPeriodCommand = new RelayCommand(() => ShiftPeriod(-1));
+		NextPeriodCommand = new RelayCommand(() => ShiftPeriod(1));
 
 		_allProviders = _orchestrator.LoadAvailableProviders();
 
@@ -174,6 +176,8 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 			{
 				OnPropertyChanged(nameof(DateCaption));
 				OnPropertyChanged(nameof(EmptyMessage));
+				OnPropertyChanged(nameof(PreviousPeriodTip));
+				OnPropertyChanged(nameof(NextPeriodTip));
 				_ = LoadPreviewAsync();
 			}
 		}
@@ -249,6 +253,10 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	public bool HasLoadError => LoadError != null;
 
 	public string EmptyMessage => IsWeekly ? _localization["NoEntriesForWeek"] : _localization["NoEntriesForDay"];
+
+	public string PreviousPeriodTip => IsWeekly ? _localization["PreviousWeek"] : _localization["PreviousDay"];
+
+	public string NextPeriodTip => IsWeekly ? _localization["NextWeek"] : _localization["NextDay"];
 
 	/// <summary>
 	/// The day or the week the preview is of, such as "9. 12. 2026" or "7.–13. 12. 2026".
@@ -530,6 +538,16 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	public ICommand InvertSelectionCommand { get; }
 	public ICommand SelectAllCommand { get; }
 
+	/// <summary>
+	/// Moves to the day before, or the week before when the whole week is submitted.
+	/// </summary>
+	public ICommand PreviousPeriodCommand { get; }
+
+	/// <summary>
+	/// Moves to the day after, or the week after when the whole week is submitted.
+	/// </summary>
+	public ICommand NextPeriodCommand { get; }
+
 	#endregion Commands
 
 	public async Task InitializeAsync(DateTime? date, bool isWeek)
@@ -540,7 +558,14 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 		OnPropertyChanged(nameof(IsWeekly));
 		OnPropertyChanged(nameof(DateCaption));
 		OnPropertyChanged(nameof(EmptyMessage));
+		OnPropertyChanged(nameof(PreviousPeriodTip));
+		OnPropertyChanged(nameof(NextPeriodTip));
 		await LoadPreviewAsync();
+	}
+
+	private void ShiftPeriod(int direction)
+	{
+		SelectedDate = SelectedDate.AddDays(direction * (IsWeekly ? 7 : 1));
 	}
 
 	private async Task LoadPreviewAsync()

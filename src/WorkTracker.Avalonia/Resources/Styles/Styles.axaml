@@ -991,6 +991,13 @@
         <Setter Property="Size" Value="14" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
     </Style>
+    <Style Selector="StackPanel.submitPeriod">
+        <Setter Property="Spacing" Value="4" />
+    </Style>
+    <Style Selector="Button.submitDate.step">
+        <Setter Property="Width" Value="{DynamicResource ControlHeight}" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
     <Style Selector="Border.modeChoice RadioButton.mode">
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Margin" Value="0,0,16,0" />
