@@ -220,6 +220,7 @@ WorkTracker.CLI start "Standup meeting" "2026-04-09 09:00"
 Logika:
 
 - Pokud začátek vstupu odpovídá regex vzoru `^([a-zA-Z0-9]+-[0-9]+)` (z `JiraPatterns.TicketId()`), považuje se za **ticket ID**. Vzor nemá hranici slova, takže z `PROJ-123abc` vznikne ticket `PROJ-123` a popis `abc`. Prefix může mít písmena i číslice, je case‑insensitive, ale **nepovoluje underscore** — `PROJ-123` i `proj-123` fungují, `WORK_TRACKER-42` ne.
+- Kód projektu (část ticketu před první pomlčkou) se uloží velkými písmeny, z `proj-123` vznikne `PROJ-123`. Platí to pro každé uložení záznamu v CLI i v GUI; dřív uložené záznamy zůstanou, jak jsou.
 - Nejdřív se zkusí poslední dva tokeny jako datum + čas, pak poslední token jako čas. Parsuje se podle aktuální kultury (`DateTime.TryParse`), typicky `HH:mm`, `HH:mm:ss` nebo `yyyy-MM-dd HH:mm`. Pokud to vyjde, je to `start time`, jinak je token součástí popisu.
 - Zbytek je popis práce.
 - Validace: **musí být zadán alespoň ticket ID nebo popis.**
@@ -432,7 +433,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 
 - **Položky** — seznam oblíbených s hvězdou, nebo s ikonou šablony, a s ticketem vpravo (bez ticketu „—“). Prázdný seznam ukáže „Zatím žádné oblíbené položky.“. Na Windows a Linuxu jsou nad seznamem ikony **Posunout nahoru**, **Posunout dolů** a **Odebrat** a tlačítko **Přidat**; na macOS je pod seznamem lišta s **+** a **−** a poznámkou o přetahování.
 - **Pořadí** — řádek přetáhni myší na nové místo; kam dopadne, ukazuje čára. `Esc` během tažení ho zruší a pouhý klik řádek jen vybere. Vybraný řádek posune i `Alt+↑`/`Alt+↓` (na macOS `⌥⌘↑`/`⌥⌘↓`). Stejné pořadí mají oblíbené v hlavním okně, v menu ikony a v rychlém panelu.
-- Přidání, odebrání i změna pořadí se uloží hned. Vybraná nebo přidávaná položka se upravuje ve formuláři pod seznamem (**Upravit · Název**, na macOS **Upravit „Název“**, u nové **Nová oblíbená položka**) s poli **Název**, **Ticket**, **Popis** a přepínačem **Zobrazit jako šablonu** — položka pak místo okamžitého spuštění otevře dialog záznamu s předvyplněnými hodnotami. Změny ve formuláři uloží **Uložit**, **Zrušit** je zahodí. Bez výběru formulář není vidět.
+- Přidání, odebrání i změna pořadí se uloží hned. Vybraná nebo přidávaná položka se upravuje ve formuláři pod seznamem (**Upravit · Název**, na macOS **Upravit „Název“**, u nové **Nová oblíbená položka**) s poli **Název**, **Ticket**, **Popis** a přepínačem **Zobrazit jako šablonu** — položka pak místo okamžitého spuštění otevře dialog záznamu s předvyplněnými hodnotami. Kód projektu v poli **Ticket** se při psaní mění na velká písmena. Změny ve formuláři uloží **Uložit**, **Zrušit** je zahodí. Bez výběru formulář není vidět.
 
 **Pomodoro**:
 
@@ -481,7 +482,7 @@ Dialog není samostatné okno: otevře se **uvnitř hlavního okna** nad ztmaven
 
 **Pole formuláře** (seshora dolů):
 
-- **Ticket** — max 50 znaků.
+- **Ticket** — max 50 znaků. Kód projektu se při psaní mění na velká písmena (`proj-123` → `PROJ-123`).
 - **Popis** — víceřádkové pole, max 500 znaků. Přijímá Enter pro nové řádky, automaticky se zalamuje.
 - **Začátek** — datum a čas vedle sebe. Datum je na Windows a Linuxu výběr po částech (den / měsíc / rok), na macOS pole s kalendářem; čas se všude píše do textového pole `HH:mm` (stačí i `9:30`).
 - **Nastavit čas ukončení** — zaškrtávátko (na macOS přepínač). Když je **vypnuté**, záznam se uloží jako **aktivní** (běžící, bez konce). Když je zapnuté, přibude:

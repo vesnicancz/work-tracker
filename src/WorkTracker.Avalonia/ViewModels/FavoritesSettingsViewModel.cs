@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using WorkTracker.Avalonia.Models;
+using WorkTracker.Domain.Entities;
 
 namespace WorkTracker.Avalonia.ViewModels;
 
@@ -162,7 +163,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 		if (SelectedItem != null && !IsAdding)
 		{
 			SelectedItem.Name = EditingName;
-			SelectedItem.TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : EditingTicket;
+			SelectedItem.TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : WorkEntry.NormalizeTicketId(EditingTicket);
 			SelectedItem.Description = string.IsNullOrWhiteSpace(EditingDescription) ? null : EditingDescription;
 			SelectedItem.ShowAsTemplate = EditingShowAsTemplate;
 		}
@@ -171,7 +172,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 			var newFavorite = new FavoriteWorkItem
 			{
 				Name = EditingName,
-				TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : EditingTicket,
+				TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : WorkEntry.NormalizeTicketId(EditingTicket),
 				Description = string.IsNullOrWhiteSpace(EditingDescription) ? null : EditingDescription,
 				ShowAsTemplate = EditingShowAsTemplate
 			};

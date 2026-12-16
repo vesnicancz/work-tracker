@@ -42,6 +42,19 @@ public class FavoritesSettingsViewModelTests
 	}
 
 	[Fact]
+	public void Save_WritesTheProjectCodeOfTheTicketInUpperCase()
+	{
+		var (vm, _) = Create();
+		vm.AddCommand.Execute(null);
+		vm.EditingName = "Standup";
+		vm.EditingTicket = "ito-55";
+
+		vm.SaveCommand.Execute(null);
+
+		vm.Items.Single().TicketId.Should().Be("ITO-55");
+	}
+
+	[Fact]
 	public void Changed_NotRaisedWhenSavingWithoutAName()
 	{
 		var (vm, raised) = Create();

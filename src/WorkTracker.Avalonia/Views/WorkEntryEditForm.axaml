@@ -32,6 +32,7 @@
                         <Grid Classes="field" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                             <TextBlock x:Name="TicketLabel" Classes="fieldLabel" Text="{markup:Localize Ticket}" />
                             <TextBox Classes="fieldControl ticket"
+                                     wt:TicketInput.UpperCaseProject="True"
                                      AutomationProperties.LabeledBy="{Binding #TicketLabel}"
                                      Text="{Binding TicketId, Mode=TwoWay}"
                                      MaxLength="50" />
