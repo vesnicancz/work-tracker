@@ -296,6 +296,7 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 
 		if (result.IsFailure)
 		{
+			_logger.LogWarning("Plugin {Plugin} did not upload the worklogs: {Error}", plugin.Metadata.Name, result.Error);
 			return Result.Failure<SubmissionResult>(result.Error!);
 		}
 
@@ -317,11 +318,13 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 	{
 		if (error.WorklogIndex < 0 || error.WorklogIndex >= valid.Count)
 		{
-			_logger.LogWarning("Plugin {Plugin} reported a failure at position {Position} of {Count} worklogs", plugin.Metadata.Name, error.WorklogIndex, valid.Count);
+			_logger.LogWarning("Plugin {Plugin} reported a failure at position {Position} of {Count} worklogs: {Error}", plugin.Metadata.Name, error.WorklogIndex, valid.Count, error.ErrorMessage);
 			return new SubmissionError { ErrorMessage = error.ErrorMessage };
 		}
 
 		var index = valid[error.WorklogIndex];
+		_logger.LogWarning("Plugin {Plugin} did not upload the worklog of {Ticket} on {Date:yyyy-MM-dd}: {Error}",
+			plugin.Metadata.Name, worklogs[index].TicketId, worklogs[index].StartTime, error.ErrorMessage);
 		return new SubmissionError
 		{
 			Date = worklogs[index].StartTime.Date,
