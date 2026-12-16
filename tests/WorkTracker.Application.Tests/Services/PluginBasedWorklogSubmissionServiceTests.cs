@@ -19,6 +19,7 @@ public class PluginBasedWorklogSubmissionServiceTests
 	private readonly Mock<IDateRangeService> _mockDateRangeService = new();
 	private readonly Mock<IWorklogValidator> _mockValidator = new();
 	private readonly Mock<IPluginManager> _mockPluginManager = new();
+	private readonly Mock<ILogger<PluginBasedWorklogSubmissionService>> _mockLogger = new();
 	private readonly PluginBasedWorklogSubmissionService _sut;
 
 	public PluginBasedWorklogSubmissionServiceTests()
@@ -28,7 +29,7 @@ public class PluginBasedWorklogSubmissionServiceTests
 			_mockDateRangeService.Object,
 			_mockValidator.Object,
 			_mockPluginManager.Object,
-			new Mock<ILogger<PluginBasedWorklogSubmissionService>>().Object);
+			_mockLogger.Object);
 
 		SetupValidatorValid();
 	}
@@ -252,6 +253,31 @@ public class PluginBasedWorklogSubmissionServiceTests
 
 		result.Value!.Errors.Single(e => e.ErrorMessage == "rejected by server").WorklogIndex.Should().Be(2);
 		result.Value.Errors.Single(e => e.ErrorMessage == "Invalid").WorklogIndex.Should().Be(1);
+	}
+
+	[Fact]
+	public async Task SubmitCustomWorklogsAsync_PluginRefusesAWorklog_LogsItsTicketAndTheReason()
+	{
+		var plugin = CreateMockPlugin();
+		_mockPluginManager.Setup(p => p.GetPlugin<IWorklogUploadPlugin>(TestPluginId)).Returns(plugin.Object);
+		plugin.Setup(p => p.UploadWorklogsAsync(It.IsAny<IEnumerable<PluginWorklogEntry>>(), WorklogSubmissionMode.Timed, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<WorklogSubmissionResult>.Success(new WorklogSubmissionResult
+			{
+				TotalEntries = 1,
+				FailedEntries = 1,
+				Errors = [new WorklogSubmissionError { WorklogIndex = 0, ErrorMessage = "Upload failed: Unauthorized - " }]
+			}));
+		var start = new DateTime(2025, 1, 15, 9, 0, 0);
+		WorklogDto[] worklogs = [new() { TicketId = "PROJ-1", StartTime = start, EndTime = start.AddHours(1), DurationMinutes = 60 }];
+
+		await _sut.SubmitCustomWorklogsAsync(worklogs, TestPluginId, WorklogSubmissionMode.Timed, TestContext.Current.CancellationToken);
+
+		_mockLogger.Verify(l => l.Log(
+			LogLevel.Warning,
+			It.IsAny<EventId>(),
+			It.Is<It.IsAnyType>((state, _) => $"{state}".Contains("PROJ-1") && $"{state}".Contains("2025-01-15") && $"{state}".Contains("Unauthorized")),
+			It.IsAny<Exception?>(),
+			It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
 	}
 
 	[Fact]
