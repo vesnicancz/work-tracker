@@ -949,6 +949,28 @@ public class SubmitWorklogViewModelTests
 	}
 
 	[Fact]
+	public async Task PeriodArrows_MoveByADay_OrByAWeekWhenTheWholeWeekIsSubmitted()
+	{
+		var harness = new SubmitWorklogViewModelHarness();
+		using var vm = harness.CreateViewModel();
+		await vm.InitializeAsync(new DateTime(2026, 12, 9), isWeek: false);
+
+		vm.NextPeriodCommand.Execute(null);
+		vm.SelectedDate.Should().Be(new DateTime(2026, 12, 10));
+		vm.PreviousPeriodCommand.Execute(null);
+		vm.SelectedDate.Should().Be(new DateTime(2026, 12, 9));
+		vm.PreviousPeriodTip.Should().Be("Previous day");
+
+		vm.IsWeekly = true;
+		vm.PreviousPeriodCommand.Execute(null);
+		vm.DateCaption.Should().Be("Nov 30 – Dec 6, 2026");
+		vm.NextPeriodCommand.Execute(null);
+		vm.NextPeriodCommand.Execute(null);
+		vm.DateCaption.Should().Be("Dec 14–20, 2026");
+		vm.NextPeriodTip.Should().Be("Next week");
+	}
+
+	[Fact]
 	public void DateCaption_InCzechOnMac_NamesTheDayAndTheWeek()
 	{
 		var harness = new SubmitWorklogViewModelHarness { Localization = new LocalizationService(CultureInfo.GetCultureInfo("cs"), DesignPlatform.MacOS) };
