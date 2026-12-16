@@ -72,12 +72,13 @@ export type ItemKeyView = {
 
 /**
  * A key that tells a state or turns the pages: a large icon in the middle and the lines centred below
- * it, the first of them bold.
+ * it, the first of them bold, on the background of the keys unless it has its own.
  */
 export type StateKeyView = {
 	layout: "state";
 	icon: KeyIcon;
 	lines: KeyLine[];
+	background?: string;
 };
 
 export type KeyView = ItemKeyView | StateKeyView;
@@ -185,7 +186,7 @@ export function getNextKeyView(board: KeyBoard<unknown>, emptySymbol: KeySymbol,
 
 	return {
 		layout: "state",
-		icon: { symbol: "chevron-right", color: TEXT_COLOR },
+		icon: { symbol: "chevron-right", color: PALETTE.accentText },
 		lines: [...lines, ...getFailureLines(board.failedSources, "! ", MAX_STATE_LINES - lines.length)]
 	};
 }
@@ -203,10 +204,16 @@ function getFailureLines(sources: readonly string[], prefix: string, maxLines: n
 }
 
 /**
- * The key that leaves a board.
+ * The key that leaves a board: neutral on a lighter key, so that it is not taken for the paging key in
+ * the accent next to it.
  */
 export function getBackKeyView(): StateKeyView {
-	return { layout: "state", icon: { symbol: "arrow-left", color: TEXT_COLOR }, lines: [{ text: "Back", color: TEXT_COLOR }] };
+	return {
+		layout: "state",
+		icon: { symbol: "arrow-left", color: PALETTE.secondaryText },
+		lines: [{ text: "Back", color: PALETTE.secondaryText }],
+		background: PALETTE.exitBackground
+	};
 }
 
 function wrapLines(text: string, hasIcon: boolean): string[] {
@@ -262,7 +269,8 @@ export function wrapText(text: string, maxCharacters: number, maxLines: number):
  * characters of a title cannot get lost on the way.
  */
 export function renderKeyImage(view: KeyView): string {
-	const parts = [`<rect width="${KEY_SIZE}" height="${KEY_SIZE}" fill="${PALETTE.background}"/>`];
+	const background = view.layout === "state" && view.background ? view.background : PALETTE.background;
+	const parts = [`<rect width="${KEY_SIZE}" height="${KEY_SIZE}" fill="${background}"/>`];
 
 	if (view.layout === "state") {
 		parts.push(renderIcon(view.icon, (KEY_SIZE - 48) / 2, 16, 48, 1.5));

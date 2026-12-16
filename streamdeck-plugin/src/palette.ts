@@ -5,6 +5,8 @@
  */
 export const PALETTE = {
 	background: "#1C1C1F",
+	/** The key that leaves a board, a shade lighter than the others. */
+	exitBackground: "#2C2C30",
 	text: "#F5F5F7",
 	secondaryText: "#A1A1A6",
 	/** A ticket, and anything else in the accent as text. */

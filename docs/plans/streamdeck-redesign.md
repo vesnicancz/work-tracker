@@ -20,6 +20,7 @@ Z tmavého vzhledu aplikace (tmavý, protože klávesy a pruh jsou LCD na čern�
 | Běžící práce | `#98C379` | `#30D158` |
 | Chyba | `#E06C75` | `#FF6961` |
 | Uplynulé / neaktivní / offline | `#5C6370` | `#636366` |
+| Akce Suggestions (výchozí obrázek) | — | `#BF5AF2` |
 | Šablona | `#C678DD` | bez vlastní barvy, rozlišuje ji ikona (viz níže) |
 | Pozadí lišty pruhu | `#3E4452` | `#3A3A3C` |
 | Výplň lišty k cíli | `#61AFEF` | `#0A84FF`; splněno `#30D158`, přesčas za cílem `#FF9F0A` |
@@ -33,7 +34,8 @@ Konstanty jsou dnes rozeseté v `key-view.ts`, `work-dial-view.ts`, `worked-time
 - Nadpis se zkracuje podle odhadnuté šířky znaků (širší ze Segoe UI Bold a Arial Bold), ne na pevný počet znaků: velká písmena klíče ticketu jsou tak široká, že i 8 znaků s výpustkou přeteklo přes hranu klávesy („WORKTRACK-1234“ → „WORKT…“, „PROJ-123“ se vejde celý).
 - Šablona: název končí třemi tečkami („Schůzka s klientem…“), protože otevře dialog.
 - **Běžící** položka: zelený nadpis a text a zelený pruh 8 px přes celou spodní hranu.
-- Stránkovací klávesa a stavy jako ikona 48 na střed a popisek: `chevron-right` „1 / 3“ + „More“, `loader` „Loading“, `circle-exclamation-point` „Failed“ červeně + název zdroje (Lucide 1.89.0 `circle-alert` nemá), `lightbulb` / `star` ztlumeně „None“, `arrow-left` „Back“. Bez spojení s WorkTrackerem jako číselníky `power` „Offline“ ztlumeně, s jinou verzí protokolu `triangle-alert` „Update“ červeně.
+- Stránkovací klávesa a stavy jako ikona 48 na střed a popisek: `chevron-right` akcentem (`#5AAAFF`) s bílým „1 / 3“ a sekundárním „More“, `loader` „Loading“, `circle-exclamation-point` „Failed“ červeně + název zdroje (Lucide 1.89.0 `circle-alert` nemá), `lightbulb` / `star` ztlumeně „None“. Bez spojení s WorkTrackerem jako číselníky `power` „Offline“ ztlumeně, s jinou verzí protokolu `triangle-alert` „Update“ červeně.
+- **Back a stránkování barevně odlišené (2026-12-16):** další strana je akční, proto akcentová šipka; Back je odchod ze stránky, proto neutrální: světlejší pozadí klávesy `#2C2C30`, šipka `arrow-left` i „Back“ sekundárně `#A1A1A6`. Obě klávesy tak nejdou splést ani vedle sebe na stejném řádku.
 - Zdroje, které selhaly, jsou vždy červeně (pod stránkou s „! “); když se nevejdou všechny, první a počet ostatních („! Jira +1“). Stisk Next po „Failed“ načte nabídku znovu.
 - Profily s nabídkami jsou jen pro Stream Deck + (`DeviceType` 7); na jiném zařízení klávesy Suggestions a Favorites jen ukážou varování. Profil pro Stream Deck + XL chybí, `.streamDeckProfile` se exportuje ze Stream Decku s tím zařízením.
 - Písmo: `'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif` (záměrně bez `-apple-system`).
@@ -52,7 +54,7 @@ Hotové SVG v [`streamdeck-redesign/imgs/`](streamdeck-redesign/imgs/), nahrazuj
 
 - Akce 20 px bílé (Lucide, čára 2): `work.svg` = jednobarevné stopky z ikony aplikace, `worked-time.svg` `chart-column`, `suggestions.svg` `lightbulb`, `favorites.svg` `star`, nové `next.svg` `chevron-right` a `back.svg` `arrow-left` (v `manifest.json` je dát akcím Next… a Close…, dnes mají ikonu nadřazené akce).
 - `category.svg` 28 px: stopky.
-- Výchozí obrázky kláves 72 px (`*-state.svg`, `blank-state.svg`): pozadí `#1C1C1F` a ikona akce v barvě jejího obsahu; `favorites-state.svg` plná hvězda jako na klávesách. Obě akce Close mají `back-state.svg` (dřív `suggestions-back-state.svg`), stejný jako živá klávesa: šipka a „Back“ v `#F5F5F7`.
+- Výchozí obrázky kláves 72 px (`*-state.svg`, `blank-state.svg`): pozadí `#1C1C1F` a ikona akce v barvě jejího obsahu; `favorites-state.svg` plná hvězda jako na klávesách. **`suggestions-state.svg` má žárovku fialově `#BF5AF2`** (2026-12-16; dřív `#FFB340` jako čas události): Suggestions a Favorites vedle sebe jinak splývaly (žlutá a oranžová). Fialová není u žádného obsahu kláves, takže nekoliduje; stránka návrhů míchá události (jantarové) a Jiru (modrou), takže ani jedna z jejich barev nesedí. Barvy výchozích obrázků akcí: Work zelená, Worked time modrá, Suggestions fialová, Favorites oranžová, Back šedá. Obě akce Close mají `back-state.svg` (dřív `suggestions-back-state.svg`), stejný jako živá klávesa: pozadí `#2C2C30`, šipka a „Back“ v `#A1A1A6` (návrh v `streamdeck-redesign/imgs/back-state.svg`).
 - `work-state.svg` a `worked-time-state.svg` jsou i `Encoder.Icon`, obrázek číselníku v aplikaci Stream Deck.
 - `plugin.png` už má stopky (#259), beze změny.
 

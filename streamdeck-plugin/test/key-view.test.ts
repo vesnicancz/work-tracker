@@ -219,7 +219,7 @@ describe("getNextKeyView", () => {
 	it("shows the page and offers more", async () => {
 		const view = getNextKeyView(await loadedBoard([ticket, ticket], [], 1), "lightbulb", null);
 
-		assert.equal(view.icon.symbol, "chevron-right");
+		assert.deepEqual(view.icon, { symbol: "chevron-right", color: PALETTE.accentText });
 		assert.deepEqual(texts(view), ["1 / 2", "More"]);
 	});
 
@@ -268,11 +268,12 @@ describe("getNextKeyView", () => {
 });
 
 describe("getBackKeyView", () => {
-	it("leaves with an arrow", () => {
+	it("leaves with a neutral arrow on a lighter key", () => {
 		const view = getBackKeyView();
 
-		assert.equal(view.icon.symbol, "arrow-left");
-		assert.deepEqual(view.lines.map((line) => line.text), ["Back"]);
+		assert.deepEqual(view.icon, { symbol: "arrow-left", color: PALETTE.secondaryText });
+		assert.deepEqual(view.lines, [{ text: "Back", color: PALETTE.secondaryText }]);
+		assert.ok(decode(renderKeyImage(view)).includes(`fill="${PALETTE.exitBackground}"`));
 	});
 });
 
