@@ -305,6 +305,41 @@ public class TrayFlyoutSmokeTests
 		TrayIconServiceBase.ClickOpens(platform, (TrayIconClickBehavior)7, optionHeld: false).Should().Be(TrayIconClickBehavior.OpenPanel);
 	}
 
+	[Fact]
+	public Task FooterButtonTooltips_OpenAboveTheButtons() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var viewModel = harness.CreateViewModel();
+
+		var (window, panel) = Open(viewModel);
+		try
+		{
+			foreach (var button in panel.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("trayAction")))
+			{
+				ToolTip.SetIsOpen(button, true);
+				Dispatcher.UIThread.RunJobs();
+
+				var tip = (ToolTip)button.GetValue(TooltipControlProperty)!;
+				var tipBottom = tip.PointToScreen(new Point(0, tip.Bounds.Height)).Y;
+				var buttonTop = button.PointToScreen(new Point(0, 0)).Y;
+				tipBottom.Should().BeLessThanOrEqualTo(buttonTop, "the tooltip of {0} must not cover the buttons", ToolTip.GetTip(button));
+
+				ToolTip.SetIsOpen(button, false);
+				Dispatcher.UIThread.RunJobs();
+			}
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	/// <summary>
+	/// The tooltip control Avalonia creates for a control, which it keeps in an internal attached property.
+	/// </summary>
+	private static AvaloniaProperty TooltipControlProperty =>
+		(AvaloniaProperty)typeof(ToolTip).GetField("ToolTipProperty", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+
 	[Theory]
 	[InlineData(DesignPlatform.Windows, typeof(TrayIconService))]
 	[InlineData(DesignPlatform.Linux, typeof(TrayIconService))]
