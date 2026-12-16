@@ -26,7 +26,7 @@
                             </StackPanel>
                             <TextBlock Classes="trayClock num" Text="{Binding ElapsedTime}" />
                             <Grid ColumnDefinitions="Auto,*">
-                                <TextBlock Grid.Column="0" Classes="ticket primary" Text="{Binding CurrentWork.TicketId}"
+                                <TextBlock Grid.Column="0" Classes="ticket project1" Text="{Binding CurrentWork.TicketId}"
                                            IsVisible="{Binding CurrentWork.TicketId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                            Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{Binding ActiveDescriptionDisplay}"
@@ -125,8 +125,7 @@
                                         <wt:Icon Grid.Column="0" Classes="trayRestart" Symbol="play" Filled="True" Size="10"
                                                  Margin="2,0,14,0" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Classes="ticket"
-                                                   Classes.primary="{Binding IsPrimaryProject}"
-                                                   Classes.second="{Binding IsSecondaryProject}"
+                                                   wt:ProjectColor.Rank="{Binding ProjectRank}"
                                                    Text="{Binding TicketId}" IsVisible="{Binding HasTicket}"
                                                    Margin="0,0,12,0" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{Binding Description}"

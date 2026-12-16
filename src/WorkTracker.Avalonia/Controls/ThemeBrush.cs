@@ -11,20 +11,32 @@ namespace WorkTracker.Avalonia.Controls;
 internal static class ThemeBrush
 {
 	/// <summary>
-	/// The key of the fill of a day overview category: the accent for the project with the most
-	/// time, a fixed palette for the others, and gray for entries without a ticket (index -1).
+	/// The slots of the fixed palette, CategoryFill2 to CategoryFill6; the accent is slot 1.
 	/// </summary>
-	public static string CategoryKey(int categoryIndex)
-	{
-		const int paletteSize = 5;
+	public const int FirstPaletteSlot = 2;
+	public const int LastPaletteSlot = 6;
 
-		return categoryIndex switch
-		{
-			< 0 => "CategoryNoneFill",
-			0 => "Accent",
-			_ => $"CategoryFill{2 + (categoryIndex - 1) % paletteSize}"
-		};
-	}
+	/// <summary>
+	/// The slot of the color of a day overview category: 1 (the accent) for the project with the
+	/// most time, the fixed palette in turn for the others, and <c>null</c> for entries without a
+	/// ticket (index -1).
+	/// </summary>
+	public static int? CategorySlot(int categoryIndex) => categoryIndex switch
+	{
+		< 0 => null,
+		0 => 1,
+		_ => FirstPaletteSlot + (categoryIndex - 1) % (LastPaletteSlot - FirstPaletteSlot + 1)
+	};
+
+	/// <summary>
+	/// The key of the fill of a day overview category, gray for entries without a ticket.
+	/// </summary>
+	public static string CategoryKey(int categoryIndex) => CategorySlot(categoryIndex) switch
+	{
+		null => "CategoryNoneFill",
+		1 => "Accent",
+		var slot => $"CategoryFill{slot}"
+	};
 
 	public static IBrush? Find(StyledElement element, string key) =>
 		element.TryFindResource(key, element.ActualThemeVariant, out var value) ? value as IBrush : null;

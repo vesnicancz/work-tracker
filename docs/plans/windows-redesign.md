@@ -86,7 +86,7 @@ Barvy podle Windows 11 (WinUI 3 výchozí paleta). Žijí v `Resources/Platforms
 | Vybraný řádek | `RowSelectedBackground` + nový `SelectionIndicator` | `#000` @ 4,5 % + proužek akcent 3×16 | `#FFF` @ 7 % + proužek akcent |
 | Akcent (výplň / text na výplni) | `AccentBlue` / `AccentButtonFg` | `#005FB8` / `#FFFFFF` | `#60CDFF` / `#000000` |
 | Akcent (text) | `AccentText` | `#005FB8` | `#60CDFF` |
-| Ticket CORE | `AccentSecondaryText` | `#5250B8` | `#B0AEFF` |
+| Ticket CORE a další projekty | `CategoryText2`–`CategoryText6`, odvozuje `AppearanceService` z `CategoryFill2`–`CategoryFill6` | — | — |
 | Ovládací prvek | `InputBackground` / `InputBorder` | `#FFF` @ 75 % / `#000` @ 8 %, spodní linka `#000` @ 45 % | `#FFF` @ 6 % / `#FFF` @ 8 %, spodní linka `#FFF` @ 55 % |
 | Zelená / text / tint | `SuccessGreen` / `SuccessText` | `#0F7B0F` / `#0F7B0F` / `#DFF6DD` | `#6CCB5F` / `#6CCB5F` / `#6CCB5F` @ 16 % |
 | Červená (tlačítko Zastavit) | `DangerRed` | `#C42B1C`, text bílý | `#C42B1C`, text bílý; ikony `#FF99A4` |
@@ -127,7 +127,7 @@ Podle `Win-Main.png` / `Win-Main-Dark.png`. Layout sdílej s macOS tam, kde to j
 - **Vrstva obsahu:** pozadí `AppBackground`, linka nahoře a vlevo, zaoblení 8 jen vlevo nahoře.
 - **Záhlaví:** titulek „Záznamy práce“ 20 semibold a pod ním dlouhé datum 12. Vpravo `‹` [datum s ikonou kalendáře = `CalendarDatePicker`] `›`, tlačítko *Dnes*, svislý oddělovač, ikonová tlačítka *Obnovit* a *Návrhy*, akcentové *+ Nový záznam*.
 - (W3) **Přehled dne** jako karta, data a pravidla viz F5 v macOS plánu.
-- **Tabulka:** bez svislých čar, mezi řádky jemná linka `RowSeparator`, řádek 38. Ticket mono semibold (akcent / indigo, bez ticketu „—“), popis s výpustkou, Začátek, Konec (běžící „běží“), Trvání vpravo (`30 min`, `1 h 45 min`, běžící `H:MM:SS` zeleně). Akce (▶ zeleně, ✎, 🗑 červeně) na řádku pod myší a na vybraném. Vybraný řádek: jemná výplň a akcentový proužek vlevo. Běžící řádek: zelená tečka u ticketu a tučný popis. Sloupec *Stav* zmizí.
+- **Tabulka:** bez svislých čar, mezi řádky jemná linka `RowSeparator`, řádek 38. Ticket mono semibold (v barvě projektu z přehledu dne, bez ticketu „—“), popis s výpustkou, Začátek, Konec (běžící „běží“), Trvání vpravo (`30 min`, `1 h 45 min`, běžící `H:MM:SS` zeleně). Akce (▶ zeleně, ✎, 🗑 červeně) na řádku pod myší a na vybraném. Vybraný řádek: jemná výplň a akcentový proužek vlevo. Běžící řádek: zelená tečka u ticketu a tučný popis. Sloupec *Stav* zmizí.
 - **Spodní řádek 36:** „8 záznamů · 1 běží“ vlevo, „Celkem 7 h 42 min“ vpravo.
 - Toasty restyluj na InfoBar (proužek se stavovou barvou, ikona, text) dole uprostřed. Logika beze změny.
 

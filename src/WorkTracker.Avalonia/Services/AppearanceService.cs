@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Models;
 
 namespace WorkTracker.Avalonia.Services;
@@ -79,6 +80,17 @@ public sealed class AppearanceService : IAppearanceService
 		resources["AccentForeground"] = new SolidColorBrush(accent.Foreground);
 		resources["AccentText"] = new SolidColorBrush(accent.Text);
 		resources["AccentTint"] = new SolidColorBrush(accent.Tint);
+
+		// Tickets take the color of their project as the day overview draws it: the accent for the
+		// first project, the fills of the palette for the others, shifted until they read as text
+		var textBackgrounds = AccentPalette.TextBackgrounds(surfaces, accent.Tint);
+		for (var slot = ThemeBrush.FirstPaletteSlot; slot <= ThemeBrush.LastPaletteSlot; slot++)
+		{
+			if (FindColor($"CategoryFill{slot}", variant) is { } categoryFill)
+			{
+				resources[$"CategoryText{slot}"] = new SolidColorBrush(AccentPalette.ReadableText(categoryFill, isDark, textBackgrounds));
+			}
+		}
 
 		// A focused text field: Windows turns its bottom edge into a line of the accent, 2 high, and
 		// macOS lays a ring of the accent around it

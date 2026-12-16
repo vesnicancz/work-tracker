@@ -34,10 +34,6 @@ public class WorkSuggestionViewModel : ObservableObject
 	/// </summary>
 	public int ProjectRank { get; init; } = -1;
 
-	public bool IsPrimaryProject => ProjectRank == 0;
-
-	public bool IsSecondaryProject => ProjectRank == 1;
-
 	/// <summary>
 	/// The row Enter would pick, moved by the arrow keys and the pointer.
 	/// </summary>

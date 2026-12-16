@@ -99,7 +99,7 @@
                                            FontSize="12" />
 
                                 <StackPanel Spacing="2">
-                                    <TextBlock Classes="ticket primary" Text="{Binding CurrentWork.TicketId}"
+                                    <TextBlock Classes="ticket project1" Text="{Binding CurrentWork.TicketId}"
                                                IsVisible="{Binding CurrentWork.TicketId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <TextBlock Text="{Binding ActiveDescriptionDisplay}"
                                                TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
@@ -127,7 +127,7 @@
 
                                 <StackPanel Spacing="2" IsVisible="{Binding HasRecentWork}">
                                     <TextBlock Classes="lastWorkWhen" Text="{Binding LastWorkDisplay}" />
-                                    <TextBlock Classes="ticket primary" Text="{Binding LastWork.TicketId}"
+                                    <TextBlock Classes="ticket project1" Text="{Binding LastWork.TicketId}"
                                                IsVisible="{Binding LastWork.HasTicket, FallbackValue=False}" />
                                     <TextBlock Text="{Binding LastWork.Description}"
                                                TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
@@ -538,8 +538,7 @@
                                                 Margin="{DynamicResource EntryCellPadding}" VerticalAlignment="Center">
                                         <Ellipse Classes="runningDot" IsVisible="{Binding IsActive}" />
                                         <TextBlock Classes="ticket"
-                                                   Classes.primary="{Binding IsPrimaryProject}"
-                                                   Classes.second="{Binding IsSecondaryProject}"
+                                                   wt:ProjectColor.Rank="{Binding ProjectRank}"
                                                    Text="{Binding TicketId}" IsVisible="{Binding HasTicket}" />
                                         <TextBlock Classes="secondary" Text="—" IsVisible="{Binding !HasTicket}" />
                                     </StackPanel>

@@ -880,8 +880,8 @@ public class SubmitWorklogViewModel : ViewModelBase, IDisposable
 	private string FormatDuration(int seconds) => DurationFormatter.FormatLong(TimeSpan.FromSeconds(seconds), _localization);
 
 	/// <summary>
-	/// Colors the tickets by project as the main window does: the project with the most time in the
-	/// preview first, the next one second.
+	/// Colors the tickets by project as the main window does: the projects ranked by their time in
+	/// the preview, the most first.
 	/// </summary>
 	private void RankProjects()
 	{

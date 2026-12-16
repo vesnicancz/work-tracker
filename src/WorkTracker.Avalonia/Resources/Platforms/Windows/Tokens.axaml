@@ -70,7 +70,6 @@
             <SolidColorBrush x:Key="PomodoroShortBreakFill" Color="#7CC9A0" />
             <SolidColorBrush x:Key="SuccessFill" Color="#0F7B0F" />
             <SolidColorBrush x:Key="SuccessTint" Color="#DFF6DD" />
-            <SolidColorBrush x:Key="AccentSecondaryText" Color="#5250B8" />
             <SolidColorBrush x:Key="CategoryFill2" Color="#6B69D6" />
             <SolidColorBrush x:Key="CategoryFill3" Color="#038387" />
             <SolidColorBrush x:Key="CategoryFill4" Color="#C239B3" />
@@ -180,7 +179,6 @@
             <SolidColorBrush x:Key="PomodoroShortBreakFill" Color="#4FAE7F" />
             <SolidColorBrush x:Key="SuccessFill" Color="#6CCB5F" />
             <SolidColorBrush x:Key="SuccessTint" Color="#296CCB5F" />
-            <SolidColorBrush x:Key="AccentSecondaryText" Color="#B0AEFF" />
             <SolidColorBrush x:Key="CategoryFill2" Color="#8A87F0" />
             <SolidColorBrush x:Key="CategoryFill3" Color="#3DB9BD" />
             <SolidColorBrush x:Key="CategoryFill4" Color="#E06FD4" />

@@ -350,7 +350,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
   - Na ose je cíl svislou čarou v barvě zvýraznění s popiskem „cíl 8 h“, v čase splnění, nebo u dneška s běžící prací v odhadovaném čase; mezi čarou aktuálního času a čárou cíle je pak přerušovanými čarami nahoře a dole naznačená práce, která zbývá. Popisek se vynechá, když by zasahoval do legendy nad osou. Část záznamů za čárou cíle (přesčas) je oranžová. Když cíl splněný není a nic neběží, nebo by odhad vyšel až na další den, čára ani popisek nejsou. Osa se kvůli čáře cíle rozšíří stejně jako kvůli záznamům.
   - Den bez záznamů a budoucí dny cíl neukazují; u dneška se záznamy je pak vedle celkového času „dnes“. Do odpracovaného času se počítá i běžící záznam a záznamy bez ticketu, záznamy, které se překrývají, se sčítají jako v celkovém čase. Záznamy dneška, které ještě neproběhly (třeba schůzka z kalendáře na odpoledne), se do cíle počítají až v čase, kdy probíhají; dokud nějaký takový je, stojí vedle celkového času odpracováno do teď, např. „2 h 00 min z 8 h“. Zobrazení cíle vypíná přepínač **Zobrazovat denní cíl**.
 - **Seznam záznamů** se sloupci:
-  - **Ticket** — Jira kód záznamu (bez ticketu `—`), u dvou projektů s nejvíc časem v barvě z přehledu dne
+  - **Ticket** — Jira kód záznamu (bez ticketu `—`), v barvě svého projektu z přehledu dne
   - **Popis**
   - **Začátek** — čas startu (`H:mm`)
   - **Konec** — čas ukončení (`H:mm`, u běžícího záznamu „běží“)
