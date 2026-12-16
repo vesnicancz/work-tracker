@@ -2427,11 +2427,14 @@
         <Setter Property="BorderThickness" Value="0,1,0,0" />
         <Setter Property="Padding" Value="12,10" />
     </Style>
-    <!-- The name of a button shows above it: under the pointer it would cover the buttons beside it -->
+    <!-- The name of a button shows above it, clear of it: under the pointer it would cover the buttons
+         beside it. The default offset of 20 is meant to move a tooltip down from the pointer, and would
+         pull this one back over the button. -->
     <Style Selector="Button.flat.trayAction">
         <Setter Property="Width" Value="36" />
         <Setter Property="Height" Value="{DynamicResource ControlHeight}" />
         <Setter Property="ToolTip.Placement" Value="Top" />
+        <Setter Property="ToolTip.VerticalOffset" Value="-4" />
     </Style>
 
     <!-- ===== Work suggestions =====
