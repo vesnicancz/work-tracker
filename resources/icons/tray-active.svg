@@ -6,5 +6,5 @@
     </mask>
   </defs>
   <image xlink:href="glyph.svg" x="1.92" y="0.92" width="60.16" height="60.16" mask="url(#badge-gap)"/>
-  <circle cx="49" cy="49" r="14" fill="#2EA043"/>
+  <circle cx="49" cy="49" r="14" fill="#8AC967"/>
 </svg>
