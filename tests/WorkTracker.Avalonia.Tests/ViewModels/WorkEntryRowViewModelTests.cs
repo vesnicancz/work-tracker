@@ -68,21 +68,6 @@ public class WorkEntryRowViewModelTests
 		raised.Should().Contain(nameof(WorkEntryRowViewModel.DurationText));
 	}
 
-	[Theory]
-	[InlineData(0, true, false)]
-	[InlineData(1, false, true)]
-	[InlineData(2, false, false)]
-	[InlineData(-1, false, false)]
-	public void ProjectRank_SelectsPrimaryAndSecondary(int rank, bool primary, bool secondary)
-	{
-		var entry = new WorkEntryBuilder().Build();
-
-		var row = new WorkEntryRowViewModel(entry, rank, CreateLocalization(), Day);
-
-		row.IsPrimaryProject.Should().Be(primary);
-		row.IsSecondaryProject.Should().Be(secondary);
-	}
-
 	[Fact]
 	public void UpdateProjectRank_RaisesChange()
 	{
@@ -92,7 +77,7 @@ public class WorkEntryRowViewModelTests
 
 		row.UpdateProjectRank(0);
 
-		row.IsPrimaryProject.Should().BeTrue();
-		raised.Should().Contain([nameof(WorkEntryRowViewModel.IsPrimaryProject), nameof(WorkEntryRowViewModel.IsSecondaryProject)]);
+		row.ProjectRank.Should().Be(0);
+		raised.Should().Contain(nameof(WorkEntryRowViewModel.ProjectRank));
 	}
 }

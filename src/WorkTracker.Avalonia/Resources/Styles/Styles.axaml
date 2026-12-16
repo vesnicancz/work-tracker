@@ -291,17 +291,12 @@
         <Setter Property="Foreground" Value="{DynamicResource OvertimeText}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- Ticket: colored for the two projects with the most time that day, as in the day overview -->
+    <!-- Ticket: its color, that of its project in the day overview, is with the submit table's
+         tickets further down -->
     <Style Selector="TextBlock.ticket">
         <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="TextBlock.ticket.primary">
-        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
-    </Style>
-    <Style Selector="TextBlock.ticket.second">
-        <Setter Property="Foreground" Value="{DynamicResource AccentSecondaryText}" />
     </Style>
 
     <!-- ===== Main window layout =====
@@ -1138,11 +1133,25 @@
     <Style Selector="TextBlock.ticketText.ticket">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
-    <Style Selector="TextBlock.ticketText.ticket.primary">
+    <!-- The color of the ticket's project, as wt:ProjectColor.Rank sets it; after the plain ticket
+         of the submit table, which it overrides -->
+    <Style Selector="TextBlock.ticket.project1">
         <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
     </Style>
-    <Style Selector="TextBlock.ticketText.ticket.second">
-        <Setter Property="Foreground" Value="{DynamicResource AccentSecondaryText}" />
+    <Style Selector="TextBlock.ticket.project2">
+        <Setter Property="Foreground" Value="{DynamicResource CategoryText2}" />
+    </Style>
+    <Style Selector="TextBlock.ticket.project3">
+        <Setter Property="Foreground" Value="{DynamicResource CategoryText3}" />
+    </Style>
+    <Style Selector="TextBlock.ticket.project4">
+        <Setter Property="Foreground" Value="{DynamicResource CategoryText4}" />
+    </Style>
+    <Style Selector="TextBlock.ticket.project5">
+        <Setter Property="Foreground" Value="{DynamicResource CategoryText5}" />
+    </Style>
+    <Style Selector="TextBlock.ticket.project6">
+        <Setter Property="Foreground" Value="{DynamicResource CategoryText6}" />
     </Style>
     <Style Selector="TextBlock.entryCount">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />

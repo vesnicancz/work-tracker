@@ -156,8 +156,7 @@
                                                             <wt:Icon Classes="rowWarning" Symbol="warning" Size="13" IsVisible="{Binding HasError}" />
                                                             <TextBlock Classes="ticketText"
                                                                        Classes.ticket="{Binding HasTicket}"
-                                                                       Classes.primary="{Binding IsPrimaryProject}"
-                                                                       Classes.second="{Binding IsSecondaryProject}"
+                                                                       wt:ProjectColor.Rank="{Binding ProjectRank}"
                                                                        Text="{Binding TicketIdDisplay}" />
                                                         </StackPanel>
                                                         <TextBox Classes="cellEditor ticket"

@@ -155,8 +155,7 @@
                                                 <TextBlock Grid.Column="0" Classes="suggestionBadge"
                                                            Classes.time="{Binding HasTimeSlot}"
                                                            Classes.ticket="{Binding IsBadgeAccent}"
-                                                           Classes.primary="{Binding IsPrimaryProject}"
-                                                           Classes.second="{Binding IsSecondaryProject}"
+                                                           wt:ProjectColor.Rank="{Binding ProjectRank}"
                                                            Text="{Binding BadgeText}" />
                                                 <TextBlock Grid.Column="1" Classes="suggestionTitle" Text="{Binding Title}" />
                                                 <wt:Icon Grid.Column="2" Classes="suggestionReturn macOnly" Symbol="return" />

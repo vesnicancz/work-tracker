@@ -360,8 +360,6 @@ public class SuggestionsViewModelTests
 		await vm.InitializeAsync(Day, [new DayOverviewCategory("DEMO", TimeSpan.FromHours(3), 0), new DayOverviewCategory("CORE", TimeSpan.FromHours(1), 1)]);
 
 		vm.SelectedGroup!.Items.Select(i => i.ProjectRank).Should().Equal(0, 1, -1, -1);
-		vm.SelectedGroup.Items[0].IsPrimaryProject.Should().BeTrue();
-		vm.SelectedGroup.Items[1].IsSecondaryProject.Should().BeTrue();
 	}
 
 	[Fact]

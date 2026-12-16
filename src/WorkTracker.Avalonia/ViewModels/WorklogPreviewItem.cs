@@ -140,19 +140,8 @@ public class WorklogPreviewItem : ObservableObject
 	public int ProjectRank
 	{
 		get => _projectRank;
-		set
-		{
-			if (SetProperty(ref _projectRank, value))
-			{
-				OnPropertyChanged(nameof(IsPrimaryProject));
-				OnPropertyChanged(nameof(IsSecondaryProject));
-			}
-		}
+		set => SetProperty(ref _projectRank, value);
 	}
-
-	public bool IsPrimaryProject => ProjectRank == 0;
-
-	public bool IsSecondaryProject => ProjectRank == 1;
 
 	/// <summary>
 	/// Whether the row is to be sent. A row that can't be selected stays unselected.

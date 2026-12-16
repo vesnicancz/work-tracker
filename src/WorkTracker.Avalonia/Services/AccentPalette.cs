@@ -43,15 +43,32 @@ public static class AccentPalette
 		};
 		var tint = Color.FromArgb((byte)Math.Round(tintOpacity * 255), fill.R, fill.G, fill.B);
 
-		var backgrounds = surfaces.Concat(surfaces.Select(surface => Composite(tint, surface))).ToList();
-		var text = fill;
+		var text = ReadableText(fill, isDark, TextBackgrounds(surfaces, tint));
+
+		return new AccentColors(fill, foreground, text, tint);
+	}
+
+	/// <summary>
+	/// The backgrounds colored text sits on: the <paramref name="surfaces"/> and, under a selected
+	/// row, the accent <paramref name="tint"/> over them.
+	/// </summary>
+	public static IReadOnlyList<Color> TextBackgrounds(IReadOnlyList<Color> surfaces, Color tint) =>
+		surfaces.Concat(surfaces.Select(surface => Composite(tint, surface))).ToList();
+
+	/// <summary>
+	/// <paramref name="color"/> lightened in the dark variant, darkened in the light one, until text
+	/// in it is readable on every one of <paramref name="backgrounds"/>.
+	/// </summary>
+	public static Color ReadableText(Color color, bool isDark, IReadOnlyList<Color> backgrounds)
+	{
+		var text = color;
 		var step = isDark ? 0.02 : -0.02;
 		for (var i = 0; i < 50 && backgrounds.Any(background => Contrast(text, background) < MinimumTextContrast); i++)
 		{
 			text = ShiftLightness(text, step);
 		}
 
-		return new AccentColors(fill, foreground, text, tint);
+		return text;
 	}
 
 	/// <summary>

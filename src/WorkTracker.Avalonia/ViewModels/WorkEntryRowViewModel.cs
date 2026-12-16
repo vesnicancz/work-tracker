@@ -30,9 +30,14 @@ public sealed class WorkEntryRowViewModel : ObservableObject
 
 	public bool HasTicket => !string.IsNullOrEmpty(Entry.TicketId);
 
-	public bool IsPrimaryProject => _projectRank == 0;
-
-	public bool IsSecondaryProject => _projectRank == 1;
+	/// <summary>
+	/// The rank by duration of the entry's project that day, see <see cref="DayOverviewCategory.Index"/>.
+	/// </summary>
+	public int ProjectRank
+	{
+		get => _projectRank;
+		private set => SetProperty(ref _projectRank, value);
+	}
 
 	public string? Description => Entry.Description;
 
@@ -58,17 +63,7 @@ public sealed class WorkEntryRowViewModel : ObservableObject
 			: DurationFormatter.FormatLong(Entry.Duration ?? TimeSpan.Zero, _localization);
 	}
 
-	public void UpdateProjectRank(int projectRank)
-	{
-		if (_projectRank == projectRank)
-		{
-			return;
-		}
-
-		_projectRank = projectRank;
-		OnPropertyChanged(nameof(IsPrimaryProject));
-		OnPropertyChanged(nameof(IsSecondaryProject));
-	}
+	public void UpdateProjectRank(int projectRank) => ProjectRank = projectRank;
 
 	private static string FormatTime(DateTime time) => time.ToString("H:mm", CultureInfo.InvariantCulture);
 }

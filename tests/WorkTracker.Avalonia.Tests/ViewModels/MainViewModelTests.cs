@@ -389,8 +389,7 @@ public class MainViewModelTests
 			new DayCategoryItem("BBB", "DurationHoursMinutes:2|0", 0),
 			new DayCategoryItem("AAA", "DurationHoursMinutes:1|0", 1),
 			new DayCategoryItem("NoTicket", "DurationHoursMinutes:1|0", -1));
-		vm.WorkEntries.Select(r => r.IsPrimaryProject).Should().Equal(false, true, false);
-		vm.WorkEntries.Select(r => r.IsSecondaryProject).Should().Equal(true, false, false);
+		vm.WorkEntries.Select(r => r.ProjectRank).Should().Equal(1, 0, -1);
 		vm.DayTotalDisplay.Should().Be("DurationHoursMinutes:4|0");
 	});
 
@@ -772,12 +771,12 @@ public class MainViewModelTests
 		var harness = new MainViewModelHarness();
 		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTicketId("DEMO-1").WithTimes(LocalNow.AddHours(-2), LocalNow.AddHours(-1)).Build());
 		harness.Entries.Add(new WorkEntryBuilder().WithId(2).WithTicketId("CORE-1").WithTimes(LocalNow.AddHours(-3), LocalNow.AddHours(-2)).Build());
-		harness.Entries.Add(new WorkEntryBuilder().WithId(3).WithDescription("No ticket").WithTimes(LocalNow.AddHours(-4), LocalNow.AddHours(-3)).Build());
+		harness.Entries.Add(new WorkEntryBuilder().WithId(3).WithTicketId(null).WithDescription("No ticket").WithTimes(LocalNow.AddHours(-4), LocalNow.AddHours(-3)).Build());
 		using var vm = harness.CreateViewModel();
 
 		await vm.RefreshRecentWorkAsync();
 
-		vm.RecentWork.Select(row => (row.IsPrimaryProject, row.IsSecondaryProject)).Should().Equal((true, false), (false, true), (false, false));
+		vm.RecentWork.Select(row => row.ProjectRank).Should().Equal(0, 1, -1);
 	});
 
 	[Fact]
