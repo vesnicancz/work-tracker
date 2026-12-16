@@ -222,6 +222,11 @@
     <Style Selector="TextBox:not(#PART_TextBox):pointerover /template/ Border#PART_BorderElement">
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorderRest}" />
     </Style>
+    <!-- It would fill the hovered field of a date picker too, a box inside the picker's frame that
+         ends at the calendar button -->
+    <Style Selector="CalendarDatePicker /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
 
     <!-- ===== Text ===== -->
     <Style Selector="TextBlock.secondary">
