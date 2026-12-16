@@ -33,6 +33,18 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
+    <!-- An alert window has nothing in its title bar but the close button, so it takes the
+         system's caption height rather than that of a bar with content -->
+    <Style Selector="Window.alert">
+        <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="32" />
+    </Style>
+    <Style Selector="Window.alert WindowDrawnDecorations /template/ Button#PART_MinimizeButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="wt|WindowTitleBar.alert">
+        <Setter Property="Height" Value="32" />
+    </Style>
+
     <!-- Parts of a shared view that only another platform shows -->
     <Style Selector=":is(Control).macOnly">
         <Setter Property="IsVisible" Value="False" />
