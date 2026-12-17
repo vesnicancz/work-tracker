@@ -208,6 +208,35 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task WorklogTools_ListTheModes()
+	{
+		await AttachAsync(true);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		foreach (var name in new[] { "preview_worklogs", "submit_worklogs" })
+		{
+			var mode = tools.Single(t => t.Name == name).JsonSchema.GetProperty("properties").GetProperty("mode");
+			mode.GetProperty("enum").EnumerateArray().Select(v => v.GetString()).Should().Equal("Timed", "Aggregated");
+		}
+	}
+
+	[Theory]
+	[InlineData(false, "Only the user can submit them")]
+	[InlineData(true, "submit_worklogs submits them")]
+	public async Task WorklogTools_SayHowWorklogsAreSubmitted(bool allowed, string expected)
+	{
+		await AttachAsync(allowed);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Single(t => t.Name == "list_worklog_providers").Description.Should().Contain(expected);
+		tools.Single(t => t.Name == "preview_worklogs").Description.Should().Contain(expected);
+	}
+
+	[Fact]
 	public async Task Tools_RequireOnlyWhatHasNoDefault()
 	{
 		await AttachAsync();

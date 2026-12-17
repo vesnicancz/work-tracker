@@ -27,6 +27,10 @@ internal static class WorkTrackerTools
 
 	public static IReadOnlyList<McpServerTool> Create(IRemoteControlHost host, bool allowWorklogSubmission)
 	{
+		var submitting = allowWorklogSubmission
+			? "submit_worklogs submits them."
+			: "Only the user can submit them, in the application.";
+
 		List<McpServerTool> tools =
 		[
 			McpServerTool.Create(
@@ -44,7 +48,7 @@ internal static class WorkTrackerTools
 						ToMinutes(worked.DailyTarget),
 						ToMinutes(worked.WeeklyTarget));
 				},
-				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week, with the user's targets for them. When nothing is tracked, also the scheduled work in progress, such as a meeting, and the most recent work of the last 7 days.")),
+				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week, with the user's targets for them. When nothing is tracked, also the scheduled work in progress and the most recent work of the last 7 days. Scheduled work is an entry with a fixed start and end, such as a meeting, whose time covers this moment.")),
 
 			McpServerTool.Create(
 				async (
@@ -70,7 +74,7 @@ internal static class WorkTrackerTools
 
 			McpServerTool.Create(
 				() => host.GetFavorites(),
-				ReadOnly("get_favorites", "Gets the user's favorite work items, for start_work. Those with showAsTemplate are meant to be completed before use.")),
+				ReadOnly("get_favorites", "Gets the user's favorite work items, for start_work. With showAsTemplate the ticket and the description are only a starting point: ask the user what to change, such as the ticket number or the description, before starting it.")),
 
 			McpServerTool.Create(
 				async (
@@ -109,7 +113,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.AddWorkEntryAsync(ticketId, description, start, end, cancellationToken), "Entry added.");
 				},
-				Writing("add_work_entry", "Adds a work entry with a given time. Needs a ticket, a description or both. Tracked work that began earlier and overlaps it ends at its start and isn't resumed. Fails on any other overlap.")),
+				Writing("add_work_entry", "Adds a work entry with a given time. Needs a ticket, a description or both. If work being tracked started before the start, it ends at the start and isn't resumed after this entry. Fails on any other overlap.")),
 
 			McpServerTool.Create(
 				async (
@@ -124,18 +128,18 @@ internal static class WorkTrackerTools
 
 			McpServerTool.Create(
 				() => host.GetWorklogProviders(),
-				ReadOnly("list_worklog_providers", "Lists the systems worklogs can be submitted to, with the modes each supports and the fields it requires. A worklog without a required field is not sent and comes back as failed.")),
+				ReadOnly("list_worklog_providers", $"Lists the systems worklogs can be submitted to, with the modes each supports and the fields it requires. A worklog without a required field is not sent and comes back as failed. {submitting}")),
 
 			McpServerTool.Create(
 				async (
 					[Description("The day, or any day of the week, yyyy-MM-dd.")] DateOnly date,
 					[Description("The day itself or its whole week.")] RemoteWorkedTimePeriod period,
-					[Description("Timed sends each entry, Aggregated one worklog per day, ticket and description. Pass exactly one.")] WorklogSubmissionMode mode,
+					[Description("Timed sends each entry, Aggregated one worklog per day, ticket and description. Choose one the provider to submit to supports.")] SubmissionMode mode,
 					CancellationToken cancellationToken) =>
 				{
-					return ToToolResult(await host.PreviewWorklogsAsync(date, period, mode, cancellationToken));
+					return ToToolResult(await host.PreviewWorklogsAsync(date, period, mode.ToWorklogSubmissionMode(), cancellationToken));
 				},
-				ReadOnly("preview_worklogs", "Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. Doesn't show what was already submitted."))
+				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. Doesn't show what was already submitted. {submitting}"))
 		];
 
 		if (allowWorklogSubmission)
@@ -144,11 +148,11 @@ internal static class WorkTrackerTools
 				async (
 					[Description("The day, or any day of the week, yyyy-MM-dd.")] DateOnly date,
 					[Description("The day itself or its whole week.")] RemoteWorkedTimePeriod period,
-					[Description("A mode the provider supports, the same as in the preview.")] WorklogSubmissionMode mode,
+					[Description("A mode the provider supports, the same as in the preview.")] SubmissionMode mode,
 					[Description("The id from list_worklog_providers.")] string providerId,
 					CancellationToken cancellationToken) =>
 				{
-					var result = await host.SubmitWorklogsAsync(date, period, mode, providerId, cancellationToken);
+					var result = await host.SubmitWorklogsAsync(date, period, mode.ToWorklogSubmissionMode(), providerId, cancellationToken);
 					return ToToolResult(result, isError: result.Value is { } submission && (submission.Failed > 0 || submission.Errors.Count > 0));
 				},
 				Writing(
