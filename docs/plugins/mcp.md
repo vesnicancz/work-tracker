@@ -22,7 +22,7 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 | `get_suggestions` | Dnešní návrhy ze zapnutých pluginů, sdílené s dialogem návrhů včetně cache |
 | `get_favorites` | Oblíbené položky |
 | `start_work`, `stop_work`, `resume_last_work` | Spuštění, zastavení a navázání na poslední práci. Navázat jde, jen když se nic nesleduje |
-| `add_work_entry` | Přidá záznam s časem. Běžící práci, která začala dřív a překrývá se s ním, ukončí na jeho začátku. Při jiném překryvu selže |
+| `add_work_entry` | Přidá záznam s časem, nejpozději na dnešek. Záznam, který začíná později dnes, musí mít konec. Běžící práci, která začala dřív a překrývá se s ním, ukončí na jeho začátku. Při jiném překryvu selže |
 | `update_work_entry` | Nahradí ticket a popis záznamu, časy nemění. Vynechaná hodnota se smaže |
 | `list_worklog_providers` | Zapnuté pluginy pro odesílání, jejich režimy a povinná pole worklogu (např. `Ticket` u Tempa) |
 | `preview_worklogs` | Náhled toho, co by se odeslalo |

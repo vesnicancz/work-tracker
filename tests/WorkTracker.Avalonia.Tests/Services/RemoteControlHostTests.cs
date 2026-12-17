@@ -558,6 +558,43 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
+	public async Task AddWorkEntry_LaterTodayWithAnEnd_CreatesIt()
+	{
+		SetOverlapPlan();
+		_worklogState
+			.Setup(s => s.CreateWorkEntryAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success(Entry(null, Now)));
+		var start = new DateTimeOffset(Now.AddHours(2), MeetingStart.Offset);
+
+		var result = await _host.AddWorkEntryAsync(null, "Review", start, start.AddMinutes(30), TestToken);
+
+		result.IsSuccess.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task AddWorkEntry_LaterTodayWithoutAnEnd_Fails()
+	{
+		var start = new DateTimeOffset(Now.AddHours(2), MeetingStart.Offset);
+
+		var result = await _host.AddWorkEntryAsync(null, "Review", start, null, TestToken);
+
+		result.IsFailure.Should().BeTrue();
+		result.Error.Should().Be("RemoteStartInFuture");
+		_worklogState.Verify(s => s.CreateWorkEntryAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task AddWorkEntry_OnALaterDay_Fails()
+	{
+		var result = await _host.AddWorkEntryAsync(null, "Standup", MeetingStart.AddDays(1), MeetingEnd.AddDays(1), TestToken);
+
+		result.IsFailure.Should().BeTrue();
+		result.ErrorCategory.Should().Be(PluginErrorCategory.Validation);
+		result.Error.Should().Be("RemoteEntryAfterToday");
+		_worklogState.Verify(s => s.CreateWorkEntryAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
 	public async Task GetSuggestions_AsksForTodayAndConvertsItems()
 	{
 		var start = Now.AddHours(1);
