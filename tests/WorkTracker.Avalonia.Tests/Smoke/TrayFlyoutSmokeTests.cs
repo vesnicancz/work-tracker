@@ -56,6 +56,7 @@ public class TrayFlyoutSmokeTests
 			window.IsVisible.Should().BeTrue();
 			IsShown(panel, "RunningCard").Should().BeTrue();
 			IsShown(panel, "IdleCard").Should().BeFalse();
+			IsShown(panel, "RunningDay").Should().BeTrue("today has work");
 			panel.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)
 				.Should().Contain(["DEMO-148", "Merge request", "0:42:00", "Daily standup", "Prototype"]);
 			IsShown(panel, "PomodoroRow").Should().BeFalse("Pomodoro is not enabled");
@@ -79,9 +80,31 @@ public class TrayFlyoutSmokeTests
 			IsShown(panel, "RunningCard").Should().BeFalse();
 			IsShown(panel, "IdleCard").Should().BeTrue();
 			IsShown(panel, "RecentWorkList").Should().BeFalse();
+			IsShown(panel, "IdleDay").Should().BeFalse("today has no work");
+			IsShown(panel, "IdleGoal").Should().BeFalse();
 			panel.GetVisualDescendants().OfType<ItemsControl>().Where(list => list.IsEffectivelyVisible)
 				.Should().BeEmpty("there are neither favorites nor finished work");
 			IsShown(panel, "PomodoroRow").Should().BeTrue();
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task Flyout_WithNothingRunning_ShowsTodayOnALineAndWhatIsLeftOfTheTarget() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(Finished(1, "DEMO-151", "Prototype", 1));
+		using var viewModel = harness.CreateViewModel();
+
+		var (window, panel) = Open(viewModel);
+		try
+		{
+			IsShown(panel, "IdleDay").Should().BeTrue();
+			IsShown(panel, "IdleGoal").Should().BeTrue();
+			panel.FindControl<TextBlock>("IdleGoal")!.Text.Should().Be(" · DailyGoalRemaining");
 		}
 		finally
 		{

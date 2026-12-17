@@ -57,6 +57,11 @@
         <Setter Property="WindowDecorations" Value="None" />
     </Style>
 
+    <!-- A little more room under the line of today's time -->
+    <Style Selector="Border.card.trayCard">
+        <Setter Property="Padding" Value="14,12,14,14" />
+    </Style>
+
     <!-- ===== Menu of the notification area =====
          Avalonia draws it on Windows as a MenuFlyoutPresenter in a window of its own, without a
          frame and transparent, so the panel draws its own corners, border and shadow, in the room

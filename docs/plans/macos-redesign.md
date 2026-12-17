@@ -29,6 +29,8 @@ Vizuální návrh je na canvasu (soukromý, otevře ho jen Petr): https://claude
 | `States-Calendar.png`, `States-Calendar-Dark.png` | Hlavní okno: otevřený kalendář |
 | `States-Loading.png` | Hlavní okno: načítání |
 | `Settings-Keys.png`, `Settings-Keys-Dark.png` | Nastavení → Zkratky |
+| `MenuBar-Day.png`, `MenuBar-Day-Dark.png` | Panel z menu baru s časovou osou dne (F15) |
+| `MenuBar-Idle.png`, `MenuBar-Idle-Dark.png` | Panel z menu baru, nic neběží, s časovou osou dne (F15) |
 
 ## Proč
 
@@ -383,6 +385,21 @@ Podle `Settings-Keys.png` / `Settings-Keys-Dark.png`. Nová záložka **Zkratky*
 - **Testy:** serializace a načtení, výchozí hodnoty podle platformy, detekce shody, pravidla modifikátorů, akce Zastavit nebo pokračovat (běží / neběží / bez historie).
 - **Zjištění (implementace, zkratky v aplikaci):** klávesy definuje `AppShortcuts` (akce → `KeyGesture` podle platformy) a zapisuje je jako systém (`⇧⌘S`, `Ctrl+Shift+S`). Na Windows a Linuxu je chytá hlavní okno při tunelování, dřív než textové pole, takže `Alt+←` jde na předchozí den i z pole Nová práce; na macOS je berou položky menu (`NativeMenuItem.Gesture`) a hlavní okno je nechytá, aby se akce nespustila dvakrát. Dokud je otevřený dialog v `DialogHost`, nedělají nic. Tooltip skládá `{markup:Localize …, Shortcut=…}`, na macOS je klávesa v tooltipu taky. Menu Soubor a Zobrazení má jen hlavní okno, Nastavení dál jen Úpravy a Okno. Že menu na Macu klávesy opravdu převezme, je neověřené.
 - **Zjištění (implementace, globální zkratka):** v nastavení je `GlobalShortcut` jako text `KeyGesture`, výchozí `Ctrl+Shift+W` na všech systémech (na macOS tedy ⌃⇧W jako dřív); klávesy, které pravidla nepustí, spadnou na výchozí. Pravidla a převod na virtuální klávesu Windows a kód klávesy Carbonu (podle polohy na US klávesnici) jsou v `GlobalShortcut`: aspoň dva modifikátory a písmeno, číslice nebo F1–F12. Změnit zkratku uvolní, aby šla zvolit znovu a nespustila nový záznam; `Esc`, Zrušit i zavření okna vrátí předchozí. `HotkeyService.TryChange` při odmítnutí (`RegisterHotKey` vrátí chybu, Carbon ji vrátí jen někdy) zaregistruje zpět předchozí klávesy. Nabídka v oznamovací oblasti na Windows a panel v menu baru ukazují aktuální klávesy (`ShortcutChanged`). Na Linuxu je `trigger_description` z odpovědí portálu `ListShortcuts` a `BindShortcuts`; změnu v nastavení desktopu (`ShortcutsChanged`) aplikace nesleduje, ukáže ji až po restartu. Ikona `keyboard` je z Lucide 1.89.0. Ověřeno jen headless rendery a testy, ne na Macu ani na desktopu s portálem.
+
+### F15 — Časová osa dne v panelu z menu baru
+
+Podle `MenuBar-Day.png` / `MenuBar-Day-Dark.png` (běží práce) a `MenuBar-Idle.png` / `MenuBar-Idle-Dark.png` (nic neběží). Windows flyout má totéž, viz F15 ve [windows-redesign.md](windows-redesign.md). Rozhodnuto 2026-12-17: tenká čárka s textovým řádkem. Pruh 6 px a samotná čárka bez textu byly zamítnuté.
+
+- **Umístění:** v kartě běžící práce pod ticketem a popisem, mezera 10. Panel tím vyroste asi o 24 px, jinak se nic nemění.
+- **Textový řádek** 11 px: vlevo sekundárně „Dnes **7 h 42 min**“ (číslo semibold v barvě textu, číslice stejné šířky), vpravo sekundárně „zbývá 18 min“. Po splnění cíle „+25 min přesčas“ v `OvertimeText`; splněno bez přesčasu a bez cíle jen levá část. Formát trvání jako v F7.
+- **Čárka** pod textem, mezera 6: výška 2, zaoblení 1, přes celou šířku karty. Podklad `TimelineTrack`, hotová práce `Accent`, běžící `SuccessFill` (jako osa hlavního okna). Barvy projektů, přesčas, hodiny, popisky ani legenda tu nejsou; segment kratší než 2 px se kreslí 2 px.
+- **Značka cíle:** 2×10 px (přesahuje čárku o 4 px nahoru i dolů), barva textu s průhledností 55 %, na `DayGoal.Position`. Ukazuje se ve stejných případech jako čára cíle v hlavním okně (F7): nesplněný cíl bez běžící práce značku nemá.
+- **Rozsah osy** jako hlavní okno (`Timeline`, rozšíření na celé hodiny dělá `DayOverview`), ale vždy **dnešek**, ne den zvolený v hlavním okně.
+- **Data:** `DayOverview.Build` pro dnešek s `DailyTarget`, nová vlastnost např. `TodayOverview` v `MainViewModel`. Počítá se tam, kde dnes vzniká `TodayTotalDisplay` (načtení nedávné práce), a s časovačem se obnovuje jako `UpdateRunningRows`, aby běžící segment a „zbývá“ šly s časem. Žádný nový výpočet; kreslení buď `DayTimeline` v kompaktním režimu (bez hodin, štítků a barev projektů), nebo malý vlastní control.
+- **Nic neběží** (`MenuBar-Idle.png`): karta „Nic neběží“ už ukazuje dnešní celkový čas velkým písmem, textový řádek by ho opakoval. „Zbývá …“ / „+… přesčas“ se připojí k popisku („Dnes celkem · zbývá 18 min“) a čárka je pod ním (mezera 10, Windows 12). Celá je v `Accent`, nic na ní neběží; značka cíle není (nesplněný cíl bez běžící práce, F7), po splnění je. Ikona v menu baru je bez času, v oznamovací oblasti bez zelené tečky jako dnes. Den bez záznamů: čárka ani doplněk popisku nejsou.
+- **Přístupnost:** čárka je dekorace, informaci nese textový řádek. Tooltip na čárce „Dnes 7 h 42 min · zbývá 18 min“.
+- **Testy:** `TodayOverview` počítá dnešek i při jiném zvoleném dni v hlavním okně; prázdný den dá `null` / nic se neukáže.
+- **Zjištění (implementace):** čárku kreslí malý control `DayStrip` (čárka, segmenty, značka cíle), ne `DayTimeline`: kompaktní režim by v něm musel vypnout skoro všechno. `MainViewModel.TodayOverview` se staví z položek, které načte „Pokračovat“, a obnovuje se v `UpdateRunningRows`, tedy každou sekundu, když práce běží, každou minutu, když neběží, a po změně nastavení. Text vpravo je `TodayGoalDisplay`, přesčas má `OvertimeText`. Na nečinné kartě má přesčasovou barvu celý doplněk popisku i s tečkou. Ověřeno jen headless testy, ne vizuálně na Windows ani na Macu.
 
 ## Akceptační kritéria
 

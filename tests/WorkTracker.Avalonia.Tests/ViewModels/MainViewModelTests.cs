@@ -761,6 +761,72 @@ public class MainViewModelTests
 		vm.TodayTotalDisplay.Should().Be("DurationHoursMinutes:3|0");
 	});
 
+	[Fact]
+	public Task RefreshRecentWorkAsync_ShowsTodayAgainstTheTarget_WhicheverDayIsSelected() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(Finished(1, LocalNow.AddDays(-1).AddHours(-4), LocalNow.AddDays(-1)));
+		harness.Entries.Add(Finished(2, LocalNow.AddHours(-3), LocalNow.AddHours(-1)));
+		UseFormattedStrings(harness);
+		using var vm = harness.CreateViewModel();
+		vm.PreviousDayCommand.Execute(null);
+
+		await vm.RefreshRecentWorkAsync();
+
+		vm.TodayOverview.Should().NotBeNull();
+		vm.TodayOverview!.Total.Should().Be(TimeSpan.FromHours(2));
+		vm.TodayTotalDisplay.Should().Be("DurationHoursMinutes:2|0");
+		vm.TodayGoalDisplay.Should().Be("DailyGoalRemaining:DurationHoursMinutes:6|0");
+		vm.IsTodayOvertime.Should().BeFalse();
+		vm.TodaySummary.Should().Be("Today DurationHoursMinutes:2|0 · DailyGoalRemaining:DurationHoursMinutes:6|0");
+	});
+
+	[Fact]
+	public Task RefreshRecentWorkAsync_PastTheTarget_ShowsTheOvertime() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.AppSettings.DailyTargetHours = 2;
+		harness.Entries.Add(Finished(1, LocalNow.AddHours(-3), LocalNow.AddHours(-0.5)));
+		UseFormattedStrings(harness);
+		using var vm = harness.CreateViewModel();
+
+		await vm.RefreshRecentWorkAsync();
+
+		vm.TodayGoalDisplay.Should().Be("DailyGoalOvertime:DurationMinutes:30");
+		vm.IsTodayOvertime.Should().BeTrue();
+	});
+
+	[Fact]
+	public Task RefreshRecentWorkAsync_TodayWithoutEntries_HasNoOverview() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(Finished(1, LocalNow.AddDays(-1).AddHours(-4), LocalNow.AddDays(-1)));
+		UseFormattedStrings(harness);
+		using var vm = harness.CreateViewModel();
+
+		await vm.RefreshRecentWorkAsync();
+
+		vm.TodayOverview.Should().BeNull();
+		vm.TodayGoalDisplay.Should().BeNull();
+		vm.TodayTotalDisplay.Should().Be("DurationMinutes:0");
+		vm.TodaySummary.Should().Be("Today DurationMinutes:0");
+	});
+
+	[Fact]
+	public Task SettingsChanged_TurningTheTargetOff_LeavesTodayWithoutIt() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(Finished(1, LocalNow.AddHours(-3), LocalNow.AddHours(-1)));
+		using var vm = harness.CreateViewModel();
+		await vm.RefreshRecentWorkAsync();
+
+		harness.AppSettings.ShowDailyTarget = false;
+		harness.Settings.Raise(s => s.SettingsChanged += null, harness.Settings.Object, EventArgs.Empty);
+
+		vm.TodayOverview!.Goal.Should().BeNull();
+		vm.TodayGoalDisplay.Should().BeNull();
+	});
+
 	/// <summary>
 	/// Like the entries list, the tickets of the two leading projects are colored, here the two
 	/// worked on most recently.
