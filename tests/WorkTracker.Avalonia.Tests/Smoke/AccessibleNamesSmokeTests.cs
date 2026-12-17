@@ -35,7 +35,18 @@ public class AccessibleNamesSmokeTests
 	}
 
 	[Fact]
-	public Task MainWindow_IconButtons_HaveNames() => UiThread.Dispatch(() => IconButtons_HaveNames(new MainWindow()));
+	public Task MainWindow_IconButtons_HaveNames() => UiThread.Dispatch(() =>
+	{
+		var window = new MainWindow();
+		try
+		{
+			IconButtons_HaveNames(window);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
 
 	[Fact]
 	public Task TrayPanel_IconButtons_HaveNames() => UiThread.Dispatch(() => IconButtons_HaveNames(new TrayPanel()));

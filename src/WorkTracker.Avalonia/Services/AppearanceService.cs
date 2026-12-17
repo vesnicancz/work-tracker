@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using WorkTracker.Avalonia.Controls;
@@ -15,7 +16,7 @@ namespace WorkTracker.Avalonia.Services;
 /// brushes depend on both the accent color and the variant, so they are computed here and written
 /// over the tokens whenever either changes.
 /// </summary>
-public sealed class AppearanceService : IAppearanceService
+public sealed class AppearanceService : IAppearanceService, IDisposable
 {
 	// What the operating system's accent falls back to where it reports none
 	private static readonly Color DefaultWindowsAccent = Color.FromRgb(0x00, 0x78, 0xD4);
@@ -27,16 +28,34 @@ public sealed class AppearanceService : IAppearanceService
 	public AppearanceService(global::Avalonia.Application app)
 	{
 		_app = app;
-		_app.ActualThemeVariantChanged += (_, _) => ApplyAccent();
+		_app.ActualThemeVariantChanged += OnThemeVariantChanged;
 
 		if (_app.PlatformSettings is { } platformSettings)
 		{
-			// Raised off the UI thread on some platforms
-			platformSettings.ColorValuesChanged += (_, _) => Dispatcher.UIThread.Post(ApplyAccent);
+			platformSettings.ColorValuesChanged += OnColorValuesChanged;
 		}
 
 		ApplyAccent();
 	}
+
+	/// <summary>
+	/// Stops following the application: it outlives this service, and one that went on following it
+	/// would write its own accent over the brushes at every change of the variant.
+	/// </summary>
+	public void Dispose()
+	{
+		_app.ActualThemeVariantChanged -= OnThemeVariantChanged;
+
+		if (_app.PlatformSettings is { } platformSettings)
+		{
+			platformSettings.ColorValuesChanged -= OnColorValuesChanged;
+		}
+	}
+
+	private void OnThemeVariantChanged(object? sender, EventArgs e) => ApplyAccent();
+
+	// Raised off the UI thread on some platforms
+	private void OnColorValuesChanged(object? sender, PlatformColorValues e) => Dispatcher.UIThread.Post(ApplyAccent);
 
 	public void Apply(string mode, string accentColor)
 	{

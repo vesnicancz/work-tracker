@@ -69,13 +69,20 @@ public class AlertPlacementSmokeTests
 
 		var answer = dialogService.ShowAlertAsync(Question);
 
-		var window = dialogService.OpenAlertWindow!;
-		window.IsVisible.Should().BeTrue();
-		window.Owner.Should().BeNull();
-		mainWindow.DialogHost.IsOpen.Should().BeFalse();
+		try
+		{
+			var window = dialogService.OpenAlertWindow!;
+			window.IsVisible.Should().BeTrue();
+			window.Owner.Should().BeNull();
+			mainWindow.DialogHost.IsOpen.Should().BeFalse();
 
-		((AlertViewModel)window.DataContext!).ConfirmCommand.Execute(null);
-		(await answer).Should().BeTrue();
+			((AlertViewModel)window.DataContext!).ConfirmCommand.Execute(null);
+			(await answer).Should().BeTrue();
+		}
+		finally
+		{
+			mainWindow.Close();
+		}
 	});
 
 	[Fact]

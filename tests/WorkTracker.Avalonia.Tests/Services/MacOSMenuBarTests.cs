@@ -40,11 +40,18 @@ public class MacOSMenuBarTests
 		var file = new NativeMenu();
 		file.Items.Add(MacOSMenuBar.ShortcutItem(localization, "MenuNewEntry", AppShortcut.NewEntry, () => { }));
 
-		var menu = MacOSMenuBar.CreateWindowMenus(window, localization, file, new NativeMenu());
+		try
+		{
+			var menu = MacOSMenuBar.CreateWindowMenus(window, localization, file, new NativeMenu());
 
-		menu.Items.OfType<NativeMenuItem>().Select(item => item.Header)
-			.Should().Equal(localization["MenuFile"], localization["MenuEdit"], localization["MenuView"], localization["MenuWindow"]);
-		Item(file, localization["MenuNewEntry"]).Gesture.Should().Be(new KeyGesture(Key.N, KeyModifiers.Meta));
+			menu.Items.OfType<NativeMenuItem>().Select(item => item.Header)
+				.Should().Equal(localization["MenuFile"], localization["MenuEdit"], localization["MenuView"], localization["MenuWindow"]);
+			Item(file, localization["MenuNewEntry"]).Gesture.Should().Be(new KeyGesture(Key.N, KeyModifiers.Meta));
+		}
+		finally
+		{
+			window.Close();
+		}
 	});
 
 	[Fact]
