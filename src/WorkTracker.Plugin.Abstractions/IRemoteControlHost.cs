@@ -75,6 +75,18 @@ public interface IRemoteControlHost
 	Task<PluginResult<RemoteWorkEntry>> UpdateWorkEntryTextAsync(int id, string? ticketId, string? description, CancellationToken cancellationToken);
 
 	/// <summary>
+	/// Sets the start and the end of an entry, keeping its ticket and description. Only the entry being tracked
+	/// can be left without an end, and it keeps running. The rules of <see cref="AddWorkEntryAsync"/> apply:
+	/// today or earlier, and no change to other entries except ending the work being tracked that started before it.
+	/// </summary>
+	Task<PluginResult<RemoteWorkEntry>> SetWorkEntryTimesAsync(int id, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Deletes an entry, the one being tracked included.
+	/// </summary>
+	Task<PluginResult> DeleteWorkEntryAsync(int id, CancellationToken cancellationToken);
+
+	/// <summary>
 	/// Gets the enabled worklog upload plugins.
 	/// </summary>
 	IReadOnlyList<RemoteWorklogProvider> GetWorklogProviders();

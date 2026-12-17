@@ -41,11 +41,12 @@ public sealed class McpPluginTests : IAsyncLifetime
 		return ((IPEndPoint)listener.LocalEndpoint).Port;
 	}
 
-	private Dictionary<string, string> Configuration(bool allowSubmission = false) => new()
+	private Dictionary<string, string> Configuration(bool allowSubmission = false, bool allowDestructive = false) => new()
 	{
 		["port"] = _port.ToString(),
 		["access_token"] = Token,
-		["allow_worklog_submission"] = allowSubmission.ToString()
+		["allow_worklog_submission"] = allowSubmission.ToString(),
+		["allow_destructive_changes"] = allowDestructive.ToString()
 	};
 
 	[Fact]
@@ -77,9 +78,9 @@ public sealed class McpPluginTests : IAsyncLifetime
 			.Which.Value.Should().Be("http://localhost:47821/mcp");
 	}
 
-	private async Task AttachAsync(bool allowSubmission = false)
+	private async Task AttachAsync(bool allowSubmission = false, bool allowDestructive = false)
 	{
-		(await _plugin.InitializeAsync(Configuration(allowSubmission), TestToken)).Should().BeTrue();
+		(await _plugin.InitializeAsync(Configuration(allowSubmission, allowDestructive), TestToken)).Should().BeTrue();
 		await _plugin.AttachAsync(_host.Object, TestToken);
 	}
 
@@ -205,6 +206,48 @@ public sealed class McpPluginTests : IAsyncLifetime
 		tools.Should().HaveCount(allowed ? 13 : 12);
 		tools.Any(t => t.Name == "submit_worklogs").Should().Be(allowed);
 		client.ServerInstructions.Should().NotBeNullOrEmpty();
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Tools_IncludeDeletingAndChangingTimesOnlyWhenAllowed(bool allowed)
+	{
+		await AttachAsync(allowDestructive: allowed);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Should().HaveCount(allowed ? 14 : 12);
+		tools.Any(t => t.Name == "delete_work_entry").Should().Be(allowed);
+		tools.Any(t => t.Name == "set_work_entry_times").Should().Be(allowed);
+	}
+
+	[Fact]
+	public async Task SetWorkEntryTimes_PassesTheTimesAndReturnsTheEntry()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.SetWorkEntryTimesAsync(7, start, null, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, "PROJ-1", null, start, null)));
+		await AttachAsync(allowDestructive: true);
+
+		var result = await CallAsync("set_work_entry_times", new() { ["id"] = 7, ["start"] = "2026-11-04T09:00:00+01:00" });
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("PROJ-1").And.Contain("\"id\":7");
+	}
+
+	[Fact]
+	public async Task DeleteWorkEntry_PassesTheId()
+	{
+		_host.Setup(h => h.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		await AttachAsync(allowDestructive: true);
+
+		var result = await CallAsync("delete_work_entry", new() { ["id"] = 7 });
+
+		TextOf(result).Should().Be("Entry deleted.");
+		_host.Verify(h => h.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	[Fact]

@@ -825,6 +825,18 @@
   <data name="RemoteEntryUpdated" xml:space="preserve">
     <value>Záznam upraven: {0}</value>
   </data>
+  <data name="RemoteEntryTimesChanged" xml:space="preserve">
+    <value>Časy záznamu změněny: {0} ({1})</value>
+  </data>
+  <data name="RemoteEntryDeleted" xml:space="preserve">
+    <value>Záznam smazán: {0}</value>
+  </data>
+  <data name="RemoteEndRequired" xml:space="preserve">
+    <value>Dokončený záznam musí mít konec.</value>
+  </data>
+  <data name="RemoteTimesWouldChangeOthers" xml:space="preserve">
+    <value>Nové časy by změnily jiné záznamy. Změň je přímo v aplikaci.</value>
+  </data>
   <data name="RemoteEntryNotFound" xml:space="preserve">
     <value>Záznam {0} neexistuje.</value>
   </data>
