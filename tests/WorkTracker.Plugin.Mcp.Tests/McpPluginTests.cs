@@ -228,7 +228,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
-	public async Task GetStatus_HasTheTargets()
+	public async Task GetStatus_HasTheTimesInWholeMinutesRoundedDown()
 	{
 		_host
 			.Setup(h => h.GetStateAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
@@ -236,13 +236,30 @@ public sealed class McpPluginTests : IAsyncLifetime
 				null,
 				null,
 				null,
-				new RemoteWorkedTime(TimeSpan.FromHours(2), TimeSpan.FromHours(10), false, TimeSpan.FromHours(7.5), TimeSpan.FromHours(37.5)),
+				new RemoteWorkedTime(new TimeSpan(2, 5, 59), TimeSpan.FromHours(10), false, TimeSpan.FromHours(7.5), TimeSpan.FromHours(37.5)),
 				new RemotePomodoroState(StatusIndicatorState.Idle, TimeSpan.Zero, 0, 4)));
 		await AttachAsync();
 
 		var text = TextOf(await CallAsync("get_status", []));
 
-		text.Should().Contain("\"dailyTarget\":\"07:30:00\"").And.Contain("\"weeklyTarget\":\"1.13:30:00\"");
+		text.Should().Contain("\"workedTodayMinutes\":125")
+			.And.Contain("\"workedThisWeekMinutes\":600")
+			.And.Contain("\"dailyTargetMinutes\":450")
+			.And.Contain("\"weeklyTargetMinutes\":2250");
+	}
+
+	[Fact]
+	public async Task GetWorkedTime_HasTheTimesInWholeMinutesRoundedDown()
+	{
+		var day = new DateOnly(2026, 11, 4);
+		_host
+			.Setup(h => h.GetWorkedTimeAsync(day, RemoteWorkedTimePeriod.Day, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(new RemoteWorkedTimeSummary(day, day, new TimeSpan(3, 20, 45), TimeSpan.FromHours(8)));
+		await AttachAsync();
+
+		var text = TextOf(await CallAsync("get_worked_time", new() { ["date"] = "2026-11-04", ["period"] = "Day" }));
+
+		text.Should().Contain("\"workedMinutes\":200").And.Contain("\"targetMinutes\":480");
 	}
 
 	[Fact]

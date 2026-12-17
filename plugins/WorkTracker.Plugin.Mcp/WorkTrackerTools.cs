@@ -33,7 +33,16 @@ internal static class WorkTrackerTools
 				async (CancellationToken cancellationToken) =>
 				{
 					var state = await host.GetStateAsync(LastWorkMaxAge, cancellationToken);
-					return new StatusResult(DateTimeOffset.Now, state.ActiveWork, state.ScheduledWork, state.LastWork, state.WorkedTime.Today, state.WorkedTime.Week, state.WorkedTime.DailyTarget, state.WorkedTime.WeeklyTarget);
+					var worked = state.WorkedTime;
+					return new StatusResult(
+						DateTimeOffset.Now,
+						state.ActiveWork,
+						state.ScheduledWork,
+						state.LastWork,
+						ToMinutes(worked.Today),
+						ToMinutes(worked.Week),
+						ToMinutes(worked.DailyTarget),
+						ToMinutes(worked.WeeklyTarget));
 				},
 				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week, with the user's targets for them. When nothing is tracked, also the scheduled work in progress, such as a meeting, and the most recent work of the last 7 days.")),
 
@@ -48,7 +57,11 @@ internal static class WorkTrackerTools
 				async (
 					[Description("The day, or any day of the week, yyyy-MM-dd.")] DateOnly date,
 					[Description("The day itself or its whole week.")] RemoteWorkedTimePeriod period,
-					CancellationToken cancellationToken) => await host.GetWorkedTimeAsync(date, period, cancellationToken),
+					CancellationToken cancellationToken) =>
+				{
+					var summary = await host.GetWorkedTimeAsync(date, period, cancellationToken);
+					return new WorkedTimeResult(summary.FirstDay, summary.LastDay, ToMinutes(summary.Worked), ToMinutes(summary.Target));
+				},
 				ReadOnly("get_worked_time", "Gets the time worked on a day or in a week, up to now, and the user's target for it.")),
 
 			McpServerTool.Create(
@@ -194,6 +207,14 @@ internal static class WorkTrackerTools
 		return new CallToolResult { Content = [new TextContentBlock { Text = text }], IsError = isError };
 	}
 
+	/// <summary>
+	/// Durations go out as whole minutes, rounded down, because a model misreads a <see cref="TimeSpan"/> such as "1.16:00:00".
+	/// </summary>
+	private static int ToMinutes(TimeSpan duration)
+	{
+		return (int)duration.TotalMinutes;
+	}
+
 	private static JsonSerializerOptions CreateSerializerOptions()
 	{
 		var options = new JsonSerializerOptions(McpJsonUtilities.DefaultOptions);
@@ -207,8 +228,10 @@ internal static class WorkTrackerTools
 		RemoteWorkItem? ActiveWork,
 		RemoteScheduledWork? ScheduledWork,
 		RemoteWorkItem? LastWork,
-		TimeSpan WorkedToday,
-		TimeSpan WorkedThisWeek,
-		TimeSpan DailyTarget,
-		TimeSpan WeeklyTarget);
+		int WorkedTodayMinutes,
+		int WorkedThisWeekMinutes,
+		int DailyTargetMinutes,
+		int WeeklyTargetMinutes);
+
+	internal sealed record WorkedTimeResult(DateOnly FirstDay, DateOnly LastDay, int WorkedMinutes, int TargetMinutes);
 }

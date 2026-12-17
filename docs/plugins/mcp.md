@@ -28,6 +28,8 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 | `preview_worklogs` | Náhled toho, co by se odeslalo |
 | `submit_worklogs` | Odešle den nebo týden. Jen se zapnutým **Allow submitting worklogs** |
 
+Odpracovaný čas a cíle vracejí nástroje v celých minutách zaokrouhlených dolů.
+
 Mazání záznamů ani změna jejich časů přes MCP nejde.
 
 Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovladačů, viz [Notifikace](../user-guide.md#notifikace).
