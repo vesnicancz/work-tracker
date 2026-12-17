@@ -408,4 +408,33 @@ public class WorkEntryTests
 		workEntry.IsActive.Should().BeFalse();
 		workEntry.EndTime.Should().NotBeNull();
 	}
+	[Theory]
+	[InlineData("ito-55", "ITO-55")]
+	[InlineData("Ito-55-fix", "ITO-55-fix")]
+	[InlineData("ITO-55", "ITO-55")]
+	[InlineData("standup", "standup")]
+	[InlineData("-55", "-55")]
+	[InlineData(null, null)]
+	public void NormalizeTicketId_WritesTheProjectCodeInUpperCase(string? ticketId, string? expected)
+	{
+		WorkEntry.NormalizeTicketId(ticketId).Should().Be(expected);
+	}
+
+	[Fact]
+	public void Create_WritesTheProjectCodeInUpperCase()
+	{
+		var workEntry = WorkEntry.Create("ito-55", DateTime.Now, null, null, DateTime.Now);
+
+		workEntry.TicketId.Should().Be("ITO-55");
+	}
+
+	[Fact]
+	public void UpdateFields_WritesTheProjectCodeInUpperCase()
+	{
+		var workEntry = WorkEntry.Create("ITO-1", DateTime.Now, null, null, DateTime.Now);
+
+		workEntry.UpdateFields("ito-55", null, null, null, DateTime.Now);
+
+		workEntry.TicketId.Should().Be("ITO-55");
+	}
 }

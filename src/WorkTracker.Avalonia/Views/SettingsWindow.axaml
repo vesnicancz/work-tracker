@@ -472,6 +472,7 @@
                                                 <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize FavoriteTicket}"
                                                            VerticalAlignment="Center" />
                                                 <TextBox Grid.Column="2" Classes="settingControl favoriteField ticket"
+                                                         wt:TicketInput.UpperCaseProject="True"
                                                          Text="{Binding Favorites.EditingTicket, Mode=TwoWay}"
                                                          AutomationProperties.Name="{markup:Localize FavoriteTicket}" />
                                             </Grid>

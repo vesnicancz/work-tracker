@@ -33,6 +33,21 @@ public sealed class WorkEntry
 		!string.IsNullOrWhiteSpace(ticketId) || !string.IsNullOrWhiteSpace(description);
 
 	/// <summary>
+	/// Writes the project code before the first dash in upper case, the way trackers write it
+	/// ("ito-55" becomes "ITO-55"). A ticket without a dash stays as it is.
+	/// </summary>
+	public static string? NormalizeTicketId(string? ticketId)
+	{
+		if (ticketId is null)
+		{
+			return null;
+		}
+
+		var dash = ticketId.IndexOf('-');
+		return dash > 0 ? ticketId[..dash].ToUpperInvariant() + ticketId[dash..] : ticketId;
+	}
+
+	/// <summary>
 	/// The end can be the same as the start: times are rounded to minutes, so that is what work started
 	/// and stopped within one minute looks like.
 	/// </summary>
@@ -51,7 +66,7 @@ public sealed class WorkEntry
 	/// </summary>
 	public void UpdateFields(string? ticketId, DateTime? startTime, DateTime? endTime, string? description, DateTime now)
 	{
-		TicketId = ticketId;
+		TicketId = NormalizeTicketId(ticketId);
 		if (startTime.HasValue)
 		{
 			StartTime = startTime.Value;
@@ -91,7 +106,7 @@ public sealed class WorkEntry
 	{
 		return new WorkEntry
 		{
-			TicketId = ticketId,
+			TicketId = NormalizeTicketId(ticketId),
 			StartTime = startTime,
 			EndTime = endTime,
 			Description = description,

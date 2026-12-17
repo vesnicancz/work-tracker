@@ -160,6 +160,7 @@
                                                                        Text="{Binding TicketIdDisplay}" />
                                                         </StackPanel>
                                                         <TextBox Classes="cellEditor ticket"
+                                                                 wt:TicketInput.UpperCaseProject="True"
                                                                  Text="{Binding TicketId, UpdateSourceTrigger=LostFocus}"
                                                                  PlaceholderText="{markup:Localize AddTicket}"
                                                                  MaxLength="50"
