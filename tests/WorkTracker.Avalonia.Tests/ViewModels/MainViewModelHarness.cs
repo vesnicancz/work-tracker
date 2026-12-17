@@ -25,7 +25,12 @@ internal sealed class MainViewModelHarness
 	public Mock<IWorkSuggestionOrchestrator> SuggestionOrchestrator { get; } = new();
 	public Mock<IPomodoroService> PomodoroService { get; } = new();
 	public Mock<ISettingsService> Settings { get; } = new();
-	public ApplicationSettings AppSettings { get; } = new();
+	/// <summary>
+	/// Closing the window closes it: hidden in the tray instead, as by default outside Linux, a window
+	/// would stay in the application that all UI tests share and slow down every later change of its
+	/// resources.
+	/// </summary>
+	public ApplicationSettings AppSettings { get; } = new() { CloseWindowBehavior = CloseWindowBehavior.ExitApplication };
 	public Mock<ILocalizationService> Localization { get; } = new();
 	public Mock<IWorkEntryService> WorkEntryService { get; } = new();
 	public Mock<IUiDispatcher> UiDispatcher { get; } = new();

@@ -29,7 +29,7 @@ public partial class App : global::Avalonia.Application
 	private IHost? _host;
 	private IHotkeyService? _hotkeyService;
 	private Task _pluginStartup = Task.CompletedTask;
-	private AppearanceService? _appearance;
+	private IAppearanceService? _appearance;
 
 	/// <summary>
 	/// Set by <see cref="Program"/>. Tests and the designer run without one.

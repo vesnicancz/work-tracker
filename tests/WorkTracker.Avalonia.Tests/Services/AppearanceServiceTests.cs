@@ -127,7 +127,7 @@ public class AppearanceServiceTests
 	{
 		var app = global::Avalonia.Application.Current!;
 		var variant = app.RequestedThemeVariant;
-		var sut = new AppearanceService(app);
+		using var sut = new AppearanceService(app);
 		try
 		{
 			body(app, sut);

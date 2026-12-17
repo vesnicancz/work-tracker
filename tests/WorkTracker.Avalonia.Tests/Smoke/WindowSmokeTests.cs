@@ -242,7 +242,7 @@ public class WindowSmokeTests
 	public Task MainWindow_Initialize_SucceedsOnAWindowThatWasNeverShown() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
-		harness.Settings.SetupGet(s => s.Settings).Returns(new ApplicationSettings { StartMinimized = true });
+		harness.AppSettings.StartMinimized = true;
 		var tray = new Mock<ITrayIconService>();
 
 		var window = new MainWindow();
@@ -250,15 +250,22 @@ public class WindowSmokeTests
 
 		window.Initialize(viewModel, tray.Object, harness.Settings.Object);
 
-		window.IsVisible.Should().BeFalse();
-		window.FindControl<Grid>("StartupSidebar")!.IsVisible.Should().BeFalse();
-		window.FindControl<Border>("StartupContent")!.IsVisible.Should().BeFalse();
-		window.FindControl<Grid>("Sidebar")!.IsVisible.Should().BeTrue();
-		window.FindControl<Border>("ContentLayer")!.IsVisible.Should().BeTrue();
-		window.FindControl<StackPanel>("NotificationHost").Should().NotBeNull();
-		window.DataContext.Should().BeSameAs(viewModel);
-		tray.Verify(t => t.Initialize(), Times.Once);
-		tray.Verify(t => t.Show(), Times.Once);
+		try
+		{
+			window.IsVisible.Should().BeFalse();
+			window.FindControl<Grid>("StartupSidebar")!.IsVisible.Should().BeFalse();
+			window.FindControl<Border>("StartupContent")!.IsVisible.Should().BeFalse();
+			window.FindControl<Grid>("Sidebar")!.IsVisible.Should().BeTrue();
+			window.FindControl<Border>("ContentLayer")!.IsVisible.Should().BeTrue();
+			window.FindControl<StackPanel>("NotificationHost").Should().NotBeNull();
+			window.DataContext.Should().BeSameAs(viewModel);
+			tray.Verify(t => t.Initialize(), Times.Once);
+			tray.Verify(t => t.Show(), Times.Once);
+		}
+		finally
+		{
+			window.Close();
+		}
 	});
 
 	/// <summary>
@@ -269,7 +276,7 @@ public class WindowSmokeTests
 	public Task MainWindow_FirstShowAfterInitialize_ResumesTimer() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
-		harness.Settings.SetupGet(s => s.Settings).Returns(new ApplicationSettings { StartMinimized = true });
+		harness.AppSettings.StartMinimized = true;
 		harness.WorklogState.SetupGet(w => w.IsWorking).Returns(true);
 		harness.WorklogState.SetupGet(w => w.CurrentWork)
 			.Returns(new WorkEntryBuilder().WithId(1).WithStartTime(MainViewModelHarness.LocalNow.AddHours(-1)).Build());
@@ -296,8 +303,7 @@ public class WindowSmokeTests
 	public Task MainWindow_ClosingWithMinimizeToTray_CancelsTheCloseAndHides() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
-		harness.Settings.SetupGet(s => s.Settings)
-			.Returns(new ApplicationSettings { CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray });
+		harness.AppSettings.CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
 		var tray = new Mock<ITrayIconService>();
 
 		var window = new MainWindow();
@@ -313,7 +319,9 @@ public class WindowSmokeTests
 		// The window was hidden, not closed — it can be shown again.
 		window.Show();
 		window.IsVisible.Should().BeTrue();
-		window.Hide();
+
+		harness.AppSettings.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
+		window.Close();
 	});
 
 	/// <summary>
@@ -344,7 +352,7 @@ public class WindowSmokeTests
 		// Showing it again resumes the display timer.
 		window.Show();
 		viewModel.ElapsedTime.Should().Be("1:00:00");
-		window.Hide();
+		window.Close();
 	});
 
 	[Theory]
