@@ -519,7 +519,7 @@ Otevře se po stisku **Odeslat worklogy** (v levém panelu dole). Na Windows a L
 **Tabulka záznamů k odeslání** je editovatelná — hodnoty můžeš upravit předtím, než je předáš pluginu. Buňka je text; kliknutím nebo `Tab` se z ní stane pole. `Enter` úpravu potvrdí a `Esc` ji zahodí, obojí vrátí fokus na zaškrtávátko řádku. Úprava se do řádku zapíše i tím, že pole opustíš. Každý řádek obsahuje:
 
 - **Zaškrtávátko** na začátku — odznačením záznam vyloučíš z odeslání (`Mezerník` na zaškrtávátku ho přepne). Text nevybraného řádku je světlejší. Ikona v hlavičce sloupce reaguje na dvě gesta: **jednoklik invertuje výběr** (označené → neoznačené a naopak), **dvojklik označí všechny**.
-- **Ticket** (barevně podle projektu jako v hlavním okně: projekt s nejvíc časem modře, druhý fialově) a **Popis**. Řádek bez ticketu má místo něj pomlčku.
+- **Ticket** (v barvě projektu jako na časové ose hlavního okna; projekty se tu řadí podle času v náhledu, ten s nejvíc časem má barvu zvýraznění) a **Popis**. Řádek bez ticketu má místo něj pomlčku.
 - V **Časovém** módu: **Začátek**, **Konec** (`9:05`) a **Trvání** (jen pro čtení, přepočítává se z časů, `1 h 45 min`).
 - V **Agregovaném** módu: sloupce Začátek/Konec zmizí (nejsou u skupinového záznamu smysluplné), sloupec **Záznamů** ukazuje, kolik záznamů se do řádku sečetlo (`3×`), a **Trvání** jde upravit — akceptuje `1 h 30 min`, `H:MM`, `Xh Ym`, `Xh`, `Ym` nebo prosté číslo v minutách.
 - Když vybraný plugin vyžaduje ticket (Tempo), řádek bez ticketu není zaškrtnutý a zaškrtnout nejde; hromadné označení i invertování ho přeskočí. Na Windows a Linuxu má místo ticketu prázdné pole s červeným rámečkem „Doplň ticket“ a nad tabulkou žlutý pruh s počtem takových řádků („2 záznamy nemají ticket. Tempo Timesheets je nepřijme…“); na macOS je v buňce oranžové „⚠ Bez ticketu“ a počet je ve stavovém řádku. Jakmile ticket doplníš, řádek dostane zpět zaškrtnutí, které měl předtím: řádek, který jsi sám/sama odškrtl/a, zůstane odškrtnutý. Totéž platí v agregovaném módu i pro všechny dny týdne. Stejně se zaškrtnutí vrátí po přepnutí na plugin, který ticket nevyžaduje (Goran G3).
@@ -608,7 +608,7 @@ Panel má shora dolů:
 - **Seznam návrhů** — od deseti řádků se posouvá, do té doby se výška panelu řídí obsahem. Každý řádek má:
   - **Badge vlevo**:
     - Pro kalendářové události — **čas** ve formátu `HH:mm–HH:mm`, bez konce jen `HH:mm` (tabulkové číslice, tlumeně).
-    - Pro Jira issues — **ticket key** (monospace, v barvě projektu jako v tabulce záznamů: projekt s nejvíc časem za den barvou zvýraznění, druhý fialovou).
+    - Pro Jira issues — **ticket key** (monospace, v barvě svého projektu z přehledu dne jako v tabulce záznamů; ticket projektu, na kterém ten den nic není, je bez barvy).
   - **Title** návrhu (s ellipsis, když je delší než šířka panelu).
   - Dnešní události, které už skončily, jsou ztlumené, dokud nejsou vybrané.
 - **Nápověda** dole: klik nebo Enter otevře nový záznam s předvyplněnými údaji. Ukazuje se, jen když je co vybrat.
