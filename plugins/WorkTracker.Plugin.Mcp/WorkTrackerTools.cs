@@ -105,7 +105,7 @@ internal static class WorkTrackerTools
 
 			McpServerTool.Create(
 				async (
-					[Description("The start, ISO 8601 with an offset.")] DateTimeOffset start,
+					[Description("The start, ISO 8601 with an offset. Today or earlier, later today only with an end.")] DateTimeOffset start,
 					[Description("The end, ISO 8601 with an offset. Without it the work keeps running.")] DateTimeOffset? end = null,
 					[Description("The ticket worked on, such as PROJ-123.")] string? ticketId = null,
 					[Description("What the work was about.")] string? description = null,
