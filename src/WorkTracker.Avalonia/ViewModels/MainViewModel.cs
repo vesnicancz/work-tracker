@@ -66,7 +66,9 @@ public class MainViewModel : ViewModelBase, IDisposable
 	private DayOverview _overview = DayOverview.Empty;
 	private IReadOnlyList<FavoriteWorkItem> _favorites;
 	private IReadOnlyList<WorkEntryRowViewModel> _recentWork = [];
-	private string _todayTotalDisplay = string.Empty;
+	/// <summary>The entries of the days <see cref="RecentWork"/> looks at, for <see cref="TodayOverview"/>.</summary>
+	private IReadOnlyList<WorkEntry> _recentEntries = [];
+	private DayOverview? _todayOverview;
 	private int _recentWorkVersion;
 
 	public MainViewModel(
@@ -346,9 +348,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 				return null;
 			}
 
-			// In whole minutes that add up with the total, which drops the seconds
-			var remaining = DurationFormatter.FormatLong(TimeSpan.FromMinutes(Math.Ceiling(goal.Remaining.TotalMinutes)), _localization);
-			var status = EmphasizedText.Format(_localization[goal.IsOpen ? "DailyGoalRemaining" : "DailyGoalMissed"], remaining);
+			var status = EmphasizedText.Format(_localization[goal.IsOpen ? "DailyGoalRemaining" : "DailyGoalMissed"], FormatRemaining(goal));
 			return goal.IsEstimate && goal.ReachedAt is { } estimate
 				? status with { After = $"{status.After} · {_localization.GetFormattedString("DailyGoalEstimate", FormatTime(RoundToMinute(estimate)))}" }
 				: status;
@@ -365,9 +365,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	/// <summary>
 	/// The time worked past the target, such as "+25 min overtime"; <c>null</c> under a minute.
 	/// </summary>
-	public string? GoalOvertimeDisplay => Overview.Goal is { IsReached: true } goal && goal.Overtime >= TimeSpan.FromMinutes(1)
-		? _localization.GetFormattedString("DailyGoalOvertime", DurationFormatter.FormatLong(goal.Overtime, _localization))
-		: null;
+	public string? GoalOvertimeDisplay => Overview.Goal is { } goal ? FormatOvertime(goal) : null;
 
 	/// <summary>
 	/// The label of the target's line on the timeline, <c>null</c> when there is no line.
@@ -474,13 +472,48 @@ public class MainViewModel : ViewModelBase, IDisposable
 		: null;
 
 	/// <summary>
-	/// The time worked today, whichever day the main window shows. Refreshed with <see cref="RecentWork"/>.
+	/// Today against the daily target, whichever day the main window shows; <c>null</c> while today has no
+	/// entries. Refreshed with <see cref="RecentWork"/>, and with the overview while work runs.
 	/// </summary>
-	public string TodayTotalDisplay
+	public DayOverview? TodayOverview
 	{
-		get => _todayTotalDisplay;
-		private set => SetProperty(ref _todayTotalDisplay, value);
+		get => _todayOverview;
+		private set
+		{
+			if (SetProperty(ref _todayOverview, value))
+			{
+				OnPropertyChanged(nameof(TodayTotalDisplay));
+				OnPropertyChanged(nameof(TodayGoalDisplay));
+				OnPropertyChanged(nameof(IsTodayOvertime));
+				OnPropertyChanged(nameof(TodaySummary));
+			}
+		}
 	}
+
+	/// <summary>
+	/// The time worked today, whichever day the main window shows.
+	/// </summary>
+	public string TodayTotalDisplay => DurationFormatter.FormatLong(TodayOverview?.Total ?? TimeSpan.Zero, _localization);
+
+	/// <summary>
+	/// What is left of today's target, "18 min left", or the time past it, "+25 min overtime"; <c>null</c>
+	/// without a target and when it is reached without overtime.
+	/// </summary>
+	public string? TodayGoalDisplay => TodayOverview?.Goal switch
+	{
+		{ IsReached: false } goal => _localization.GetFormattedString("DailyGoalRemaining", FormatRemaining(goal)),
+		{ } goal => FormatOvertime(goal),
+		null => null
+	};
+
+	public bool IsTodayOvertime => TodayOverview?.Goal is { IsReached: true };
+
+	/// <summary>
+	/// Today in one line, such as "Today 7 h 42 min · 18 min left".
+	/// </summary>
+	public string TodaySummary => TodayGoalDisplay is { } goal
+		? $"{_localization["Today"]} {TodayTotalDisplay} · {goal}"
+		: $"{_localization["Today"]} {TodayTotalDisplay}";
 
 	public PomodoroViewModel Pomodoro { get; }
 
@@ -805,7 +838,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	}
 
 	/// <summary>
-	/// Reloads <see cref="RecentWork"/> and <see cref="TodayTotalDisplay"/> from the entries of the
+	/// Reloads <see cref="RecentWork"/> and <see cref="TodayOverview"/> from the entries of the
 	/// last <see cref="RecentWorkFilter.Days"/> days. A ticket is colored by how recently its project
 	/// was worked on, as the entries list colors the projects by their time.
 	/// </summary>
@@ -838,8 +871,8 @@ public class MainViewModel : ViewModelBase, IDisposable
 				.Select(entry => new WorkEntryRowViewModel(entry, DayOverview.ProjectOf(entry.TicketId) is { } project ? projects.IndexOf(project) : -1, _localization, now))
 				.ToList();
 
-			var total = DayOverview.Build(entries.Where(entry => entry.StartTime.Date == today), today, now, Timeline, null).Total;
-			TodayTotalDisplay = DurationFormatter.FormatLong(total, _localization);
+			_recentEntries = entries;
+			UpdateToday(now);
 		}
 		catch (OperationCanceledException) { /* ViewModel is being disposed */ }
 		catch (Exception ex)
@@ -865,7 +898,27 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 		Overview = overview;
 		_overviewTime = now;
+		UpdateToday(now);
 	}
+
+	private void UpdateToday(DateTime now)
+	{
+		var entries = _recentEntries.Where(entry => entry.StartTime.Date == now.Date).ToList();
+		TodayOverview = entries.Count == 0 ? null : DayOverview.Build(entries, now.Date, now, Timeline, DailyTarget);
+	}
+
+	/// <summary>
+	/// What is left of the target in whole minutes, which add up with the total that drops the seconds.
+	/// </summary>
+	private string FormatRemaining(DayGoal goal) =>
+		DurationFormatter.FormatLong(TimeSpan.FromMinutes(Math.Ceiling(goal.Remaining.TotalMinutes)), _localization);
+
+	/// <summary>
+	/// The time worked past the target, such as "+25 min overtime"; <c>null</c> under a minute.
+	/// </summary>
+	private string? FormatOvertime(DayGoal goal) => goal.IsReached && goal.Overtime >= TimeSpan.FromMinutes(1)
+		? _localization.GetFormattedString("DailyGoalOvertime", DurationFormatter.FormatLong(goal.Overtime, _localization))
+		: null;
 
 	private static int ProjectRank(DayOverview overview, WorkEntry entry)
 	{

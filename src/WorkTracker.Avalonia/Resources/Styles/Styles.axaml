@@ -2385,6 +2385,23 @@
     <Style Selector="Border.card.trayCard">
         <Setter Property="Padding" Value="14,12" />
     </Style>
+    <!-- The card's own content above today's time and its line -->
+    <Style Selector="StackPanel.trayCardContent">
+        <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="StackPanel.trayDay">
+        <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="TextBlock.trayDayText">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Run.trayDayTotal">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="TextBlock.trayDayOvertime">
+        <Setter Property="Foreground" Value="{DynamicResource OvertimeText}" />
+    </Style>
     <Style Selector="TextBlock.runningSince">
         <Setter Property="Foreground" Value="{DynamicResource SuccessText}" />
         <Setter Property="FontSize" Value="12" />

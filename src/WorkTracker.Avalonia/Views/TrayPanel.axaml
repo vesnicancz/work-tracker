@@ -18,37 +18,70 @@
 
                 <!-- Running work -->
                 <Border x:Name="RunningCard" Classes="card trayCard" IsVisible="{Binding IsWorking}">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Ellipse Classes="runningDot" />
-                                <TextBlock Classes="runningSince" Text="{Binding RunningSinceDisplay}" />
+                    <StackPanel Classes="trayCardContent">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Classes="runningDot" />
+                                    <TextBlock Classes="runningSince" Text="{Binding RunningSinceDisplay}" />
+                                </StackPanel>
+                                <TextBlock Classes="trayClock num" Text="{Binding ElapsedTime}" />
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <TextBlock Grid.Column="0" Classes="ticket project1" Text="{Binding CurrentWork.TicketId}"
+                                               IsVisible="{Binding CurrentWork.TicketId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding ActiveDescriptionDisplay}"
+                                               FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </Grid>
                             </StackPanel>
-                            <TextBlock Classes="trayClock num" Text="{Binding ElapsedTime}" />
-                            <Grid ColumnDefinitions="Auto,*">
-                                <TextBlock Grid.Column="0" Classes="ticket project1" Text="{Binding CurrentWork.TicketId}"
-                                           IsVisible="{Binding CurrentWork.TicketId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                           Margin="0,0,8,0" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{Binding ActiveDescriptionDisplay}"
-                                           FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="flat stop trayStop" Command="{Binding StopWorkCommand}"
+                                    ToolTip.Tip="{markup:Localize StopWork}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <wt:Icon Symbol="stop" Filled="True" Size="10" VerticalAlignment="Center" />
+                                    <TextBlock Text="{markup:Localize Stop}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <!-- Today so far: the time worked, what is left of the target and the day on a line -->
+                        <StackPanel x:Name="RunningDay" Classes="trayDay"
+                                    IsVisible="{Binding TodayOverview, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    ToolTip.Tip="{Binding TodaySummary}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="trayDayText secondary num">
+                                    <Run Text="{markup:Localize Today}" /><Run Text=" " /><Run Classes="trayDayTotal" Text="{Binding TodayTotalDisplay}" />
+                                </TextBlock>
+                                <TextBlock Grid.Column="1" Classes="trayDayText secondary num"
+                                           Classes.trayDayOvertime="{Binding IsTodayOvertime}"
+                                           Text="{Binding TodayGoalDisplay}"
+                                           IsVisible="{Binding TodayGoalDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </Grid>
+                            <wt:DayStrip Overview="{Binding TodayOverview}"
+                                         TrackBrush="{DynamicResource TimelineTrack}"
+                                         GoalBrush="{DynamicResource TextPrimary}" />
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="flat stop trayStop" Command="{Binding StopWorkCommand}"
-                                ToolTip.Tip="{markup:Localize StopWork}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <wt:Icon Symbol="stop" Filled="True" Size="10" VerticalAlignment="Center" />
-                                <TextBlock Text="{markup:Localize Stop}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
+                    </StackPanel>
                 </Border>
 
                 <!-- Nothing running: the time worked today -->
                 <Border x:Name="IdleCard" Classes="card trayCard" IsVisible="{Binding !IsWorking}">
-                    <StackPanel Spacing="2">
-                        <TextBlock Classes="secondary" Text="{markup:Localize NothingRunning}" FontSize="12" FontWeight="SemiBold" />
-                        <TextBlock Classes="trayClock num" Text="{Binding TodayTotalDisplay}" />
-                        <TextBlock Classes="secondary" Text="{markup:Localize TodayTotal}" FontSize="12" />
+                    <StackPanel Classes="trayCardContent">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="secondary" Text="{markup:Localize NothingRunning}" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Classes="trayClock num" Text="{Binding TodayTotalDisplay}" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="secondary" Text="{markup:Localize TodayTotal}" FontSize="12" />
+                                <TextBlock x:Name="IdleGoal" Classes="secondary num" FontSize="12"
+                                           Classes.trayDayOvertime="{Binding IsTodayOvertime}"
+                                           Text="{Binding TodayGoalDisplay, StringFormat=' · {0}'}"
+                                           IsVisible="{Binding TodayGoalDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <wt:DayStrip x:Name="IdleDay"
+                                     Overview="{Binding TodayOverview}"
+                                     IsVisible="{Binding TodayOverview, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                     ToolTip.Tip="{Binding TodaySummary}"
+                                     TrackBrush="{DynamicResource TimelineTrack}"
+                                     GoalBrush="{DynamicResource TextPrimary}" />
                     </StackPanel>
                 </Border>
 

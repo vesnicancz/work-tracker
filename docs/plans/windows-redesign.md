@@ -33,6 +33,8 @@ Vizuální návrh je na canvasu na stránce *Windows* (soukromý, otevře ho jen
 | `Win-States-Calendar.png`, `Win-States-Calendar-Dark.png` | Hlavní okno: otevřený kalendář |
 | `Win-States-Loading.png` | Hlavní okno: načítání |
 | `Win-Settings-Keys.png`, `Win-Settings-Keys-Dark.png` | Nastavení → Zkratky |
+| `Win-Tray-Day.png`, `Win-Tray-Day-Dark.png` | Flyout s časovou osou dne (F15) |
+| `Win-Tray-Idle.png`, `Win-Tray-Idle-Dark.png` | Flyout, nic neběží, s časovou osou dne (F15) |
 
 ## Proč
 
@@ -149,6 +151,7 @@ Podle `Win-Tray.png`. Šířka 360, zaoblení 8, akrylové pozadí, 12 px nad hl
 
 - Obsah: karta běžící práce (odznak, čas 28, ticket a popis, červené *Zastavit*) → pole rychlého startu s akcentovým ▶ → *Oblíbené* (hvězda = start, tužka = šablona, otevře dialog) → *Pokračovat* (poslední 2–3 dokončené záznamy s jiným ticketem než běžící, klik = `StartWorkFromHistory`) → Pomodoro → spodní lišta: *+ Nový záznam* vlevo, vpravo ikony Otevřít WorkTracker, Odeslat worklogy, Nastavení, Ukončit.
 - Bez běžící práce karta ukáže „Nic neběží“ a celkový čas za dnešek (návrh pro tento stav není, drž se stylu karty).
+- Časovou osu dne v kartě přidává F15.
 - Klávesnice: Esc zavře, Tab prochází prvky, Enter v poli spustí práci.
 - Data a příkazy z `MainViewModel` / tray orchestrace, žádná nová logika. „Pokračovat“ je sdílené s macOS panelem z menu baru (F4 v macOS plánu).
 - Pravý klik a kontextové menu (`NativeMenu`) zůstávají, jen ikony v něm převeď na Lucide ikony místo Material ikon z `RenderMenuIcon`; barva podle významu položky zůstává (rozhodnuto 2026-12-10, jednobarevné menu se hůř četlo) (viz *Ikony* v [macos-redesign.md](macos-redesign.md#ikony-potvrzeno-2026-12-09)).
@@ -273,6 +276,13 @@ Podle `Win-Settings-Keys.png` / `Win-Settings-Keys-Dark.png`. Akce, výchozí zk
 - Dole „Obnovit výchozí“ s `rotate-ccw` a nápověda 12 px.
 - **Zjištění (implementace):** řádek globální zkratky ukazuje klávesy textem („Ctrl+Shift+W“) a vedle tlačítko Změnit, ne čipy a `pencil`; při nahrávání je místo kláves akcentově „Stiskni zkratku…“ a tlačítko Zrušit, chyba je červený řádek pod popisem. Na Linuxu je popis jiný (klávesy přiřazuje desktop) a tlačítko chybí. Zkratky v aplikaci ukazují tooltipy tlačítek lišty a postranního panelu. Mechanismus popisují zjištění u F14 v [macos-redesign.md](macos-redesign.md).
 
+### F15 — Časová osa dne ve flyoutu
+
+Podle `Win-Tray-Day.png` / `Win-Tray-Day-Dark.png` (běží práce) a `Win-Tray-Idle.png` / `Win-Tray-Idle-Dark.png` (nic neběží). Obsah, data, stavy a rozhodnutí viz F15 v [macos-redesign.md](macos-redesign.md); tady jen rozdíly.
+
+- Karta běžící práce se mění na sloupec: dosavadní řádek (čas, ticket, Zastavit), pod ním mezera 12 a časová osa. Odsazení karty 12/14/14 (dole o 2 víc). Flyout vyroste asi o 26 px.
+- Textový řádek 12 px, mezera k čárce 6. Tokeny `TimelineTrack`, `Accent`, `SuccessFill`, `OvertimeText` z Windows sady.
+
 ## Akceptační kritéria
 
 - Windows 11: světlý i tmavý vzhled odpovídá screenshotům (rozměry ±2 px, barvy z tokenů). Přepnutí režimu i barvy zvýraznění ve Windows se projeví bez restartu.
@@ -314,6 +324,7 @@ Společné pro oba plány, každý bod je samostatný PR:
 14. Stavy hlavního okna (F13); styly kalendáře jako samostatný PR.
 15. Klávesové zkratky (F14): pevné zkratky v aplikaci, potom měnitelná globální zkratka.
 16. Stream Deck plugin podle [streamdeck-redesign.md](streamdeck-redesign.md): paleta, ikony druhu na klávesách, nové ikony akcí.
+17. Časová osa dne ve flyoutu a v panelu z menu baru (F15 v obou plánech).
 
 ## Zjištění
 
