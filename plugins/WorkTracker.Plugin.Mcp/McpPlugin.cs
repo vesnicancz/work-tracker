@@ -21,6 +21,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 		public const string Port = "port";
 		public const string AccessToken = "access_token";
 		public const string AllowWorklogSubmission = "allow_worklog_submission";
+		public const string AllowDestructiveChanges = "allow_destructive_changes";
 	}
 
 	private readonly ILoggerFactory? _loggerFactory;
@@ -29,6 +30,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 	private int _port = DefaultPort;
 	private string _accessToken = "";
 	private bool _allowWorklogSubmission;
+	private bool _allowDestructiveChanges;
 
 	public McpPlugin(ILogger<McpPlugin> logger)
 		: this(logger, null)
@@ -45,7 +47,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 	{
 		Id = "mcp.server",
 		Name = "MCP Server",
-		Version = new Version(0, 1, 0),
+		Version = new Version(1, 0, 0),
 		Author = "WorkTracker Team",
 		Description = "Lets AI assistants such as Claude Code read and control work tracking over the Model Context Protocol.",
 		IconName = "bot",
@@ -88,6 +90,14 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 				Description = "Lets the MCP client submit worklogs through the enabled upload plugins. A submitted worklog can't be taken back.",
 				Type = PluginConfigurationFieldType.Checkbox,
 				DefaultValue = "false"
+			},
+			new PluginConfigurationField
+			{
+				Key = ConfigKeys.AllowDestructiveChanges,
+				Label = "Allow destructive changes",
+				Description = "Lets the MCP client delete entries and change their times.",
+				Type = PluginConfigurationFieldType.Checkbox,
+				DefaultValue = "false"
 			}
 		];
 	}
@@ -116,7 +126,8 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 	{
 		_port = ParsePort(GetConfigValue(ConfigKeys.Port));
 		_accessToken = GetConfigValue(ConfigKeys.AccessToken) ?? "";
-		_allowWorklogSubmission = bool.TryParse(GetConfigValue(ConfigKeys.AllowWorklogSubmission), out var allow) && allow;
+		_allowWorklogSubmission = bool.TryParse(GetConfigValue(ConfigKeys.AllowWorklogSubmission), out var allowSubmission) && allowSubmission;
+		_allowDestructiveChanges = bool.TryParse(GetConfigValue(ConfigKeys.AllowDestructiveChanges), out var allowDestructive) && allowDestructive;
 
 		return Task.FromResult(_accessToken.Length > 0);
 	}
@@ -135,7 +146,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 			{
 				ServerInfo = new Implementation { Name = "WorkTracker", Version = Metadata.Version.ToString() },
 				ServerInstructions = WorkTrackerTools.Instructions,
-				ToolCollection = [.. WorkTrackerTools.Create(host, _allowWorklogSubmission)]
+				ToolCollection = [.. WorkTrackerTools.Create(host, _allowWorklogSubmission, _allowDestructiveChanges)]
 			};
 
 			var server = new McpHttpServer(_port, _accessToken, options, _loggerFactory, Logger);

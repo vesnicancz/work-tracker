@@ -903,6 +903,126 @@ public sealed class RemoteControlHostTests : IDisposable
 		_worklogState.Verify(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
+	[Fact]
+	public async Task SetWorkEntryTimes_KeepsTheTextAndReturnsTheNewTimes()
+	{
+		var entry = Scheduled(7, Now.AddHours(-3), Now.AddHours(-2));
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
+		SetOverlapPlan();
+		_worklogState
+			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success());
+
+		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, MeetingEnd, TestToken);
+
+		result.IsSuccess.Should().BeTrue();
+		result.Value.Should().Be(new RemoteWorkEntry(7, null, "Standup", MeetingStart, MeetingEnd));
+		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, null, MeetingStart.DateTime, MeetingEnd.DateTime, "Standup", It.IsAny<CancellationToken>()), Times.Once);
+		VerifySuccessReported("RemoteEntryTimesChanged: Standup, 10:00 – 10:30");
+	}
+
+	[Fact]
+	public async Task SetWorkEntryTimes_WorkBeingTrackedWithoutAnEnd_KeepsRunning()
+	{
+		var entry = new WorkEntryBuilder().WithId(7).WithTicketId("PROJ-1").WithStartTime(Now.AddHours(-1)).Active().Build();
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
+		SetOverlapPlan();
+		_worklogState
+			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success());
+
+		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, null, TestToken);
+
+		result.IsSuccess.Should().BeTrue();
+		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, "PROJ-1", MeetingStart.DateTime, null, null, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task SetWorkEntryTimes_FinishedEntryWithoutAnEnd_Fails()
+	{
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
+
+		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, null, TestToken);
+
+		result.Error.Should().Be("RemoteEndRequired");
+		VerifyNoEntryUpdate();
+	}
+
+	[Fact]
+	public async Task SetWorkEntryTimes_OnALaterDay_Fails()
+	{
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
+
+		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart.AddDays(1), MeetingEnd.AddDays(1), TestToken);
+
+		result.Error.Should().Be("RemoteEntryAfterToday");
+		VerifyNoEntryUpdate();
+	}
+
+	[Fact]
+	public async Task SetWorkEntryTimes_ThatWouldChangeCompletedEntry_Fails()
+	{
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
+		SetOverlapPlan(Adjustment(OverlapAdjustmentKind.TrimEnd, Now.AddHours(-1)));
+
+		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, MeetingEnd, TestToken);
+
+		result.Error.Should().Be("RemoteTimesWouldChangeOthers");
+		VerifyNoEntryUpdate();
+	}
+
+	[Fact]
+	public async Task SetWorkEntryTimes_OverlappingActiveWork_ClosesIt()
+	{
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
+		SetOverlapPlan(Adjustment(OverlapAdjustmentKind.TrimEnd, null));
+		_worklogState
+			.Setup(s => s.UpdateWorkEntryWithResolutionAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<OverlapResolutionPlan>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success());
+
+		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, MeetingEnd, TestToken);
+
+		result.IsSuccess.Should().BeTrue();
+		_worklogState.Verify(s => s.UpdateWorkEntryWithResolutionAsync(7, null, MeetingStart.DateTime, MeetingEnd.DateTime, "Standup", It.IsAny<OverlapResolutionPlan>(), It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task SetWorkEntryTimes_UnknownEntry_IsNotFound()
+	{
+		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, MeetingEnd, TestToken);
+
+		result.ErrorCategory.Should().Be(PluginErrorCategory.NotFound);
+		VerifyNoEntryUpdate();
+	}
+
+	[Fact]
+	public async Task DeleteWorkEntry_DeletesItAndSaysWhich()
+	{
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
+		_worklogState.Setup(s => s.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
+
+		var result = await _host.DeleteWorkEntryAsync(7, TestToken);
+
+		result.IsSuccess.Should().BeTrue();
+		_worklogState.Verify(s => s.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>()), Times.Once);
+		VerifySuccessReported("RemoteEntryDeleted: Standup");
+	}
+
+	[Fact]
+	public async Task DeleteWorkEntry_UnknownEntry_IsNotFound()
+	{
+		var result = await _host.DeleteWorkEntryAsync(7, TestToken);
+
+		result.ErrorCategory.Should().Be(PluginErrorCategory.NotFound);
+		_worklogState.Verify(s => s.DeleteWorkEntryAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	private void VerifyNoEntryUpdate()
+	{
+		_worklogState.Verify(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+		_worklogState.Verify(s => s.UpdateWorkEntryWithResolutionAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<OverlapResolutionPlan>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
 	private static DateOnly Today => DateOnly.FromDateTime(Now);
 
 	private void SetUpSubmission(Result<SubmissionResult> result, params WorklogDto[] worklogs)

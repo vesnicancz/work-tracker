@@ -25,7 +25,7 @@ internal static class WorkTrackerTools
 	/// </summary>
 	private static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
 
-	public static IReadOnlyList<McpServerTool> Create(IRemoteControlHost host, bool allowWorklogSubmission)
+	public static IReadOnlyList<McpServerTool> Create(IRemoteControlHost host, bool allowWorklogSubmission, bool allowDestructiveChanges)
 	{
 		var submitting = allowWorklogSubmission
 			? "submit_worklogs submits them."
@@ -141,6 +141,29 @@ internal static class WorkTrackerTools
 				},
 				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. Doesn't show what was already submitted. {submitting}"))
 		];
+
+		if (allowDestructiveChanges)
+		{
+			tools.Add(McpServerTool.Create(
+				async (
+					[Description("The id from list_work_entries.")] int id,
+					[Description("The new start, ISO 8601 with an offset. Today or earlier, later today only with an end.")] DateTimeOffset start,
+					[Description("The new end, ISO 8601 with an offset. Leave it out only for the entry being tracked, which then keeps running.")] DateTimeOffset? end = null,
+					CancellationToken cancellationToken = default) =>
+				{
+					return ToToolResult(await host.SetWorkEntryTimesAsync(id, start, end, cancellationToken));
+				},
+				Writing("set_work_entry_times", "Sets the start and the end of an entry and returns it. The ticket and the description don't change. If work being tracked started before the new start, it ends at the start. Fails on any other overlap.", idempotent: true, destructive: true)));
+
+			tools.Add(McpServerTool.Create(
+				async (
+					[Description("The id from list_work_entries.")] int id,
+					CancellationToken cancellationToken) =>
+				{
+					return ToToolResult(await host.DeleteWorkEntryAsync(id, cancellationToken), "Entry deleted.");
+				},
+				Writing("delete_work_entry", "Deletes a work entry, the one being tracked included. It can't be restored, so make sure with the user which entry it is.", destructive: true)));
+		}
 
 		if (allowWorklogSubmission)
 		{

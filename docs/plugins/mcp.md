@@ -24,13 +24,13 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 | `start_work`, `stop_work`, `resume_last_work` | Spuštění, zastavení a navázání na poslední práci. Navázat jde, jen když se nic nesleduje |
 | `add_work_entry` | Přidá záznam s časem, nejpozději na dnešek. Záznam, který začíná později dnes, musí mít konec. Běžící práci, která začala dřív a překrývá se s ním, ukončí na jeho začátku. Při jiném překryvu selže |
 | `update_work_entry` | Nahradí ticket a popis záznamu, časy nemění. Vynechaná hodnota se smaže |
+| `set_work_entry_times` | Nastaví začátek a konec záznamu, ticket a popis nemění. Platí stejná pravidla jako u `add_work_entry`. Konec jde vynechat jen u běžící práce, která pak běží dál. Jen se zapnutým **Allow destructive changes** |
+| `delete_work_entry` | Smaže záznam, i běžící. Jen se zapnutým **Allow destructive changes** |
 | `list_worklog_providers` | Zapnuté pluginy pro odesílání, jejich režimy a povinná pole worklogu (např. `Ticket` u Tempa) |
 | `preview_worklogs` | Náhled toho, co by se odeslalo |
 | `submit_worklogs` | Odešle den nebo týden. Jen se zapnutým **Allow submitting worklogs** |
 
 Odpracovaný čas a cíle vracejí nástroje v celých minutách zaokrouhlených dolů.
-
-Mazání záznamů ani změna jejich časů přes MCP nejde.
 
 Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovladačů, viz [Notifikace](../user-guide.md#notifikace).
 
@@ -41,6 +41,7 @@ Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovlada
 | Port | `port` | `47821` | 1024–65535 |
 | Access token | `access_token` | náhodný | Povinný, aspoň 16 znaků bez mezer. Nastavení ho předvyplní náhodnou hodnotou a platí od uložení |
 | Allow submitting worklogs | `allow_worklog_submission` | vypnuto | Bez něj se `submit_worklogs` klientovi vůbec nenabídne |
+| Allow destructive changes | `allow_destructive_changes` | vypnuto | Bez něj se `set_work_entry_times` a `delete_work_entry` klientovi vůbec nenabídnou |
 
 Když je port obsazený, WorkTracker při startu nebo uložení nastavení ukáže chybu. Změň port a uprav adresu i v klientovi.
 
