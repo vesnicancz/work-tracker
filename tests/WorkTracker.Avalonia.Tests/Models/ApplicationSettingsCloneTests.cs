@@ -29,7 +29,7 @@ public class ApplicationSettingsCloneTests
 		StartWithWindows = true,
 		StartMinimized = true,
 		CheckForUpdates = false,
-		GlobalShortcut = "Ctrl+Alt+K",
+		GlobalShortcuts = new Dictionary<string, string?> { [nameof(GlobalShortcutAction.ShowMainWindow)] = "Ctrl+Alt+K" },
 		ShowRemoteControlNotifications = false,
 		PluginConfigurations = new Dictionary<string, Dictionary<string, string>>
 		{
@@ -100,11 +100,13 @@ public class ApplicationSettingsCloneTests
 		clone.PluginConfigurations["tempo"]["Url"] = "https://changed.invalid";
 		clone.EnabledPlugins["tempo"] = false;
 		clone.SubmissionModeByProvider["tempo"] = WorklogSubmissionMode.Aggregated;
+		clone.GlobalShortcuts[nameof(GlobalShortcutAction.ShowMainWindow)] = null;
 
 		original.Pomodoro.WorkMinutes.Should().Be(50);
 		original.FavoriteWorkItems.Should().ContainSingle().Which.Name.Should().Be("Standup");
 		original.PluginConfigurations["tempo"]["Url"].Should().Be("https://example.invalid");
 		original.EnabledPlugins["tempo"].Should().BeTrue();
 		original.SubmissionModeByProvider["tempo"].Should().Be(WorklogSubmissionMode.Timed);
+		original.GlobalShortcutKeys(GlobalShortcutAction.ShowMainWindow).Should().Be("Ctrl+Alt+K");
 	}
 }

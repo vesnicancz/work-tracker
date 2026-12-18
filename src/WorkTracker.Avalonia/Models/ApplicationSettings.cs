@@ -1,3 +1,4 @@
+using System.Text.Json;
 using WorkTracker.Application.Settings;
 using WorkTracker.Plugin.Abstractions;
 
@@ -79,17 +80,48 @@ public class ApplicationSettings : PluginSettings
 	public bool CheckForUpdates { get; set; } = true;
 
 	/// <summary>
-	/// The keys of the global shortcut for a new entry, as <c>KeyGesture</c> text. On Linux the
-	/// desktop assigns them instead. Keys that are not allowed fall back to the default.
+	/// The keys of the global shortcuts as <c>KeyGesture</c> text, by the name of their
+	/// <see cref="GlobalShortcutAction"/>; <c>null</c> for an action whose keys the user took away.
+	/// An action missing here has its default keys. The keys are names rather than the enum, so a
+	/// file from a later version with another action still reads. On Linux the desktop assigns the
+	/// keys instead. Keys that are not allowed fall back to the default.
 	/// </summary>
-	public string GlobalShortcut { get; set; } = DefaultGlobalShortcut;
+	public Dictionary<string, string?> GlobalShortcuts { get; set; } = new();
+
+	/// <summary>
+	/// The keys of <paramref name="action"/> as the settings keep them, <c>null</c> for none.
+	/// </summary>
+	public string? GlobalShortcutKeys(GlobalShortcutAction action)
+		=> GlobalShortcuts.TryGetValue(action.ToString(), out var keys) ? keys : DefaultGlobalShortcut(action);
+
+	/// <summary>
+	/// A new entry has keys from the start; showing the window has none until the user picks some.
+	/// </summary>
+	public static string? DefaultGlobalShortcut(GlobalShortcutAction action)
+		=> action == GlobalShortcutAction.NewWorkEntry ? DefaultNewWorkEntryShortcut : null;
 
 	/// <summary>
 	/// Control+Shift+W on every system. On macOS Command+Shift+W would be the more Mac-like choice,
 	/// but it closes a window or all of them in Finder, Safari and most other apps, and a global
 	/// shortcut would take it away from all of them.
 	/// </summary>
-	public const string DefaultGlobalShortcut = "Ctrl+Shift+W";
+	public const string DefaultNewWorkEntryShortcut = "Ctrl+Shift+W";
+
+	/// <summary>
+	/// A settings file from the time a new entry had the only global shortcut keeps its keys as
+	/// <c>GlobalShortcut</c>; they become the keys of <see cref="GlobalShortcutAction.NewWorkEntry"/>
+	/// unless <paramref name="shortcuts"/> already has some.
+	/// </summary>
+	internal static void ReadLegacyGlobalShortcut(JsonElement settingsRoot, Dictionary<string, string?> shortcuts)
+	{
+		var action = GlobalShortcutAction.NewWorkEntry.ToString();
+		if (!shortcuts.ContainsKey(action)
+			&& settingsRoot.TryGetProperty("GlobalShortcut", out var keys)
+			&& keys.ValueKind == JsonValueKind.String)
+		{
+			shortcuts[action] = keys.GetString();
+		}
+	}
 
 	/// <summary>
 	/// Whether to confirm actions started from a remote controller such as Stream Deck.
@@ -167,7 +199,7 @@ public class ApplicationSettings : PluginSettings
 		StartWithWindows = StartWithWindows,
 		StartMinimized = StartMinimized,
 		CheckForUpdates = CheckForUpdates,
-		GlobalShortcut = GlobalShortcut,
+		GlobalShortcuts = new Dictionary<string, string?>(GlobalShortcuts),
 		ShowRemoteControlNotifications = ShowRemoteControlNotifications,
 		PluginConfigurations = PluginConfigurations.ToDictionary(
 			pair => pair.Key,

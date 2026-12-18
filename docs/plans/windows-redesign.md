@@ -268,7 +268,7 @@ Podle `Win-States-Empty*.png`, `Win-States-Calendar*.png` a `Win-States-Loading.
 
 ### F14 — Klávesové zkratky
 
-Podle `Win-Settings-Keys.png` / `Win-Settings-Keys-Dark.png`. Akce, výchozí zkratky, pravidla a model viz F14 v [macos-redesign.md](macos-redesign.md). Rozsah rozhodnutý 2026-12-14 viz tamtéž: záložka Zkratky nevznikla, globální zkratka je řádek v Obecné a zkratky v aplikaci jsou pevné. Níže je původní návrh.
+Podle `Win-Settings-Keys.png` / `Win-Settings-Keys-Dark.png`. Akce, výchozí zkratky, pravidla a model viz F14 v [macos-redesign.md](macos-redesign.md). Rozsah rozhodnutý 2026-12-14 a 2026-12-18 viz tamtéž: záložka Zkratky nevznikla, globální zkratky (Zobrazit okno, Nový záznam) jsou řádky v Obecné a zkratky v aplikaci jsou pevné. Níže je původní návrh.
 
 - Skupiny jako spojené karty s řádky 56, u nadpisu *Globální* vpravo 12 px „Fungují i tehdy, když je WorkTracker na pozadí.“
 - **Zkratka jako u PowerToys:** klávesy jako akcentové čipy 28 px (zaoblení 4, mezera 4) a vpravo ikonové tlačítko `pencil` „Změnit zkratku“. Bez zkratky „Nenastaveno“ sekundárně a tlačítko „Nastavit“. Nahrávání přímo v řádku: rámeček s akcentovou spodní linkou 2 px, stisknuté modifikátory jako neutrální čipy a „+ …“, vedle `x` Zrušit. Zamčená zkratka neutrální čipy a `lock`.

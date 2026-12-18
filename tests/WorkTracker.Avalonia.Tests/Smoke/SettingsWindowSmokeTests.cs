@@ -142,18 +142,35 @@ public class SettingsWindowSmokeTests
 	public Task GlobalShortcut_TakesTheKeysPressedAfterChange() => InWindow((window, viewModel, context) =>
 	{
 		context.Hotkeys.SetupGet(h => h.CanChange).Returns(true);
-		context.Hotkeys.Setup(h => h.TryChange(It.IsAny<string>())).Returns(GlobalShortcutChange.Changed);
-		viewModel.ChangeGlobalShortcutCommand.Execute(null);
+		context.Hotkeys.Setup(h => h.TryChange(It.IsAny<GlobalShortcutAction>(), It.IsAny<string?>())).Returns(GlobalShortcutChange.Changed);
+		viewModel.ShowWindowShortcut.ChangeCommand.Execute(null);
 
 		// A modifier alone waits for the key
 		window.KeyPress(Key.LeftCtrl, RawInputModifiers.Control, PhysicalKey.ControlLeft, null);
 		window.KeyPress(Key.K, RawInputModifiers.Control | RawInputModifiers.Alt, PhysicalKey.K, null);
 		Dispatcher.UIThread.RunJobs();
 
-		context.Hotkeys.Verify(h => h.TryChange(It.IsAny<string>()), Times.Once);
-		GlobalShortcut.TryParse(context.Hotkeys.Invocations.Single(i => i.Method.Name == nameof(IHotkeyService.TryChange)).Arguments[0] as string)
-			.Should().Be(new KeyGesture(Key.K, KeyModifiers.Control | KeyModifiers.Alt));
-		viewModel.IsRecordingGlobalShortcut.Should().BeFalse();
+		var change = context.Hotkeys.Invocations.Should().ContainSingle(i => i.Method.Name == nameof(IHotkeyService.TryChange)).Subject;
+		change.Arguments[0].Should().Be(GlobalShortcutAction.ShowMainWindow);
+		GlobalShortcut.TryParse(change.Arguments[1] as string).Should().Be(new KeyGesture(Key.K, KeyModifiers.Control | KeyModifiers.Alt));
+		viewModel.ShowWindowShortcut.IsRecording.Should().BeFalse();
+	});
+
+	/// <summary>
+	/// Backspace alone while waiting takes the shortcut away; with modifiers it is keys like any other.
+	/// </summary>
+	[Fact]
+	public Task GlobalShortcut_BackspaceWhileWaiting_TakesItAway() => InWindow((window, viewModel, context) =>
+	{
+		context.Hotkeys.SetupGet(h => h.CanChange).Returns(true);
+		context.Hotkeys.Setup(h => h.TryChange(It.IsAny<GlobalShortcutAction>(), It.IsAny<string?>())).Returns(GlobalShortcutChange.Changed);
+		viewModel.NewEntryShortcut.ChangeCommand.Execute(null);
+
+		window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
+		Dispatcher.UIThread.RunJobs();
+
+		context.Hotkeys.Verify(h => h.TryChange(GlobalShortcutAction.NewWorkEntry, null), Times.Once);
+		viewModel.NewEntryShortcut.IsRecording.Should().BeFalse();
 	});
 
 	/// <summary>
@@ -163,12 +180,12 @@ public class SettingsWindowSmokeTests
 	public Task GlobalShortcut_EscWhileWaiting_KeepsTheWindowOpen() => InWindow((window, viewModel, context) =>
 	{
 		context.Hotkeys.SetupGet(h => h.CanChange).Returns(true);
-		viewModel.ChangeGlobalShortcutCommand.Execute(null);
+		viewModel.NewEntryShortcut.ChangeCommand.Execute(null);
 
 		window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
 		Dispatcher.UIThread.RunJobs();
 
-		viewModel.IsRecordingGlobalShortcut.Should().BeFalse();
+		viewModel.NewEntryShortcut.IsRecording.Should().BeFalse();
 		window.IsVisible.Should().BeTrue();
 		context.Hotkeys.Verify(h => h.Register(), Times.Once);
 	});

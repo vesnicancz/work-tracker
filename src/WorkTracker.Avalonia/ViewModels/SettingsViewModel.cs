@@ -1,6 +1,4 @@
 using System.ComponentModel;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Application;
 using WorkTracker.Avalonia.Helpers;
@@ -20,8 +18,6 @@ public class SettingsViewModel : ViewModelBase
 	private readonly ILocalizationService _localization;
 	private readonly ILogger<SettingsViewModel> _logger;
 	private readonly IHotkeyService _hotkeys;
-	private bool _isRecordingGlobalShortcut;
-	private string? _globalShortcutError;
 	private CloseWindowBehavior _closeWindowBehavior;
 	private TrayIconClickBehavior _trayIconClickBehavior;
 	private double _dailyTargetHours;
@@ -51,8 +47,8 @@ public class SettingsViewModel : ViewModelBase
 		_localization = localization;
 		_hotkeys = hotkeys;
 		_hotkeys.ShortcutChanged += OnShortcutChanged;
-		ChangeGlobalShortcutCommand = new RelayCommand(StartRecordingGlobalShortcut);
-		CancelGlobalShortcutCommand = new RelayCommand(CancelRecordingGlobalShortcut);
+		NewEntryShortcut = CreateGlobalShortcut(GlobalShortcutAction.NewWorkEntry);
+		ShowWindowShortcut = CreateGlobalShortcut(GlobalShortcutAction.ShowMainWindow);
 
 		var settings = settingsService.Settings;
 		_closeWindowBehavior = settings.CloseWindowBehavior;
@@ -100,6 +96,36 @@ public class SettingsViewModel : ViewModelBase
 	public PomodoroSettingsViewModel Pomodoro { get; }
 	public PluginSettingsViewModel Plugins { get; }
 	public AboutSettingsViewModel About { get; }
+	public GlobalShortcutSettingsViewModel NewEntryShortcut { get; }
+	public GlobalShortcutSettingsViewModel ShowWindowShortcut { get; }
+
+	/// <summary>
+	/// The shortcut waiting for keys, if one does.
+	/// </summary>
+	public GlobalShortcutSettingsViewModel? RecordingShortcut => GlobalShortcuts.FirstOrDefault(shortcut => shortcut.IsRecording);
+
+	private IEnumerable<GlobalShortcutSettingsViewModel> GlobalShortcuts => [NewEntryShortcut, ShowWindowShortcut];
+
+	/// <summary>
+	/// One shortcut waits for keys at a time: the one that starts makes another give up first.
+	/// </summary>
+	private GlobalShortcutSettingsViewModel CreateGlobalShortcut(GlobalShortcutAction action)
+	{
+		var key = action.ToString();
+		var shortcut = new GlobalShortcutSettingsViewModel(
+			action,
+			_hotkeys,
+			_localization,
+			gesture => Persist(stored => stored.GlobalShortcuts[key] = gesture));
+		shortcut.RecordingStarting += (_, _) =>
+		{
+			foreach (var other in GlobalShortcuts.Where(other => other != shortcut))
+			{
+				other.CancelRecording();
+			}
+		};
+		return shortcut;
+	}
 
 	public CloseWindowBehavior CloseWindowBehavior
 	{
@@ -195,116 +221,25 @@ public class SettingsViewModel : ViewModelBase
 	}
 
 	/// <summary>
-	/// The keys of the global shortcut for a new entry, or what is shown in their place.
-	/// </summary>
-	public string GlobalShortcut => _isRecordingGlobalShortcut
-		? _localization["PressShortcut"]
-		: _hotkeys.ShortcutText ?? _localization["NoShortcut"];
-
-	/// <summary>
-	/// On Linux the desktop assigns the keys, and they are changed in its settings.
-	/// </summary>
-	public bool CanChangeGlobalShortcut => _hotkeys.CanChange;
-
-	public string GlobalShortcutDescription => _localization[CanChangeGlobalShortcut ? "GlobalShortcutDesc" : "GlobalShortcutDescLinux"];
-
-	public bool IsRecordingGlobalShortcut
-	{
-		get => _isRecordingGlobalShortcut;
-		private set
-		{
-			if (SetProperty(ref _isRecordingGlobalShortcut, value))
-			{
-				OnPropertyChanged(nameof(GlobalShortcut));
-			}
-		}
-	}
-
-	/// <summary>
-	/// Why the keys pressed last did not become the shortcut.
-	/// </summary>
-	public string? GlobalShortcutError
-	{
-		get => _globalShortcutError;
-		private set => SetProperty(ref _globalShortcutError, value);
-	}
-
-	public ICommand ChangeGlobalShortcutCommand { get; }
-
-	public ICommand CancelGlobalShortcutCommand { get; }
-
-	/// <summary>
-	/// Waits for the keys. The current shortcut is released meanwhile, so pressing it doesn't open a
-	/// new entry and can be chosen again.
-	/// </summary>
-	private void StartRecordingGlobalShortcut()
-	{
-		if (!CanChangeGlobalShortcut || IsRecordingGlobalShortcut)
-		{
-			return;
-		}
-
-		GlobalShortcutError = null;
-		IsRecordingGlobalShortcut = true;
-		_hotkeys.Unregister();
-	}
-
-	/// <summary>
 	/// The window is gone: a shortcut still waiting for keys keeps the one it was, and the view model
 	/// stops listening to the service that outlives it.
 	/// </summary>
 	public void OnWindowClosed()
 	{
-		CancelRecordingGlobalShortcut();
+		foreach (var shortcut in GlobalShortcuts)
+		{
+			shortcut.CancelRecording();
+		}
+
 		_hotkeys.ShortcutChanged -= OnShortcutChanged;
-	}
-
-	/// <summary>
-	/// Keeps the shortcut it was.
-	/// </summary>
-	private void CancelRecordingGlobalShortcut()
-	{
-		if (!IsRecordingGlobalShortcut)
-		{
-			return;
-		}
-
-		IsRecordingGlobalShortcut = false;
-		GlobalShortcutError = null;
-		_hotkeys.Register();
-	}
-
-	/// <summary>
-	/// The keys pressed while waiting, as <c>KeyGesture</c> text. Keys that are not allowed leave it
-	/// waiting for others; keys another application has bring the previous shortcut back.
-	/// </summary>
-	public void RecordGlobalShortcut(string gesture)
-	{
-		if (!IsRecordingGlobalShortcut)
-		{
-			return;
-		}
-
-		switch (_hotkeys.TryChange(gesture))
-		{
-			case GlobalShortcutChange.Changed:
-				IsRecordingGlobalShortcut = false;
-				GlobalShortcutError = null;
-				Persist(stored => stored.GlobalShortcut = gesture);
-				break;
-			case GlobalShortcutChange.Taken:
-				IsRecordingGlobalShortcut = false;
-				GlobalShortcutError = _localization["GlobalShortcutTaken"];
-				break;
-			default:
-				GlobalShortcutError = _localization["GlobalShortcutNotAllowed"];
-				break;
-		}
 	}
 
 	private void OnShortcutChanged(object? sender, EventArgs e)
 	{
-		OnPropertyChanged(nameof(GlobalShortcut));
+		foreach (var shortcut in GlobalShortcuts)
+		{
+			shortcut.RefreshTexts();
+		}
 	}
 
 	public bool ShowRemoteControlNotifications
@@ -339,8 +274,8 @@ public class SettingsViewModel : ViewModelBase
 
 	/// <summary>
 	/// Appearance and language are already applied by their view model; here they are stored. The
-	/// version line, the length of a Pomodoro cycle and the headings of the plugins are computed from
-	/// resources, so a language switch has to refresh them too.
+	/// version line, the length of a Pomodoro cycle, the headings of the plugins and the descriptions
+	/// of the shortcuts are computed from resources, so a language switch has to refresh them too.
 	/// </summary>
 	private void OnAppearancePropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
@@ -362,6 +297,8 @@ public class SettingsViewModel : ViewModelBase
 				About.RefreshTexts();
 				Pomodoro.RefreshTexts();
 				Plugins.RefreshTexts();
+				NewEntryShortcut.RefreshTexts();
+				ShowWindowShortcut.RefreshTexts();
 				break;
 		}
 	}

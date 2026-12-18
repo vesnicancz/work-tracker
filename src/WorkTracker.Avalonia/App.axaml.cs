@@ -221,7 +221,7 @@ public partial class App : global::Avalonia.Application
 				settings: () => viewModel.OpenSettingsCommand.Execute(null));
 		}
 
-		// Initialize the global hotkey (Ctrl+Shift+W unless changed) for new work entry dialog
+		// Initialize the global hotkeys: a new entry (Ctrl+Shift+W unless changed) and the main window
 		_hotkeyService = _host.Services.GetRequiredService<IHotkeyService>();
 		_hotkeyService.HotkeyPressed += OnHotkeyPressed;
 		_hotkeyService.Register();
@@ -384,19 +384,26 @@ public partial class App : global::Avalonia.Application
 		return platform == DesignPlatform.MacOS ? typeof(MenuBarIconService) : typeof(TrayIconService);
 	}
 
-	private async void OnHotkeyPressed(object? sender, EventArgs e)
+	private async void OnHotkeyPressed(object? sender, GlobalShortcutAction action)
 	{
 		try
 		{
 			await Dispatcher.UIThread.InvokeAsync(async () =>
 			{
-				var dialogService = _host!.Services.GetRequiredService<IDialogService>();
-				await dialogService.ShowNewWorkEntryDialogAsync();
+				switch (action)
+				{
+					case GlobalShortcutAction.NewWorkEntry:
+						await _host!.Services.GetRequiredService<IDialogService>().ShowNewWorkEntryDialogAsync();
+						break;
+					case GlobalShortcutAction.ShowMainWindow:
+						_host!.Services.GetRequiredService<IMainWindowAccessor>().BringForward();
+						break;
+				}
 			});
 		}
 		catch (Exception ex)
 		{
-			LogErrorSafe(ex, "Failed to open work entry dialog");
+			LogErrorSafe(ex, $"Failed to handle the {action} hotkey");
 		}
 	}
 

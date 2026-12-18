@@ -47,7 +47,15 @@ public sealed class TrayIconService : TrayIconServiceBase
 
 	protected override void ShowGlobalShortcut()
 	{
-		_menu?.ShowGlobalShortcut(Hotkeys.Gesture);
+		if (_menu == null)
+		{
+			return;
+		}
+
+		foreach (var action in Enum.GetValues<GlobalShortcutAction>())
+		{
+			_menu.ShowGlobalShortcut(action, Hotkeys.Gesture(action));
+		}
 	}
 
 	public override void RefreshFavoritesMenu()
@@ -66,7 +74,7 @@ public sealed class TrayIconService : TrayIconServiceBase
 			OpenSettings: () => Perform(TrayPanelAction.Settings),
 			Quit: () => Perform(TrayPanelAction.Quit)));
 		_menu.RefreshIcons(MenuScaling());
-		_menu.ShowGlobalShortcut(Hotkeys.Gesture);
+		ShowGlobalShortcut();
 		RefreshFavoritesMenu();
 
 		// The menu on Windows is drawn in the theme of the application, its icons too

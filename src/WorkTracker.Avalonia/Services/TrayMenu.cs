@@ -125,16 +125,19 @@ internal sealed class TrayMenu
 	}
 
 	/// <summary>
-	/// Shows the keys of the global shortcut beside a new entry, <c>null</c> while none is
-	/// registered. Only shown: the shortcut is registered elsewhere. On Linux the desktop assigns
-	/// the keys, and the menu there shows none.
+	/// Shows the keys of the global shortcut of <paramref name="action"/> beside its item, <c>null</c>
+	/// while none are registered. Only shown: the shortcut is registered elsewhere. On Linux the
+	/// desktop assigns the keys, and the menu there shows none.
 	/// </summary>
-	public void ShowGlobalShortcut(string? gesture)
+	public void ShowGlobalShortcut(GlobalShortcutAction action, string? gesture)
 	{
-		if (_platform == DesignPlatform.Windows)
+		if (_platform != DesignPlatform.Windows)
 		{
-			_newEntryItem.Gesture = GlobalShortcut.TryParse(gesture);
+			return;
 		}
+
+		var item = action == GlobalShortcutAction.NewWorkEntry ? _newEntryItem : _openItem;
+		item.Gesture = GlobalShortcut.TryParse(gesture);
 	}
 
 	public void ShowFavorites(IReadOnlyList<FavoriteWorkItem>? favorites)

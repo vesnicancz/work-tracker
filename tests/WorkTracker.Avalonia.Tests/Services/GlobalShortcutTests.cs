@@ -45,7 +45,7 @@ public class GlobalShortcutTests
 	[Fact]
 	public void Default_IsAllowed()
 	{
-		GlobalShortcut.IsAllowed(KeyGesture.Parse(ApplicationSettings.DefaultGlobalShortcut)).Should().BeTrue();
+		GlobalShortcut.IsAllowed(KeyGesture.Parse(ApplicationSettings.DefaultNewWorkEntryShortcut)).Should().BeTrue();
 	}
 
 	[Fact]

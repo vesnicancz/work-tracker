@@ -51,24 +51,34 @@ public partial class SettingsWindow : Window
 		or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin;
 
 	/// <summary>
-	/// The keys pressed for the global shortcut, once one besides the modifiers comes; Esc alone
-	/// keeps the shortcut it was.
+	/// The keys pressed for the global shortcut waiting for them, once one besides the modifiers
+	/// comes; Esc alone keeps the shortcut it was, Backspace or Delete alone takes it away.
 	/// </summary>
 	private void OnRecordShortcutKeyDown(object? sender, KeyEventArgs e)
 	{
-		if (DataContext is not SettingsViewModel { IsRecordingGlobalShortcut: true } settings)
+		if ((DataContext as SettingsViewModel)?.RecordingShortcut is not { } shortcut)
 		{
 			return;
 		}
 
 		e.Handled = true;
-		if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+		if (IsModifierKey(e.Key))
 		{
-			settings.CancelGlobalShortcutCommand.Execute(null);
+			return;
 		}
-		else if (!IsModifierKey(e.Key))
+
+		var alone = e.KeyModifiers == KeyModifiers.None;
+		if (alone && e.Key == Key.Escape)
 		{
-			settings.RecordGlobalShortcut(GlobalShortcut.ToText(new KeyGesture(e.Key, e.KeyModifiers)));
+			shortcut.CancelRecording();
+		}
+		else if (alone && e.Key is Key.Back or Key.Delete)
+		{
+			shortcut.Record(null);
+		}
+		else
+		{
+			shortcut.Record(GlobalShortcut.ToText(new KeyGesture(e.Key, e.KeyModifiers)));
 		}
 	}
 
