@@ -52,6 +52,31 @@ public class AlertViewSmokeTests
 		}
 	}
 
+	/// <summary>
+	/// The notice keeps only the spacing of the alert below it, not the margin of a bar over a page.
+	/// </summary>
+	[Fact]
+	public Task Notice_AddsNoRoomOfItsOwnBelowIt() => UiThread.Dispatch(() =>
+	{
+		var alert = new Alert("The database could not be opened", "Connect the drive and try again.", AlertKind.Warning,
+			"Try again", "Quit", new AlertNotice("The file is not available:", @"F:\WorkTracker\worktracker.db"));
+		var view = new AlertView { DataContext = new AlertViewModel(alert) };
+		var window = new Window { Content = view };
+		window.Show();
+
+		try
+		{
+			Dispatcher.UIThread.RunJobs();
+
+			var notice = view.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("alertNotice"));
+			notice.Margin.Should().Be(new Thickness(0));
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
 	[Fact]
 	public Task MacLayout_ReturnOnTheDestructiveButton_PressesCancel() => UiThread.Dispatch(() =>
 		InMacLayout(Question, (window, view, viewModel) =>
