@@ -68,10 +68,10 @@ public sealed class GoranG3WorklogPlugin(ILogger<GoranG3WorklogPlugin> logger, I
 			{
 				Key = ConfigKeys.GoranBaseUrl,
 				Label = "Goran URL",
-				Description = "The base URL of the Goran instance (e.g., https://moonfish-g3.goran.cz)",
+				Description = "The base URL of the Goran instance (e.g., https://your-instance.goran.cz)",
 				Type = PluginConfigurationFieldType.Url,
 				IsRequired = true,
-				Placeholder = "https://moonfish-g3.goran.cz",
+				Placeholder = "https://your-instance.goran.cz",
 				ValidationPattern = @"^https://.*",
 				ValidationMessage = "Please enter a valid HTTPS URL"
 			},
@@ -79,10 +79,10 @@ public sealed class GoranG3WorklogPlugin(ILogger<GoranG3WorklogPlugin> logger, I
 			{
 				Key = ConfigKeys.ProjectCode,
 				Label = "Project Code",
-				Description = "Global project code for all worklogs (e.g., 000.GOR)",
+				Description = "Global project code for all worklogs (e.g., 000.ABC)",
 				Type = PluginConfigurationFieldType.Text,
 				IsRequired = true,
-				Placeholder = "000.GOR"
+				Placeholder = "000.ABC"
 			},
 			new()
 			{

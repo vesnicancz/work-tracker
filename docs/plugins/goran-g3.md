@@ -15,8 +15,8 @@ Plugin odesílá worklogy do interního systému **Goran G3** přes jeho MCP ser
 
 | Pole | Typ | Povinné | Default | Popis |
 |------|-----|---------|---------|-------|
-| `GoranBaseUrl` | `Url` | ✅ | — | Base URL Goran G3 MCP serveru, např. `https://moonfish-g3.goran.cz` |
-| `ProjectCode` | `Text` | ✅ | — | Kód projektu, na který se worklog účtuje (např. `000.GOR`) |
+| `GoranBaseUrl` | `Url` | ✅ | — | Base URL Goran G3 MCP serveru, např. `https://your-instance.goran.cz` |
+| `ProjectCode` | `Text` | ✅ | — | Kód projektu, na který se worklog účtuje (např. `000.ABC`) |
 | `ProjectPhaseCode` | `Text` | ❌ | — | Fáze projektu (volitelné — některé projekty fáze nemají) |
 | `Tags` | `Text` | ❌ | — | Čárkami oddělený seznam tagů |
 | `EntraClientId` | `Text` | ✅ | — | Client ID aplikace registrované v Entra |
@@ -70,7 +70,7 @@ Plugin předá nástroji tento dictionary (klíče **snake_case** podle MCP sch�
 
 ```json
 {
-  "project_code": "000.GOR",
+  "project_code": "000.ABC",
   "project_phase_code": "SP",
   "date": "2026-04-09",
   "start_time": "09:00",
@@ -157,8 +157,8 @@ Stejné jako [Office 365 Calendar](office365-calendar.md#odhlášení--reset-tok
 {
   "Plugins": {
     "gorang3.worklog": {
-      "GoranBaseUrl": "https://moonfish-g3.goran.cz",
-      "ProjectCode": "000.GOR",
+      "GoranBaseUrl": "https://your-instance.goran.cz",
+      "ProjectCode": "000.ABC",
       "EntraClientId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
       "EntraTenantId": "yyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy",
       "EntraScopes": "api://{goran-api-client-id}/Mcp.Access",

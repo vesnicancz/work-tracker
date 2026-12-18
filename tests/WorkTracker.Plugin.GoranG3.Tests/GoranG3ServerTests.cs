@@ -41,7 +41,7 @@ public sealed class GoranG3ServerTests : IAsyncDisposable
 	private static Dictionary<string, string> ConfigFor(string url) => new()
 	{
 		["GoranBaseUrl"] = url,
-		["ProjectCode"] = "000.GOR",
+		["ProjectCode"] = "000.ABC",
 		["EntraClientId"] = "00000000-0000-0000-0000-000000000000",
 		["EntraTenantId"] = "00000000-0000-0000-0000-000000000001",
 		["EntraScopes"] = "api://test/Mcp.Access"

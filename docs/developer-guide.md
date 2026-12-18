@@ -677,9 +677,33 @@ Do podepsaného bundlu se nesmí zapisovat, a plugin adresář se při startu za
 
 Do releasu jde bundle jako disk image `WorkTracker-{verze}-macos-arm64.dmg`, ne jako zip: po otevření ukáže okno s aplikací a zástupcem `Applications`, takže instalace je jedno přetažení, jak to uživatel na Macu čeká. Workflow nechá skript postavit bundle rovnou do `publish/dmg/`, přidá k němu symlink na `/Applications` a `hdiutil create -format UDZO` z té složky udělá svazek beze změny — symlinky a podpis bundlu přežijí. `hdiutil` na hostovaných runnerech občas selže s `Resource busy`, proto ho krok zkouší až třikrát.
 
-**Podpis je ad-hoc** (`codesign --sign -`). To je maximum bez placeného Apple účtu: aplikace se na Apple Silicon vůbec spustí a nehlásí „is damaged", ale **není to průchod Gatekeeperem** — stažený build pořád chce jedno ruční povolení: od macOS 15 v *Nastavení systému → Soukromí a zabezpečení → Přesto otevřít*, na starších *pravý klik → Otevřít*, kdekoli `xattr -dr com.apple.quarantine /Applications/WorkTracker.app`.
+**Podpis.** Bez secretů s certifikátem (fork) je podpis ad-hoc (`codesign --sign -`). Aplikace se na Apple Silicon spustí a nehlásí „is damaged", ale každý build má jinou identitu. Klíčenka si „Povolit vždy" váže právě na ni, takže po každé aktualizaci se aplikace zeptá na heslo jednou za každé uložené tajemství (tokeny pluginů, MSAL cache). Proto release podepisuje self‑signed certifikátem ze secretů: identita (bundle ID + otisk certifikátu) zůstává mezi buildy stejná a jednou udělený přístup platí i pro další verze. Ani jeden z podpisů **není průchod Gatekeeperem** — stažený build pořád chce jedno ruční povolení: od macOS 15 v *Nastavení systému → Soukromí a zabezpečení → Přesto otevřít*, na starších *pravý klik → Otevřít*, kdekoli `xattr -dr com.apple.quarantine /Applications/WorkTracker.app`.
 
-Přechod na skutečný podpis: naimportuj Developer ID certifikát do keychainu runneru a v kroku *Bundle and sign .app* předej skriptu `CODESIGN_IDENTITY` s jeho jménem přes `env:` (třeba ze secretu) — dnes tam workflow posílá jen `VERSION_TAG`. Skript pak sám přidá hardened runtime a `build/macos/entitlements.plist` (CoreCLR JIT potřebuje zapisovatelně‑spustitelnou paměť a single‑file host rozbaluje nepodepsané nativní knihovny). Zbývat bude už jen poslat archiv do `notarytool` a přilepit staple.
+Krok *Import the signing certificate* v `release.yml` naimportuje certifikát do dočasného keychainu runneru, self‑signed certifikátu na runneru nastaví důvěru pro podpis kódu (bez ní `codesign` řetěz nepostaví) a jméno identity předá skriptu v `CODESIGN_IDENTITY`. Self‑signed identitu skript podepíše bez hardened runtime a časového razítka, stejně jako ad‑hoc. Uživatelé certifikátu důvěřovat nemusí, Klíčenka porovnává jen otisk.
+
+**Vytvoření certifikátu** (jednou, na libovolném stroji s OpenSSL 3 a novějším; v Git Bash na Windows napřed `export MSYS_NO_PATHCONV=1`, jinak Git Bash přepíše `/CN=…` na cestu):
+
+```bash
+openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes \
+  -keyout key.pem -out cert.pem \
+  -subj "/CN=WorkTracker Code Signing" \
+  -addext "basicConstraints=critical,CA:false" \
+  -addext "keyUsage=critical,digitalSignature" \
+  -addext "extendedKeyUsage=critical,codeSigning"
+
+# 3DES a SHA-1 MAC, protože novější šifrování .p12 z OpenSSL 3 příkaz security na macOS nepřečte.
+openssl pkcs12 -export -inkey key.pem -in cert.pem -name "WorkTracker Code Signing" \
+  -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1 -out signing.p12
+
+gh secret set MACOS_CODESIGN_P12 < <(base64 -w0 signing.p12)   # na macOS: base64 -i signing.p12
+gh secret set MACOS_CODESIGN_P12_PASSWORD                        # heslo zadané při exportu
+```
+
+Pak `key.pem` a `cert.pem` smaž a `signing.p12` s heslem ulož bezpečně mimo repo (správce hesel). **Certifikát je potřeba držet stejný:** nový certifikát je pro Klíčenku nová aplikace a všichni uživatelé dostanou dotazy znovu. Platí deset let, `codesign` s prošlým certifikátem nepodepíše.
+
+Přechod z ad-hoc (i na jiný certifikát) se ptá ještě jednou za každou položku Klíčenky, další verze už ne. Jestli to funguje, ověříš na dvou po sobě jdoucích buildech (třeba dvou prerelease tazích): po prvním zvol u všech dotazů *Povolit vždy*, po druhém se už nesmí ptát. `codesign -dr - /Applications/WorkTracker.app` ukáže požadavek `certificate leaf = H"…"` místo `cdhash`.
+
+Přechod na Developer ID: dej do stejných secretů jeho `.p12`. Identitu `Developer ID Application: …` skript podepíše s hardened runtime a `build/macos/entitlements.plist` (CoreCLR JIT potřebuje zapisovatelně‑spustitelnou paměť a single‑file host rozbaluje nepodepsané nativní knihovny). Zbývat bude už jen poslat archiv do `notarytool` a přilepit staple. Identita se tím změní, takže i tehdy se Klíčenka zeptá jednou znovu.
 
 ---
 
