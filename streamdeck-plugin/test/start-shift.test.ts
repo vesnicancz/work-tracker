@@ -44,6 +44,33 @@ describe("StartShift", () => {
 		assert.equal(shift.minutes, 0);
 	});
 
+	it("is pending until the dial comes to rest and WorkTracker confirms the correction", async () => {
+		let confirm;
+		const shift = new StartShift((minutes) => new Promise((resolve) => { confirm = () => resolve(success); }), () => {}, DELAY_MS);
+		assert.equal(shift.isPending, false);
+
+		shift.add(-3, 60);
+		assert.equal(shift.isPending, true);
+
+		const flushed = shift.flush();
+		await new Promise((resolve) => setImmediate(resolve));
+		assert.equal(shift.isPending, true);
+
+		confirm();
+		await flushed;
+		assert.equal(shift.isPending, false);
+	});
+
+	it("is no longer pending when the dial is turned back to where it was and comes to rest", async () => {
+		const { shift } = createShift();
+
+		shift.add(-2, 60);
+		shift.add(2, 60);
+		await waitForDelay();
+
+		assert.equal(shift.isPending, false);
+	});
+
 	it("sends nothing when the dial is turned back to where it was", async () => {
 		const { shift, sent, settled } = createShift();
 

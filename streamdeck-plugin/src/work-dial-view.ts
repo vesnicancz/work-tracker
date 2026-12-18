@@ -20,18 +20,22 @@ export type WorkDialView = {
 };
 
 /**
- * What the work dial shows on its part of the touch strip.
+ * What the work dial shows on its part of the touch strip. While the start is being corrected, active
+ * work shows where it starts instead of how long it runs.
  */
-export function getWorkDialView(state: RemoteState | Disconnection, now: Date, startShiftMinutes: number = 0): WorkDialView {
+export function getWorkDialView(state: RemoteState | Disconnection, now: Date, startShiftMinutes: number = 0, showStart: boolean = false): WorkDialView {
 	if (typeof state === "string") {
 		const { text, color } = getDisconnectionText(state);
 		return { title: "WorkTracker", value: text, color };
 	}
 
 	if (state.activeWork !== null) {
+		const shiftMilliseconds = startShiftMinutes * MILLISECONDS_PER_MINUTE;
 		return {
 			title: getWorkLabel(state.activeWork),
-			value: formatElapsed(getElapsedMilliseconds(state.activeWork, now) - startShiftMinutes * MILLISECONDS_PER_MINUTE),
+			value: showStart
+				? `from ${formatTimeOfDay(Date.parse(state.activeWork.startedAt) + shiftMilliseconds)}`
+				: formatElapsed(getElapsedMilliseconds(state.activeWork, now) - shiftMilliseconds),
 			color: TRACKING_COLOR
 		};
 	}
@@ -94,7 +98,7 @@ function formatTimeRange(work: ScheduledWork): string {
 	return `${formatTimeOfDay(work.startTime)}–${formatTimeOfDay(work.endTime)}`;
 }
 
-function formatTimeOfDay(time: string): string {
+function formatTimeOfDay(time: string | number): string {
 	const date = new Date(time);
 	return [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
 }

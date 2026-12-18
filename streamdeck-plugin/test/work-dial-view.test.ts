@@ -64,6 +64,18 @@ describe("getWorkDialView", () => {
 		assert.equal(getWorkDialView(state, now, 5).value, "00:25:00");
 	});
 
+	it("shows where active work starts, with an unconfirmed correction, while the start is being corrected", () => {
+		const state = {
+			activeWork: { ticketId: "PROJ-1", description: null, startedAt: "2026-11-04T11:30:00+01:00" },
+			lastWork: null,
+			pomodoro
+		};
+
+		assert.deepEqual(getWorkDialView(state, now, 0, true), { title: "PROJ-1", value: "from 11:30", color: PALETTE.running });
+		assert.equal(getWorkDialView(state, now, -5, true).value, "from 11:25");
+		assert.equal(getWorkDialView(state, now, 45, true).value, "from 12:15");
+	});
+
 	it("falls back to the description for work without a ticket", () => {
 		const view = getWorkDialView({
 			activeWork: { ticketId: null, description: "Meeting", startedAt: "2026-11-04T11:30:00+01:00" },
