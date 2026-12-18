@@ -68,6 +68,9 @@ public sealed class RemoteControlHostTests : IDisposable
 	private static WorkEntry Entry(string? ticketId, DateTime start, string? description = null) =>
 		new WorkEntryBuilder().WithTicketId(ticketId).WithStartTime(start).WithDescription(description).Active().Build();
 
+	private static WorkEntry Finished(string? ticketId, DateTime start, string? description = null) =>
+		new WorkEntryBuilder().WithTicketId(ticketId).WithDescription(description).WithTimes(start, start.AddMinutes(30)).Build();
+
 	private static WorkEntry Scheduled(int id, DateTime start, DateTime end, string? description = "Standup") =>
 		new WorkEntryBuilder().WithId(id).WithTicketId(null).WithDescription(description).WithTimes(start, end).Build();
 
@@ -112,7 +115,7 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public async Task GetState_WhileIdle_OffersMostRecentWork()
 	{
-		SetRecentEntries(Entry("OLD-1", Now.AddDays(-2)), Entry("NEW-1", Now.AddHours(-1)), Entry("MID-1", Now.AddDays(-1)));
+		SetRecentEntries(Finished("OLD-1", Now.AddDays(-2)), Finished("NEW-1", Now.AddHours(-1)), Finished("MID-1", Now.AddDays(-1)));
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
@@ -124,7 +127,7 @@ public sealed class RemoteControlHostTests : IDisposable
 	public async Task GetState_WhileIdle_DoesNotOfferWorkOlderThanMaxAge()
 	{
 		// Same calendar day as the limit, but before it: the range query returns whole days
-		SetRecentEntries(Entry("OLD-1", Now - MaxAge - TimeSpan.FromHours(1)));
+		SetRecentEntries(Finished("OLD-1", Now - MaxAge - TimeSpan.FromHours(1)));
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
@@ -134,7 +137,7 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public async Task GetState_WhileIdle_OffersWorkExactlyAtMaxAge()
 	{
-		SetRecentEntries(Entry("EDGE-1", Now - MaxAge));
+		SetRecentEntries(Finished("EDGE-1", Now - MaxAge));
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
@@ -166,9 +169,34 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
+	public async Task GetState_DuringScheduledWork_OffersTheWorkFinishedBeforeIt()
+	{
+		var meeting = Scheduled(5, Now.AddMinutes(-15), Now.AddMinutes(15));
+		SetRecentEntries(Finished("PROJ-1", Now.AddHours(-2), "Coding"), meeting);
+		SetScheduledWork(meeting);
+
+		var state = await _host.GetStateAsync(MaxAge, TestToken);
+
+		state.LastWork!.TicketId.Should().Be("PROJ-1");
+	}
+
+	[Fact]
+	public async Task GetState_WhileIdle_OffersTheMostRecentlyFinishedWork()
+	{
+		// The long one started first but finished last, as the window orders it
+		SetRecentEntries(
+			new WorkEntryBuilder().WithTicketId("LONG-1").WithTimes(Now.AddHours(-4), Now.AddHours(-1)).Build(),
+			Finished("SHORT-1", Now.AddHours(-3)));
+
+		var state = await _host.GetStateAsync(MaxAge, TestToken);
+
+		state.LastWork!.TicketId.Should().Be("LONG-1");
+	}
+
+	[Fact]
 	public async Task GetState_DoesNotOfferWorkPlannedForLater()
 	{
-		SetRecentEntries(Entry("PROJ-1", Now.AddHours(-2), "Coding"), Scheduled(5, Now.AddHours(1), Now.AddHours(2)));
+		SetRecentEntries(Finished("PROJ-1", Now.AddHours(-2), "Coding"), Scheduled(5, Now.AddHours(1), Now.AddHours(2)));
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
@@ -324,7 +352,7 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public async Task ResumeLastWork_WithWorkOlderThanMaxAge_FailsWithoutStarting()
 	{
-		SetRecentEntries(Entry("OLD-1", Now - MaxAge - TimeSpan.FromHours(1)));
+		SetRecentEntries(Finished("OLD-1", Now - MaxAge - TimeSpan.FromHours(1)));
 
 		var result = await _host.ResumeLastWorkAsync(MaxAge, TestToken);
 
@@ -414,7 +442,23 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public async Task ResumeLastWork_StartsTicketAndDescriptionOfMostRecentEntry()
 	{
-		SetRecentEntries(Entry("PROJ-1", Now.AddHours(-1), "Coding"));
+		SetRecentEntries(Finished("PROJ-1", Now.AddHours(-1), "Coding"));
+		_worklogState
+			.Setup(s => s.StartTrackingAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success(Entry("PROJ-1", Now, "Coding")));
+
+		var result = await _host.ResumeLastWorkAsync(MaxAge, TestToken);
+
+		result.IsSuccess.Should().BeTrue();
+		_worklogState.Verify(s => s.StartTrackingAsync("PROJ-1", "Coding", It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task ResumeLastWork_DuringScheduledWork_ResumesTheWorkBeforeIt()
+	{
+		var meeting = Scheduled(5, Now.AddMinutes(-15), Now.AddMinutes(15));
+		SetRecentEntries(Finished("PROJ-1", Now.AddHours(-2), "Coding"), meeting);
+		SetScheduledWork(meeting);
 		_worklogState
 			.Setup(s => s.StartTrackingAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(Result.Success(Entry("PROJ-1", Now, "Coding")));
@@ -821,7 +865,7 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public async Task ResumeLastWork_ConfirmsOnce()
 	{
-		SetRecentEntries(Entry("PROJ-1", Now.AddHours(-1), "Coding"));
+		SetRecentEntries(Finished("PROJ-1", Now.AddHours(-1), "Coding"));
 		SetStartSucceeds();
 
 		await _host.ResumeLastWorkAsync(MaxAge, TestToken);

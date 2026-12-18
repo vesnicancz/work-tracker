@@ -30,7 +30,8 @@ public interface IRemoteControlHost
 	Task<PluginResult> StopWorkAsync(CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Starts tracking the most recent work again. Fails while work is being tracked.
+	/// Starts tracking the most recently finished work again, as the application's own offer to continue
+	/// does. Scheduled work in progress isn't resumed but ends now. Fails while work is being tracked.
 	/// </summary>
 	/// <param name="lastWorkMaxAge">How long ago the work may have started. Fails when there is no such work.</param>
 	/// <param name="cancellationToken">Cancellation token.</param>

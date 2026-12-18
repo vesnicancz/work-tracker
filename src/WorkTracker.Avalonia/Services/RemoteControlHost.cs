@@ -4,6 +4,7 @@ using WorkTracker.Application.DTOs;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Plugin.Abstractions;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
 
@@ -640,13 +641,16 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		return [.. await _workEntryService.GetWorkEntriesByDateRangeAsync(oldest, now, cancellationToken)];
 	}
 
+	/// <summary>
+	/// The work the window offers to continue, so that resuming does the same everywhere: the most recently
+	/// finished, never the scheduled work in progress. During a meeting that is the work before it.
+	/// </summary>
 	/// <remarks>
-	/// The range of the query covers whole days, so it can return entries from earlier on the oldest
-	/// day. Entries planned for later are not work to resume.
+	/// The range of the query covers whole days, so it can return entries from earlier on the oldest day.
 	/// </remarks>
-	private static WorkEntry? FindLastWork(IEnumerable<WorkEntry> entries, DateTime oldest, DateTime now)
+	private WorkEntry? FindLastWork(IEnumerable<WorkEntry> entries, DateTime oldest, DateTime now)
 	{
-		return entries.Where(e => e.StartTime >= oldest && e.StartTime <= now).MaxBy(e => e.StartTime);
+		return RecentWorkFilter.Select(entries.Where(e => e.StartTime >= oldest), _worklogStateService.CurrentWork, now).FirstOrDefault();
 	}
 
 	private RemoteScheduledWork? ToRemoteScheduledWork(WorkEntry? entry)

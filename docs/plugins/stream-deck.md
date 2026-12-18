@@ -127,7 +127,7 @@ Načítání návrhů běží mimo čtení příkazů, takže stisk ovladače na
 | `toggleWork` | | Zastaví běžící práci nebo ukončí probíhající záznam s pevným časem, jinak znovu spustí poslední práci |
 | `startWork` | `ticketId`, `description` | Spustí novou práci |
 | `stopWork` | | Zastaví práci, a když žádná neběží, ukončí teď probíhající záznam s pevným časem |
-| `resumeWork` | | Znovu spustí poslední práci. Selže, když se už nějaká sleduje |
+| `resumeWork` | | Znovu spustí poslední dokončenou práci. Probíhající záznam s pevným časem ukončí a obnoví práci před ním. Selže, když se už nějaká sleduje |
 | `shiftStart` | `minutes` | Posune začátek běžící práce, kolize s jiným záznamem skončí chybou |
 | `addWork` | `ticketId`, `description`, `startTime`, `endTime` | Vloží záznam s daným časem (`startTime` je povinný, bez `endTime` práce běží dál), běžící práce začatá před ním skončí na jeho začátku, každá jiná kolize skončí chybou |
 | `getSuggestions` | | Vrátí dnešní návrhy v poli `suggestions` odpovědi |
@@ -158,7 +158,7 @@ Neznámý příkaz vrátí chybu `Unknown command '…'`.
 }
 ```
 
-`scheduledWork` je záznam s pevným začátkem i koncem, jehož čas zahrnuje tuto chvíli. Během sledované práce je `null` a `lastWork` taky. `lastWork` nikdy není záznam naplánovaný na později. Pole `scheduledWork` přibylo bez zvýšení verze protokolu: starší klient ho ignoruje, a když ho starší WorkTracker nepošle, klient ho bere jako `null`.
+`scheduledWork` je záznam s pevným začátkem i koncem, jehož čas zahrnuje tuto chvíli. Během sledované práce je `null` a `lastWork` taky. `lastWork` je poslední dokončená práce, stejně jako u **Pokračovat** v okně, takže to nikdy není probíhající záznam s pevným časem ani záznam naplánovaný na později. Pole `scheduledWork` přibylo bez zvýšení verze protokolu: starší klient ho ignoruje, a když ho starší WorkTracker nepošle, klient ho bere jako `null`.
 
 `endedAt` u `activeWork` a `lastWork` říká, kdy práce skončila, u běžící práce je `null`. Přibylo také bez zvýšení verze, klient bez něj ukáže `Stopped` jako dřív.
 
