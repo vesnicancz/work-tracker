@@ -279,6 +279,19 @@ public sealed class McpPluginTests : IAsyncLifetime
 		tools.Single(t => t.Name == "preview_worklogs").Description.Should().Contain(expected);
 	}
 
+	[Theory]
+	[InlineData(false, "Only the user can change them or delete entries")]
+	[InlineData(true, "set_work_entry_times changes them")]
+	public async Task UpdateWorkEntry_SaysHowTimesChange(bool allowed, string expected)
+	{
+		await AttachAsync(allowDestructive: allowed);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Single(t => t.Name == "update_work_entry").Description.Should().Contain(expected);
+	}
+
 	[Fact]
 	public async Task Tools_RequireOnlyWhatHasNoDefault()
 	{
