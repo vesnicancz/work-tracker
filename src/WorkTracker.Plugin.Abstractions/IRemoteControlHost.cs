@@ -47,8 +47,9 @@ public interface IRemoteControlHost
 	/// Adds a work entry with a given time, as the application does for a suggestion with a time slot.
 	/// Work that is being tracked and overlaps it ends at its start. Fails rather than touching any other
 	/// entry: there is no way to ask the user about that here. Without an end, the new work keeps running.
+	/// Returns the new entry with its id.
 	/// </summary>
-	Task<PluginResult> AddWorkEntryAsync(string? ticketId, string? description, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWorkEntry>> AddWorkEntryAsync(string? ticketId, string? description, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Gets today's suggestions from all enabled suggestion plugins, in the order of the plugins. A plugin

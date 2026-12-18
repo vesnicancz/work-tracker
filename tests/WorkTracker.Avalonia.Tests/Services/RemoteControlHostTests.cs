@@ -543,17 +543,18 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
-	public async Task AddWorkEntry_WithoutOverlap_CreatesItWithTheGivenTimes()
+	public async Task AddWorkEntry_WithoutOverlap_CreatesItWithTheGivenTimesAndReturnsIt()
 	{
 		SetOverlapPlan();
 		_worklogState
 			.Setup(s => s.CreateWorkEntryAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
 			.Callback(() => _uiDispatcher.IsInside.Should().BeTrue())
-			.ReturnsAsync(Result.Success(Entry(null, Now)));
+			.ReturnsAsync(Result.Success(Scheduled(9, MeetingStart.DateTime, MeetingEnd.DateTime)));
 
 		var result = await _host.AddWorkEntryAsync(null, "Standup", MeetingStart, MeetingEnd, TestToken);
 
 		result.IsSuccess.Should().BeTrue();
+		result.Value.Should().Be(new RemoteWorkEntry(9, null, "Standup", MeetingStart, MeetingEnd));
 		_worklogState.Verify(s => s.CreateWorkEntryAsync(null, MeetingStart.DateTime, "Standup", MeetingEnd.DateTime, It.IsAny<CancellationToken>()), Times.Once);
 	}
 
