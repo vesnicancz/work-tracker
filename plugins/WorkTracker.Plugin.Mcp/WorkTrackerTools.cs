@@ -30,6 +30,9 @@ internal static class WorkTrackerTools
 		var submitting = allowWorklogSubmission
 			? "submit_worklogs submits them."
 			: "Only the user can submit them, in the application.";
+		var changingTimes = allowDestructiveChanges
+			? "The times don't change, set_work_entry_times changes them."
+			: "The times don't change. Only the user can change them or delete entries, in the application.";
 
 		List<McpServerTool> tools =
 		[
@@ -70,11 +73,11 @@ internal static class WorkTrackerTools
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) => await host.GetSuggestionsAsync(cancellationToken),
-				ReadOnly("get_suggestions", "Gets today's suggested work from the user's calendar and issue trackers. Calendar events have times. Lists the sources that failed.", openWorld: true)),
+				ReadOnly("get_suggestions", "Gets today's suggested work from the user's calendar and issue trackers. Calendar events have times and fit add_work_entry, issues fit start_work. Work already in the entries isn't left out, so check list_work_entries before adding an event. Lists the sources that failed.", openWorld: true)),
 
 			McpServerTool.Create(
 				() => host.GetFavorites(),
-				ReadOnly("get_favorites", "Gets the user's favorite work items, for start_work. With showAsTemplate the ticket and the description are only a starting point: ask the user what to change, such as the ticket number or the description, before starting it.")),
+				ReadOnly("get_favorites", "Gets the user's favorite work items, for start_work or add_work_entry. With showAsTemplate the ticket and the description are only a starting point: ask the user what to change, such as the ticket number or the description, before starting it.")),
 
 			McpServerTool.Create(
 				async (
@@ -84,7 +87,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.StartWorkAsync(ticketId, description, cancellationToken), "Work started.");
 				},
-				Writing("start_work", "Starts tracking new work from now. Ends the work being tracked and any scheduled work in progress. Needs a ticket, a description or both.")),
+				Writing("start_work", "Starts tracking new work from now. Ends the work being tracked and any scheduled work in progress (an entry with a fixed start and end, such as a meeting, covering this moment). Needs a ticket, a description or both.")),
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) =>
@@ -94,7 +97,7 @@ internal static class WorkTrackerTools
 					var hasWork = state.ActiveWork != null || state.ScheduledWork != null;
 					return ToToolResult(await host.StopWorkAsync(cancellationToken), hasWork ? "Work stopped." : "There was no work to stop.");
 				},
-				Writing("stop_work", "Stops the work being tracked. When nothing is, ends the scheduled work in progress now. Does nothing when there is neither.")),
+				Writing("stop_work", "Stops the work being tracked. When nothing is, ends the scheduled work in progress (an entry with a fixed start and end, such as a meeting, covering this moment) now. Does nothing when there is neither.")),
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) =>
@@ -105,7 +108,7 @@ internal static class WorkTrackerTools
 
 			McpServerTool.Create(
 				async (
-					[Description("The start, ISO 8601 with an offset. Today or earlier, later today only with an end.")] DateTimeOffset start,
+					[Description("The start, ISO 8601 with an offset. It may be later today only with an end, never on a later day.")] DateTimeOffset start,
 					[Description("The end, ISO 8601 with an offset. Without it the work keeps running.")] DateTimeOffset? end = null,
 					[Description("The ticket worked on, such as PROJ-123.")] string? ticketId = null,
 					[Description("What the work was about.")] string? description = null,
@@ -124,7 +127,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.UpdateWorkEntryTextAsync(id, ticketId, description, cancellationToken));
 				},
-				Writing("update_work_entry", "Replaces the ticket and the description of an entry and returns it. Pass the current value of what should stay, at least one must remain. The times don't change.", idempotent: true, destructive: true)),
+				Writing("update_work_entry", $"Replaces the ticket and the description of an entry and returns it. Pass the current value of what should stay, at least one must remain. {changingTimes}", idempotent: true, destructive: true)),
 
 			McpServerTool.Create(
 				() => host.GetWorklogProviders(),
@@ -134,12 +137,12 @@ internal static class WorkTrackerTools
 				async (
 					[Description("The day, or any day of the week, yyyy-MM-dd.")] DateOnly date,
 					[Description("The day itself or its whole week.")] RemoteWorkedTimePeriod period,
-					[Description("Timed sends each entry, Aggregated one worklog per day, ticket and description. Choose one the provider to submit to supports.")] SubmissionMode mode,
+					[Description("Timed sends each entry, Aggregated one worklog per day, ticket and description. Choose one that the provider from list_worklog_providers supports.")] SubmissionMode mode,
 					CancellationToken cancellationToken) =>
 				{
 					return ToToolResult(await host.PreviewWorklogsAsync(date, period, mode.ToWorklogSubmissionMode(), cancellationToken));
 				},
-				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. Doesn't show what was already submitted. {submitting}"))
+				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. Doesn't show what was already submitted, nor check the fields a provider requires. {submitting}"))
 		];
 
 		if (allowDestructiveChanges)
@@ -147,7 +150,7 @@ internal static class WorkTrackerTools
 			tools.Add(McpServerTool.Create(
 				async (
 					[Description("The id from list_work_entries.")] int id,
-					[Description("The new start, ISO 8601 with an offset. Today or earlier, later today only with an end.")] DateTimeOffset start,
+					[Description("The new start, ISO 8601 with an offset. It may be later today only with an end, never on a later day.")] DateTimeOffset start,
 					[Description("The new end, ISO 8601 with an offset. Leave it out only for the entry being tracked, which then keeps running.")] DateTimeOffset? end = null,
 					CancellationToken cancellationToken = default) =>
 				{
