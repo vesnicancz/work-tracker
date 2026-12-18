@@ -65,8 +65,9 @@ describe("getWorkDialView", () => {
 	});
 
 	it("shows where active work starts, with an unconfirmed correction, while the start is being corrected", () => {
+		// A local time, so that the expected text doesn't depend on the time zone of the machine
 		const state = {
-			activeWork: { ticketId: "PROJ-1", description: null, startedAt: "2026-11-04T11:30:00+01:00" },
+			activeWork: { ticketId: "PROJ-1", description: null, startedAt: new Date(2026, 10, 4, 11, 30).toISOString() },
 			lastWork: null,
 			pomodoro
 		};
