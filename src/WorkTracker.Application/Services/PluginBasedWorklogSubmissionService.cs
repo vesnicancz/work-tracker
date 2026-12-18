@@ -128,14 +128,16 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 
 	/// <summary>
 	/// The completed entries of the period as worklogs, one item per day. A preview and a submission of
-	/// the same period both start here, so what gets sent is what was shown.
+	/// the same period both start here, so what gets sent is what was shown. An entry whose end is its start,
+	/// work started and stopped within one minute, is left out: it counts no time, and a worklog would make
+	/// a minute of it.
 	/// </summary>
 	private async Task<List<WorklogSubmissionDto>> LoadDaysAsync(SubmissionPeriod period, CancellationToken cancellationToken)
 	{
 		var (start, end) = period.IsWeek ? _dateRangeService.GetWeekRange(period.Date) : (period.Date, period.Date);
 		var entries = await _workEntryService.GetWorkEntriesByDateRangeAsync(start, end, cancellationToken);
 		var completedByDate = entries
-			.Where(e => e.EndTime.HasValue)
+			.Where(e => e.EndTime is { } endTime && endTime > e.StartTime)
 			.GroupBy(e => e.StartTime.Date)
 			.ToDictionary(g => g.Key, g => g.Select(ToWorklogDto).ToList());
 

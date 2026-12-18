@@ -539,6 +539,24 @@ public class PluginBasedWorklogSubmissionServiceTests
 	}
 
 	[Fact]
+	public async Task PreviewDay_LeavesOutEntriesThatEndWhereTheyStart()
+	{
+		var date = new DateTime(2025, 1, 15);
+		var entries = new[]
+		{
+			CreateCompletedEntry(1, "PROJ-1", date.AddHours(9), date.AddHours(10)),
+			CreateCompletedEntry(2, "PROJ-2", date.AddHours(17).AddMinutes(35), date.AddHours(17).AddMinutes(35))
+		};
+		_mockWorkEntryService
+			.Setup(s => s.GetWorkEntriesByDateRangeAsync(date, date, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entries);
+
+		var result = (await _sut.PreviewAsync(SubmissionPeriod.Day(date), WorklogSubmissionMode.Aggregated, TestContext.Current.CancellationToken)).Single();
+
+		result.Worklogs.Should().ContainSingle().Which.TicketId.Should().Be("PROJ-1");
+	}
+
+	[Fact]
 	public async Task PreviewDay_EmptyDay_ReturnsEmptyList()
 	{
 		_mockWorkEntryService
