@@ -57,7 +57,7 @@
         <Setter Property="WindowDecorations" Value="None" />
     </Style>
 
-    <!-- A little more room under the line of today's time -->
+    <!-- A little more room under the bar of today's time -->
     <Style Selector="Border.card.trayCard">
         <Setter Property="Padding" Value="14,12,14,14" />
     </Style>

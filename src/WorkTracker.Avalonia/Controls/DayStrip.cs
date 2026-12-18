@@ -6,15 +6,15 @@ using WorkTracker.Avalonia.Helpers;
 namespace WorkTracker.Avalonia.Controls;
 
 /// <summary>
-/// The day at a glance, for where <see cref="DayTimeline"/> has no room: a thin line on the same axis with
+/// The day at a glance, for where <see cref="DayTimeline"/> has no room: a narrow bar on the same axis with
 /// the work done in the accent color, the running work in the success color, and a short mark where the
 /// daily target was or is expected to be reached. No hours, labels or project colors.
 /// </summary>
 public class DayStrip : Control
 {
-	private const double LineHeight = 2;
+	private const double BarHeight = 6;
 	private const double MarkWidth = 2;
-	private const double MarkHeight = 10;
+	private const double MarkHeight = 14;
 	private const double MarkOpacity = 0.55;
 	private const double SegmentGap = 2;
 	private const double MinSegmentWidth = 2;
@@ -67,11 +67,11 @@ public class DayStrip : Control
 	public override void Render(DrawingContext context)
 	{
 		var width = Bounds.Width;
-		var line = new Rect(0, (MarkHeight - LineHeight) / 2, width, LineHeight);
-		var radius = LineHeight / 2;
+		var bar = new Rect(0, (MarkHeight - BarHeight) / 2, width, BarHeight);
+		var radius = BarHeight / 2;
 		if (TrackBrush != null)
 		{
-			context.DrawRectangle(TrackBrush, null, line, radius, radius);
+			context.DrawRectangle(TrackBrush, null, bar, radius, radius);
 		}
 
 		var overview = Overview;
@@ -91,7 +91,8 @@ public class DayStrip : Control
 
 			// Entries that follow one another stay apart by a gap, but a short one keeps a visible sliver
 			var segmentWidth = Math.Max(segment.Length * width - SegmentGap, MinSegmentWidth);
-			context.DrawRectangle(brush, null, new Rect(segment.Start * width, line.Top, segmentWidth, LineHeight), radius, radius);
+			var segmentRadius = Math.Min(radius, segmentWidth / 2);
+			context.DrawRectangle(brush, null, new Rect(segment.Start * width, bar.Top, segmentWidth, BarHeight), segmentRadius, segmentRadius);
 		}
 
 		if (overview.Goal?.Position is { } goalPosition && GoalBrush != null)

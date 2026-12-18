@@ -33,7 +33,7 @@
         <Setter Property="Width" Value="340" />
         <Setter Property="WindowDecorations" Value="BorderOnly" />
     </Style>
-    <!-- Today's time and its line closer under the running work, in the smaller text of the panel -->
+    <!-- Today's time and its bar closer under the running work, in the smaller text of the panel -->
     <Style Selector="StackPanel.trayCardContent">
         <Setter Property="Spacing" Value="10" />
     </Style>
