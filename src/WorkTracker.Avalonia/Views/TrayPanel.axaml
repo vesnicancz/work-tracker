@@ -42,7 +42,7 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
-                        <!-- Today so far: the time worked, what is left of the target and the day on a line -->
+                        <!-- Today so far: the time worked, what is left of the target and the day on a bar -->
                         <StackPanel x:Name="RunningDay" Classes="trayDay"
                                     IsVisible="{Binding TodayOverview, Converter={x:Static ObjectConverters.IsNotNull}}"
                                     ToolTip.Tip="{Binding TodaySummary}">

@@ -281,7 +281,7 @@ Podle `Win-Settings-Keys.png` / `Win-Settings-Keys-Dark.png`. Akce, výchozí zk
 Podle `Win-Tray-Day.png` / `Win-Tray-Day-Dark.png` (běží práce) a `Win-Tray-Idle.png` / `Win-Tray-Idle-Dark.png` (nic neběží). Obsah, data, stavy a rozhodnutí viz F15 v [macos-redesign.md](macos-redesign.md); tady jen rozdíly.
 
 - Karta běžící práce se mění na sloupec: dosavadní řádek (čas, ticket, Zastavit), pod ním mezera 12 a časová osa. Odsazení karty 12/14/14 (dole o 2 víc). Flyout vyroste asi o 26 px.
-- Textový řádek 12 px, mezera k čárce 6. Tokeny `TimelineTrack`, `Accent`, `SuccessFill`, `OvertimeText` z Windows sady.
+- Textový řádek 12 px, mezera k pruhu 6. Tokeny `TimelineTrack`, `Accent`, `SuccessFill`, `OvertimeText` z Windows sady.
 
 ## Akceptační kritéria
 

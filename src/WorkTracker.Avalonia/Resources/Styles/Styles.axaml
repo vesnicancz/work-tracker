@@ -2385,7 +2385,7 @@
     <Style Selector="Border.card.trayCard">
         <Setter Property="Padding" Value="14,12" />
     </Style>
-    <!-- The card's own content above today's time and its line -->
+    <!-- The card's own content above today's time and its bar -->
     <Style Selector="StackPanel.trayCardContent">
         <Setter Property="Spacing" Value="12" />
     </Style>
