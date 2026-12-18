@@ -60,7 +60,7 @@ internal static class WorkTrackerTools
 			McpServerTool.Create(
 				async (
 					[Description("The day, or any day of the week, yyyy-MM-dd.")] DateOnly date,
-					[Description("The day itself or its whole week.")] RemoteWorkedTimePeriod period,
+					[Description("The day itself or its whole week, Monday to Sunday.")] RemoteWorkedTimePeriod period,
 					CancellationToken cancellationToken) =>
 				{
 					var summary = await host.GetWorkedTimeAsync(date, period, cancellationToken);
@@ -101,7 +101,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.ResumeLastWorkAsync(LastWorkMaxAge, cancellationToken), "Work resumed.");
 				},
-				Writing("resume_last_work", "Starts tracking the most recently finished work of the last 7 days again, as a new entry from now. Scheduled work in progress (an entry with a fixed start and end, such as a meeting, covering this moment) ends now and the work finished before it resumes. Fails while work is being tracked.")),
+				Writing("resume_last_work", "Starts tracking the most recently finished work of the last 7 days again, as a new entry from now. Scheduled work in progress (an entry with a fixed start and end, such as a meeting, covering this moment) ends now and the work finished before it resumes. Fails while work is being tracked, and when no work finished in the last 7 days.")),
 
 			McpServerTool.Create(
 				async (
@@ -118,19 +118,19 @@ internal static class WorkTrackerTools
 			CreateUpdateWorkEntry(host, allowDestructiveChanges),
 
 			McpServerTool.Create(
-				() => host.GetWorklogProviders(),
+				() => host.GetWorklogProviders().Select(WorklogProviderResult.From).ToList(),
 				ReadOnly("list_worklog_providers", $"Lists the systems worklogs can be submitted to, with the modes each supports and the fields it requires. A worklog without a required field is not sent and comes back as failed. {submitting}")),
 
 			McpServerTool.Create(
 				async (
 					[Description("The day, or any day of the week, yyyy-MM-dd.")] DateOnly date,
-					[Description("The day itself or its whole week.")] RemoteWorkedTimePeriod period,
+					[Description("The day itself or its whole week, Monday to Sunday.")] RemoteWorkedTimePeriod period,
 					[Description("Timed sends each entry, Aggregated one worklog per day, ticket and description. Choose one that the provider from list_worklog_providers supports.")] SubmissionMode mode,
 					CancellationToken cancellationToken) =>
 				{
 					return ToToolResult(await host.PreviewWorklogsAsync(date, period, mode.ToWorklogSubmissionMode(), cancellationToken));
 				},
-				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. Doesn't show what was already submitted, nor check the fields a provider requires. {submitting}"))
+				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. Includes work already submitted, without marking it, and doesn't check the fields a provider requires. {submitting}"))
 		];
 
 		if (allowDestructiveChanges)
@@ -150,7 +150,7 @@ internal static class WorkTrackerTools
 			tools.Add(McpServerTool.Create(
 				async (
 					[Description("The day, or any day of the week, yyyy-MM-dd.")] DateOnly date,
-					[Description("The day itself or its whole week.")] RemoteWorkedTimePeriod period,
+					[Description("The day itself or its whole week, Monday to Sunday.")] RemoteWorkedTimePeriod period,
 					[Description("A mode the provider supports, the same as in the preview.")] SubmissionMode mode,
 					[Description("The id from list_worklog_providers.")] string providerId,
 					CancellationToken cancellationToken) =>
@@ -277,6 +277,21 @@ internal static class WorkTrackerTools
 		int WorkedThisWeekMinutes,
 		int DailyTargetMinutes,
 		int WeeklyTargetMinutes);
+
+	/// <summary>
+	/// The modes and the fields as lists: a flags enum would come out as "Timed, Aggregated" or "None".
+	/// </summary>
+	internal sealed record WorklogProviderResult(string Id, string Name, IReadOnlyList<SubmissionMode> SupportedModes, IReadOnlyList<string> RequiredFields)
+	{
+		public static WorklogProviderResult From(RemoteWorklogProvider provider)
+		{
+			return new WorklogProviderResult(
+				provider.Id,
+				provider.Name,
+				[.. Enum.GetValues<SubmissionMode>().Where(mode => provider.SupportedModes.HasFlag(mode.ToWorklogSubmissionMode()))],
+				[.. Enum.GetValues<WorklogFields>().Where(field => field != WorklogFields.None && provider.RequiredFields.HasFlag(field)).Select(field => field.ToString())]);
+		}
+	}
 
 	internal sealed record WorkedTimeResult(DateOnly FirstDay, DateOnly LastDay, int WorkedMinutes, int TargetMinutes);
 }

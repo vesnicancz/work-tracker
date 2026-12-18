@@ -434,7 +434,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 		_host.Setup(h => h.GetWorklogProviders()).Returns([new RemoteWorklogProvider("goran", "Goran", WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated, WorklogFields.None)]);
 		await AttachAsync();
 
-		TextOf(await CallAsync("list_worklog_providers", [])).Should().Contain("Timed, Aggregated");
+		TextOf(await CallAsync("list_worklog_providers", [])).Should().Contain("\"supportedModes\":[\"Timed\",\"Aggregated\"]").And.Contain("\"requiredFields\":[]");
 	}
 
 	[Fact]
@@ -443,7 +443,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 		_host.Setup(h => h.GetWorklogProviders()).Returns([new RemoteWorklogProvider("tempo", "Tempo", WorklogSubmissionMode.Timed, WorklogFields.Ticket)]);
 		await AttachAsync();
 
-		TextOf(await CallAsync("list_worklog_providers", [])).Should().Contain("\"Ticket\"");
+		TextOf(await CallAsync("list_worklog_providers", [])).Should().Contain("\"supportedModes\":[\"Timed\"]").And.Contain("\"requiredFields\":[\"Ticket\"]");
 	}
 
 	[Fact]
