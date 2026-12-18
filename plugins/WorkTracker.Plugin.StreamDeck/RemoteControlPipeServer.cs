@@ -266,7 +266,7 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 		Commands.StopWork => host.StopWorkAsync(cancellationToken),
 		Commands.ResumeWork => host.ResumeLastWorkAsync(resumeWindow(), cancellationToken),
 		Commands.ShiftStart => host.ShiftActiveWorkStartAsync(TimeSpan.FromMinutes(request.Minutes ?? 0), cancellationToken),
-		Commands.AddWork when request.StartTime is { } startTime => host.AddWorkEntryAsync(request.TicketId, request.Description, startTime, request.EndTime, cancellationToken),
+		Commands.AddWork when request.StartTime is { } startTime => AddWorkAsync(request, startTime, cancellationToken),
 		Commands.AddWork => Task.FromResult(PluginResult.Failure("The start time is missing.", PluginErrorCategory.Validation)),
 		Commands.ShowNewWorkDialog => host.ShowNewWorkEntryDialogAsync(request.TicketId, request.Description, cancellationToken),
 		Commands.StartPomodoro => host.StartPomodoroAsync(cancellationToken),
@@ -274,6 +274,11 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 		Commands.SkipPomodoro => host.SkipPomodoroPhaseAsync(cancellationToken),
 		_ => Task.FromResult(PluginResult.Failure($"Unknown command '{request.Command}'.", PluginErrorCategory.Validation))
 	};
+
+	private async Task<PluginResult> AddWorkAsync(RemoteRequest request, DateTimeOffset startTime, CancellationToken cancellationToken)
+	{
+		return await host.AddWorkEntryAsync(request.TicketId, request.Description, startTime, request.EndTime, cancellationToken);
+	}
 
 	/// <summary>
 	/// Decided here rather than in the client, whose view of the state can be a moment behind: a press

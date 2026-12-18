@@ -114,9 +114,9 @@ internal static class WorkTrackerTools
 					[Description("What the work was about.")] string? description = null,
 					CancellationToken cancellationToken = default) =>
 				{
-					return ToToolResult(await host.AddWorkEntryAsync(ticketId, description, start, end, cancellationToken), "Entry added.");
+					return ToToolResult(await host.AddWorkEntryAsync(ticketId, description, start, end, cancellationToken));
 				},
-				Writing("add_work_entry", "Adds a work entry with a given time. Needs a ticket, a description or both. If work being tracked started before the start, it ends at the start and isn't resumed after this entry. Fails on any other overlap.")),
+				Writing("add_work_entry", "Adds a work entry with a given time and returns it with its id. Needs a ticket, a description or both. If work being tracked started before the start, it ends at the start and isn't resumed after this entry. Fails on any other overlap.")),
 
 			McpServerTool.Create(
 				async (

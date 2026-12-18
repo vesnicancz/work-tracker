@@ -363,17 +363,18 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
-	public async Task AddWorkEntry_PassesTheTimes()
+	public async Task AddWorkEntry_PassesTheTimesAndReturnsTheEntry()
 	{
 		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
 		_host
 			.Setup(h => h.AddWorkEntryAsync("PROJ-1", null, start, start.AddHours(1), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult.Success());
+			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, "PROJ-1", null, start, start.AddHours(1))));
 		await AttachAsync();
 
 		var result = await CallAsync("add_work_entry", new() { ["ticketId"] = "PROJ-1", ["start"] = "2026-11-04T09:00:00+01:00", ["end"] = "2026-11-04T10:00:00+01:00" });
 
 		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("\"id\":7");
 	}
 
 	[Fact]

@@ -162,7 +162,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			cancellationToken);
 	}
 
-	public Task<PluginResult> AddWorkEntryAsync(string? ticketId, string? description, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken)
+	public Task<PluginResult<RemoteWorkEntry>> AddWorkEntryAsync(string? ticketId, string? description, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken)
 	{
 		return RunAsync(
 			async () =>
@@ -171,18 +171,21 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 				DateTime? end = endTime == null ? null : ToLocalTime(endTime.Value);
 				if (CheckNotInFuture(start, end) is { } error)
 				{
-					return PluginResult.Failure(error, PluginErrorCategory.Validation);
+					return PluginResult<RemoteWorkEntry>.Failure(error, PluginErrorCategory.Validation);
 				}
 
 				var plan = await _worklogStateService.ComputeOverlapResolutionAsync(null, start, end, cancellationToken);
 				if (plan.HasAdjustments && !plan.IsOnlyClosingActiveEntry)
 				{
-					return PluginResult.Failure(_localization["RemoteEntryWouldChangeOthers"], PluginErrorCategory.Validation);
+					return PluginResult<RemoteWorkEntry>.Failure(_localization["RemoteEntryWouldChangeOthers"], PluginErrorCategory.Validation);
 				}
 
-				return plan.HasAdjustments
-					? ToPluginResult(await _worklogStateService.CreateWorkEntryWithResolutionAsync(ticketId, start, description, end, plan, cancellationToken))
-					: ToPluginResult(await _worklogStateService.CreateWorkEntryAsync(ticketId, start, description, end, cancellationToken));
+				var result = plan.HasAdjustments
+					? await _worklogStateService.CreateWorkEntryWithResolutionAsync(ticketId, start, description, end, plan, cancellationToken)
+					: await _worklogStateService.CreateWorkEntryAsync(ticketId, start, description, end, cancellationToken);
+				return result.IsSuccess
+					? PluginResult<RemoteWorkEntry>.Success(ToRemoteWorkEntry(result.Value!))
+					: PluginResult<RemoteWorkEntry>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
 			},
 			() => _localization.GetFormattedString("RemoteEntryAdded", DescribeWork(ticketId, description), DescribeTimeRange(startTime, endTime)),
 			cancellationToken);
