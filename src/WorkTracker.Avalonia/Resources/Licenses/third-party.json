@@ -199,13 +199,14 @@
 			"Microsoft.Extensions.Options",
 			"Microsoft.Extensions.Options.ConfigurationExtensions",
 			"Microsoft.Extensions.Primitives",
+			"Microsoft.Bcl.Cryptography",
 			"System.Diagnostics.EventLog",
 			"System.Security.Cryptography.ProtectedData"
 		]
 	},
 	{
 		"name": "Microsoft Authentication Library",
-		"version": "4.93.0",
+		"version": "4.94.0",
 		"license": "MIT",
 		"url": "https://github.com/AzureAD/microsoft-authentication-library-for-dotnet",
 		"copyright": "Copyright (c) Microsoft Corporation",
