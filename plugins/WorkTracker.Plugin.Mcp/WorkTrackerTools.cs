@@ -21,6 +21,11 @@ internal static class WorkTrackerTools
 	private static readonly TimeSpan LastWorkMaxAge = TimeSpan.FromDays(7);
 
 	/// <summary>
+	/// Keeps one call from filling the model's context: a year of entries is hundreds of them.
+	/// </summary>
+	private const int MaxEntryDays = 62;
+
+	/// <summary>
 	/// Enums by name, because a model can't tell what 0 and 1 stand for.
 	/// </summary>
 	private static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
@@ -54,8 +59,21 @@ internal static class WorkTrackerTools
 				async (
 					[Description("The first day, yyyy-MM-dd.")] DateOnly from,
 					[Description("The last day, yyyy-MM-dd, included.")] DateOnly to,
-					CancellationToken cancellationToken) => await host.GetWorkEntriesAsync(from, to, cancellationToken),
-				ReadOnly("list_work_entries", "Lists the work entries that start in the given days, in order of their start, with the ids for update_work_entry. An entry without an end is being tracked.")),
+					CancellationToken cancellationToken) =>
+				{
+					if (to < from)
+					{
+						return Text("The last day is before the first.", isError: true);
+					}
+
+					if (to.DayNumber - from.DayNumber + 1 > MaxEntryDays)
+					{
+						return Text($"At most {MaxEntryDays} days at a time. Ask for the rest in another call.", isError: true);
+					}
+
+					return Text(JsonSerializer.Serialize(await host.GetWorkEntriesAsync(from, to, cancellationToken), SerializerOptions), isError: false);
+				},
+				ReadOnly("list_work_entries", $"Lists the work entries that start in the given days, at most {MaxEntryDays} of them, in order of their start, with the ids for update_work_entry. An entry without an end is being tracked.")),
 
 			McpServerTool.Create(
 				async (
@@ -130,7 +148,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.PreviewWorklogsAsync(date, period, mode.ToWorklogSubmissionMode(), cancellationToken));
 				},
-				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. Includes work already submitted, without marking it, and doesn't check the fields a provider requires. {submitting}"))
+				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. In Aggregated mode the startTime of a worklog is the start of its first entry, not a real interval. Includes work already submitted, without marking it, and doesn't check the fields a provider requires. {submitting}"))
 		];
 
 		if (allowDestructiveChanges)

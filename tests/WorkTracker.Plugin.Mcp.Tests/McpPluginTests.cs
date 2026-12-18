@@ -349,6 +349,31 @@ public sealed class McpPluginTests : IAsyncLifetime
 		text.Should().Contain("\"workedMinutes\":200").And.Contain("\"targetMinutes\":480");
 	}
 
+	[Theory]
+	[InlineData("2026-11-04", "2026-11-02", "The last day is before the first")]
+	[InlineData("2026-01-01", "2026-03-04", "62 days")]
+	public async Task ListWorkEntries_RefusesAReversedOrTooLongRange(string from, string to, string expected)
+	{
+		await AttachAsync();
+
+		var result = await CallAsync("list_work_entries", new() { ["from"] = from, ["to"] = to });
+
+		result.IsError.Should().BeTrue();
+		TextOf(result).Should().Contain(expected);
+		_host.Verify(h => h.GetWorkEntriesAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task ListWorkEntries_TakesSixtyTwoDays()
+	{
+		_host.Setup(h => h.GetWorkEntriesAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+		await AttachAsync();
+
+		var result = await CallAsync("list_work_entries", new() { ["from"] = "2026-01-01", ["to"] = "2026-03-03" });
+
+		result.IsError.Should().NotBe(true);
+	}
+
 	[Fact]
 	public async Task ListWorkEntries_PassesTheDaysAndReturnsTheEntries()
 	{
@@ -417,7 +442,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 		_host
 			.Setup(h => h.GetStateAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(new RemoteControlState(
-				active ? new RemoteWorkItem("PROJ-1", null, now, null) : null,
+				active ? new RemoteWorkItem(1, "PROJ-1", null, now, null) : null,
 				scheduled ? new RemoteScheduledWork(null, "Meeting", now, now.AddHours(1)) : null,
 				null,
 				new RemoteWorkedTime(TimeSpan.Zero, TimeSpan.Zero, false, TimeSpan.FromHours(8), TimeSpan.FromHours(40)),
