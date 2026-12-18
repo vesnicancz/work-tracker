@@ -82,17 +82,20 @@ public class DayStrip : Control
 
 		var done = ThemeBrush.Find(this, "Accent");
 		var running = ThemeBrush.Find(this, "SuccessFill");
-		foreach (var segment in overview.Segments)
+		// Square blocks, which only the rounded ends of the bar round off
+		using (context.PushClip(new RoundedRect(bar, radius)))
 		{
-			if ((segment.IsRunning ? running : done) is not { } brush)
+			foreach (var segment in overview.Segments)
 			{
-				continue;
-			}
+				if ((segment.IsRunning ? running : done) is not { } brush)
+				{
+					continue;
+				}
 
-			// Entries that follow one another stay apart by a gap, but a short one keeps a visible sliver
-			var segmentWidth = Math.Max(segment.Length * width - SegmentGap, MinSegmentWidth);
-			var segmentRadius = Math.Min(radius, segmentWidth / 2);
-			context.DrawRectangle(brush, null, new Rect(segment.Start * width, bar.Top, segmentWidth, BarHeight), segmentRadius, segmentRadius);
+				// Entries that follow one another stay apart by a gap, but a short one keeps a visible sliver
+				var segmentWidth = Math.Max(segment.Length * width - SegmentGap, MinSegmentWidth);
+				context.FillRectangle(brush, new Rect(segment.Start * width, bar.Top, segmentWidth, BarHeight));
+			}
 		}
 
 		if (overview.Goal?.Position is { } goalPosition && GoalBrush != null)
