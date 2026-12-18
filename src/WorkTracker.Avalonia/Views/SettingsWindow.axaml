@@ -242,7 +242,7 @@
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
                                             <wt:Icon Symbol="keyboard" />
                                             <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize GlobalShortcut}" />
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize NewEntryShortcut}" />
                                                 <TextBlock Classes="settingDescription" Text="{Binding Description}" />
                                                 <TextBlock Classes="settingError" Text="{Binding Error}"
                                                            IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -251,7 +251,7 @@
                                                 <TextBlock Classes="shortcutKeys" Classes.recording="{Binding IsRecording}"
                                                            Text="{Binding Keys}" VerticalAlignment="Center" />
                                                 <Button Command="{Binding ChangeCommand}" Content="{markup:Localize Change}"
-                                                        AutomationProperties.Name="{markup:Localize GlobalShortcut}">
+                                                        AutomationProperties.Name="{markup:Localize NewEntryShortcut}">
                                                     <Button.IsVisible>
                                                         <MultiBinding Converter="{x:Static BoolConverters.And}">
                                                             <Binding Path="CanChange" />

@@ -1323,7 +1323,7 @@
   <data name="Change" xml:space="preserve">
     <value>Změnit</value>
   </data>
-  <data name="GlobalShortcut" xml:space="preserve">
+  <data name="NewEntryShortcut" xml:space="preserve">
     <value>Nový záznam odkudkoli</value>
   </data>
   <data name="PressShortcut" xml:space="preserve">
@@ -1332,10 +1332,10 @@
   <data name="NoShortcut" xml:space="preserve">
     <value>Žádná</value>
   </data>
-  <data name="GlobalShortcutDesc" xml:space="preserve">
+  <data name="NewEntryShortcutDesc" xml:space="preserve">
     <value>Otevře nový záznam, i když je WorkTracker na pozadí.</value>
   </data>
-  <data name="GlobalShortcutDescLinux" xml:space="preserve">
+  <data name="NewEntryShortcutDescLinux" xml:space="preserve">
     <value>Otevře nový záznam, i když je WorkTracker na pozadí. Klávesy přiřazuje desktop, změníš je v jeho nastavení zkratek.</value>
   </data>
   <data name="GlobalShortcutTaken" xml:space="preserve">

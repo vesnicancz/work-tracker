@@ -252,7 +252,7 @@ public class SettingsViewModelTests
 
 		vm.RecordingShortcut.Should().BeNull();
 		vm.NewEntryShortcut.Keys.Should().Be("NoShortcut");
-		vm.NewEntryShortcut.Description.Should().Be("GlobalShortcutDescLinux");
+		vm.NewEntryShortcut.Description.Should().Be("NewEntryShortcutDescLinux");
 		vm.ShowWindowShortcut.Description.Should().Be("ShowWindowShortcutDescLinux");
 		harness.Hotkeys.Verify(h => h.Unregister(), Times.Never);
 	}
@@ -263,7 +263,7 @@ public class SettingsViewModelTests
 		var vm = new Harness().CreateViewModel();
 
 		vm.ShowWindowShortcut.Description.Should().Be("ShowWindowShortcutDesc");
-		vm.NewEntryShortcut.Description.Should().Be("GlobalShortcutDesc");
+		vm.NewEntryShortcut.Description.Should().Be("NewEntryShortcutDesc");
 	}
 
 	#endregion

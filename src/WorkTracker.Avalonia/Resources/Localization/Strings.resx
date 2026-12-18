@@ -1323,7 +1323,7 @@
   <data name="Change" xml:space="preserve">
     <value>Change</value>
   </data>
-  <data name="GlobalShortcut" xml:space="preserve">
+  <data name="NewEntryShortcut" xml:space="preserve">
     <value>New entry from anywhere</value>
   </data>
   <data name="PressShortcut" xml:space="preserve">
@@ -1332,10 +1332,10 @@
   <data name="NoShortcut" xml:space="preserve">
     <value>None</value>
   </data>
-  <data name="GlobalShortcutDesc" xml:space="preserve">
+  <data name="NewEntryShortcutDesc" xml:space="preserve">
     <value>Opens a new entry even while WorkTracker is in the background.</value>
   </data>
-  <data name="GlobalShortcutDescLinux" xml:space="preserve">
+  <data name="NewEntryShortcutDescLinux" xml:space="preserve">
     <value>Opens a new entry even while WorkTracker is in the background. The desktop assigns the keys; change them in its shortcut settings.</value>
   </data>
   <data name="GlobalShortcutTaken" xml:space="preserve">

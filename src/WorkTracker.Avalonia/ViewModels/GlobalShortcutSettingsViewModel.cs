@@ -57,8 +57,8 @@ public sealed class GlobalShortcutSettingsViewModel : ViewModelBase
 	public string Description => _localization[(Action, _isRecording, CanChange) switch
 	{
 		(_, true, _) => "RecordShortcutHint",
-		(GlobalShortcutAction.NewWorkEntry, _, true) => "GlobalShortcutDesc",
-		(GlobalShortcutAction.NewWorkEntry, _, false) => "GlobalShortcutDescLinux",
+		(GlobalShortcutAction.NewWorkEntry, _, true) => "NewEntryShortcutDesc",
+		(GlobalShortcutAction.NewWorkEntry, _, false) => "NewEntryShortcutDescLinux",
 		(_, _, true) => "ShowWindowShortcutDesc",
 		_ => "ShowWindowShortcutDescLinux"
 	}];
