@@ -782,6 +782,20 @@ public class MainViewModelTests
 	});
 
 	[Fact]
+	public Task RefreshRecentWorkAsync_WithWorkRunning_PlacesTheEstimateOfTheTarget() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(Finished(1, LocalNow.AddHours(-4), LocalNow.AddHours(-1)));
+		harness.Entries.Add(new WorkEntryBuilder().WithId(2).WithTicketId("DEMO-2").WithStartTime(LocalNow.AddMinutes(-30)).Active().Build());
+		using var vm = harness.CreateViewModel();
+
+		await vm.RefreshRecentWorkAsync();
+
+		vm.TodayOverview!.Goal!.IsEstimate.Should().BeTrue();
+		vm.TodayOverview.Goal.Position.Should().NotBeNull();
+	});
+
+	[Fact]
 	public Task RefreshRecentWorkAsync_PastTheTarget_ShowsTheOvertime() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();
