@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Applied only when signing with a real Developer ID (see make-app-bundle.sh), because the
+  Applied only when signing with a Developer ID (see make-app-bundle.sh), because the
   hardened runtime that notarization requires would otherwise kill the app: the CoreCLR JIT
   needs writable-executable memory, and the single-file host extracts native libraries that
   carry no signature of their own.
