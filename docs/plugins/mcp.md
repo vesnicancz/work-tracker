@@ -21,7 +21,7 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 | `get_worked_time` | Odpracovaný čas za den nebo týden a cíl toho období |
 | `get_suggestions` | Dnešní návrhy ze zapnutých pluginů, sdílené s dialogem návrhů včetně cache |
 | `get_favorites` | Oblíbené položky |
-| `start_work`, `stop_work`, `resume_last_work` | Spuštění, zastavení a navázání na poslední práci. Navázat jde, jen když se nic nesleduje |
+| `start_work`, `stop_work`, `resume_last_work` | Spuštění, zastavení a navázání na poslední dokončenou práci jako **Pokračovat** v okně. Navázat jde, jen když se nic nesleduje. Probíhající záznam s pevným časem navázání ukončí a obnoví práci před ním |
 | `add_work_entry` | Přidá záznam s časem, nejpozději na dnešek. Záznam, který začíná později dnes, musí mít konec. Běžící práci, která začala dřív a překrývá se s ním, ukončí na jeho začátku. Při jiném překryvu selže |
 | `update_work_entry` | Nahradí ticket a popis záznamu, časy nemění. Vynechaná hodnota se smaže |
 | `set_work_entry_times` | Nastaví začátek a konec záznamu, ticket a popis nemění. Platí stejná pravidla jako u `add_work_entry`. Konec jde vynechat jen u běžící práce, která pak běží dál. Jen se zapnutým **Allow destructive changes** |

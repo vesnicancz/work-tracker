@@ -48,7 +48,7 @@ internal static class WorkTrackerTools
 						ToMinutes(worked.DailyTarget),
 						ToMinutes(worked.WeeklyTarget));
 				},
-				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week, with the user's targets for them. When nothing is tracked, also the scheduled work in progress and the most recent work of the last 7 days. Scheduled work is an entry with a fixed start and end, such as a meeting, whose time covers this moment.")),
+				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week, with the user's targets for them. When nothing is tracked, also the scheduled work in progress and the most recently finished work of the last 7 days. Scheduled work is an entry with a fixed start and end, such as a meeting, whose time covers this moment.")),
 
 			McpServerTool.Create(
 				async (
@@ -101,7 +101,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.ResumeLastWorkAsync(LastWorkMaxAge, cancellationToken), "Work resumed.");
 				},
-				Writing("resume_last_work", "Starts tracking the most recent work of the last 7 days again, as a new entry from now. Scheduled work in progress counts as the most recent and ends now. Fails while work is being tracked.")),
+				Writing("resume_last_work", "Starts tracking the most recently finished work of the last 7 days again, as a new entry from now. Scheduled work in progress (an entry with a fixed start and end, such as a meeting, covering this moment) ends now and the work finished before it resumes. Fails while work is being tracked.")),
 
 			McpServerTool.Create(
 				async (

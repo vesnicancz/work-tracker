@@ -9,7 +9,7 @@ namespace WorkTracker.Plugin.Abstractions;
 /// while work is being tracked and when there is no such entry.
 /// </param>
 /// <param name="LastWork">
-/// The most recent work, offered for resuming. <c>null</c> while work is being tracked and when there
+/// The most recently finished work, offered for resuming. <c>null</c> while work is being tracked and when there
 /// is none within the age limit the plugin asked for.
 /// </param>
 /// <param name="WorkedTime">The time worked today and this week.</param>
