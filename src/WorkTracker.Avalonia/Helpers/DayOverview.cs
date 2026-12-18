@@ -10,6 +10,7 @@ public sealed record DayOverviewCategory(string? Project, TimeSpan Duration, int
 
 /// <param name="Start">Where the segment begins, as a fraction of the axis.</param>
 /// <param name="Length">How much of the axis it covers, as a fraction.</param>
+/// <param name="IsRunning">Whether its work runs now: tracked, or under way with a fixed end, such as a meeting.</param>
 /// <param name="IsOvertime">Whether it was worked past the moment the daily target was reached. An entry that
 /// crosses that moment, or the current one, is split there.</param>
 public sealed record DayOverviewSegment(double Start, double Length, int CategoryIndex, bool IsRunning, bool IsOvertime);
@@ -22,8 +23,8 @@ public sealed record DayOverviewHour(int Hour, double Position);
 /// </summary>
 /// <param name="Worked">The time worked that day so far: <see cref="DayOverview.Total"/> without the parts of the
 /// entries still ahead of now.</param>
-/// <param name="ReachedAt">When the time worked reached the target. While it has not, the estimate for running
-/// work today: now plus <see cref="Remaining"/>, unless that falls on the next day. Otherwise <c>null</c>.</param>
+/// <param name="ReachedAt">When the time worked reached the target. While it has not, the estimate for work running
+/// today, tracked or under way like a meeting: now plus <see cref="Remaining"/>, unless that falls on the next day. Otherwise <c>null</c>.</param>
 /// <param name="Position">Where <paramref name="ReachedAt"/> lies on the axis, as a fraction; the axis widens to hold it.</param>
 /// <param name="IsOpen">Whether work can still be added to the day: it is today, or one of its entries still runs.</param>
 public sealed record DayGoal(TimeSpan Target, TimeSpan Worked, DateTime? ReachedAt, double? Position, bool IsOpen)
@@ -185,7 +186,7 @@ public sealed record DayOverview(
 				(from - axisStart).TotalSeconds / axisLength,
 				(to - from).TotalSeconds / axisLength,
 				index,
-				item.Entry.IsActive,
+				item.IsRunningAt(now),
 				isOvertime);
 		}
 
@@ -229,7 +230,7 @@ public sealed record DayOverview(
 		else
 		{
 			var estimate = now + (target - workedTime);
-			reachedAt = isToday && items.Any(item => item.Entry.IsActive) && estimate < dayEnd ? estimate : null;
+			reachedAt = isToday && items.Any(item => item.IsRunningAt(now)) && estimate < dayEnd ? estimate : null;
 		}
 
 		return new DayGoal(target, workedTime, reachedAt, null, isToday || items.Any(item => item.Entry.IsActive));
@@ -281,5 +282,11 @@ public sealed record DayOverview(
 
 	private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
 
-	private sealed record Item(WorkEntry Entry, string? Project, DateTime Start, DateTime End);
+	private sealed record Item(WorkEntry Entry, string? Project, DateTime Start, DateTime End)
+	{
+		/// <summary>
+		/// Work runs while its entry is tracked, or while one with a fixed end, such as a meeting, is under way.
+		/// </summary>
+		public bool IsRunningAt(DateTime now) => Entry.IsActive || (Start <= now && End > now);
+	}
 }

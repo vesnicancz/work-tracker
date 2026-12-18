@@ -250,6 +250,19 @@ public class DayOverviewTests
 	}
 
 	[Fact]
+	public void Build_MeetingUnderWayBeforeTheTarget_RunsAndEstimatesWhenTheTargetIsReached()
+	{
+		var overview = DayOverview.Build(
+			[Entry("A-1", At(9), At(13)), Entry("B-1", At(14), At(15))], Day, At(14, 30), TimelineRange.Default, TimeSpan.FromHours(8));
+
+		var goal = overview.Goal!;
+		goal.IsEstimate.Should().BeTrue();
+		goal.ReachedAt.Should().Be(At(18));
+		goal.Position.Should().NotBeNull();
+		overview.Segments.Select(s => s.IsRunning).Should().Equal([false, true], "the meeting under way runs, all of it");
+	}
+
+	[Fact]
 	public void Build_TargetReachedExactly_HasNoOvertime()
 	{
 		var overview = DayOverview.Build([Entry("A-1", At(9), At(13)), Entry("B-1", At(13), At(17))], Day, At(20), TimelineRange.Default, TimeSpan.FromHours(8));
