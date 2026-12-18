@@ -11,10 +11,12 @@
 #
 # Signing is ad-hoc unless CODESIGN_IDENTITY names a real identity. Ad-hoc is what an account-less
 # setup can produce: it makes the app launchable on Apple Silicon, but it is not a Gatekeeper pass,
-# so a downloaded build still needs one right-click > Open. Going further means a paid Developer ID
-# — export it into the runner keychain, set CODESIGN_IDENTITY to it (this script then signs with
-# the hardened runtime and entitlements.plist, as notarization requires), and submit the archive
-# to notarytool afterwards.
+# so a downloaded build still needs one right-click > Open. A self-signed certificate is not a
+# Gatekeeper pass either, but its identity is stable, so the Keychain stops asking again after
+# every update. Going further means a paid Developer ID — export it into the runner keychain, set
+# CODESIGN_IDENTITY to it (an identity named "Developer ID Application: …" gets the hardened
+# runtime and entitlements.plist, as notarization requires), and submit the archive to notarytool
+# afterwards.
 
 set -euo pipefail
 
@@ -95,13 +97,21 @@ plutil -lint "$app_path/Contents/Info.plist" >/dev/null
 identity=${CODESIGN_IDENTITY:-}
 identity=${identity:--}
 sign_args=(--force --sign "$identity")
-if [[ $identity == "-" ]]; then
-	echo "Signing ad-hoc"
-	# No timestamp server is involved in an ad-hoc signature, and asking for one just fails.
-	sign_args+=(--timestamp=none)
-else
-	echo "Signing with identity: $identity"
+if [[ $identity == "Developer ID Application:"* ]]; then
+	echo "Signing with Developer ID: $identity"
 	sign_args+=(--timestamp --options runtime --entitlements "$entitlements")
+else
+	# Ad-hoc, or a self-signed certificate. A self-signed one is not for notarization: what it buys
+	# is an identity that stays the same from one build to the next, so the Keychain keeps the
+	# access a user granted with "Always Allow" across updates, where an ad-hoc build is a new app
+	# every time. Without notarization neither needs the hardened runtime or a timestamp, and an
+	# ad-hoc signature cannot be timestamped at all.
+	if [[ $identity == "-" ]]; then
+		echo "Signing ad-hoc"
+	else
+		echo "Signing with self-signed identity: $identity"
+	fi
+	sign_args+=(--timestamp=none)
 fi
 
 # Nested Mach-O files are signed before the bundle enclosing them. --deep would cover them in one

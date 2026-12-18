@@ -48,12 +48,14 @@ Na stránce [Releases](https://github.com/vesnicancz/work-tracker/releases/lates
 
 1. Stáhni `WorkTracker-{verze}-macos-arm64.dmg` a otevři ho.
 2. V okně, které se objeví, přetáhni **WorkTracker** na zástupce **Applications**. Pak můžeš disk vysunout a `.dmg` smazat.
-3. Při prvním spuštění tě zastaví Gatekeeper — build je podepsaný jen ad-hoc, ne certifikátem Apple Developer ID. Povol ho jednou:
+3. Při prvním spuštění tě zastaví Gatekeeper — build není podepsaný certifikátem Apple Developer ID. Povol ho jednou:
    - **macOS 15 (Sequoia) a novější:** spusť WorkTracker, v dialogu „WorkTracker nebyl otevřen“ klikni na **Hotovo**. Pak otevři **Nastavení systému → Soukromí a zabezpečení**, sjeď dolů k hlášce o WorkTrackeru, klikni na **Přesto otevřít** a potvrď heslem. Pravý klik → Otevřít tu už nefunguje, Apple tuhle zkratku v macOS 15 zrušil.
    - **macOS 14 a starší:** ve Finderu na aplikaci klikni pravým tlačítkem → **Otevřít** a v dialogu znovu **Otevřít**.
    - **Z Terminálu (kterákoli verze):** `xattr -dr com.apple.quarantine /Applications/WorkTracker.app`
 
    Potom už aplikace startuje normálně. Každá nově stažená verze ale potřebuje povolení znovu.
+
+   Jakmile máš v pluginech uložené tokeny, zeptá se macOS při prvním spuštění na heslo ke Klíčence, jednou za každý z nich. Zvol **Povolit vždy**: další verze jsou podepsané stejným certifikátem, takže se ptát znovu nebudou.
 4. Pluginy rozbal do `~/Library/Application Support/WorkTracker/plugins/` — do podepsaného bundlu `WorkTracker.app` se nezapisuje.
 
 Balíčky jsou framework‑dependent (není zahrnutý .NET runtime). Je potřeba mít nainstalovaný **.NET 10 Runtime**.
