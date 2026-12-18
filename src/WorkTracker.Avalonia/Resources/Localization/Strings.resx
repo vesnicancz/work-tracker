@@ -1344,4 +1344,22 @@
   <data name="GlobalShortcutNotAllowed" xml:space="preserve">
     <value>Use at least two modifier keys with a letter, a digit or F1–F12.</value>
   </data>
+  <data name="GlobalShortcutInUse" xml:space="preserve">
+    <value>Another WorkTracker shortcut has these keys, choose others.</value>
+  </data>
+  <data name="ShowWindowShortcut" xml:space="preserve">
+    <value>Show the window from anywhere</value>
+  </data>
+  <data name="ShowWindowShortcutDesc" xml:space="preserve">
+    <value>Shows the main window even while WorkTracker is hidden in the background.</value>
+  </data>
+  <data name="ShowWindowShortcutDescLinux" xml:space="preserve">
+    <value>Shows the main window even while WorkTracker is hidden in the background. The desktop assigns the keys; change them in its shortcut settings.</value>
+  </data>
+  <data name="RecordShortcutHint" xml:space="preserve">
+    <value>Esc keeps the shortcut, Backspace removes it.</value>
+  </data>
+  <data name="RecordShortcutHint_MacOS" xml:space="preserve">
+    <value>Esc keeps the shortcut, ⌫ removes it.</value>
+  </data>
 </root>

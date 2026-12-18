@@ -379,7 +379,7 @@ Dvojklik na řádek otevře dialog editace záznamu.
 | Odeslat worklogy | `Ctrl+Shift+S` | `⇧⌘S` |
 | Nastavení | `Ctrl+,` | `⌘,` |
 
-**Globální zkratka:** `Ctrl+Shift+W` pro vytvoření nového work itemu, i když je aplikace na pozadí. Na Windows a macOS ji změníš v Nastavení → Obecné, řádek **Nový záznam odkudkoli**. Na Linuxu ji registruje desktop, viz [Globální zkratka na Linuxu](#globální-zkratka-na-linuxu). Na macOS je to **Control**+Shift+W, viz [Globální zkratka na macOS](#globální-zkratka-na-macos).
+**Globální zkratky:** fungují, i když je aplikace na pozadí nebo schovaná v oznamovací oblasti či menu baru. `Ctrl+Shift+W` vytvoří nový work item. Druhá zkratka ukáže hlavní okno; ve výchozím stavu žádné klávesy nemá, nastavíš si je v Nastavení. Na Windows a macOS je změníš v Nastavení → Obecné, řádky **Nový záznam odkudkoli** a **Zobrazit okno odkudkoli**. Na Linuxu je registruje desktop, viz [Globální zkratka na Linuxu](#globální-zkratka-na-linuxu). Na macOS je to **Control**+Shift+W, viz [Globální zkratka na macOS](#globální-zkratka-na-macos).
 
 ### Globální zkratka na macOS
 
@@ -395,7 +395,7 @@ Na Windows si zkratku registruje aplikace sama. Na Linuxu to nejde — pod Wayla
 
 Praktické důsledky:
 
-- **Zkratka se objeví v nastavení desktopu** a dá se tam přebindovat nebo úplně zrušit. Na KDE Plasma je to *Systémová nastavení → Klávesové zkratky*, pod položkou WorkTracker. `Ctrl+Shift+W` je jen návrh; když ji má něco jiného zabrané, desktop může přiřadit jinou nebo žádnou.
+- **Zkratky se objeví v nastavení desktopu** a dají se tam přebindovat nebo úplně zrušit. Na KDE Plasma je to *Systémová nastavení → Klávesové zkratky*, pod položkou WorkTracker. `Ctrl+Shift+W` pro nový záznam je jen návrh; když ji má něco jiného zabrané, desktop může přiřadit jinou nebo žádnou. **Otevřít WorkTracker** žádné klávesy nenavrhuje, přiřadíš si je tam. Kdo měl zkratku nového záznamu z dřívější verze, uvidí po aktualizaci dialog desktopu jednou znovu, kvůli nové zkratce.
 - **GNOME se před zaregistrováním zeptá** potvrzovacím dialogem. Dokud na něj neodpovíš, zkratka nefunguje — zbytek aplikace ale jede normálně.
 - **Potřebuješ desktop, který portál umí.** KDE Plasma a GNOME 46+ ano; na wlroots kompozitorech je potřeba `xdg-desktop-portal-wlr` nebo `-hyprland`. Na desktopu bez podpory se do logu zapíše důvod a aplikace běží dál bez zkratky.
 - **Funguje i na X11**, protože portál řeší obě session. Vlastní X11 implementace (`XGrabKey`) v aplikaci není.
@@ -422,7 +422,8 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 - **Časová osa dne** — dva rozbalovací seznamy s celými hodinami, od kdy do kdy ukazuje osa v [přehledu dne](#hlavní-okno) vždy; výchozí 8:00–18:00. Začátek jde od 0:00 do 23:00, konec od 1:00 do 24:00 a mezi nimi zůstane aspoň hodina: když zvolíš začátek za koncem (nebo konec před začátkem), druhý se posune. Záznamy mimo rozsah osu dál roztáhnou.
 - **Spustit po přihlášení** — zaregistruje aplikaci do autostartu (Windows, Linux i macOS).
 - **Spustit minimalizovaný** (na macOS **Spustit jen v menu baru**) — okno se při startu neobjeví, aplikace jede rovnou do oznamovací oblasti.
-- **Nový záznam odkudkoli** — [globální zkratka](#hlavní-okno), výchozí `Ctrl+Shift+W` (na macOS `⌃⇧W`). Tlačítkem **Změnit** začne aplikace čekat na klávesy („Stiskni zkratku…“), dokud nestiskneš aspoň dvě modifikační klávesy s písmenem, číslicí nebo F1–F12; `Esc` nebo **Zrušit** nechá zkratku, jaká byla. Když klávesy používá jiná aplikace, ukáže se červeně „Zkratku používá jiná aplikace, zvol jinou.“ a zůstane předchozí zkratka. Na Linuxu řádek jen ukazuje, co přiřadil desktop; změníš to v jeho nastavení zkratek.
+- **Nový záznam odkudkoli** — [globální zkratka](#hlavní-okno), výchozí `Ctrl+Shift+W` (na macOS `⌃⇧W`). Tlačítkem **Změnit** začne aplikace čekat na klávesy („Stiskni zkratku…“), dokud nestiskneš aspoň dvě modifikační klávesy s písmenem, číslicí nebo F1–F12; `Esc` nebo **Zrušit** nechá zkratku, jaká byla, a samotný `Backspace` (na macOS `⌫`) ji odebere. Když klávesy používá jiná aplikace, ukáže se červeně „Zkratku používá jiná aplikace, zvol jinou.“ a zůstane předchozí zkratka. Když je má druhá globální zkratka WorkTrackeru, ukáže se „Tyhle klávesy už má jiná zkratka WorkTrackeru, zvol jiné.“ a aplikace čeká dál. Na Linuxu řádek jen ukazuje, co přiřadil desktop; změníš to v jeho nastavení zkratek.
+- **Zobrazit okno odkudkoli** — globální zkratka, která ukáže hlavní okno a dá ho do popředí, i když je schované v oznamovací oblasti nebo v menu baru. Ve výchozím stavu je bez kláves („Žádná“); nastavuje a odebírá se stejně jako **Nový záznam odkudkoli**.
 - **Akce z externích ovladačů** — přepínač je vidět jen se zapnutým pluginem externího ovladače. Výchozí zapnuto; potvrzuje akce spuštěné ze zařízení, jako je Stream Deck, nebo AI asistentem přes MCP. Chyby se zobrazují i při vypnutí. Viz [Notifikace](#notifikace).
 - **Režim aplikace** — **Použít nastavení systému** (výchozí, přepíná se se systémem bez restartu), **Světlý** nebo **Tmavý**. Na macOS se řádek jmenuje **Vzhled** a je to segmentový přepínač **Automaticky / Světlý / Tmavý**.
 - **Barva zvýraznění** — **Použít nastavení systému** (barva nastavená v operačním systému) nebo jedna z pevných barev. Na macOS jako řada barevných teček.
@@ -743,7 +744,7 @@ Na macOS ikona v menu baru žádné menu nemá, všechno je v panelu.
 1. **Zastavit DEMO-151 · 1:25** (jen když práce běží) — ukončí aktivní záznam, nebo probíhající schůzku teď, třeba když skončila dřív. Text říká ticket a dosavadní čas (bez ticketu „Zastavit práci · 1:25“) a čas se mění i v otevřeném menu. Když nic neběží, položka v menu není.
 2. **Nový záznam…** — otevře [dialog vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu). Na Windows je u něj vidět globální zkratka, jak je nastavená.
 3. **Otevřít rychlý panel** (jen Windows) — otevře flyout, i když levý klik otevírá okno.
-4. **Otevřít WorkTracker** — vynutí zobrazení hlavního okna (na Linuxu totéž jako levý klik, když je okno skryté).
+4. **Otevřít WorkTracker** — vynutí zobrazení hlavního okna (na Linuxu totéž jako levý klik, když je okno skryté). Na Windows je u něj vidět globální zkratka **Zobrazit okno odkudkoli**, pokud ji máš nastavenou.
 5. **Oblíbené položky** (oddělené čarou, jen když nějaké máš) — položky z **Nastavení → Oblíbené**:
    - ⭐ **Hvězda** — přímá akce, klik rovnou spustí tracking se zadaným ticketem a popisem.
    - ✎ **Ikona úpravy a tři tečky za názvem** — **šablona** (přepínač „Zobrazit jako šablonu“ v nastavení). Klik otevře dialog vytvoření záznamu s předvyplněnými hodnotami, abys je mohl/a upravit, než práci spustíš.

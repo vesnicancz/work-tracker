@@ -144,22 +144,39 @@ public class TrayMenuTests
 	{
 		var menu = Create(DesignPlatform.Windows);
 
-		menu.ShowGlobalShortcut("Ctrl+Alt+K");
-		((NativeMenuItem)menu.Menu.Items[0]).Gesture.Should().Be(new KeyGesture(Key.K, KeyModifiers.Control | KeyModifiers.Alt));
+		menu.ShowGlobalShortcut(GlobalShortcutAction.NewWorkEntry, "Ctrl+Alt+K");
+		Item(menu, "TrayNewEntry").Gesture.Should().Be(new KeyGesture(Key.K, KeyModifiers.Control | KeyModifiers.Alt));
+		Item(menu, "OpenWorkTracker").Gesture.Should().BeNull("showing the window has no shortcut");
 
-		menu.ShowGlobalShortcut(null);
-		((NativeMenuItem)menu.Menu.Items[0]).Gesture.Should().BeNull("no shortcut is registered");
+		menu.ShowGlobalShortcut(GlobalShortcutAction.NewWorkEntry, null);
+		Item(menu, "TrayNewEntry").Gesture.Should().BeNull("no shortcut is registered");
 	});
+
+	[Fact]
+	public Task Windows_ShowsTheShortcutOfTheWindow() => UiThread.Dispatch(() =>
+	{
+		var menu = Create(DesignPlatform.Windows);
+
+		menu.ShowGlobalShortcut(GlobalShortcutAction.ShowMainWindow, "Ctrl+Alt+O");
+
+		Item(menu, "OpenWorkTracker").Gesture.Should().Be(new KeyGesture(Key.O, KeyModifiers.Control | KeyModifiers.Alt));
+		Item(menu, "TrayNewEntry").Gesture.Should().BeNull();
+	});
+
+	private static NativeMenuItem Item(TrayMenu menu, string header)
+		=> menu.Menu.Items.OfType<NativeMenuItem>().Single(item => item.Header == header);
 
 	[Fact]
 	public Task Linux_HasNoPanel_AndNoShortcut() => UiThread.Dispatch(() =>
 	{
 		var menu = Create(DesignPlatform.Linux);
 
-		menu.ShowGlobalShortcut("Ctrl+Shift+W");
+		menu.ShowGlobalShortcut(GlobalShortcutAction.NewWorkEntry, "Ctrl+Shift+W");
+		menu.ShowGlobalShortcut(GlobalShortcutAction.ShowMainWindow, "Ctrl+Alt+O");
 
 		Headers(menu.Menu).Should().NotContain("TrayOpenPanel");
-		((NativeMenuItem)menu.Menu.Items[0]).Gesture.Should().BeNull("the desktop may bind the global shortcut to another key");
+		Item(menu, "TrayNewEntry").Gesture.Should().BeNull("the desktop may bind the global shortcut to another key");
+		Item(menu, "OpenWorkTracker").Gesture.Should().BeNull();
 	});
 
 	[Theory]

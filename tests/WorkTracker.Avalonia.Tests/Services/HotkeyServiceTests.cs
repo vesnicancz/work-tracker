@@ -1,4 +1,7 @@
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Tests.Services;
@@ -25,5 +28,40 @@ public class HotkeyServiceTests
 	public void NewWorkEntryShortcutId_IsStable()
 	{
 		HotkeyService.NewWorkEntryShortcutId.Should().Be("new-work-entry");
+	}
+
+	[Fact]
+	public void ShortcutIds_AreStable()
+	{
+		HotkeyService.ShortcutId(GlobalShortcutAction.NewWorkEntry).Should().Be("new-work-entry");
+		HotkeyService.ShortcutId(GlobalShortcutAction.ShowMainWindow).Should().Be("show-main-window");
+	}
+
+	/// <summary>
+	/// Keys another action has are refused before anything is registered. On Linux the desktop
+	/// assigns the keys, and nothing is changed here.
+	/// </summary>
+	[Fact]
+	public void TryChange_KeysOfTheOtherAction_AreInUse()
+	{
+		Assert.SkipWhen(OperatingSystem.IsLinux(), "On Linux the desktop assigns the keys");
+		var settings = new ApplicationSettings();
+		settings.GlobalShortcuts[nameof(GlobalShortcutAction.ShowMainWindow)] = "Ctrl+Alt+K";
+		using var service = Create(settings);
+
+		service.TryChange(GlobalShortcutAction.NewWorkEntry, "Ctrl+Alt+K").Should().Be(GlobalShortcutChange.InUse);
+		service.TryChange(GlobalShortcutAction.ShowMainWindow, "Ctrl+Shift+W").Should().Be(GlobalShortcutChange.InUse);
+	}
+
+	private static HotkeyService Create(ApplicationSettings settings)
+	{
+		var settingsService = new Mock<ISettingsService>();
+		settingsService.SetupGet(s => s.Settings).Returns(settings);
+		return new HotkeyService(
+			NullLogger<HotkeyService>.Instance,
+			Mock.Of<ILocalizationService>(),
+			Mock.Of<IDesktopIntegrationService>(),
+			Mock.Of<IMainWindowAccessor>(),
+			settingsService.Object);
 	}
 }

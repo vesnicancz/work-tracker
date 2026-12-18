@@ -4,7 +4,7 @@ using WorkTracker.Avalonia.Services.MacOS;
 namespace WorkTracker.Avalonia.Services;
 
 /// <summary>
-/// The outcome of choosing other keys for the global shortcut.
+/// The outcome of choosing other keys for a global shortcut.
 /// </summary>
 public enum GlobalShortcutChange
 {
@@ -14,7 +14,10 @@ public enum GlobalShortcutChange
 	NotAllowed,
 
 	/// <summary>The system refused the keys, mostly because another application has them.</summary>
-	Taken
+	Taken,
+
+	/// <summary>Another global shortcut of this application has the keys.</summary>
+	InUse
 }
 
 /// <summary>

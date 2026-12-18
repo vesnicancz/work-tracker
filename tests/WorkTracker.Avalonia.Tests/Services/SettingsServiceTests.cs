@@ -549,6 +549,68 @@ public class SettingsServiceTests : IDisposable
 
 	#endregion
 
+	#region Global shortcuts
+
+	[Fact]
+	public void Constructor_FileFromBeforeTheShortcutsByAction_KeepsTheKeysOfANewEntry()
+	{
+		WriteRawSettingsFile("""{"GlobalShortcut": "Ctrl+Alt+K"}""");
+
+		var settings = CreateSut().Settings;
+
+		settings.GlobalShortcutKeys(GlobalShortcutAction.NewWorkEntry).Should().Be("Ctrl+Alt+K");
+		settings.GlobalShortcutKeys(GlobalShortcutAction.ShowMainWindow).Should().BeNull();
+	}
+
+	[Fact]
+	public void Constructor_NoShortcutsStored_HasTheDefaults()
+	{
+		WriteRawSettingsFile("""{"StartMinimized": true}""");
+
+		var settings = CreateSut().Settings;
+
+		settings.GlobalShortcutKeys(GlobalShortcutAction.NewWorkEntry).Should().Be(ApplicationSettings.DefaultNewWorkEntryShortcut);
+		settings.GlobalShortcutKeys(GlobalShortcutAction.ShowMainWindow).Should().BeNull();
+	}
+
+	[Fact]
+	public void Constructor_ShortcutsByAction_WinOverTheOldKey()
+	{
+		WriteRawSettingsFile("""{"GlobalShortcut": "Ctrl+Alt+K", "GlobalShortcuts": {"NewWorkEntry": null}}""");
+
+		CreateSut().Settings.GlobalShortcutKeys(GlobalShortcutAction.NewWorkEntry).Should().BeNull("the user took the keys away");
+	}
+
+	/// <summary>
+	/// A file from a later version may name an action this one doesn't know; the rest still reads.
+	/// </summary>
+	[Fact]
+	public void Constructor_ShortcutOfAnUnknownAction_KeepsTheOtherSettings()
+	{
+		WriteRawSettingsFile("""{"StartMinimized": true, "GlobalShortcuts": {"ToggleWork": "Ctrl+Alt+T", "ShowMainWindow": "Ctrl+Alt+O"}}""");
+
+		var settings = CreateSut().Settings;
+
+		settings.StartMinimized.Should().BeTrue();
+		settings.GlobalShortcutKeys(GlobalShortcutAction.ShowMainWindow).Should().Be("Ctrl+Alt+O");
+	}
+
+	[Fact]
+	public async Task UpdateSettingsAsync_WritesTheShortcutsByActionAndNoLongerTheOldKey()
+	{
+		WriteRawSettingsFile("""{"GlobalShortcut": "Ctrl+Alt+K"}""");
+		var sut = CreateSut();
+
+		await sut.UpdateSettingsAsync(_ => { }, TestContext.Current.CancellationToken);
+
+		var json = await File.ReadAllTextAsync(Path.Combine(_settingsDir, "settings.json"), TestContext.Current.CancellationToken);
+		json.Should().Contain("\"GlobalShortcuts\"");
+		json.Should().NotContain("\"GlobalShortcut\"");
+		CreateSut().Settings.GlobalShortcutKeys(GlobalShortcutAction.NewWorkEntry).Should().Be("Ctrl+Alt+K");
+	}
+
+	#endregion
+
 	#region Plugin state preservation
 
 	private static ApplicationSettings SettingsWithPlugins(params (string Id, string Token, bool Enabled)[] plugins)

@@ -81,7 +81,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 			{
 				_flyout = new TrayFlyoutWindow { DataContext = _viewModel };
 				_flyout.TrayContent.ActionRequested += OnFlyoutActionRequested;
-				_flyout.TrayContent.ShowGlobalShortcut(Hotkeys.ShortcutText);
+				_flyout.TrayContent.ShowGlobalShortcut(Hotkeys.ShortcutText(GlobalShortcutAction.NewWorkEntry));
 			}
 
 			return _flyout;
@@ -218,7 +218,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	protected abstract void DisposeIcon();
 
 	/// <summary>
-	/// Shows the keys of the global shortcut where the icon's menu has them.
+	/// Shows the keys of the global shortcuts where the icon's menu has them.
 	/// </summary>
 	protected virtual void ShowGlobalShortcut()
 	{
@@ -226,7 +226,7 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 
 	private void OnShortcutChanged(object? sender, EventArgs e)
 	{
-		_flyout?.TrayContent.ShowGlobalShortcut(Hotkeys.ShortcutText);
+		_flyout?.TrayContent.ShowGlobalShortcut(Hotkeys.ShortcutText(GlobalShortcutAction.NewWorkEntry));
 		ShowGlobalShortcut();
 	}
 

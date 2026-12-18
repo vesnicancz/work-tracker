@@ -1344,4 +1344,22 @@
   <data name="GlobalShortcutNotAllowed" xml:space="preserve">
     <value>Použij aspoň dvě modifikační klávesy s písmenem, číslicí nebo F1–F12.</value>
   </data>
+  <data name="GlobalShortcutInUse" xml:space="preserve">
+    <value>Tyhle klávesy už má jiná zkratka WorkTrackeru, zvol jiné.</value>
+  </data>
+  <data name="ShowWindowShortcut" xml:space="preserve">
+    <value>Zobrazit okno odkudkoli</value>
+  </data>
+  <data name="ShowWindowShortcutDesc" xml:space="preserve">
+    <value>Ukáže hlavní okno, i když je WorkTracker skrytý na pozadí.</value>
+  </data>
+  <data name="ShowWindowShortcutDescLinux" xml:space="preserve">
+    <value>Ukáže hlavní okno, i když je WorkTracker skrytý na pozadí. Klávesy přiřazuje desktop, změníš je v jeho nastavení zkratek.</value>
+  </data>
+  <data name="RecordShortcutHint" xml:space="preserve">
+    <value>Esc zkratku ponechá, Backspace ji odebere.</value>
+  </data>
+  <data name="RecordShortcutHint_MacOS" xml:space="preserve">
+    <value>Esc zkratku ponechá, ⌫ ji odebere.</value>
+  </data>
 </root>

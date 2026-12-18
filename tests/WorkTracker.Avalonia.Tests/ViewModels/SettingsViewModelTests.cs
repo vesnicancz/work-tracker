@@ -44,7 +44,7 @@ public class SettingsViewModelTests
 				.ReturnsAsync([]);
 			Localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
 			Hotkeys.SetupGet(h => h.CanChange).Returns(true);
-			Hotkeys.SetupGet(h => h.ShortcutText).Returns("Ctrl+Shift+W");
+			Hotkeys.Setup(h => h.ShortcutText(It.IsAny<GlobalShortcutAction>())).Returns("Ctrl+Shift+W");
 			Localization.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
 				.Returns((string key, object[] args) => $"{key}: {string.Join(", ", args)}");
 		}
@@ -103,63 +103,89 @@ public class SettingsViewModelTests
 		return new PluginSettingsEntry(plugin.Object, isEnabled, new Dictionary<string, string>());
 	}
 
-	#region Global shortcut
+	#region Global shortcuts
 
 	[Fact]
-	public void ChangeGlobalShortcut_ReleasesTheShortcutAndWaitsForKeys()
+	public void ChangeGlobalShortcut_ReleasesTheShortcutsAndWaitsForKeys()
 	{
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
 
-		vm.ChangeGlobalShortcutCommand.Execute(null);
+		vm.NewEntryShortcut.ChangeCommand.Execute(null);
 
-		vm.IsRecordingGlobalShortcut.Should().BeTrue();
-		vm.GlobalShortcut.Should().Be("PressShortcut");
+		vm.NewEntryShortcut.IsRecording.Should().BeTrue();
+		vm.NewEntryShortcut.Keys.Should().Be("PressShortcut");
+		vm.NewEntryShortcut.Description.Should().Be("RecordShortcutHint");
+		vm.RecordingShortcut.Should().BeSameAs(vm.NewEntryShortcut);
 		harness.Hotkeys.Verify(h => h.Unregister(), Times.Once);
 	}
 
 	[Fact]
-	public void RecordGlobalShortcut_KeysRegistered_StoresThem()
+	public void RecordGlobalShortcut_KeysRegistered_StoresThemForTheirAction()
 	{
 		var harness = new Harness();
-		harness.Hotkeys.Setup(h => h.TryChange("Ctrl+Alt+K")).Returns(GlobalShortcutChange.Changed);
 		var vm = harness.CreateViewModel();
-		vm.ChangeGlobalShortcutCommand.Execute(null);
+		harness.Hotkeys.Setup(h => h.TryChange(GlobalShortcutAction.ShowMainWindow, "Ctrl+Alt+K")).Returns(GlobalShortcutChange.Changed);
 
-		vm.RecordGlobalShortcut("Ctrl+Alt+K");
+		vm.ShowWindowShortcut.ChangeCommand.Execute(null);
 
-		vm.IsRecordingGlobalShortcut.Should().BeFalse();
-		vm.GlobalShortcutError.Should().BeNull();
-		harness.TheStoredChange().GlobalShortcut.Should().Be("Ctrl+Alt+K");
+		vm.ShowWindowShortcut.Record("Ctrl+Alt+K");
+
+		vm.ShowWindowShortcut.IsRecording.Should().BeFalse();
+		vm.ShowWindowShortcut.Error.Should().BeNull();
+		var stored = harness.TheStoredChange();
+		stored.GlobalShortcutKeys(GlobalShortcutAction.ShowMainWindow).Should().Be("Ctrl+Alt+K");
+		stored.GlobalShortcutKeys(GlobalShortcutAction.NewWorkEntry).Should().Be(ApplicationSettings.DefaultNewWorkEntryShortcut);
+	}
+
+	[Fact]
+	public void RecordGlobalShortcut_None_StoresThatTheActionHasNoKeys()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+		harness.Hotkeys.Setup(h => h.TryChange(GlobalShortcutAction.NewWorkEntry, null)).Returns(GlobalShortcutChange.Changed);
+
+		vm.NewEntryShortcut.ChangeCommand.Execute(null);
+
+		vm.NewEntryShortcut.Record(null);
+
+		vm.NewEntryShortcut.IsRecording.Should().BeFalse();
+		var stored = harness.TheStoredChange();
+		stored.GlobalShortcuts.Should().ContainKey(nameof(GlobalShortcutAction.NewWorkEntry)).WhoseValue.Should().BeNull();
+		stored.GlobalShortcutKeys(GlobalShortcutAction.NewWorkEntry).Should().BeNull("the user took the default keys away");
 	}
 
 	[Fact]
 	public void RecordGlobalShortcut_KeysTaken_SaysSoAndStoresNothing()
 	{
 		var harness = new Harness();
-		harness.Hotkeys.Setup(h => h.TryChange(It.IsAny<string>())).Returns(GlobalShortcutChange.Taken);
 		var vm = harness.CreateViewModel();
-		vm.ChangeGlobalShortcutCommand.Execute(null);
+		harness.Hotkeys.Setup(h => h.TryChange(It.IsAny<GlobalShortcutAction>(), It.IsAny<string?>())).Returns(GlobalShortcutChange.Taken);
 
-		vm.RecordGlobalShortcut("Ctrl+Alt+K");
+		vm.NewEntryShortcut.ChangeCommand.Execute(null);
 
-		vm.IsRecordingGlobalShortcut.Should().BeFalse();
-		vm.GlobalShortcutError.Should().Be("GlobalShortcutTaken");
+		vm.NewEntryShortcut.Record("Ctrl+Alt+K");
+
+		vm.NewEntryShortcut.IsRecording.Should().BeFalse();
+		vm.NewEntryShortcut.Error.Should().Be("GlobalShortcutTaken");
 		harness.Changes.Should().BeEmpty();
 	}
 
-	[Fact]
-	public void RecordGlobalShortcut_KeysNotAllowed_KeepsWaiting()
+	[Theory]
+	[InlineData(GlobalShortcutChange.NotAllowed, "GlobalShortcutNotAllowed")]
+	[InlineData(GlobalShortcutChange.InUse, "GlobalShortcutInUse")]
+	public void RecordGlobalShortcut_KeysRefused_KeepsWaiting(GlobalShortcutChange change, string error)
 	{
 		var harness = new Harness();
-		harness.Hotkeys.Setup(h => h.TryChange(It.IsAny<string>())).Returns(GlobalShortcutChange.NotAllowed);
 		var vm = harness.CreateViewModel();
-		vm.ChangeGlobalShortcutCommand.Execute(null);
+		harness.Hotkeys.Setup(h => h.TryChange(It.IsAny<GlobalShortcutAction>(), It.IsAny<string?>())).Returns(change);
 
-		vm.RecordGlobalShortcut("Ctrl+K");
+		vm.ShowWindowShortcut.ChangeCommand.Execute(null);
 
-		vm.IsRecordingGlobalShortcut.Should().BeTrue();
-		vm.GlobalShortcutError.Should().Be("GlobalShortcutNotAllowed");
+		vm.ShowWindowShortcut.Record("Ctrl+K");
+
+		vm.ShowWindowShortcut.IsRecording.Should().BeTrue();
+		vm.ShowWindowShortcut.Error.Should().Be(error);
 		harness.Changes.Should().BeEmpty();
 	}
 
@@ -168,13 +194,36 @@ public class SettingsViewModelTests
 	{
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
-		vm.ChangeGlobalShortcutCommand.Execute(null);
+		vm.NewEntryShortcut.ChangeCommand.Execute(null);
 
-		vm.CancelGlobalShortcutCommand.Execute(null);
+		vm.NewEntryShortcut.CancelCommand.Execute(null);
 
-		vm.IsRecordingGlobalShortcut.Should().BeFalse();
-		vm.GlobalShortcut.Should().Be("Ctrl+Shift+W");
+		vm.NewEntryShortcut.IsRecording.Should().BeFalse();
+		vm.NewEntryShortcut.Keys.Should().Be("Ctrl+Shift+W");
+		vm.RecordingShortcut.Should().BeNull();
 		harness.Hotkeys.Verify(h => h.Register(), Times.Once);
+	}
+
+	/// <summary>
+	/// The first one registers the shortcuts again before the second releases them, or the second
+	/// would wait for keys while the shortcuts still do what they do.
+	/// </summary>
+	[Fact]
+	public void ChangeGlobalShortcut_WhileAnotherWaits_TheOtherGivesUpFirst()
+	{
+		var harness = new Harness();
+		var calls = new List<string>();
+		harness.Hotkeys.Setup(h => h.Register()).Callback(() => calls.Add("Register"));
+		harness.Hotkeys.Setup(h => h.Unregister()).Callback(() => calls.Add("Unregister"));
+		var vm = harness.CreateViewModel();
+		vm.NewEntryShortcut.ChangeCommand.Execute(null);
+
+		vm.ShowWindowShortcut.ChangeCommand.Execute(null);
+
+		vm.NewEntryShortcut.IsRecording.Should().BeFalse();
+		vm.ShowWindowShortcut.IsRecording.Should().BeTrue();
+		vm.RecordingShortcut.Should().BeSameAs(vm.ShowWindowShortcut);
+		calls.Should().Equal("Unregister", "Register", "Unregister");
 	}
 
 	[Fact]
@@ -182,27 +231,39 @@ public class SettingsViewModelTests
 	{
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
-		vm.ChangeGlobalShortcutCommand.Execute(null);
+		vm.ShowWindowShortcut.ChangeCommand.Execute(null);
 
 		vm.OnWindowClosed();
 
+		vm.ShowWindowShortcut.IsRecording.Should().BeFalse();
 		harness.Hotkeys.Verify(h => h.Register(), Times.Once);
 	}
 
 	[Fact]
-	public void GlobalShortcut_TheDesktopAssignsIt_CannotBeChanged()
+	public void GlobalShortcuts_TheDesktopAssignsThem_CannotBeChanged()
 	{
 		var harness = new Harness();
 		harness.Hotkeys.SetupGet(h => h.CanChange).Returns(false);
-		harness.Hotkeys.SetupGet(h => h.ShortcutText).Returns((string?)null);
+		harness.Hotkeys.Setup(h => h.ShortcutText(It.IsAny<GlobalShortcutAction>())).Returns((string?)null);
 		var vm = harness.CreateViewModel();
 
-		vm.ChangeGlobalShortcutCommand.Execute(null);
+		vm.NewEntryShortcut.ChangeCommand.Execute(null);
+		vm.ShowWindowShortcut.ChangeCommand.Execute(null);
 
-		vm.IsRecordingGlobalShortcut.Should().BeFalse();
-		vm.GlobalShortcut.Should().Be("NoShortcut");
-		vm.GlobalShortcutDescription.Should().Be("GlobalShortcutDescLinux");
+		vm.RecordingShortcut.Should().BeNull();
+		vm.NewEntryShortcut.Keys.Should().Be("NoShortcut");
+		vm.NewEntryShortcut.Description.Should().Be("GlobalShortcutDescLinux");
+		vm.ShowWindowShortcut.Description.Should().Be("ShowWindowShortcutDescLinux");
 		harness.Hotkeys.Verify(h => h.Unregister(), Times.Never);
+	}
+
+	[Fact]
+	public void ShowWindowShortcut_SaysWhatItDoes()
+	{
+		var vm = new Harness().CreateViewModel();
+
+		vm.ShowWindowShortcut.Description.Should().Be("ShowWindowShortcutDesc");
+		vm.NewEntryShortcut.Description.Should().Be("GlobalShortcutDesc");
 	}
 
 	#endregion
