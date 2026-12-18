@@ -71,17 +71,11 @@ public interface IRemoteControlHost
 	Task<IReadOnlyList<RemoteWorkEntry>> GetWorkEntriesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Replaces the ticket and the description of an entry, null clears it. The times stay as they are.
-	/// Fails when neither would be left.
-	/// </summary>
-	Task<PluginResult<RemoteWorkEntry>> UpdateWorkEntryTextAsync(int id, string? ticketId, string? description, CancellationToken cancellationToken);
-
-	/// <summary>
-	/// Sets the start and the end of an entry, keeping its ticket and description. Only the entry being tracked
-	/// can be left without an end, and it keeps running. The rules of <see cref="AddWorkEntryAsync"/> apply:
+	/// Changes what <paramref name="changes"/> gives and returns the entry. Fails when neither a ticket nor a
+	/// description would be left. When the times change, the rules of <see cref="AddWorkEntryAsync"/> apply:
 	/// today or earlier, and no change to other entries except ending the work being tracked that started before it.
 	/// </summary>
-	Task<PluginResult<RemoteWorkEntry>> SetWorkEntryTimesAsync(int id, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWorkEntry>> UpdateWorkEntryAsync(int id, RemoteWorkEntryChanges changes, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Deletes an entry, the one being tracked included.

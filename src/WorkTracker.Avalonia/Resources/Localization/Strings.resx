@@ -831,9 +831,6 @@
   <data name="RemoteEntryDeleted" xml:space="preserve">
     <value>Entry deleted: {0}</value>
   </data>
-  <data name="RemoteEndRequired" xml:space="preserve">
-    <value>A finished entry needs an end.</value>
-  </data>
   <data name="RemoteTimesWouldChangeOthers" xml:space="preserve">
     <value>The new times would change other entries. Change them in the application.</value>
   </data>

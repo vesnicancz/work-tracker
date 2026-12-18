@@ -8,6 +8,19 @@ namespace WorkTracker.Plugin.Abstractions;
 public sealed record RemoteWorkEntry(int Id, string? TicketId, string? Description, DateTimeOffset StartTime, DateTimeOffset? EndTime);
 
 /// <summary>
+/// What to change in a work entry. A <c>null</c> value stays as it is.
+/// </summary>
+/// <param name="TicketId">The new ticket. An empty or blank one removes it.</param>
+/// <param name="Description">The new description. An empty or blank one removes it.</param>
+/// <param name="StartTime">The new start.</param>
+/// <param name="EndTime">The new end. Without it the end stays, so the work being tracked keeps running.</param>
+public sealed record RemoteWorkEntryChanges(
+	string? TicketId = null,
+	string? Description = null,
+	DateTimeOffset? StartTime = null,
+	DateTimeOffset? EndTime = null);
+
+/// <summary>
 /// An enabled worklog upload plugin.
 /// </summary>
 /// <param name="Id">Identifies the plugin.</param>

@@ -218,21 +218,23 @@ public sealed class McpPluginTests : IAsyncLifetime
 
 		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
 
-		tools.Should().HaveCount(allowed ? 14 : 12);
+		tools.Should().HaveCount(allowed ? 13 : 12);
 		tools.Any(t => t.Name == "delete_work_entry").Should().Be(allowed);
-		tools.Any(t => t.Name == "set_work_entry_times").Should().Be(allowed);
+		var update = tools.Single(t => t.Name == "update_work_entry").JsonSchema.GetProperty("properties");
+		update.TryGetProperty("start", out _).Should().Be(allowed);
+		update.TryGetProperty("end", out _).Should().Be(allowed);
 	}
 
 	[Fact]
-	public async Task SetWorkEntryTimes_PassesTheTimesAndReturnsTheEntry()
+	public async Task UpdateWorkEntry_WithDestructiveChanges_PassesTheTimes()
 	{
 		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
 		_host
-			.Setup(h => h.SetWorkEntryTimesAsync(7, start, null, It.IsAny<CancellationToken>()))
+			.Setup(h => h.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(null, null, start, null), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, "PROJ-1", null, start, null)));
 		await AttachAsync(allowDestructive: true);
 
-		var result = await CallAsync("set_work_entry_times", new() { ["id"] = 7, ["start"] = "2026-11-04T09:00:00+01:00" });
+		var result = await CallAsync("update_work_entry", new() { ["id"] = 7, ["start"] = "2026-11-04T09:00:00+01:00" });
 
 		result.IsError.Should().NotBe(true);
 		TextOf(result).Should().Contain("PROJ-1").And.Contain("\"id\":7");
@@ -280,8 +282,8 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Theory]
-	[InlineData(false, "Only the user can change them or delete entries")]
-	[InlineData(true, "set_work_entry_times changes them")]
+	[InlineData(false, "Only the user can change the times or delete entries")]
+	[InlineData(true, "Changes the ticket, the description or the times")]
 	public async Task UpdateWorkEntry_SaysHowTimesChange(bool allowed, string expected)
 	{
 		await AttachAsync(allowDestructive: allowed);
@@ -378,10 +380,10 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
-	public async Task UpdateWorkEntry_ClearsWhatIsLeftOut()
+	public async Task UpdateWorkEntry_PassesOnlyWhatIsGiven()
 	{
 		_host
-			.Setup(h => h.UpdateWorkEntryTextAsync(7, null, "Review", It.IsAny<CancellationToken>()))
+			.Setup(h => h.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(null, "Review", null, null), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, null, "Review", DateTimeOffset.UnixEpoch, null)));
 		await AttachAsync();
 

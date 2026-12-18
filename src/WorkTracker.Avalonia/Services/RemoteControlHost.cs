@@ -232,10 +232,9 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			.ToList();
 	}
 
-	public Task<PluginResult<RemoteWorkEntry>> UpdateWorkEntryTextAsync(int id, string? ticketId, string? description, CancellationToken cancellationToken)
+	public Task<PluginResult<RemoteWorkEntry>> UpdateWorkEntryAsync(int id, RemoteWorkEntryChanges changes, CancellationToken cancellationToken)
 	{
-		var newTicketId = NullIfBlank(ticketId);
-		var newDescription = NullIfBlank(description);
+		Func<string?> successMessage = () => null;
 
 		return RunAsync(
 			async () =>
@@ -246,57 +245,42 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 					return PluginResult<RemoteWorkEntry>.Failure(_localization.GetFormattedString("RemoteEntryNotFound", id), PluginErrorCategory.NotFound);
 				}
 
-				var result = await _worklogStateService.UpdateWorkEntryAsync(id, newTicketId, entry.StartTime, entry.EndTime, newDescription, cancellationToken);
+				var ticketId = changes.TicketId == null ? entry.TicketId : NullIfBlank(changes.TicketId);
+				var description = changes.Description == null ? entry.Description : NullIfBlank(changes.Description);
+				var start = changes.StartTime is { } startTime ? ToLocalTime(startTime) : entry.StartTime;
+				var end = changes.EndTime is { } endTime ? ToLocalTime(endTime) : entry.EndTime;
+				var work = DescribeWork(ticketId, description);
+
+				Result result;
+				if (start == entry.StartTime && end == entry.EndTime)
+				{
+					result = await _worklogStateService.UpdateWorkEntryAsync(id, ticketId, start, end, description, cancellationToken);
+					successMessage = () => _localization.GetFormattedString("RemoteEntryUpdated", work);
+				}
+				else
+				{
+					if (CheckNotInFuture(start, end) is { } error)
+					{
+						return PluginResult<RemoteWorkEntry>.Failure(error, PluginErrorCategory.Validation);
+					}
+
+					var plan = await _worklogStateService.ComputeOverlapResolutionAsync(id, start, end, cancellationToken);
+					if (plan.HasAdjustments && !plan.IsOnlyClosingActiveEntry)
+					{
+						return PluginResult<RemoteWorkEntry>.Failure(_localization["RemoteTimesWouldChangeOthers"], PluginErrorCategory.Validation);
+					}
+
+					result = plan.HasAdjustments
+						? await _worklogStateService.UpdateWorkEntryWithResolutionAsync(id, ticketId, start, end, description, plan, cancellationToken)
+						: await _worklogStateService.UpdateWorkEntryAsync(id, ticketId, start, end, description, cancellationToken);
+					successMessage = () => _localization.GetFormattedString("RemoteEntryTimesChanged", work, DescribeTimeRange(ToLocalOffset(start), ToLocalOffset(end)));
+				}
+
 				return result.IsSuccess
-					? PluginResult<RemoteWorkEntry>.Success(ToRemoteWorkEntry(entry) with { TicketId = newTicketId, Description = newDescription })
+					? PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(id, ticketId, description, ToLocalOffset(start), ToLocalOffset(end)))
 					: PluginResult<RemoteWorkEntry>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
 			},
-			() => _localization.GetFormattedString("RemoteEntryUpdated", DescribeWork(newTicketId, newDescription)),
-			cancellationToken);
-	}
-
-	public Task<PluginResult<RemoteWorkEntry>> SetWorkEntryTimesAsync(int id, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken)
-	{
-		var start = ToLocalTime(startTime);
-		DateTime? end = endTime == null ? null : ToLocalTime(endTime.Value);
-		var changedWork = string.Empty;
-
-		return RunAsync(
-			async () =>
-			{
-				var entry = await _workEntryService.GetWorkEntryByIdAsync(id, cancellationToken);
-				if (entry == null)
-				{
-					return PluginResult<RemoteWorkEntry>.Failure(_localization.GetFormattedString("RemoteEntryNotFound", id), PluginErrorCategory.NotFound);
-				}
-
-				changedWork = DescribeWork(entry.TicketId, entry.Description);
-
-				// Leaving out the end would otherwise turn a finished entry into work being tracked
-				if (end == null && entry.EndTime != null)
-				{
-					return PluginResult<RemoteWorkEntry>.Failure(_localization["RemoteEndRequired"], PluginErrorCategory.Validation);
-				}
-
-				if (CheckNotInFuture(start, end) is { } error)
-				{
-					return PluginResult<RemoteWorkEntry>.Failure(error, PluginErrorCategory.Validation);
-				}
-
-				var plan = await _worklogStateService.ComputeOverlapResolutionAsync(id, start, end, cancellationToken);
-				if (plan.HasAdjustments && !plan.IsOnlyClosingActiveEntry)
-				{
-					return PluginResult<RemoteWorkEntry>.Failure(_localization["RemoteTimesWouldChangeOthers"], PluginErrorCategory.Validation);
-				}
-
-				var result = plan.HasAdjustments
-					? await _worklogStateService.UpdateWorkEntryWithResolutionAsync(id, entry.TicketId, start, end, entry.Description, plan, cancellationToken)
-					: await _worklogStateService.UpdateWorkEntryAsync(id, entry.TicketId, start, end, entry.Description, cancellationToken);
-				return result.IsSuccess
-					? PluginResult<RemoteWorkEntry>.Success(ToRemoteWorkEntry(entry) with { StartTime = ToLocalOffset(start), EndTime = ToLocalOffset(end) })
-					: PluginResult<RemoteWorkEntry>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
-			},
-			() => _localization.GetFormattedString("RemoteEntryTimesChanged", changedWork, DescribeTimeRange(startTime, endTime)),
+			() => successMessage(),
 			cancellationToken);
 	}
 

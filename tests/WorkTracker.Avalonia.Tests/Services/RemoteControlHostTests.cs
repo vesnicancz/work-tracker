@@ -923,33 +923,49 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
-	public async Task UpdateWorkEntryText_KeepsTheTimesAndClearsWhatIsMissing()
+	public async Task UpdateWorkEntry_ChangesOnlyWhatIsGiven()
 	{
-		var entry = Scheduled(7, Now.AddHours(-2), Now.AddHours(-1));
+		var entry = new WorkEntryBuilder().WithId(7).WithTicketId("PROJ-1").WithDescription("Coding").WithTimes(Now.AddHours(-2), Now.AddHours(-1)).Build();
 		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
 		_worklogState
-			.Setup(s => s.UpdateWorkEntryAsync(7, "PROJ-1", entry.StartTime, entry.EndTime, null, It.IsAny<CancellationToken>()))
+			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(Result.Success());
 
-		var result = await _host.UpdateWorkEntryTextAsync(7, " PROJ-1 ", " ", TestToken);
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(Description: " Review "), TestToken);
 
-		result.IsSuccess.Should().BeTrue();
 		result.Value!.TicketId.Should().Be("PROJ-1");
-		result.Value.Description.Should().BeNull();
-		VerifySuccessReported("RemoteEntryUpdated: PROJ-1");
+		result.Value.Description.Should().Be("Review");
+		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, "PROJ-1", entry.StartTime, entry.EndTime, "Review", It.IsAny<CancellationToken>()), Times.Once);
+		_worklogState.Verify(s => s.ComputeOverlapResolutionAsync(It.IsAny<int?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Never);
+		VerifySuccessReported("RemoteEntryUpdated: PROJ-1 – Review");
 	}
 
 	[Fact]
-	public async Task UpdateWorkEntryText_UnknownEntry_IsNotFound()
+	public async Task UpdateWorkEntry_BlankTextRemovesIt()
 	{
-		var result = await _host.UpdateWorkEntryTextAsync(7, "PROJ-1", null, TestToken);
+		var entry = new WorkEntryBuilder().WithId(7).WithTicketId("PROJ-1").WithDescription("Coding").WithTimes(Now.AddHours(-2), Now.AddHours(-1)).Build();
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
+		_worklogState
+			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success());
+
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(TicketId: " "), TestToken);
+
+		result.Value!.TicketId.Should().BeNull();
+		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, null, entry.StartTime, entry.EndTime, "Coding", It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task UpdateWorkEntry_UnknownEntry_IsNotFound()
+	{
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(TicketId: "PROJ-1"), TestToken);
 
 		result.ErrorCategory.Should().Be(PluginErrorCategory.NotFound);
-		_worklogState.Verify(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+		VerifyNoEntryUpdate();
 	}
 
 	[Fact]
-	public async Task SetWorkEntryTimes_KeepsTheTextAndReturnsTheNewTimes()
+	public async Task UpdateWorkEntry_NewTimes_KeepTheTextAndAreReturned()
 	{
 		var entry = Scheduled(7, Now.AddHours(-3), Now.AddHours(-2));
 		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
@@ -958,16 +974,30 @@ public sealed class RemoteControlHostTests : IDisposable
 			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(Result.Success());
 
-		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, MeetingEnd, TestToken);
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(StartTime: MeetingStart, EndTime: MeetingEnd), TestToken);
 
-		result.IsSuccess.Should().BeTrue();
 		result.Value.Should().Be(new RemoteWorkEntry(7, null, "Standup", MeetingStart, MeetingEnd));
 		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, null, MeetingStart.DateTime, MeetingEnd.DateTime, "Standup", It.IsAny<CancellationToken>()), Times.Once);
 		VerifySuccessReported("RemoteEntryTimesChanged: Standup, 10:00 – 10:30");
 	}
 
 	[Fact]
-	public async Task SetWorkEntryTimes_WorkBeingTrackedWithoutAnEnd_KeepsRunning()
+	public async Task UpdateWorkEntry_OnlyTheStart_KeepsTheEnd()
+	{
+		var entry = Scheduled(7, Now.AddHours(-3), Now.AddHours(-1));
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
+		SetOverlapPlan();
+		_worklogState
+			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success());
+
+		await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(StartTime: MeetingStart), TestToken);
+
+		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, null, MeetingStart.DateTime, entry.EndTime, "Standup", It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task UpdateWorkEntry_StartOfWorkBeingTracked_KeepsItRunning()
 	{
 		var entry = new WorkEntryBuilder().WithId(7).WithTicketId("PROJ-1").WithStartTime(Now.AddHours(-1)).Active().Build();
 		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
@@ -976,48 +1006,37 @@ public sealed class RemoteControlHostTests : IDisposable
 			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(Result.Success());
 
-		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, null, TestToken);
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(StartTime: MeetingStart), TestToken);
 
-		result.IsSuccess.Should().BeTrue();
+		result.Value!.EndTime.Should().BeNull();
 		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, "PROJ-1", MeetingStart.DateTime, null, null, It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	[Fact]
-	public async Task SetWorkEntryTimes_FinishedEntryWithoutAnEnd_Fails()
+	public async Task UpdateWorkEntry_OnALaterDay_Fails()
 	{
 		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
 
-		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, null, TestToken);
-
-		result.Error.Should().Be("RemoteEndRequired");
-		VerifyNoEntryUpdate();
-	}
-
-	[Fact]
-	public async Task SetWorkEntryTimes_OnALaterDay_Fails()
-	{
-		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
-
-		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart.AddDays(1), MeetingEnd.AddDays(1), TestToken);
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(StartTime: MeetingStart.AddDays(1), EndTime: MeetingEnd.AddDays(1)), TestToken);
 
 		result.Error.Should().Be("RemoteEntryAfterToday");
 		VerifyNoEntryUpdate();
 	}
 
 	[Fact]
-	public async Task SetWorkEntryTimes_ThatWouldChangeCompletedEntry_Fails()
+	public async Task UpdateWorkEntry_TimesThatWouldChangeCompletedEntry_Fail()
 	{
 		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
 		SetOverlapPlan(Adjustment(OverlapAdjustmentKind.TrimEnd, Now.AddHours(-1)));
 
-		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, MeetingEnd, TestToken);
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(StartTime: MeetingStart, EndTime: MeetingEnd), TestToken);
 
 		result.Error.Should().Be("RemoteTimesWouldChangeOthers");
 		VerifyNoEntryUpdate();
 	}
 
 	[Fact]
-	public async Task SetWorkEntryTimes_OverlappingActiveWork_ClosesIt()
+	public async Task UpdateWorkEntry_TimesOverlappingActiveWork_CloseIt()
 	{
 		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
 		SetOverlapPlan(Adjustment(OverlapAdjustmentKind.TrimEnd, null));
@@ -1025,19 +1044,10 @@ public sealed class RemoteControlHostTests : IDisposable
 			.Setup(s => s.UpdateWorkEntryWithResolutionAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<OverlapResolutionPlan>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(Result.Success());
 
-		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, MeetingEnd, TestToken);
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(StartTime: MeetingStart, EndTime: MeetingEnd), TestToken);
 
 		result.IsSuccess.Should().BeTrue();
 		_worklogState.Verify(s => s.UpdateWorkEntryWithResolutionAsync(7, null, MeetingStart.DateTime, MeetingEnd.DateTime, "Standup", It.IsAny<OverlapResolutionPlan>(), It.IsAny<CancellationToken>()), Times.Once);
-	}
-
-	[Fact]
-	public async Task SetWorkEntryTimes_UnknownEntry_IsNotFound()
-	{
-		var result = await _host.SetWorkEntryTimesAsync(7, MeetingStart, MeetingEnd, TestToken);
-
-		result.ErrorCategory.Should().Be(PluginErrorCategory.NotFound);
-		VerifyNoEntryUpdate();
 	}
 
 	[Fact]
