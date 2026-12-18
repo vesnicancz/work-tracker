@@ -53,7 +53,7 @@ internal static class WorkTrackerTools
 						ToMinutes(worked.DailyTarget),
 						ToMinutes(worked.WeeklyTarget));
 				},
-				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week (from Monday), with the user's targets for them. When nothing is tracked, also the scheduled work in progress and the most recently finished work of the last 7 days. Scheduled work is an entry with a fixed start and end, such as a meeting, whose time covers this moment.")),
+				ReadOnly("get_status", $"Gets the current time, the work being tracked and the time worked today and this week (from Monday), with the user's targets for them. When nothing is tracked, also the scheduled work in progress {ScheduledWork} and the most recently finished work of the last 7 days.")),
 
 			McpServerTool.Create(
 				async (
@@ -92,7 +92,7 @@ internal static class WorkTrackerTools
 
 			McpServerTool.Create(
 				() => host.GetFavorites(),
-				ReadOnly("get_favorites", "Gets the user's favorite work items, for start_work or add_work_entry. With showAsTemplate the ticket and the description are only a starting point: ask the user what to change, such as the ticket number or the description, before starting it.")),
+				ReadOnly("get_favorites", "Gets the user's favorite work items, for start_work or add_work_entry. With showAsTemplate the ticket and the description are only a starting point: ask the user what to change before starting it.")),
 
 			McpServerTool.Create(
 				async (
@@ -102,7 +102,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.StartWorkAsync(ticketId, description, cancellationToken), "Work started.");
 				},
-				Writing("start_work", "Starts tracking new work from now. Ends the work being tracked and any scheduled work in progress (an entry with a fixed start and end, such as a meeting, covering this moment). Needs a ticket, a description or both.")),
+				Writing("start_work", $"Starts tracking new work from now. Ends the work being tracked and any scheduled work in progress {ScheduledWork}. Needs a ticket, a description or both.")),
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) =>
@@ -112,14 +112,14 @@ internal static class WorkTrackerTools
 					var hasWork = state.ActiveWork != null || state.ScheduledWork != null;
 					return ToToolResult(await host.StopWorkAsync(cancellationToken), hasWork ? "Work stopped." : "There was no work to stop.");
 				},
-				Writing("stop_work", "Stops the work being tracked. When nothing is, ends the scheduled work in progress (an entry with a fixed start and end, such as a meeting, covering this moment) now. Does nothing when there is neither.")),
+				Writing("stop_work", $"Stops the work being tracked. When nothing is, ends the scheduled work in progress {ScheduledWork} now. Does nothing when there is neither.")),
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) =>
 				{
 					return ToToolResult(await host.ResumeLastWorkAsync(LastWorkMaxAge, cancellationToken), "Work resumed.");
 				},
-				Writing("resume_last_work", "Starts tracking the most recently finished work of the last 7 days again, as a new entry from now. Scheduled work in progress (an entry with a fixed start and end, such as a meeting, covering this moment) ends now and the work finished before it resumes. Fails while work is being tracked, and when no work finished in the last 7 days.")),
+				Writing("resume_last_work", $"Starts tracking the most recently finished work of the last 7 days again, as a new entry from now. Scheduled work in progress {ScheduledWork} ends now and the work finished before it resumes. Fails while work is being tracked, and when no work finished in the last 7 days.")),
 
 			McpServerTool.Create(
 				async (
@@ -148,7 +148,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.PreviewWorklogsAsync(date, period, mode.ToWorklogSubmissionMode(), cancellationToken));
 				},
-				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked, includes entries planned for later. In Aggregated mode the startTime of a worklog is the start of its first entry, not a real interval. Includes work already submitted, without marking it, and doesn't check the fields a provider requires. {submitting}"))
+				ReadOnly("preview_worklogs", $"Gets the worklogs that would be submitted for a day or a week. Leaves out work being tracked. Includes entries planned for later and work already submitted, without marking it, and doesn't check the fields a provider requires. In Aggregated mode the startTime of a worklog is the start of its first entry. {submitting}"))
 		];
 
 		if (allowDestructiveChanges)
@@ -185,6 +185,11 @@ internal static class WorkTrackerTools
 
 		return tools;
 	}
+
+	/// <summary>
+	/// Repeated in each tool that speaks of scheduled work: a client can load a tool without the others.
+	/// </summary>
+	private const string ScheduledWork = "(an entry with a fixed start and end, such as a meeting, covering this moment)";
 
 	private const string NewTicket = "The new ticket. Stays as it is when omitted or null, an empty string removes it.";
 	private const string NewDescription = "The new description. Stays as it is when omitted or null, an empty string removes it.";
