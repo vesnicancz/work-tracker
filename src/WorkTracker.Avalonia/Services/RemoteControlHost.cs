@@ -657,7 +657,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			return null;
 		}
 
-		return new RemoteWorkItem(entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime));
+		return new RemoteWorkItem(entry.Id, entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime));
 	}
 
 	private RemoteWorkEntry ToRemoteWorkEntry(WorkEntry entry) =>

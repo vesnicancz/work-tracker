@@ -16,8 +16,8 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 
 | Nástroj | Co dělá |
 |---------|---------|
-| `get_status` | Aktuální čas, běžící práce, probíhající záznam s pevným časem, poslední práce a odpracovaný čas s denním a týdenním cílem z [nastavení aplikace](../user-guide.md#okno-nastavení) |
-| `list_work_entries` | Záznamy za zvolené dny |
+| `get_status` | Aktuální čas, běžící práce (s id záznamu), probíhající záznam s pevným časem, poslední práce a odpracovaný čas s denním a týdenním cílem z [nastavení aplikace](../user-guide.md#okno-nastavení) |
+| `list_work_entries` | Záznamy za zvolené dny, nejvýš 62 dní najednou. Obrácený rozsah vrátí chybu |
 | `get_worked_time` | Odpracovaný čas za den nebo týden (pondělí až neděle) a cíl toho období |
 | `get_suggestions` | Dnešní návrhy ze zapnutých pluginů, sdílené s dialogem návrhů včetně cache. Nevynechává práci, která už v záznamech je |
 | `get_favorites` | Oblíbené položky |

@@ -93,11 +93,12 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public async Task GetState_WhileTracking_ReturnsActiveWorkWithLocalOffset()
 	{
-		_worklogState.Setup(s => s.ActiveWork).Returns(Entry("PROJ-1", Now.AddHours(-2), "Coding"));
+		_worklogState.Setup(s => s.ActiveWork).Returns(new WorkEntryBuilder().WithId(3).WithTicketId("PROJ-1").WithDescription("Coding").WithStartTime(Now.AddHours(-2)).Active().Build());
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
 		state.ActiveWork.Should().Be(new RemoteWorkItem(
+			3,
 			"PROJ-1", "Coding", new DateTimeOffset(Now.AddHours(-2), TimeSpan.FromHours(1)), null));
 		state.LastWork.Should().BeNull();
 	}
