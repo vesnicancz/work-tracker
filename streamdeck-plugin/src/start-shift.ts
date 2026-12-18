@@ -1,6 +1,6 @@
 import type { CommandResult } from "./protocol";
 
-const SEND_DELAY_MS = 400;
+const SEND_DELAY_MS = 3000;
 
 type SendShift = (minutes: number) => Promise<CommandResult>;
 type ShiftSettled = (result: CommandResult) => void;
@@ -18,6 +18,7 @@ export class StartShift {
 	#pendingMinutes = 0;
 	#sendingMinutes = 0;
 	#timer: NodeJS.Timeout | null = null;
+	#sending = false;
 	#queue: Promise<void> = Promise.resolve();
 
 	constructor(send: SendShift, onSettled: ShiftSettled, delayMs: number = SEND_DELAY_MS) {
@@ -28,6 +29,13 @@ export class StartShift {
 
 	get minutes(): number {
 		return this.#pendingMinutes + this.#sendingMinutes;
+	}
+
+	/**
+	 * Whether a correction is still waiting for the dial to come to rest or for WorkTracker to confirm it.
+	 */
+	get isPending(): boolean {
+		return this.#timer !== null || this.#sending;
 	}
 
 	/**
@@ -62,9 +70,11 @@ export class StartShift {
 
 		this.#sendingMinutes = this.#pendingMinutes;
 		this.#pendingMinutes = 0;
+		this.#sending = true;
 
 		const result = await this.#send(this.#sendingMinutes);
 		this.#sendingMinutes = 0;
+		this.#sending = false;
 
 		if (!result.success) {
 			// The strip falls back to the real start, so what was added since has nothing to build on

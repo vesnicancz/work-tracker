@@ -13,7 +13,8 @@ type Dial = DialDownEvent["action"];
 /**
  * Shows the tracked work with its running time. Pressing the dial or tapping the strip stops the work,
  * or resumes the most recent work when nothing is being tracked. Rotating the dial corrects when the
- * work started, a minute per tick: clockwise adds time, counter-clockwise takes it away.
+ * work started, a minute per tick: clockwise adds time, counter-clockwise takes it away. Until the
+ * correction is saved, the strip shows the new start instead of the running time.
  */
 @action({ UUID: "com.vesnicancz.worktracker.work" })
 export class WorkDial extends SingletonAction {
@@ -97,7 +98,7 @@ export class WorkDial extends SingletonAction {
 	}
 
 	async #render(dial: Dial): Promise<void> {
-		const view = getWorkDialView(this.#client.state ?? this.#client.disconnection, new Date(), this.#startShift.minutes);
+		const view = getWorkDialView(this.#client.state ?? this.#client.disconnection, new Date(), this.#startShift.minutes, this.#startShift.isPending);
 
 		await dial.setFeedback({
 			label: { value: view.title, color: PALETTE.secondaryText },
