@@ -30,9 +30,6 @@ internal static class WorkTrackerTools
 		var submitting = allowWorklogSubmission
 			? "submit_worklogs submits them."
 			: "Only the user can submit them, in the application.";
-		var changingTimes = allowDestructiveChanges
-			? "The times don't change, set_work_entry_times changes them."
-			: "The times don't change. Only the user can change them or delete entries, in the application.";
 
 		List<McpServerTool> tools =
 		[
@@ -118,16 +115,7 @@ internal static class WorkTrackerTools
 				},
 				Writing("add_work_entry", "Adds a work entry with a given time and returns it with its id. Needs a ticket, a description or both. If work being tracked started before the start, it ends at the start and isn't resumed after this entry. Fails on any other overlap.")),
 
-			McpServerTool.Create(
-				async (
-					[Description("The id from list_work_entries.")] int id,
-					[Description("The new ticket. Removed when omitted or null.")] string? ticketId = null,
-					[Description("The new description. Removed when omitted or null.")] string? description = null,
-					CancellationToken cancellationToken = default) =>
-				{
-					return ToToolResult(await host.UpdateWorkEntryTextAsync(id, ticketId, description, cancellationToken));
-				},
-				Writing("update_work_entry", $"Replaces the ticket and the description of an entry and returns it. Pass the current value of what should stay, at least one must remain. {changingTimes}", idempotent: true, destructive: true)),
+			CreateUpdateWorkEntry(host, allowDestructiveChanges),
 
 			McpServerTool.Create(
 				() => host.GetWorklogProviders(),
@@ -147,17 +135,6 @@ internal static class WorkTrackerTools
 
 		if (allowDestructiveChanges)
 		{
-			tools.Add(McpServerTool.Create(
-				async (
-					[Description("The id from list_work_entries.")] int id,
-					[Description("The new start, ISO 8601 with an offset. It may be later today only with an end, never on a later day.")] DateTimeOffset start,
-					[Description("The new end, ISO 8601 with an offset. Leave it out only for the entry being tracked, which then keeps running.")] DateTimeOffset? end = null,
-					CancellationToken cancellationToken = default) =>
-				{
-					return ToToolResult(await host.SetWorkEntryTimesAsync(id, start, end, cancellationToken));
-				},
-				Writing("set_work_entry_times", "Sets the start and the end of an entry and returns it. The ticket and the description don't change. If work being tracked started before the new start, it ends at the start. Fails on any other overlap.", idempotent: true, destructive: true)));
-
 			tools.Add(McpServerTool.Create(
 				async (
 					[Description("The id from list_work_entries.")] int id,
@@ -189,6 +166,44 @@ internal static class WorkTrackerTools
 		}
 
 		return tools;
+	}
+
+	private const string NewTicket = "The new ticket. Stays as it is when omitted or null, an empty string removes it.";
+	private const string NewDescription = "The new description. Stays as it is when omitted or null, an empty string removes it.";
+	private const string UpdateWorkEntryName = "update_work_entry";
+
+	/// <summary>
+	/// Only what is passed changes, so a model that leaves out a value can't lose it. The times are offered
+	/// only with destructive changes allowed.
+	/// </summary>
+	private static McpServerTool CreateUpdateWorkEntry(IRemoteControlHost host, bool allowDestructiveChanges)
+	{
+		if (!allowDestructiveChanges)
+		{
+			return McpServerTool.Create(
+				async (
+					[Description("The id from list_work_entries.")] int id,
+					[Description(NewTicket)] string? ticketId = null,
+					[Description(NewDescription)] string? description = null,
+					CancellationToken cancellationToken = default) =>
+				{
+					return ToToolResult(await host.UpdateWorkEntryAsync(id, new RemoteWorkEntryChanges(ticketId, description), cancellationToken));
+				},
+				Writing(UpdateWorkEntryName, "Changes the ticket or the description of an entry and returns it. Only what is passed changes, at least a ticket or a description must remain. Only the user can change the times or delete entries, in the application.", idempotent: true, destructive: true));
+		}
+
+		return McpServerTool.Create(
+			async (
+				[Description("The id from list_work_entries.")] int id,
+				[Description(NewTicket)] string? ticketId = null,
+				[Description(NewDescription)] string? description = null,
+				[Description("The new start, ISO 8601 with an offset. Stays as it is when omitted. It may be later today only with an end, never on a later day.")] DateTimeOffset? start = null,
+				[Description("The new end, ISO 8601 with an offset. Stays as it is when omitted, so the work being tracked keeps running.")] DateTimeOffset? end = null,
+				CancellationToken cancellationToken = default) =>
+			{
+				return ToToolResult(await host.UpdateWorkEntryAsync(id, new RemoteWorkEntryChanges(ticketId, description, start, end), cancellationToken));
+			},
+			Writing(UpdateWorkEntryName, "Changes the ticket, the description or the times of an entry and returns it. Only what is passed changes, at least a ticket or a description must remain. When the times change and work being tracked started before the new start, it ends at the start. Fails on any other overlap.", idempotent: true, destructive: true));
 	}
 
 	private static McpServerToolCreateOptions ReadOnly(string name, string description, bool openWorld = false)
