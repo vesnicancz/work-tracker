@@ -387,7 +387,7 @@ Jako konkrétní ilustraci vezmeme odeslání záznamů jednoho dne z Avalonia G
 4. **Dialog ViewModel** — `InitializeAsync` načte náhled přes `WorklogSubmissionOrchestrator.LoadPreviewAsync(date, isWeekly, mode, ct)`, který zavolá `IWorklogSubmissionService.PreviewAsync(period, mode, ct)`; `SubmissionPeriod` je jeden den (`Day`) nebo týden kolem data (`WeekOf`). Řádky dialogu (`WorklogPreviewItem`) si z vrácených dnů staví ViewModel.
 5. **PluginBasedWorklogSubmissionService.PreviewAsync**:
    - Načte záznamy období přes `IWorkEntryService.GetWorkEntriesByDateRangeAsync(start, end)`.
-   - Ponechá jen dokončené (s `EndTime`), běžící záznam do náhledu nejde.
+   - Ponechá jen dokončené (s `EndTime`), běžící záznam do náhledu nejde. Vynechá i záznam, který končí ve stejné minutě, kdy začal: do odpracovaného času se nepočítá a worklog by z něj udělal minutu.
    - Převede je na `WorklogDto` (`DurationMinutes` zaokrouhleno nahoru, minimálně 1).
    - V **Aggregated** módu je po dnech seskupí podle `(TicketId, Description)` a součtem nastaví `DurationMinutes`; `StartTime` skupiny = nejstarší start.
    - Vrátí jeden `WorklogSubmissionDto { SubmissionDate, Worklogs }` na každý den období, i prázdný.

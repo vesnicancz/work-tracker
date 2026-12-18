@@ -910,7 +910,7 @@ Aplikace zkusí `Process.Start` s přihlašovací URL, ale na některých linuxo
 
 ### Nejdou odeslat worklogy — validace selhává
 
-Aktivní (nedokončené) záznamy se do odeslání vůbec nedostanou — musí mít `EndTime`.
+Aktivní (nedokončené) záznamy se do odeslání vůbec nedostanou — musí mít `EndTime`. Stejně tak záznam, který skončil ve stejné minutě, kdy začal: práce zapnutá a hned vypnutá se neodesílá.
 
 V GUI i v CLI (`send`) `IWorklogValidator` neodešle záznamy, které mají konec před začátkem, nulovou nebo zápornou délku nebo jsou delší než 24 h. Stejně tak se neodešle záznam bez ticketu do pluginu, který ticket vyžaduje (Tempo). Takový záznam se vykáže jako neúspěšný i s důvodem a `send` pak skončí s exit kódem `1`; v GUI se řádek označí červeně. Záznam začatý a ukončený během jedné minuty se odešle jako jedna minuta.
 
