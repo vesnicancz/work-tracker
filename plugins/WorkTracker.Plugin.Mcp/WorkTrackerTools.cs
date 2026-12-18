@@ -48,7 +48,7 @@ internal static class WorkTrackerTools
 						ToMinutes(worked.DailyTarget),
 						ToMinutes(worked.WeeklyTarget));
 				},
-				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week, with the user's targets for them. When nothing is tracked, also the scheduled work in progress and the most recently finished work of the last 7 days. Scheduled work is an entry with a fixed start and end, such as a meeting, whose time covers this moment.")),
+				ReadOnly("get_status", "Gets the current time, the work being tracked and the time worked today and this week (from Monday), with the user's targets for them. When nothing is tracked, also the scheduled work in progress and the most recently finished work of the last 7 days. Scheduled work is an entry with a fixed start and end, such as a meeting, whose time covers this moment.")),
 
 			McpServerTool.Create(
 				async (
