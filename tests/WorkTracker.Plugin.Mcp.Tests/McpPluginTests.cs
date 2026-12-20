@@ -419,11 +419,41 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task StartWork_ReturnsTheNewEntry()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.StartWorkAsync("PROJ-1", null, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, "PROJ-1", null, start, null)));
+		await AttachAsync();
+
+		var result = await CallAsync("start_work", new() { ["ticketId"] = "PROJ-1" });
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("\"id\":7");
+	}
+
+	[Fact]
+	public async Task ResumeLastWork_ReturnsTheNewEntry()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.ResumeLastWorkAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(8, "PROJ-1", null, start, null)));
+		await AttachAsync();
+
+		var result = await CallAsync("resume_last_work", []);
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("\"id\":8");
+	}
+
+	[Fact]
 	public async Task Failure_ComesBackAsAnErrorWithTheReason()
 	{
 		_host
 			.Setup(h => h.StartWorkAsync(null, null, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult.Failure("Needs a ticket", PluginErrorCategory.Validation));
+			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Failure("Needs a ticket", PluginErrorCategory.Validation));
 		await AttachAsync();
 
 		var result = await CallAsync("start_work", []);

@@ -262,11 +262,11 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 	private Task<PluginResult> ExecuteAsync(RemoteRequest request, CancellationToken cancellationToken) => request.Command switch
 	{
 		Commands.ToggleWork => ToggleWorkAsync(cancellationToken),
-		Commands.StartWork => host.StartWorkAsync(request.TicketId, request.Description, cancellationToken),
+		Commands.StartWork => WithoutValueAsync(host.StartWorkAsync(request.TicketId, request.Description, cancellationToken)),
 		Commands.StopWork => host.StopWorkAsync(cancellationToken),
-		Commands.ResumeWork => host.ResumeLastWorkAsync(resumeWindow(), cancellationToken),
+		Commands.ResumeWork => WithoutValueAsync(host.ResumeLastWorkAsync(resumeWindow(), cancellationToken)),
 		Commands.ShiftStart => host.ShiftActiveWorkStartAsync(TimeSpan.FromMinutes(request.Minutes ?? 0), cancellationToken),
-		Commands.AddWork when request.StartTime is { } startTime => AddWorkAsync(request, startTime, cancellationToken),
+		Commands.AddWork when request.StartTime is { } startTime => WithoutValueAsync(host.AddWorkEntryAsync(request.TicketId, request.Description, startTime, request.EndTime, cancellationToken)),
 		Commands.AddWork => Task.FromResult(PluginResult.Failure("The start time is missing.", PluginErrorCategory.Validation)),
 		Commands.ShowNewWorkDialog => host.ShowNewWorkEntryDialogAsync(request.TicketId, request.Description, cancellationToken),
 		Commands.StartPomodoro => host.StartPomodoroAsync(cancellationToken),
@@ -275,9 +275,12 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 		_ => Task.FromResult(PluginResult.Failure($"Unknown command '{request.Command}'.", PluginErrorCategory.Validation))
 	};
 
-	private async Task<PluginResult> AddWorkAsync(RemoteRequest request, DateTimeOffset startTime, CancellationToken cancellationToken)
+	/// <summary>
+	/// The client learns of the entry from the state that follows, so only the outcome goes back.
+	/// </summary>
+	private static async Task<PluginResult> WithoutValueAsync<T>(Task<PluginResult<T>> command)
 	{
-		return await host.AddWorkEntryAsync(request.TicketId, request.Description, startTime, request.EndTime, cancellationToken);
+		return await command;
 	}
 
 	/// <summary>

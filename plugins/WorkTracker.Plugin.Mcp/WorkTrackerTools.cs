@@ -100,9 +100,9 @@ internal static class WorkTrackerTools
 					[Description("What the work is about.")] string? description = null,
 					CancellationToken cancellationToken = default) =>
 				{
-					return ToToolResult(await host.StartWorkAsync(ticketId, description, cancellationToken), "Work started.");
+					return ToToolResult(await host.StartWorkAsync(ticketId, description, cancellationToken));
 				},
-				Writing("start_work", $"Starts tracking new work from now. Ends the work being tracked and any scheduled work in progress {ScheduledWork}. Needs a ticket, a description or both.")),
+				Writing("start_work", $"Starts tracking new work from now and returns its entry with the id. Ends the work being tracked and any scheduled work in progress {ScheduledWork}. Needs a ticket, a description or both.")),
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) =>
@@ -117,9 +117,9 @@ internal static class WorkTrackerTools
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) =>
 				{
-					return ToToolResult(await host.ResumeLastWorkAsync(LastWorkMaxAge, cancellationToken), "Work resumed.");
+					return ToToolResult(await host.ResumeLastWorkAsync(LastWorkMaxAge, cancellationToken));
 				},
-				Writing("resume_last_work", $"Starts tracking the most recently finished work of the last 7 days again, as a new entry from now. Scheduled work in progress {ScheduledWork} ends now and the work finished before it resumes. Fails while work is being tracked, and when no work finished in the last 7 days.")),
+				Writing("resume_last_work", $"Starts tracking the most recently finished work of the last 7 days again, as a new entry from now, and returns that entry with its id. Scheduled work in progress {ScheduledWork} ends now and the work finished before it resumes. Fails while work is being tracked, and when no work finished in the last 7 days.")),
 
 			McpServerTool.Create(
 				async (

@@ -413,16 +413,17 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
-	public async Task StartWork_RunsOnUiThreadAndPassesThrough()
+	public async Task StartWork_RunsOnUiThreadAndReturnsTheEntry()
 	{
 		_worklogState
 			.Setup(s => s.StartTrackingAsync("PROJ-1", "Coding", It.IsAny<CancellationToken>()))
 			.Callback(() => _uiDispatcher.IsInside.Should().BeTrue())
-			.ReturnsAsync(Result.Success(Entry("PROJ-1", Now, "Coding")));
+			.ReturnsAsync(Result.Success(new WorkEntryBuilder().WithId(5).WithTicketId("PROJ-1").WithDescription("Coding").WithStartTime(Now).Active().Build()));
 
 		var result = await _host.StartWorkAsync("PROJ-1", "Coding", TestToken);
 
 		result.IsSuccess.Should().BeTrue();
+		result.Value.Should().Be(new RemoteWorkEntry(5, "PROJ-1", "Coding", new DateTimeOffset(Now, TimeSpan.FromHours(1)), null));
 		_worklogState.Verify(s => s.StartTrackingAsync("PROJ-1", "Coding", It.IsAny<CancellationToken>()), Times.Once);
 	}
 
