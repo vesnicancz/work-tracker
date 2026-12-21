@@ -53,7 +53,7 @@ internal static class WorkTrackerTools
 						ToMinutes(worked.DailyTarget),
 						ToMinutes(worked.WeeklyTarget));
 				},
-				ReadOnly("get_status", $"Gets the current time, the work being tracked and the time worked today and this week (from Monday), with the user's targets for them. When nothing is tracked, also the scheduled work in progress {ScheduledWork} and the most recently finished work of the last 7 days.")),
+				ReadOnly("get_status", $"Gets the current time, the work being tracked and the time worked today and this week (from Monday), with the user's targets for them. When nothing is tracked, also the scheduled work in progress {ScheduledWork} and the most recently finished work of the last 7 days. The work being tracked and the most recent work have the ids for update_work_entry.")),
 
 			McpServerTool.Create(
 				async (
@@ -73,7 +73,7 @@ internal static class WorkTrackerTools
 
 					return Text(JsonSerializer.Serialize(await host.GetWorkEntriesAsync(from, to, cancellationToken), SerializerOptions), isError: false);
 				},
-				ReadOnly("list_work_entries", $"Lists the work entries that start in the given days, at most {MaxEntryDays} of them, in order of their start, with the ids for update_work_entry. An entry without an end is being tracked.")),
+				ReadOnly("list_work_entries", $"Lists the work entries that start in the given days, at most {MaxEntryDays} days at a time, in order of their start, with the ids for update_work_entry. An entry without an end is being tracked.")),
 
 			McpServerTool.Create(
 				async (
