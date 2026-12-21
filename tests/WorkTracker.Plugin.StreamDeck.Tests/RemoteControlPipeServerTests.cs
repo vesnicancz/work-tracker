@@ -12,6 +12,8 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 {
 	private static readonly RemoteWorkItem Work = new(1, "PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), null);
 
+	private static readonly RemoteWorkEntry StartedEntry = new(2, "PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), null);
+
 	private static readonly RemotePomodoroState Pomodoro = new(StatusIndicatorState.ShortBreak, TimeSpan.FromSeconds(90), 2, 4);
 
 	private static readonly RemoteWorkedTime WorkedTime = new(TimeSpan.FromHours(2), TimeSpan.FromHours(10), true, TimeSpan.FromHours(7.5), TimeSpan.FromHours(37.5));
@@ -115,7 +117,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	public async Task ToggleWork_WhileIdle_ResumesLastWork()
 	{
 		SetState(new RemoteControlState(null, null, Work, WorkedTime, Pomodoro));
-		_host.Setup(h => h.ResumeLastWorkAsync(MaxAge, It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.ResumeLastWorkAsync(MaxAge, It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(StartedEntry));
 
 		var response = await SendAsync("""{"id":1,"command":"toggleWork"}""");
 
@@ -199,7 +201,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	[Fact]
 	public async Task StartWork_PassesTicketAndDescriptionToHost()
 	{
-		_host.Setup(h => h.StartWorkAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StartWorkAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(StartedEntry));
 
 		await SendAsync("""{"id":1,"command":"startWork","ticketId":"PROJ-2","description":"Review"}""");
 

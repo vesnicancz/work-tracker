@@ -96,10 +96,10 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 				pomodoro.PomodorosBeforeLongBreak));
 	}
 
-	public Task<PluginResult> StartWorkAsync(string? ticketId, string? description, CancellationToken cancellationToken)
+	public Task<PluginResult<RemoteWorkEntry>> StartWorkAsync(string? ticketId, string? description, CancellationToken cancellationToken)
 	{
 		return RunAsync(
-			async () => ToPluginResult(await _worklogStateService.StartTrackingAsync(ticketId, description, cancellationToken)),
+			async () => ToEntryResult(await _worklogStateService.StartTrackingAsync(ticketId, description, cancellationToken)),
 			() => _localization.GetFormattedString("RemoteWorkStarted", DescribeWork(ticketId, description)),
 			cancellationToken);
 	}
@@ -119,18 +119,18 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			cancellationToken);
 	}
 
-	public async Task<PluginResult> ResumeLastWorkAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken)
+	public async Task<PluginResult<RemoteWorkEntry>> ResumeLastWorkAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken)
 	{
 		// The most recent work would be the one being tracked, and resuming it would only split it in two
 		if (_worklogStateService.ActiveWork != null)
 		{
-			return await FailAsync(_localization["RemoteWorkAlreadyTracked"], PluginErrorCategory.Validation, cancellationToken);
+			return await FailEntryAsync(_localization["RemoteWorkAlreadyTracked"], PluginErrorCategory.Validation, cancellationToken);
 		}
 
 		var lastWork = await FindLastWorkAsync(lastWorkMaxAge, cancellationToken);
 		if (lastWork == null)
 		{
-			return await FailAsync(_localization["RemoteNoRecentWork"], PluginErrorCategory.NotFound, cancellationToken);
+			return await FailEntryAsync(_localization["RemoteNoRecentWork"], PluginErrorCategory.NotFound, cancellationToken);
 		}
 
 		return await StartWorkAsync(lastWork.TicketId, lastWork.Description, cancellationToken);
@@ -183,9 +183,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 				var result = plan.HasAdjustments
 					? await _worklogStateService.CreateWorkEntryWithResolutionAsync(ticketId, start, description, end, plan, cancellationToken)
 					: await _worklogStateService.CreateWorkEntryAsync(ticketId, start, description, end, cancellationToken);
-				return result.IsSuccess
-					? PluginResult<RemoteWorkEntry>.Success(ToRemoteWorkEntry(result.Value!))
-					: PluginResult<RemoteWorkEntry>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
+				return ToEntryResult(result);
 			},
 			() => _localization.GetFormattedString("RemoteEntryAdded", DescribeWork(ticketId, description), DescribeTimeRange(startTime, endTime)),
 			cancellationToken);
@@ -541,6 +539,12 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		return PluginResult.Failure(error, category);
 	}
 
+	private async Task<PluginResult<RemoteWorkEntry>> FailEntryAsync(string error, PluginErrorCategory category, CancellationToken cancellationToken)
+	{
+		await _actionFeedback.ReportFailureAsync(error, cancellationToken);
+		return PluginResult<RemoteWorkEntry>.Failure(error, category);
+	}
+
 	private async Task<PluginResult<RemoteSubmissionResult>> FailSubmissionAsync(string error, PluginErrorCategory category, CancellationToken cancellationToken)
 	{
 		await _actionFeedback.ReportFailureAsync(error, cancellationToken);
@@ -688,6 +692,13 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		PomodoroPhase.LongBreak => StatusIndicatorState.LongBreak,
 		_ => StatusIndicatorState.Idle
 	};
+
+	private PluginResult<RemoteWorkEntry> ToEntryResult(Result<WorkEntry> result)
+	{
+		return result.IsSuccess
+			? PluginResult<RemoteWorkEntry>.Success(ToRemoteWorkEntry(result.Value!))
+			: PluginResult<RemoteWorkEntry>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
+	}
 
 	private PluginResult ToPluginResult(Result result)
 	{

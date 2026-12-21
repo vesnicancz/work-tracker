@@ -19,9 +19,9 @@ public interface IRemoteControlHost
 	Task<RemoteControlState> GetStateAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Starts tracking new work. Work that is already being tracked is stopped first.
+	/// Starts tracking new work and returns its entry. Work that is already being tracked is stopped first.
 	/// </summary>
-	Task<PluginResult> StartWorkAsync(string? ticketId, string? description, CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWorkEntry>> StartWorkAsync(string? ticketId, string? description, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Stops the work being tracked. When nothing is, ends the <see cref="RemoteControlState.ScheduledWork"/>
@@ -31,11 +31,11 @@ public interface IRemoteControlHost
 
 	/// <summary>
 	/// Starts tracking the most recently finished work again, as the application's own offer to continue
-	/// does. Scheduled work in progress isn't resumed but ends now. Fails while work is being tracked.
+	/// does, and returns the new entry. Scheduled work in progress isn't resumed but ends now. Fails while work is being tracked.
 	/// </summary>
 	/// <param name="lastWorkMaxAge">How long ago the work may have started. Fails when there is no such work.</param>
 	/// <param name="cancellationToken">Cancellation token.</param>
-	Task<PluginResult> ResumeLastWorkAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWorkEntry>> ResumeLastWorkAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Moves the start of the active work by <paramref name="delta"/>, for work that was started late
