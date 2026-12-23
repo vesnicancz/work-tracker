@@ -428,6 +428,23 @@ public class WorkEntryTests
 		workEntry.TicketId.Should().Be("ITO-55");
 	}
 
+	[Theory]
+	[InlineData("  ito-55 ", " Review\n", "ITO-55", "Review")]
+	[InlineData(" ", "Review", null, "Review")]
+	[InlineData("ITO-55", "", "ITO-55", null)]
+	public void CreateAndUpdateFields_TrimTheTexts(string ticketId, string description, string? expectedTicketId, string? expectedDescription)
+	{
+		var created = WorkEntry.Create(ticketId, DateTime.Now, null, description, DateTime.Now);
+		var updated = WorkEntry.Create("ITO-1", DateTime.Now, null, "Coding", DateTime.Now);
+
+		updated.UpdateFields(ticketId, null, null, description, DateTime.Now);
+
+		created.TicketId.Should().Be(expectedTicketId);
+		created.Description.Should().Be(expectedDescription);
+		updated.TicketId.Should().Be(expectedTicketId);
+		updated.Description.Should().Be(expectedDescription);
+	}
+
 	[Fact]
 	public void UpdateFields_WritesTheProjectCodeInUpperCase()
 	{
