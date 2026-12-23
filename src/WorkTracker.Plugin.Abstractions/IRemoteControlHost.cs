@@ -25,9 +25,9 @@ public interface IRemoteControlHost
 
 	/// <summary>
 	/// Stops the work being tracked. When nothing is, ends the <see cref="RemoteControlState.ScheduledWork"/>
-	/// now, for a meeting that finished early.
+	/// now, for a meeting that finished early. Returns the entry that ended, <c>null</c> when there was none.
 	/// </summary>
-	Task<PluginResult> StopWorkAsync(CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWorkEntry?>> StopWorkAsync(CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Starts tracking the most recently finished work again, as the application's own offer to continue

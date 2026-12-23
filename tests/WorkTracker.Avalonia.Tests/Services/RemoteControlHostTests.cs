@@ -342,7 +342,7 @@ public sealed class RemoteControlHostTests : IDisposable
 		_worklogState
 			.Setup(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()))
 			.Callback(() => SetScheduledWork(null))
-			.ReturnsAsync(Result.Success());
+			.ReturnsAsync(Result.Success<WorkEntry?>(null));
 
 		var result = await _host.StopWorkAsync(TestToken);
 
@@ -434,7 +434,7 @@ public sealed class RemoteControlHostTests : IDisposable
 		_worklogState
 			.Setup(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()))
 			.Callback(() => _uiDispatcher.IsInside.Should().BeTrue())
-			.ReturnsAsync(Result.Failure("Nope."));
+			.ReturnsAsync(Result.Failure<WorkEntry?>("Nope."));
 
 		var result = await _host.StopWorkAsync(TestToken);
 
@@ -853,13 +853,28 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
+	public async Task StopWork_ReturnsTheEntryWithItsEnd()
+	{
+		var stopped = Finished("PROJ-1", Now.AddHours(-2), "Coding");
+		_worklogState.Setup(s => s.CurrentWork).Returns(Entry("PROJ-1", Now.AddHours(-2), "Coding"));
+		_worklogState
+			.Setup(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success<WorkEntry?>(stopped));
+
+		var result = await _host.StopWorkAsync(TestToken);
+
+		result.Value.Should().Be(new RemoteWorkEntry(
+			stopped.Id, "PROJ-1", "Coding", new DateTimeOffset(stopped.StartTime, TimeSpan.FromHours(1)), new DateTimeOffset(stopped.EndTime!.Value, TimeSpan.FromHours(1))));
+	}
+
+	[Fact]
 	public async Task StopWork_ConfirmsWhatStopped()
 	{
 		_worklogState.Setup(s => s.CurrentWork).Returns(Entry("PROJ-1", Now.AddHours(-1), "Coding"));
 		_worklogState
 			.Setup(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()))
 			.Callback(() => _worklogState.Setup(s => s.CurrentWork).Returns((WorkEntry?)null))
-			.ReturnsAsync(Result.Success());
+			.ReturnsAsync(Result.Success<WorkEntry?>(null));
 
 		await _host.StopWorkAsync(TestToken);
 

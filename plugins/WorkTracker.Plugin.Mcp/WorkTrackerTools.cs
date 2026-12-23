@@ -110,12 +110,14 @@ internal static class WorkTrackerTools
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) =>
 				{
+					var result = await host.StopWorkAsync(cancellationToken);
+
 					// Stopping succeeds even with nothing to stop, and the model shouldn't report work that wasn't there
-					var state = await host.GetStateAsync(LastWorkMaxAge, cancellationToken);
-					var hasWork = state.ActiveWork != null || state.ScheduledWork != null;
-					return ToToolResult(await host.StopWorkAsync(cancellationToken), hasWork ? "Work stopped." : "There was no work to stop.");
+					return result.IsSuccess && result.Value == null
+						? Text("There was no work to stop.", isError: false)
+						: ToToolResult(result);
 				},
-				Writing("stop_work", $"Stops the work being tracked. When nothing is, ends the scheduled work in progress {ScheduledWork} now. Does nothing when there is neither.")),
+				Writing("stop_work", $"Stops the work being tracked, or when nothing is, ends the scheduled work in progress {ScheduledWork} now, and returns the entry with its end. Says so when there is neither.")),
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) =>
@@ -184,6 +186,11 @@ internal static class WorkTrackerTools
 					"Submits the worklogs of a day or a week to a provider. Can't be taken back, and doing it again can create duplicates. Call preview_worklogs first, show the result to the user and get their consent. When only some worklogs failed, don't submit again: the others were accepted. Error indexes count from 0 across the days of the preview.",
 					destructive: true,
 					openWorld: true)));
+		}
+
+		foreach (var tool in tools)
+		{
+			tool.ProtocolTool.InputSchema = ArgumentCheck.RefuseOtherProperties(tool.ProtocolTool.InputSchema);
 		}
 
 		return tools;
@@ -287,13 +294,23 @@ internal static class WorkTrackerTools
 	}
 
 	/// <summary>
-	/// Turns an argument the tool can't read, such as "yesterday" for a date, into an error the model can
-	/// correct. The SDK would answer only that an error occurred.
+	/// Refuses arguments that don't fit the tool's input schema with an error naming the argument and
+	/// what it takes, see <see cref="ArgumentCheck"/>. Anything binding still can't read comes back
+	/// with the reason, rather than the SDK's bare "An error occurred".
 	/// </summary>
-	public static McpRequestHandler<CallToolRequestParams, CallToolResult> ReportUnreadableArguments(McpRequestHandler<CallToolRequestParams, CallToolResult> next)
+	public static McpRequestFilter<CallToolRequestParams, CallToolResult> CheckArguments(IReadOnlyList<McpServerTool> tools)
 	{
-		return async (request, cancellationToken) =>
+		var schemas = tools.ToDictionary(tool => tool.ProtocolTool.Name, tool => tool.ProtocolTool.InputSchema);
+
+		return next => async (request, cancellationToken) =>
 		{
+			if (request.Params is { } call
+				&& schemas.TryGetValue(call.Name, out var schema)
+				&& ArgumentCheck.FindProblem(schema, call.Arguments) is { } problem)
+			{
+				return Text(problem, isError: true);
+			}
+
 			try
 			{
 				return await next(request, cancellationToken);
@@ -301,7 +318,7 @@ internal static class WorkTrackerTools
 			catch (JsonException ex)
 			{
 				var reason = ex.Message.Split(" Path:")[0];
-				return Text($"An argument can't be read: {reason} Dates are yyyy-MM-dd, times ISO 8601 with an offset, and other values as the input schema lists them.", isError: true);
+				return Text($"An argument can't be read: {reason}", isError: true);
 			}
 		};
 	}

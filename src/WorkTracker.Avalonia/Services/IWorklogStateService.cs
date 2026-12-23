@@ -65,7 +65,8 @@ public interface IWorklogStateService
 	/// progress now. Does nothing when no work is going on.
 	/// Automatically notifies about state changes.
 	/// </summary>
-	Task<Result> StopCurrentWorkAsync(CancellationToken cancellationToken);
+	/// <returns>The entry that ended, <c>null</c> when there was none.</returns>
+	Task<Result<WorkEntry?>> StopCurrentWorkAsync(CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Creates a new work entry with custom start/end times.

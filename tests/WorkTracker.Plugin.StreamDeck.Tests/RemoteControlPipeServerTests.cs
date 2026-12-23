@@ -89,7 +89,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	[Fact]
 	public async Task ToggleWork_WhileTracking_StopsWork()
 	{
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(null));
 
 		var response = await SendAsync("""{"id":7,"command":"toggleWork"}""");
 
@@ -104,7 +104,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	{
 		var meeting = new RemoteScheduledWork(2, null, "Standup", Work.StartTime, Work.StartTime.AddMinutes(30));
 		SetState(new RemoteControlState(null, meeting, Work, WorkedTime, Pomodoro));
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(null));
 
 		var response = await SendAsync("""{"id":1,"command":"toggleWork"}""");
 
@@ -167,7 +167,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	[Fact]
 	public async Task HostFailure_IsReportedToClient()
 	{
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Failure("Nope."));
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Failure("Nope."));
 
 		var response = await SendAsync("""{"id":1,"command":"stopWork"}""");
 
@@ -259,7 +259,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	{
 		var suggestions = new TaskCompletionSource<RemoteSuggestions>();
 		_host.Setup(h => h.GetSuggestionsAsync(It.IsAny<CancellationToken>())).Returns(suggestions.Task);
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(null));
 		await ReadMessageAsync();
 
 		await _client.WriteAsync("""{"id":1,"command":"getSuggestions"}"""u8.ToArray().Concat("\n"u8.ToArray()).ToArray(), _timeout.Token);

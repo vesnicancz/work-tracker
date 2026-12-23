@@ -104,7 +104,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			cancellationToken);
 	}
 
-	public Task<PluginResult> StopWorkAsync(CancellationToken cancellationToken)
+	public Task<PluginResult<RemoteWorkEntry?>> StopWorkAsync(CancellationToken cancellationToken)
 	{
 		var stoppedWork = string.Empty;
 
@@ -113,7 +113,10 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			{
 				var currentWork = _worklogStateService.CurrentWork;
 				stoppedWork = DescribeWork(currentWork?.TicketId, currentWork?.Description);
-				return ToPluginResult(await _worklogStateService.StopCurrentWorkAsync(cancellationToken));
+				var result = await _worklogStateService.StopCurrentWorkAsync(cancellationToken);
+				return result.IsSuccess
+					? PluginResult<RemoteWorkEntry?>.Success(result.Value == null ? null : ToRemoteWorkEntry(result.Value))
+					: PluginResult<RemoteWorkEntry?>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
 			},
 			() => _localization.GetFormattedString("RemoteWorkStopped", stoppedWork),
 			cancellationToken);

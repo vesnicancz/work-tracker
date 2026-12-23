@@ -263,7 +263,7 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 	{
 		Commands.ToggleWork => ToggleWorkAsync(cancellationToken),
 		Commands.StartWork => WithoutValueAsync(host.StartWorkAsync(request.TicketId, request.Description, cancellationToken)),
-		Commands.StopWork => host.StopWorkAsync(cancellationToken),
+		Commands.StopWork => WithoutValueAsync(host.StopWorkAsync(cancellationToken)),
 		Commands.ResumeWork => WithoutValueAsync(host.ResumeLastWorkAsync(resumeWindow(), cancellationToken)),
 		Commands.ShiftStart => host.ShiftActiveWorkStartAsync(TimeSpan.FromMinutes(request.Minutes ?? 0), cancellationToken),
 		Commands.AddWork when request.StartTime is { } startTime => WithoutValueAsync(host.AddWorkEntryAsync(request.TicketId, request.Description, startTime, request.EndTime, cancellationToken)),
@@ -292,9 +292,12 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 		var maxAge = resumeWindow();
 		var state = await host.GetStateAsync(maxAge, cancellationToken);
 
-		return state.ActiveWork != null || state.ScheduledWork != null
-			? await host.StopWorkAsync(cancellationToken)
-			: await host.ResumeLastWorkAsync(maxAge, cancellationToken);
+		if (state.ActiveWork != null || state.ScheduledWork != null)
+		{
+			return await host.StopWorkAsync(cancellationToken);
+		}
+
+		return await host.ResumeLastWorkAsync(maxAge, cancellationToken);
 	}
 
 	private static async Task WriteAsync<T>(Stream pipe, SemaphoreSlim writeLock, T message, CancellationToken cancellationToken)
