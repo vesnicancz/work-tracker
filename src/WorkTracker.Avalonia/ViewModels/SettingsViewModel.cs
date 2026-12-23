@@ -25,7 +25,8 @@ public class SettingsViewModel : ViewModelBase
 	private bool _startWithWindows;
 	private bool _startMinimized;
 	private bool _checkForUpdates;
-	private bool _showRemoteControlNotifications;
+	private bool _notifyActionsOutsideWindow;
+	private bool _notifyAutomaticChanges;
 	private string? _saveError;
 	private readonly List<Action<ApplicationSettings>> _unsaved = [];
 
@@ -58,7 +59,8 @@ public class SettingsViewModel : ViewModelBase
 		_startWithWindows = autostartManager.IsEnabled;
 		_startMinimized = settings.StartMinimized;
 		_checkForUpdates = settings.CheckForUpdates;
-		_showRemoteControlNotifications = settings.ShowRemoteControlNotifications;
+		_notifyActionsOutsideWindow = settings.NotifyActionsOutsideWindow;
+		_notifyAutomaticChanges = settings.NotifyAutomaticChanges;
 
 		Appearance = new AppearanceSettingsViewModel(settings, localization, appearanceService);
 		Appearance.PropertyChanged += OnAppearancePropertyChanged;
@@ -242,14 +244,26 @@ public class SettingsViewModel : ViewModelBase
 		}
 	}
 
-	public bool ShowRemoteControlNotifications
+	public bool NotifyActionsOutsideWindow
 	{
-		get => _showRemoteControlNotifications;
+		get => _notifyActionsOutsideWindow;
 		set
 		{
-			if (SetProperty(ref _showRemoteControlNotifications, value))
+			if (SetProperty(ref _notifyActionsOutsideWindow, value))
 			{
-				Persist(stored => stored.ShowRemoteControlNotifications = value);
+				Persist(stored => stored.NotifyActionsOutsideWindow = value);
+			}
+		}
+	}
+
+	public bool NotifyAutomaticChanges
+	{
+		get => _notifyAutomaticChanges;
+		set
+		{
+			if (SetProperty(ref _notifyAutomaticChanges, value))
+			{
+				Persist(stored => stored.NotifyAutomaticChanges = value);
 			}
 		}
 	}

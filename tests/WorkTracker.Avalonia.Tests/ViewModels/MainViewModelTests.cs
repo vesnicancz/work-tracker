@@ -88,7 +88,7 @@ public class MainViewModelTests
 	});
 
 	[Fact]
-	public Task StartWork_Success_ClearsInputAndNotifies() => UiThread.Dispatch(async () =>
+	public Task StartWork_Success_ClearsInputWithoutAToast() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();
 		harness.WorklogState
@@ -102,7 +102,7 @@ public class MainViewModelTests
 		harness.WorklogState.Verify(
 			s => s.StartTrackingAsync("PROJ-1", "Something", It.IsAny<CancellationToken>()), Times.Once);
 		vm.WorkInput.Should().BeEmpty();
-		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Once);
+		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Never);
 	});
 
 	[Fact]
@@ -124,7 +124,7 @@ public class MainViewModelTests
 	});
 
 	[Fact]
-	public Task StopWork_Success_Notifies() => UiThread.Dispatch(async () =>
+	public Task StopWork_Success_ShowsNoToast() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();
 		harness.WorklogState.SetupGet(s => s.IsWorking).Returns(true);
@@ -137,7 +137,7 @@ public class MainViewModelTests
 		await vm.StopWorkCommand.ExecuteAsync(null);
 
 		harness.WorklogState.Verify(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()), Times.Once);
-		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Once);
+		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Never);
 	});
 
 	[Fact]
@@ -187,7 +187,7 @@ public class MainViewModelTests
 	});
 
 	[Fact]
-	public Task DeleteWorkEntry_Confirmed_DeletesAndNotifies() => UiThread.Dispatch(async () =>
+	public Task DeleteWorkEntry_Confirmed_DeletesWithoutAToast() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();
 		var entry = new WorkEntryBuilder().WithId(42).WithTimes(9, 10).Build();
@@ -202,7 +202,7 @@ public class MainViewModelTests
 		await ((IAsyncRelayCommand<WorkEntryRowViewModel>)vm.DeleteWorkEntryCommand).ExecuteAsync(Row(harness, entry));
 
 		harness.WorklogState.Verify(s => s.DeleteWorkEntryAsync(42, It.IsAny<CancellationToken>()), Times.Once);
-		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Once);
+		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Never);
 	});
 
 	[Fact]
@@ -350,7 +350,7 @@ public class MainViewModelTests
 
 		harness.EditOrchestrator.Verify(
 			o => o.SaveNewAsync("PROJ-7", LocalNow, null, "Old work", It.IsAny<CancellationToken>()), Times.Once);
-		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Once);
+		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Never);
 	});
 
 	[Theory]
@@ -464,7 +464,7 @@ public class MainViewModelTests
 	});
 
 	[Fact]
-	public Task StartFavorite_Direct_StartsTrackingAndNotifies() => UiThread.Dispatch(async () =>
+	public Task StartFavorite_Direct_StartsTrackingWithoutAToast() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();
 		var favorite = new FavoriteWorkItem { Name = "Standup", TicketId = "PROJ-1", Description = "Daily" };
@@ -476,7 +476,7 @@ public class MainViewModelTests
 		await ((IAsyncRelayCommand<FavoriteWorkItem>)vm.StartFavoriteCommand).ExecuteAsync(favorite);
 
 		harness.WorklogState.Verify(s => s.StartTrackingAsync("PROJ-1", "Daily", It.IsAny<CancellationToken>()), Times.Once);
-		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Once);
+		harness.Notifications.Verify(n => n.ShowSuccess(It.IsAny<string>()), Times.Never);
 		harness.Dialogs.Verify(
 			d => d.ShowNewWorkEntryDialogAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>()), Times.Never);
 	});

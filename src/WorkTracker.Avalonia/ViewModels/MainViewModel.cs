@@ -579,7 +579,6 @@ public class MainViewModel : ViewModelBase, IDisposable
 				return;
 			}
 			WorkInput = string.Empty;
-			_notificationService.ShowSuccess(_localization["WorkTrackingStarted"]);
 		}
 		catch (OperationCanceledException) when (_disposed) { }
 		catch (Exception ex)
@@ -599,9 +598,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			if (result.IsFailure)
 			{
 				await ShowFailureAsync("FailedToStopWork", result);
-				return;
 			}
-			_notificationService.ShowSuccess(_localization["WorkTrackingStopped"]);
 		}
 		catch (OperationCanceledException) when (_disposed) { }
 		catch (Exception ex)
@@ -615,11 +612,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	{
 		try
 		{
-			var result = await _dialogService.ShowNewWorkEntryDialogAsync(date: SelectedDate);
-			if (result)
-			{
-				_notificationService.ShowSuccess(_localization["WorkEntryCreated"]);
-			}
+			await _dialogService.ShowNewWorkEntryDialogAsync(date: SelectedDate);
 		}
 		catch (Exception ex)
 		{
@@ -637,11 +630,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 		try
 		{
-			var result = await _dialogService.ShowEditWorkEntryDialogAsync(row.Entry);
-			if (result)
-			{
-				_notificationService.ShowSuccess(_localization["WorkEntryUpdated"]);
-			}
+			await _dialogService.ShowEditWorkEntryDialogAsync(row.Entry);
 		}
 		catch (Exception ex)
 		{
@@ -669,10 +658,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 				if (result.IsFailure)
 				{
 					await ShowFailureAsync("FailedToDeleteWorkEntry", result);
-					return;
 				}
-
-				_notificationService.ShowSuccess(_localization["WorkEntryDeleted"]);
 			}
 		}
 		catch (OperationCanceledException) when (_disposed) { }
@@ -699,11 +685,6 @@ public class MainViewModel : ViewModelBase, IDisposable
 			{
 				_logger.LogWarning("Failed to restart work from history: {Error}", result.Error);
 				await ShowFailureAsync("FailedToRestartWork", result);
-				return;
-			}
-			if (result.Value)
-			{
-				_notificationService.ShowSuccess(_localization["WorkRestartedSuccessfully"]);
 			}
 		}
 		catch (OperationCanceledException) when (_disposed) { }
@@ -733,9 +714,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			if (result.IsFailure)
 			{
 				await ShowFailureAsync("FailedToStartWork", result);
-				return;
 			}
-			_notificationService.ShowSuccess(_localization["WorkTrackingStarted"]);
 		}
 		catch (OperationCanceledException) when (_disposed) { }
 		catch (Exception ex)

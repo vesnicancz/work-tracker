@@ -98,8 +98,6 @@ public class PluginSettingsViewModel : ViewModelBase
 
 	public bool HasPlugins => Items.Count > 0;
 
-	public bool HasEnabledRemoteControlPlugin => Items.Any(p => p.IsRemoteControl && p.IsEnabled);
-
 	public PluginViewModel? SelectedItem
 	{
 		get => _selectedItem;
@@ -236,7 +234,6 @@ public class PluginSettingsViewModel : ViewModelBase
 
 		if (e.PropertyName == nameof(PluginViewModel.IsEnabled))
 		{
-			OnPropertyChanged(nameof(HasEnabledRemoteControlPlugin));
 			if (!_revertingSwitch)
 			{
 				_ = ApplyAsync(plugin, switched: true);

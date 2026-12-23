@@ -5,6 +5,7 @@ using WorkTracker.Application.Common;
 using WorkTracker.Application.DTOs;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Tests.Services;
@@ -14,6 +15,7 @@ public class WorklogStateServiceTests : IDisposable
 	private readonly Mock<IWorkEntryService> _mockWorkEntryService = new();
 	private readonly Mock<IActionFeedbackService> _actionFeedback = new();
 	private readonly Mock<ILocalizationService> _localization = new();
+	private readonly ApplicationSettings _settings = new();
 	private readonly RecordingUiDispatcher _uiDispatcher = new();
 	private readonly ManualTimeProvider _timeProvider = new(new DateTime(2026, 12, 8, 10, 0, 0));
 	private readonly WorklogStateService _sut;
@@ -25,6 +27,7 @@ public class WorklogStateServiceTests : IDisposable
 			_uiDispatcher,
 			_actionFeedback.Object,
 			_localization.Object,
+			Mock.Of<ISettingsService>(s => s.Settings == _settings),
 			_timeProvider,
 			new Mock<ILogger<WorklogStateService>>().Object);
 		_localization
@@ -780,6 +783,22 @@ public class WorklogStateServiceTests : IDisposable
 		_mockWorkEntryService.Verify(s => s.StopWorkAsync(meeting.StartTime, It.IsAny<CancellationToken>()), Times.Once);
 		_sut.IsTracking.Should().BeFalse();
 		_actionFeedback.Verify(f => f.ReportSuccessAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task ScheduledWork_WithReportsOfAutomaticChangesTurnedOff_EndsTheWorkQuietly()
+	{
+		_settings.NotifyAutomaticChanges = false;
+		var active = WorkStartedAt(Now.AddHours(-1));
+		var meeting = CreateScheduledEntry(5, Now.AddMinutes(30), Now.AddMinutes(60));
+		SetEntries(meeting, active);
+		await InitializeSut(active);
+		SetStoppableWork(active, meeting.StartTime);
+
+		_timeProvider.Advance(TimeSpan.FromMinutes(30));
+
+		_sut.IsTracking.Should().BeFalse();
+		_actionFeedback.Verify(f => f.ReportSuccessAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]

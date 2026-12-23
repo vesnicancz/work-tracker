@@ -159,7 +159,6 @@ public class PluginViewModel : ObservableObject
 	public string? IconColor => Plugin.Metadata.IconColor;
 	public PluginKind Kind => PluginKinds.Of(Plugin);
 	public bool SupportsTestConnection => Plugin is ITestablePlugin;
-	public bool IsRemoteControl => Plugin is IRemoteControlPlugin;
 
 	public bool IsEnabled
 	{

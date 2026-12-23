@@ -426,7 +426,9 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 - **Spustit minimalizovaný** (na macOS **Spustit jen v menu baru**) — okno se při startu neobjeví, aplikace jede rovnou do oznamovací oblasti.
 - **Zobrazit okno odkudkoli** — globální zkratka, která ukáže hlavní okno a dá ho do popředí, i když je schované v oznamovací oblasti nebo v menu baru. Ve výchozím stavu je bez kláves („Žádná“); nastavuje a odebírá se stejně jako **Nový záznam odkudkoli** níže.
 - **Nový záznam odkudkoli** — [globální zkratka](#hlavní-okno), výchozí `Ctrl+Shift+W` (na macOS `⌃⇧W`). Tlačítkem **Změnit** začne aplikace čekat na klávesy („Stiskni zkratku…“), dokud nestiskneš aspoň dvě modifikační klávesy s písmenem, číslicí nebo F1–F12; `Esc` nebo **Zrušit** nechá zkratku, jaká byla, a samotný `Backspace` (na macOS `⌫`) ji odebere. Když klávesy používá jiná aplikace, ukáže se červeně „Zkratku používá jiná aplikace, zvol jinou.“ a zůstane předchozí zkratka. Když je má druhá globální zkratka WorkTrackeru, ukáže se „Tyhle klávesy už má jiná zkratka WorkTrackeru, zvol jiné.“ a aplikace čeká dál. Na Linuxu řádek jen ukazuje, co přiřadil desktop; změníš to v jeho nastavení zkratek.
-- **Akce z externích ovladačů** — přepínač je vidět jen se zapnutým pluginem externího ovladače. Výchozí zapnuto; potvrzuje akce spuštěné ze zařízení, jako je Stream Deck, nebo AI asistentem přes MCP. Chyby se zobrazují i při vypnutí. Viz [Notifikace](#notifikace).
+- **Oznámení** — dva přepínače, oba výchozí zapnuté; chyby se zobrazují i při vypnutí. Viz [Notifikace](#notifikace).
+  - **Akce mimo okno** — potvrdí akce z menu ikony v oznamovací oblasti, ze Stream Decku nebo od AI asistenta přes MCP.
+  - **Automatické změny** — ohlásí, když aplikace sama ukončí práci na začátku schůzky nebo ji Pomodoro spustí či zastaví.
 - **Režim aplikace** — **Použít nastavení systému** (výchozí, přepíná se se systémem bez restartu), **Světlý** nebo **Tmavý**. Na macOS se řádek jmenuje **Vzhled** a je to segmentový přepínač **Automaticky / Světlý / Tmavý**.
 - **Barva zvýraznění** — **Použít nastavení systému** (barva nastavená v operačním systému) nebo jedna z pevných barev. Na macOS jako řada barevných teček.
 - **Jazyk** — **Systém** (výchozí, podle OS), **Čeština** nebo **English**. Změna se projeví okamžitě, bez restartu. Viz [Jazyk](#jazyk).
@@ -442,7 +444,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 
 - Přepínač **Povolit Pomodoro časovač** zobrazí Pomodoro kartu v hlavním okně.
 - **Intervaly** — čtyři číselná pole se šipkami (aktivní jen se zapnutým Pomodorem): **Délka práce**, **Krátká pauza** a **Dlouhá pauza** v minutách (1–999) a **Pomodor před dlouhou pauzou** (1–99). Hodnota se uloží hned při psaní, číslo mimo rozsah se posune na nejbližší povolené. Pod nimi je náhled jednoho cyklu: pruh s fázemi v poměru jejich délek, legenda **Práce / Krátká pauza / Dlouhá pauza** a celková délka („Jeden cyklus 2 h 10 min“); mění se hned s čísly.
-- **Při změně fáze** — přepínače **Spustit sledování práce s pracovní fází** (když nic neběží, obnoví naposledy sledovanou práci), **Zastavit sledování při pauze** (pauza se nezapočítá do odpracovaného času) a **Systémová oznámení** (výchozí zapnuto) — OS notifikace při začátku práce nebo pauzy, i když je okno skryté. Viz [Notifikace](#notifikace).
+- **Při změně fáze** — přepínače **Spustit sledování práce s pracovní fází** (když nic neběží, obnoví naposledy sledovanou práci), **Zastavit sledování při pauze** (pauza se nezapočítá do odpracovaného času) a **Oznámení** (výchozí zapnuto) — ohlásí začátek práce a pauzy. Viz [Notifikace](#notifikace).
 
 **Pluginy**:
 
@@ -503,7 +505,7 @@ Validace „alespoň ticket nebo popis“ platí i tady — dialog ji hlídá pr
 
 Běžící práce končí nejpozději na začátku prvního záznamu, který začal po ní. Takovým záznamem je cokoli s pevným začátkem i koncem, co je v aplikaci zadané, ručně nebo převzaté z návrhů. Návrhy samotné, třeba schůzky v kalendáři, na které nechodíš, se nepočítají. Po schůzce nic neběží, na práci navážeš tlačítkem **Pokračovat**.
 
-- Když aplikace běží, ukončí práci sama v okamžiku začátku schůzky a dá vědět notifikací, například „Práce na DEMO-151 skončila v 10:00, kdy začal záznam Standup“. Tahle notifikace se ukáže vždy, protože aplikace zápis udělala sama.
+- Když aplikace běží, ukončí práci sama v okamžiku začátku schůzky a dá vědět notifikací, například „Práce na DEMO-151 skončila v 10:00, kdy začal záznam Standup“. Vypnout ji jde přepínačem **Automatické změny** v **Nastavení → Obecné → Oznámení**.
 - Když aplikace neběžela, ukončí práci stejně při dalším spuštění, nejvýš den zpětně. Starší přetečení vyřeší zastavení nebo start nové práce, i z CLI, MCP nebo Stream Decku: práce skončí na začátku schůzky, ne teď.
 - Záznam, který přidáš na později, běžící práci nezmění: ta běží dál a skončí, až záznam začne. Do té doby jde běžící práci upravit i posunout jí začátek. Záznam, jehož začátek už nastal, ukončí běžící práci hned na svém začátku.
 - Záznam bez konce nejde začít v minulosti před jiným záznamem, který už začal. Zadej místo něj blok s koncem.
@@ -689,14 +691,14 @@ Volitelný Pomodoro timer. Nastavení v **Nastavení → Pomodoro**:
 | Pomodor před dlouhou pauzou | 4 |
 | Spustit sledování práce s pracovní fází | vypnuto |
 | Zastavit sledování při pauze | vypnuto |
-| Systémová oznámení | zapnuto |
+| Oznámení | zapnuto |
 
 ### Průběh
 
 1. Stiskni **Spustit Pomodoro** v Pomodoro kartě v levém panelu (zobrazí se po zapnutí v Nastavení → Pomodoro).
 2. `IPomodoroService` začne odpočítávat. Aktuální fáze (`Work`, `ShortBreak`, `LongBreak`) je k dispozici přes `PomodoroSnapshot`.
 3. Při přechodu do další fáze:
-   - OS notifikace s titulkem „Pomodoro“ a textem „Čas na pauzu!“, „Čas na dlouhou pauzu!“ nebo „Zpět do práce!“, a k tomu in‑app toast („Pomodoro dokončeno! Čas na pauzu.“ / „Pauza skončila! Čas na práci.“).
+   - Jedno oznámení „Pomodoro dokončeno! Čas na pauzu.“, „Pomodoro dokončeno! Čas na dlouhou pauzu.“ nebo „Pauza skončila! Čas na práci.“. Když Pomodoro zároveň spustí nebo zastaví sledování, připojí to ke stejnému oznámení („… Práce zastavena: DEMO-151“). Viz [Notifikace](#notifikace).
    - Pokud je enabled Luxafor plugin, LED změní barvu dle fáze.
    - Pokud je aktivní `AutoStopWorkTracking`, tracking se na začátku pauzy zastaví. `AutoStartWorkTracking` pak na začátku pracovní fáze obnoví naposledy zapamatovaný ticket a popis (zapamatují se i při spuštění Pomodora) — a jen pokud zrovna nic jiného neběží.
 4. Po uplynutí `PomodorosBeforeLongBreak` cyklů začne dlouhá pauza.
@@ -769,49 +771,27 @@ Oblíbené položky se v menu změní hned po každé změně v Nastavení.
 
 ### Notifikace
 
-WorkTracker používá **dva různé typy notifikací** pro různé situace.
+Oznámení dávají vědět o tom, co se nestalo přímo před tebou. Po akci v hlavním okně nebo v rychlém panelu žádné nepřijde, změna je vidět rovnou; chybu tam ukáže dialog.
 
-**1. In‑app oznámení** (toast uvnitř hlavního okna)
+**Kudy oznámení přijde**, vybírá aplikace: když je hlavní okno vidět a aktivní, ukáže se v něm krátké hlášení (toast), které po ~3 sekundách samo zmizí. Jinak přijde systémová notifikace, vidět i se schovaným oknem: v Action Center na Windows, v Notification Center na macOS, přes libnotify / XDG na Linuxu. Nová systémová notifikace o úspěchu nahradí předchozí, takže se při rychlém mačkání nehromadí; chybu žádná další nenahradí.
 
-Krátká vizuální hlášení, která se objeví jako překryvný panel v hlavním okně a po ~3 sekundách samy zmizí. Existují čtyři varianty (Success / Information / Warning / Error), které se liší ikonou a její barvou.
+**Co se oznamuje:**
 
-Důležité: **tyto notifikace jsou viditelné jen tehdy, když je hlavní okno otevřené.** Pokud je aplikace minimalizovaná v tray baru, hlášku neuvidíš.
-
-Zobrazují se při:
-
-- Úspěšném startu / stopu trackingu z hlavního okna (ne z tray menu)
-- Vytvoření, úpravě nebo smazání záznamu z hlavního okna (ne při vytvoření přes globální zkratku, tray menu nebo Návrhy)
-- Úspěšném restartu záznamu (přes tlačítko „Restartovat práci na tomto ticketu“ v akcích)
-- Přechodech Pomodoro fází
-- Chybě při načítání záznamů z databáze
-- Selhání celé inicializace pluginů (selhání jednoho pluginu se jen zapíše do logu)
-
-**2. OS notifikace** (systémový toast / notification center)
-
-Nativní systémové notifikace, které jsou viditelné **i když je hlavní okno schované** — vyskakují v Action Center na Windows, Notification Center na macOS nebo přes libnotify / XDG na Linuxu. WorkTracker je používá pro tyto události (Pomodoro přechody navíc ukáže i jako in‑app toast):
-
-- **Přechody Pomodoro fází** — konec práce, konec pauzy, začátek dlouhé pauzy. Protože tyto události jsou časově vázané a většinou chceš aplikaci minimalizovanou, OS toast je tu jediný smysluplný kanál. Vypnout je jde v **Nastavení → Pomodoro → Systémová oznámení o změně fáze** (výchozí zapnuto); in‑app toasty v hlavním okně tím vypnout nejde.
-- **Dostupná aktualizace** — při kontrole nové verze po startu. Klik na notifikaci otevře stránku release v browseru.
-- **Výsledek akcí mimo hlavní okno** — viz níže.
-- **Ukončení práce na začátku schůzky** — vždy, nejde vypnout, viz [Běžící práce a schůzky](#běžící-práce-a-schůzky).
-
-**3. Akce mimo hlavní okno**
-
-Když spustíš akci jinde než v hlavním okně, nemusíš její výsledek vidět. Oznámení se proto liší podle zdroje:
-
-| Zdroj akce | Úspěch | Chyba |
+| Událost | Úspěch | Chyba |
 |---|---|---|
-| Stream Deck a další externí ovladače: spuštění, zastavení a navázání na práci, přidání záznamu, spuštění a zastavení Pomodora | ano, lze vypnout v **Nastavení → Obecné → Akce z externích ovladačů** | vždy |
+| Menu ikony v oznamovací oblasti (Windows a Linux): zastavení práce a oblíbená položka | ano, lze vypnout v **Nastavení → Obecné → Oznámení → Akce mimo okno** | vždy |
+| Stream Deck a MCP: spuštění, zastavení a navázání na práci, přidání, úprava, smazání a odeslání záznamů, spuštění a zastavení Pomodora | ano, lze vypnout tamtéž | vždy, i když se neodešle jen část |
 | Stream Deck: posun začátku práce ovladačem | ne, odezva je přímo na zařízení | vždy |
 | Stream Deck: přeskočení Pomodoro fáze | oznámí ho přechod fáze | – |
-| MCP: úprava a odeslání záznamů | ano, lze vypnout tamtéž | vždy, i když se neodešle jen část |
-| Plugin externího ovladače, který se nepodařilo spustit, třeba kvůli obsazenému portu | – | vždy |
-| Tray menu: zastavení práce a oblíbená položka | ne, změna je vidět na ikoně | vždy |
-| Tray menu: **Nový záznam** a šablony | ne, otevře se dialog | vždy |
-| Flyout z oznamovací oblasti (Windows) a panel z menu baru (macOS): spuštění, zastavení, oblíbená položka, *Pokračovat* | ne, změna je vidět ve flyoutu | vždy, chybovou hláškou |
+| Ukončení práce na začátku schůzky, viz [Běžící práce a schůzky](#běžící-práce-a-schůzky) | ano, lze vypnout v **Nastavení → Obecné → Oznámení → Automatické změny** | – |
+| Pomodoro spustí nebo zastaví sledování práce | ano, lze vypnout tamtéž; je součástí oznámení o fázi | vždy |
+| Přechod Pomodoro fáze | ano, lze vypnout v **Nastavení → Pomodoro → Oznámení** | – |
+| Plugin, který se nepodařilo spustit, třeba kvůli obsazenému portu | – | vždy |
+| Menu ikony: **Nový záznam** a šablony | ne, otevře se dialog | vždy |
 | Globální zkratka a dialog nového záznamu ze Stream Decku | ne, otevře se dialog | jen v logu |
-
-Když je hlavní okno viditelné a aktivní, ukáže se in‑app toast, jinak OS notifikace. Nová OS notifikace o akci nahradí předchozí, takže se při rychlém mačkání nehromadí.
+| Hlavní okno a rychlý panel (flyout na Windows, panel z menu baru na macOS) | ne, změna je vidět | dialogem |
+| Načtení záznamů z databáze | – | toast v hlavním okně |
+| Dostupná aktualizace | systémová notifikace, klik otevře stránku release; vypíná ji **Kontrolovat aktualizace při spuštění** | – |
 
 **Implementace:**
 

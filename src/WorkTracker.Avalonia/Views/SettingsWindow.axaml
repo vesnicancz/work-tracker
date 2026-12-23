@@ -212,16 +212,34 @@
                                                           AutomationProperties.Name="{markup:Localize StartMinimized}" />
                                         </Grid>
                                     </Border>
-                                    <Border Classes="formRow setting" IsVisible="{Binding Plugins.HasEnabledRemoteControlPlugin}">
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize SettingsNotificationsGroup}" />
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
                                             <wt:Icon Symbol="notifications" />
                                             <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize ShowRemoteControlNotifications}" />
-                                                <TextBlock Classes="settingDescription" Text="{markup:Localize ShowRemoteControlNotificationsDesc}" />
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize NotifyActionsOutsideWindow}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize NotifyActionsOutsideWindowDesc}" />
                                             </StackPanel>
                                             <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
-                                                          IsChecked="{Binding ShowRemoteControlNotifications}"
-                                                          AutomationProperties.Name="{markup:Localize ShowRemoteControlNotifications}" />
+                                                          IsChecked="{Binding NotifyActionsOutsideWindow}"
+                                                          AutomationProperties.Name="{markup:Localize NotifyActionsOutsideWindow}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="calendar-clock" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize NotifyAutomaticChanges}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize NotifyAutomaticChangesDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding NotifyAutomaticChanges}"
+                                                          AutomationProperties.Name="{markup:Localize NotifyAutomaticChanges}" />
                                         </Grid>
                                     </Border>
                                 </StackPanel>
@@ -680,12 +698,12 @@
                                         <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
                                             <wt:Icon Symbol="notifications" />
                                             <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="settingTitle" Text="{markup:Localize PomodoroShowSystemNotifications}" />
-                                                <TextBlock Classes="settingDescription" Text="{markup:Localize PomodoroShowSystemNotificationsDesc}" />
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize PomodoroShowPhaseNotifications}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize PomodoroShowPhaseNotificationsDesc}" />
                                             </StackPanel>
                                             <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
-                                                          IsChecked="{Binding Pomodoro.ShowSystemNotifications}"
-                                                          AutomationProperties.Name="{markup:Localize PomodoroShowSystemNotifications}" />
+                                                          IsChecked="{Binding Pomodoro.ShowPhaseNotifications}"
+                                                          AutomationProperties.Name="{markup:Localize PomodoroShowPhaseNotifications}" />
                                         </Grid>
                                     </Border>
                                 </StackPanel>

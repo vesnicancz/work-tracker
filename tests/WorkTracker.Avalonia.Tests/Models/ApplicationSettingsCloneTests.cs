@@ -30,7 +30,8 @@ public class ApplicationSettingsCloneTests
 		StartMinimized = true,
 		CheckForUpdates = false,
 		GlobalShortcuts = new Dictionary<string, string?> { [nameof(GlobalShortcutAction.ShowMainWindow)] = "Ctrl+Alt+K" },
-		ShowRemoteControlNotifications = false,
+		NotifyActionsOutsideWindow = false,
+		NotifyAutomaticChanges = false,
 		PluginConfigurations = new Dictionary<string, Dictionary<string, string>>
 		{
 			["tempo"] = new() { ["Url"] = "https://example.invalid" }
@@ -55,7 +56,7 @@ public class ApplicationSettingsCloneTests
 			PomodorosBeforeLongBreak = 3,
 			AutoStartWorkTracking = true,
 			AutoStopWorkTracking = true,
-			ShowSystemNotifications = false
+			ShowPhaseNotifications = false
 		}
 	};
 

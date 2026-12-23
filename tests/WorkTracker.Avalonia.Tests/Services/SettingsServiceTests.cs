@@ -502,7 +502,7 @@ public class SettingsServiceTests : IDisposable
 			StartWithWindows = true,
 			StartMinimized = true,
 			CheckForUpdates = false,
-			ShowRemoteControlNotifications = false,
+			NotifyActionsOutsideWindow = false,
 			FavoriteWorkItems =
 			[
 				new FavoriteWorkItem { Id = favoriteId, Name = "Standup", TicketId = "PROJ-1", Description = "Daily standup", ShowAsTemplate = true }
@@ -519,7 +519,7 @@ public class SettingsServiceTests : IDisposable
 				PomodorosBeforeLongBreak = 3,
 				AutoStartWorkTracking = true,
 				AutoStopWorkTracking = true,
-				ShowSystemNotifications = false
+				ShowPhaseNotifications = false
 			},
 			PluginConfigurations = new() { ["tempo"] = new() { ["ApiUrl"] = "https://api.tempo.io" } },
 			EnabledPlugins = new() { ["tempo"] = true, ["jira"] = false }
@@ -545,6 +545,48 @@ public class SettingsServiceTests : IDisposable
 		json.Should().Contain("\"Appearance\": \"Dark\"");
 		json.Should().NotContain("\"Theme\"");
 		json.Should().NotContain("FollowSystemTheme");
+	}
+
+	#endregion
+
+	#region Notifications
+
+	[Fact]
+	public void Constructor_FileFromBeforeTheNotificationsByWhoActed_KeepsWhatWasTurnedOff()
+	{
+		WriteRawSettingsFile("""{"ShowRemoteControlNotifications": false, "Pomodoro": {"ShowSystemNotifications": false}}""");
+
+		var settings = CreateSut().Settings;
+
+		settings.NotifyActionsOutsideWindow.Should().BeFalse();
+		settings.Pomodoro.ShowPhaseNotifications.Should().BeFalse();
+		settings.NotifyAutomaticChanges.Should().BeTrue();
+	}
+
+	[Fact]
+	public void Constructor_FileWithBothNamesOfTheNotifications_ReadsTheCurrentOnes()
+	{
+		WriteRawSettingsFile("""{"ShowRemoteControlNotifications": false, "NotifyActionsOutsideWindow": true, "Pomodoro": {"ShowSystemNotifications": false, "ShowPhaseNotifications": true}}""");
+
+		var settings = CreateSut().Settings;
+
+		settings.NotifyActionsOutsideWindow.Should().BeTrue();
+		settings.Pomodoro.ShowPhaseNotifications.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task UpdateSettingsAsync_FileFromBeforeTheNotificationsByWhoActed_WritesOnlyTheCurrentNames()
+	{
+		WriteRawSettingsFile("""{"ShowRemoteControlNotifications": false, "Pomodoro": {"ShowSystemNotifications": false}}""");
+		var sut = CreateSut();
+
+		await sut.UpdateSettingsAsync(_ => { }, TestContext.Current.CancellationToken);
+
+		var json = await File.ReadAllTextAsync(Path.Combine(_settingsDir, "settings.json"), TestContext.Current.CancellationToken);
+		json.Should().Contain("\"NotifyActionsOutsideWindow\": false");
+		json.Should().Contain("\"ShowPhaseNotifications\": false");
+		json.Should().NotContain("ShowRemoteControlNotifications");
+		json.Should().NotContain("ShowSystemNotifications");
 	}
 
 	#endregion
