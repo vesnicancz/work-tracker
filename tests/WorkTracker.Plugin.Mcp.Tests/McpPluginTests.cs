@@ -458,6 +458,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 		{ "update_work_entry", """{"id":7,"start":"2026-11-04T09:00:00+01:00"}""", "Unknown argument 'start'. This tool takes id, ticketId, description." },
 		{ "update_work_entry", """{"id":"seven"}""", "'id' must be a whole number." },
 		{ "add_work_entry", """{"start":"9am"}""", "'start' must be a date and time, ISO 8601 with an offset." },
+		{ "add_work_entry", """{"start":"2026-11-04"}""", "'start' must be a date and time, not only a date." },
 		{ "add_work_entry", """{"start":null}""", "Missing argument 'start'." },
 	};
 
