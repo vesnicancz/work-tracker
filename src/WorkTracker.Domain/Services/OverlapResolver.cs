@@ -18,14 +18,17 @@ public static class OverlapResolver
 	/// <param name="candidateEnd">
 	/// Rounded end time of the candidate entry, or <see cref="DateTime.MaxValue"/> for active (ongoing) entries.
 	/// </param>
+	/// <param name="now">Rounded current time.</param>
 	public static IReadOnlyList<OverlapAdjustment> Resolve(
-		IReadOnlyList<WorkEntry> overlapping, DateTime candidateStart, DateTime candidateEnd)
+		IReadOnlyList<WorkEntry> overlapping, DateTime candidateStart, DateTime candidateEnd, DateTime now)
 	{
 		var adjustments = new List<OverlapAdjustment>(overlapping.Count);
 
 		foreach (var existing in overlapping)
 		{
-			var existingEnd = existing.EndTime ?? DateTime.MaxValue;
+			// Running work doesn't resume after an entry that ends later than now, so it reaches no further
+			// than that entry. Moving its start there would leave it running from a time yet to come.
+			var existingEnd = existing.EndTime ?? (candidateEnd > now ? candidateEnd : DateTime.MaxValue);
 			adjustments.Add(DetermineAdjustment(existing, existingEnd, candidateStart, candidateEnd));
 		}
 
