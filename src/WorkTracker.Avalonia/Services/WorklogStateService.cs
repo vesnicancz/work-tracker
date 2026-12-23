@@ -278,7 +278,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			cancellationToken);
 	}
 
-	public Task<Result> UpdateWorkEntryAsync(
+	public Task<Result<WorkEntry>> UpdateWorkEntryAsync(
 		int id,
 		string? ticketId,
 		DateTime startTime,
@@ -292,8 +292,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			ticketId);
 
 		return ExecuteLockedAsync(
-			// UpdateWorkEntryAsync returns Result<WorkEntry>; upcast to Result (value unused)
-			async (svc, ct) => (Result)await svc.UpdateWorkEntryAsync(id, ticketId, startTime, endTime, description, ct),
+			(svc, ct) => svc.UpdateWorkEntryAsync(id, ticketId, startTime, endTime, description, ct),
 			async _ =>
 			{
 				_logger.LogDebug("Work entry {Id} updated successfully", id);
@@ -386,7 +385,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			cancellationToken);
 	}
 
-	public Task<Result> UpdateWorkEntryWithResolutionAsync(
+	public Task<Result<WorkEntry>> UpdateWorkEntryWithResolutionAsync(
 		int id, string? ticketId, DateTime startTime, DateTime? endTime, string? description,
 		OverlapResolutionPlan plan, CancellationToken cancellationToken)
 	{
@@ -395,7 +394,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			id);
 
 		return ExecuteLockedAsync(
-			async (svc, ct) => (Result)await svc.UpdateWithOverlapResolutionAsync(id, ticketId, startTime, endTime, description, plan, ct),
+			(svc, ct) => svc.UpdateWithOverlapResolutionAsync(id, ticketId, startTime, endTime, description, plan, ct),
 			async _ =>
 			{
 				_logger.LogDebug("Work entry {Id} updated with resolution", id);

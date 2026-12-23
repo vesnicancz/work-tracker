@@ -64,8 +64,8 @@ public class WorkEntryEditOrchestrator : IWorkEntryEditOrchestrator
 		return SaveWithOverlapHandlingAsync(
 			excludeEntryId: entryId,
 			new OverlapNewEntry(ticketId, description, startDateTime, endDateTime),
-			(plan, ct) => _worklogStateService.UpdateWorkEntryWithResolutionAsync(entryId, ticketId, startDateTime, endDateTime, description, plan, ct),
-			ct => _worklogStateService.UpdateWorkEntryAsync(entryId, ticketId, startDateTime, endDateTime, description, ct),
+			async (plan, ct) => (Result)await _worklogStateService.UpdateWorkEntryWithResolutionAsync(entryId, ticketId, startDateTime, endDateTime, description, plan, ct),
+			async ct => (Result)await _worklogStateService.UpdateWorkEntryAsync(entryId, ticketId, startDateTime, endDateTime, description, ct),
 			cancellationToken);
 	}
 
