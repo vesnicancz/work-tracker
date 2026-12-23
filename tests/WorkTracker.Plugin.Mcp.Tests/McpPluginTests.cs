@@ -232,7 +232,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
 		_host
 			.Setup(h => h.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(null, null, start, null), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, "PROJ-1", null, start, null)));
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(7, "PROJ-1", null, start, null), [])));
 		await AttachAsync(allowDestructive: true);
 
 		var result = await CallAsync("update_work_entry", new() { ["id"] = 7, ["start"] = "2026-11-04T09:00:00+01:00" });
@@ -396,7 +396,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
 		_host
 			.Setup(h => h.AddWorkEntryAsync("PROJ-1", null, start, start.AddHours(1), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, "PROJ-1", null, start, start.AddHours(1))));
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(7, "PROJ-1", null, start, start.AddHours(1)), [])));
 		await AttachAsync();
 
 		var result = await CallAsync("add_work_entry", new() { ["ticketId"] = "PROJ-1", ["start"] = "2026-11-04T09:00:00+01:00", ["end"] = "2026-11-04T10:00:00+01:00" });
@@ -410,7 +410,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	{
 		_host
 			.Setup(h => h.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(null, "Review", null, null), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, null, "Review", DateTimeOffset.UnixEpoch, null)));
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(7, null, "Review", DateTimeOffset.UnixEpoch, null), [])));
 		await AttachAsync();
 
 		var result = await CallAsync("update_work_entry", new() { ["id"] = 7, ["description"] = "Review" });
@@ -425,7 +425,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
 		_host
 			.Setup(h => h.StartWorkAsync("PROJ-1", null, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, "PROJ-1", null, start, null)));
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(7, "PROJ-1", null, start, null), [])));
 		await AttachAsync();
 
 		var result = await CallAsync("start_work", new() { ["ticketId"] = "PROJ-1" });
@@ -435,12 +435,30 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task StartWork_ReturnsTheWorkItEnded()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.StartWorkAsync("PROJ-2", null, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(
+				new RemoteWorkEntry(8, "PROJ-2", null, start, null),
+				[new RemoteWorkEntry(7, "PROJ-1", null, start.AddHours(-1), start)])));
+		await AttachAsync();
+
+		var result = await CallAsync("start_work", new() { ["ticketId"] = "PROJ-2" });
+
+		using var json = JsonDocument.Parse(TextOf(result));
+		json.RootElement.GetProperty("entry").GetProperty("id").GetInt32().Should().Be(8);
+		json.RootElement.GetProperty("endedWork")[0].GetProperty("id").GetInt32().Should().Be(7);
+	}
+
+	[Fact]
 	public async Task ResumeLastWork_ReturnsTheNewEntry()
 	{
 		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
 		_host
 			.Setup(h => h.ResumeLastWorkAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(8, "PROJ-1", null, start, null)));
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(8, "PROJ-1", null, start, null), [])));
 		await AttachAsync();
 
 		var result = await CallAsync("resume_last_work", []);
@@ -515,7 +533,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	{
 		_host
 			.Setup(h => h.StartWorkAsync(null, null, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Failure("Needs a ticket", PluginErrorCategory.Validation));
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Failure("Needs a ticket", PluginErrorCategory.Validation));
 		await AttachAsync();
 
 		var result = await CallAsync("start_work", []);

@@ -8,6 +8,13 @@ namespace WorkTracker.Plugin.Abstractions;
 public sealed record RemoteWorkEntry(int Id, string? TicketId, string? Description, DateTimeOffset StartTime, DateTimeOffset? EndTime);
 
 /// <summary>
+/// An entry as written, with the other entries the write ended, so that the caller learns nothing runs on.
+/// </summary>
+/// <param name="Entry">The entry written.</param>
+/// <param name="EndedWork">The entries that ran until then and now end, with their new end.</param>
+public sealed record RemoteWrittenEntry(RemoteWorkEntry Entry, IReadOnlyList<RemoteWorkEntry> EndedWork);
+
+/// <summary>
 /// What to change in a work entry. A <c>null</c> value stays as it is.
 /// </summary>
 /// <param name="TicketId">The new ticket. An empty or blank one removes it.</param>

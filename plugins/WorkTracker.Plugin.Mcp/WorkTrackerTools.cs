@@ -105,7 +105,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.StartWorkAsync(ticketId, description, cancellationToken));
 				},
-				Writing("start_work", $"Starts tracking new work from now and returns its entry with the id. Ends the work being tracked and any scheduled work in progress {ScheduledWork}. Needs a ticket, a description or both.")),
+				Writing("start_work", $"Starts tracking new work from now and returns its entry with the id. Ends the work being tracked and any scheduled work in progress {ScheduledWork}. {EndedWork} Needs a ticket, a description or both.")),
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) =>
@@ -124,7 +124,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.ResumeLastWorkAsync(LastWorkMaxAge, cancellationToken));
 				},
-				Writing("resume_last_work", $"Starts tracking the most recently finished work of the last 7 days again, as a new entry from now, and returns that entry with its id. Scheduled work in progress {ScheduledWork} ends now and the work finished before it resumes. Fails while work is being tracked, and when no work finished in the last 7 days.")),
+				Writing("resume_last_work", $"Starts tracking the most recently finished work of the last 7 days again, as a new entry from now, and returns that entry with its id. Scheduled work in progress {ScheduledWork} ends now and the work finished before it resumes. {EndedWork} Fails while work is being tracked, and when no work finished in the last 7 days.")),
 
 			McpServerTool.Create(
 				async (
@@ -136,7 +136,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.AddWorkEntryAsync(ticketId, description, start, end, cancellationToken));
 				},
-				Writing("add_work_entry", "Adds a work entry with a given time and returns it with its id. Needs a ticket, a description or both. If work being tracked started before the start, it ends there, at once when the start has passed and otherwise when the entry begins, and isn't resumed after it. Fails on any other overlap, and without an end also when another entry began between the start and now.")),
+				Writing("add_work_entry", $"Adds a work entry with a given time and returns it with its id. Needs a ticket, a description or both. If work being tracked started before the start, it ends there, at once when the start has passed and otherwise when the entry begins, and isn't resumed after it. {EndedWork} Fails on any other overlap, and without an end also when another entry began between the start and now.")),
 
 			CreateUpdateWorkEntry(host, allowDestructiveChanges),
 
@@ -204,6 +204,7 @@ internal static class WorkTrackerTools
 	private const string NewTicket = "The new ticket. Stays as it is when omitted or null, an empty string removes it.";
 	private const string NewDescription = "The new description. Stays as it is when omitted or null, an empty string removes it.";
 	private const string UpdateWorkEntryName = "update_work_entry";
+	private const string EndedWork = "The entries it ended come with their new end in endedWork.";
 
 	/// <summary>
 	/// Only what is passed changes, so a model that leaves out a value can't lose it. The times are offered
@@ -236,7 +237,7 @@ internal static class WorkTrackerTools
 			{
 				return ToToolResult(await host.UpdateWorkEntryAsync(id, new RemoteWorkEntryChanges(ticketId, description, start, end), cancellationToken));
 			},
-			Writing(UpdateWorkEntryName, "Changes the ticket, the description or the times of an entry and returns it. Only what is passed changes, at least a ticket or a description must remain. When the times change and work being tracked started before the new start, it ends at the start. Fails on any other overlap.", idempotent: true, destructive: true));
+			Writing(UpdateWorkEntryName, $"Changes the ticket, the description or the times of an entry and returns it. Only what is passed changes, at least a ticket or a description must remain. When the times change and work being tracked started before the new start, it ends at the start. {EndedWork} Fails on any other overlap.", idempotent: true, destructive: true));
 	}
 
 	private static McpServerToolCreateOptions ReadOnly(string name, string description, bool openWorld = false)
