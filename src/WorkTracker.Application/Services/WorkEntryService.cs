@@ -56,7 +56,7 @@ public sealed class WorkEntryService : IWorkEntryService
 
 		await using var uow = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 
-		if (await uow.WorkEntries.HasOverlappingEntriesAsync(null, workEntry.StartTime, workEntry.EndTime, cancellationToken))
+		if (await OverlapsAsync(uow.WorkEntries, null, workEntry.StartTime, workEntry.EndTime, roundedNow, cancellationToken))
 		{
 			_logger.LogWarning("Work entry overlaps with existing entry for ticket {TicketId} ({StartTime} - {EndTime})", workEntry.TicketId, workEntry.StartTime, workEntry.EndTime);
 			return Result.Failure<WorkEntry>(WorkEntryErrors.Overlap);
@@ -222,7 +222,7 @@ public sealed class WorkEntryService : IWorkEntryService
 			return Result.Failure<WorkEntry>(WorkEntryErrors.InvalidEntryAfterUpdate);
 		}
 
-		if (await uow.WorkEntries.HasOverlappingEntriesAsync(workEntry, cancellationToken))
+		if (await OverlapsAsync(uow.WorkEntries, workEntry.Id, workEntry.StartTime, workEntry.EndTime, DateTimeHelper.RoundToMinute(Now), cancellationToken))
 		{
 			_logger.LogWarning("Work entry {Id} would overlap with existing entry ({StartTime} - {EndTime})", workEntry.Id, workEntry.StartTime, workEntry.EndTime);
 			return Result.Failure<WorkEntry>(WorkEntryErrors.Overlap);
@@ -263,17 +263,42 @@ public sealed class WorkEntryService : IWorkEntryService
 
 	public Task<OverlapResolutionPlan> ComputeOverlapResolutionAsync(int? excludeEntryId, DateTime startTime, DateTime? endTime, CancellationToken cancellationToken)
 	{
-		return BuildOverlapPlanAsync(_reader, excludeEntryId, DateTimeHelper.RoundToMinute(startTime), DateTimeHelper.RoundToMinute(endTime), cancellationToken);
+		return BuildOverlapPlanAsync(_reader, excludeEntryId, DateTimeHelper.RoundToMinute(startTime), DateTimeHelper.RoundToMinute(endTime), DateTimeHelper.RoundToMinute(Now), cancellationToken);
 	}
 
-	private static async Task<OverlapResolutionPlan> BuildOverlapPlanAsync(IWorkEntryReader reader, int? excludeEntryId, DateTime roundedStart, DateTime? roundedEnd, CancellationToken cancellationToken)
+	/// <summary>
+	/// Whether an entry from <paramref name="start"/> to <paramref name="end"/> would overlap another one.
+	/// An entry without an end claims its time only up to now: one planned for later ends it once it
+	/// begins, so they don't clash before then. A running entry that is to be saved counts the same way.
+	/// </summary>
+	private static async Task<bool> OverlapsAsync(IWorkEntryReader entries, int? excludeEntryId, DateTime start, DateTime? end, DateTime roundedNow, CancellationToken cancellationToken)
+	{
+		// At least a minute, to catch an entry starting at the same minute
+		var claimedEnd = end ?? (roundedNow > start ? roundedNow : start.AddMinutes(1));
+		var overlapping = await entries.GetOverlappingEntriesAsync(excludeEntryId, start, claimedEnd, cancellationToken);
+		return overlapping.Any(e => ClaimsTimeFrom(e, start, roundedNow));
+	}
+
+	/// <summary>
+	/// Whether <paramref name="entry"/>, found overlapping something from <paramref name="start"/>, still
+	/// does once an entry without an end counts only up to now.
+	/// </summary>
+	private static bool ClaimsTimeFrom(WorkEntry entry, DateTime start, DateTime roundedNow)
+	{
+		return entry.EndTime != null || start <= roundedNow;
+	}
+
+	private static async Task<OverlapResolutionPlan> BuildOverlapPlanAsync(IWorkEntryReader reader, int? excludeEntryId, DateTime roundedStart, DateTime? roundedEnd, DateTime roundedNow, CancellationToken cancellationToken)
 	{
 		// For the query: when endTime is null (active/ongoing entry), use +1 minute
 		// to detect overlaps at the exact start time (predicate uses StartTime < end)
 		// while avoiding matching all future entries
 		var queryEnd = roundedEnd ?? roundedStart.AddMinutes(1);
 
-		var overlapping = await reader.GetOverlappingEntriesAsync(excludeEntryId, roundedStart, queryEnd, cancellationToken);
+		// Work being tracked isn't touched by an entry planned for later: it ends once that begins
+		var overlapping = (await reader.GetOverlappingEntriesAsync(excludeEntryId, roundedStart, queryEnd, cancellationToken))
+			.Where(e => ClaimsTimeFrom(e, roundedStart, roundedNow))
+			.ToList();
 
 		if (overlapping.Count == 0)
 		{
@@ -295,7 +320,7 @@ public sealed class WorkEntryService : IWorkEntryService
 	/// </summary>
 	private async Task<bool> IsPlanStillValidAsync(IWorkEntryReader reader, OverlapResolutionPlan plan, int? excludeEntryId, DateTime roundedStart, DateTime? roundedEnd, CancellationToken cancellationToken)
 	{
-		var currentPlan = await BuildOverlapPlanAsync(reader, excludeEntryId, roundedStart, roundedEnd, cancellationToken);
+		var currentPlan = await BuildOverlapPlanAsync(reader, excludeEntryId, roundedStart, roundedEnd, DateTimeHelper.RoundToMinute(Now), cancellationToken);
 		if (currentPlan.Adjustments.SequenceEqual(plan.Adjustments))
 		{
 			return true;
