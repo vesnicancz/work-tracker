@@ -241,7 +241,9 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 					return AllowNone(await svc.StopWorkAsync(cancellationToken: ct));
 				}
 
-				if (_scheduledWork is { } scheduledWork)
+				// It may have ended with the state not read again yet: the timer that does so stands still
+				// while the computer sleeps. Ending it now would stretch it over the time since.
+				if (_scheduledWork is { } scheduledWork && scheduledWork.EndTime > Now)
 				{
 					_logger.LogDebug("Ending scheduled work {Id} now", scheduledWork.Id);
 					return AllowNone(await svc.EditWorkEntryAsync(scheduledWork.Id, new WorkEntryChanges(EndTime: Now), ct));

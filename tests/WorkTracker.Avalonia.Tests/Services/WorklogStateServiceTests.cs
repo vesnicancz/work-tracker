@@ -96,6 +96,11 @@ public class WorklogStateServiceTests : IDisposable
 
 			Now = until;
 		}
+
+		/// <summary>
+		/// Moves the clock the way a sleeping computer does: no timer fires meanwhile.
+		/// </summary>
+		public void Sleep(TimeSpan duration) => Now += duration;
 	}
 
 	private sealed class ManualTimer(Action callback, DateTime dueAt) : ITimer
@@ -826,6 +831,21 @@ public class WorklogStateServiceTests : IDisposable
 		_mockWorkEntryService.Verify(s => s.EditWorkEntryAsync(5, endedNow, It.IsAny<CancellationToken>()), Times.Once);
 		_mockWorkEntryService.Verify(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Never);
 		received.Should().ContainSingle().Which.Should().BeNull();
+		_sut.IsWorking.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task StopCurrentWorkAsync_AfterScheduledWorkEndedDuringSleep_LeavesItAsItWas()
+	{
+		SetEntries(CreateScheduledEntry(5, Now.AddMinutes(-15), Now.AddMinutes(15)));
+		await InitializeSut();
+		_timeProvider.Sleep(TimeSpan.FromHours(2));
+
+		var result = await _sut.StopCurrentWorkAsync(TestContext.Current.CancellationToken);
+
+		result.IsSuccess.Should().BeTrue();
+		result.Value.Should().BeNull();
+		_mockWorkEntryService.Verify(s => s.EditWorkEntryAsync(It.IsAny<int>(), It.IsAny<WorkEntryChanges>(), It.IsAny<CancellationToken>()), Times.Never);
 		_sut.IsWorking.Should().BeFalse();
 	}
 
