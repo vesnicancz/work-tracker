@@ -342,7 +342,7 @@ await using var uow = await _unitOfWorkFactory.CreateAsync(ct);
 var overlapping = await uow.WorkEntries.GetOverlappingEntriesAsync(null, workEntry.StartTime, null, ct);
 
 // 1) Rozhodne doména, uplatní se stejně jako potvrzený plán překryvů
-var adjustments = OverlapResolver.ResolveOpenEndedStart(overlapping, workEntry.StartTime);
+var adjustments = OverlapResolver.ResolveOpenEndedStart(overlapping, workEntry.StartTime, roundedNow);
 if (adjustments == null)
 {
     return Result.Failure<WorkEntry>(WorkEntryErrors.Overlap);

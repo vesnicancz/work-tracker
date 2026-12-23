@@ -235,6 +235,8 @@ WorkTracker.CLI stop 17:30       # konec = dnes 17:30
 WorkTracker.CLI stop "2026-04-09 17:30"
 ```
 
+Když mezitím začal jiný záznam, třeba schůzka zadaná dopředu, skončí práce na jeho začátku, viz [Běžící práce a schůzky](#běžící-práce-a-schůzky).
+
 Pokud žádný záznam není aktivní, vypíše upozornění a vrátí exit code `1` (stejný kód vrací i jiné chyby, například neplatný formát času; důvod je na stderr).
 
 ### `status`
@@ -330,7 +332,7 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 
 **Levý postranní panel** (shora dolů):
 
-- **Karta běžící práce** (jen když běží záznam nebo probíhá schůzka) — odznak „Běží od 16:30“, uběhlý čas (`H:MM:SS`), ticket, popis a tlačítko **Zastavit práci**. U schůzky je pod časem i její konec („do 11:00“) a tlačítko ji ukončí teď.
+- **Karta běžící práce** (jen když běží záznam nebo probíhá schůzka) — odznak „Běží od 16:30“, uběhlý čas (`H:MM:SS`), ticket, popis a tlačítko **Zastavit práci**. U schůzky je pod časem i její konec („do 11:00“) a tlačítko ji ukončí teď. Když během práce začne záznam s pevným časem, třeba schůzka zadaná dopředu, aplikace práci sama ukončí na jeho začátku, viz [Běžící práce a schůzky](#běžící-práce-a-schůzky).
 - **Karta „Nic neběží“** (když neběží nic) — kdy běžela naposledy dokončená práce za posledních 7 dní („Naposledy včera 16:30–17:45“), její ticket a popis a tlačítko **Pokračovat**, které ji spustí znovu. Bez takové práce karta jen radí začít psát do pole Nová práce.
 - **Nová práce** — jednořádkové pole s nápovědou `PROJ-123 Na čem pracuješ?` a na Windows a Linuxu tlačítko **Spustit práci**; na macOS práci spustí Enter. Stejné rozpoznání ticketu jako v CLI `start` (čas na konci se ale nerozpoznává a zůstane v popisu): pokud text začíná Jira kódem (`^([a-zA-Z0-9]+-[0-9]+)` — písmena/číslice, bez underscore), rozpozná se jako ticket; zbytek je popis. Pokud už jiný záznam běží, automaticky se na začátku nového zastaví.
 - **Pomodoro** (jen když je zapnuté v **Nastavení → Pomodoro**) — kroužek s průběhem fáze. V klidu tlačítko ▶ **Spustit Pomodoro**; když běží, fáze, zbývající čas, počet pomodor a ikony **Přeskočit** a **Zastavit**.
@@ -496,6 +498,14 @@ Dialog není samostatné okno: otevře se **uvnitř hlavního okna** nad ztmaven
 - **Zrušit** — zavře dialog bez uložení. Totéž udělá `Esc`.
 
 Validace „alespoň ticket nebo popis“ platí i tady — dialog ji hlídá průběžně („Je vyžadováno ID ticketu nebo popis“) a bez ticketu i popisu nejde uložit.
+
+### Běžící práce a schůzky
+
+Běžící práce končí nejpozději na začátku prvního záznamu, který začal po ní. Takovým záznamem je cokoli s pevným začátkem i koncem, co je v aplikaci zadané, ručně nebo převzaté z návrhů. Návrhy samotné, třeba schůzky v kalendáři, na které nechodíš, se nepočítají. Po schůzce nic neběží, na práci navážeš tlačítkem **Pokračovat**.
+
+- Když aplikace běží, ukončí práci sama v okamžiku začátku schůzky a dá vědět notifikací, například „Práce na DEMO-151 skončila v 10:00, kdy začal záznam Standup“. Tahle notifikace se ukáže vždy, protože aplikace zápis udělala sama.
+- Když aplikace neběžela, ukončí práci stejně při dalším spuštění, nejvýš den zpětně. Starší přetečení vyřeší zastavení nebo start nové práce, i z CLI, MCP nebo Stream Decku: práce skončí na začátku schůzky, ne teď.
+- Záznam bez konce nejde začít v minulosti před jiným záznamem, který už začal. Zadej místo něj blok s koncem.
 
 ### Dialog odeslání záznamů
 
@@ -782,6 +792,7 @@ Nativní systémové notifikace, které jsou viditelné **i když je hlavní okn
 - **Přechody Pomodoro fází** — konec práce, konec pauzy, začátek dlouhé pauzy. Protože tyto události jsou časově vázané a většinou chceš aplikaci minimalizovanou, OS toast je tu jediný smysluplný kanál. Vypnout je jde v **Nastavení → Pomodoro → Systémová oznámení o změně fáze** (výchozí zapnuto); in‑app toasty v hlavním okně tím vypnout nejde.
 - **Dostupná aktualizace** — při kontrole nové verze po startu. Klik na notifikaci otevře stránku release v browseru.
 - **Výsledek akcí mimo hlavní okno** — viz níže.
+- **Ukončení práce na začátku schůzky** — vždy, nejde vypnout, viz [Běžící práce a schůzky](#běžící-práce-a-schůzky).
 
 **3. Akce mimo hlavní okno**
 

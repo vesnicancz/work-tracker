@@ -22,6 +22,9 @@ public class WorkEntryServiceTests
 	public WorkEntryServiceTests()
 	{
 		_mockRepository = new Mock<IWorkEntryRepository>();
+		_mockRepository
+			.Setup(r => r.GetOverlappingEntriesAsync(It.IsAny<int?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync([]);
 		// UoW mock exposes the SAME repository mock so existing setups/verifications
 		// continue to work regardless of whether the service uses _repository or uow.WorkEntries.
 		_mockUnitOfWork = new Mock<IUnitOfWork>();
