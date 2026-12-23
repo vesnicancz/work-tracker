@@ -1021,7 +1021,7 @@ public sealed class RemoteControlHostTests : IDisposable
 			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync((int id, string? ticketId, DateTime start, DateTime? end, string? description, CancellationToken _) => Saved(id, ticketId, start, end, description));
 
-		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(Description: " Review "), TestToken);
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(Description: "Review"), TestToken);
 
 		result.Value!.Entry.TicketId.Should().Be("PROJ-1");
 		result.Value.Entry.Description.Should().Be("Review");
@@ -1047,7 +1047,7 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
-	public async Task UpdateWorkEntry_BlankTextRemovesIt()
+	public async Task UpdateWorkEntry_BlankText_IsPassedOnToRemoveIt()
 	{
 		var entry = new WorkEntryBuilder().WithId(7).WithTicketId("PROJ-1").WithDescription("Coding").WithTimes(Now.AddHours(-2), Now.AddHours(-1)).Build();
 		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
@@ -1055,10 +1055,10 @@ public sealed class RemoteControlHostTests : IDisposable
 			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync((int id, string? ticketId, DateTime start, DateTime? end, string? description, CancellationToken _) => Saved(id, ticketId, start, end, description));
 
-		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(TicketId: " "), TestToken);
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(TicketId: ""), TestToken);
 
-		result.Value!.Entry.TicketId.Should().BeNull();
-		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, null, entry.StartTime, entry.EndTime, "Coding", It.IsAny<CancellationToken>()), Times.Once);
+		result.IsSuccess.Should().BeTrue();
+		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, "", entry.StartTime, entry.EndTime, "Coding", It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	[Fact]

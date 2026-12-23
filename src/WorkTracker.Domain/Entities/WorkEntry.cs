@@ -48,6 +48,12 @@ public sealed class WorkEntry
 	}
 
 	/// <summary>
+	/// Spaces around a text would make the same work look like two, such as in aggregated worklogs.
+	/// Not a part of <see cref="NormalizeTicketId"/>, which also runs while the ticket is being typed.
+	/// </summary>
+	private static string? TrimToNull(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+	/// <summary>
 	/// The end can be the same as the start: times are rounded to minutes, so that is what work started
 	/// and stopped within one minute looks like.
 	/// </summary>
@@ -66,7 +72,7 @@ public sealed class WorkEntry
 	/// </summary>
 	public void UpdateFields(string? ticketId, DateTime? startTime, DateTime? endTime, string? description, DateTime now)
 	{
-		TicketId = NormalizeTicketId(ticketId);
+		TicketId = NormalizeTicketId(TrimToNull(ticketId));
 		if (startTime.HasValue)
 		{
 			StartTime = startTime.Value;
@@ -74,7 +80,7 @@ public sealed class WorkEntry
 
 		EndTime = endTime;
 		IsActive = !endTime.HasValue;
-		Description = description;
+		Description = TrimToNull(description);
 		UpdatedAt = now;
 	}
 
@@ -106,10 +112,10 @@ public sealed class WorkEntry
 	{
 		return new WorkEntry
 		{
-			TicketId = NormalizeTicketId(ticketId),
+			TicketId = NormalizeTicketId(TrimToNull(ticketId)),
 			StartTime = startTime,
 			EndTime = endTime,
-			Description = description,
+			Description = TrimToNull(description),
 			IsActive = !endTime.HasValue,
 			CreatedAt = now
 		};

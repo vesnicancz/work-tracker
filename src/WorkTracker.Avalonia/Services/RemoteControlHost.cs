@@ -256,8 +256,8 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 					return PluginResult<RemoteWrittenEntry>.Failure(_localization.GetFormattedString("RemoteEntryNotFound", id), PluginErrorCategory.NotFound);
 				}
 
-				var ticketId = changes.TicketId == null ? entry.TicketId : NullIfBlank(changes.TicketId);
-				var description = changes.Description == null ? entry.Description : NullIfBlank(changes.Description);
+				var ticketId = changes.TicketId ?? entry.TicketId;
+				var description = changes.Description ?? entry.Description;
 				var start = changes.StartTime is { } startTime ? ToLocalTime(startTime) : entry.StartTime;
 				var end = changes.EndTime is { } endTime ? ToLocalTime(endTime) : entry.EndTime;
 
@@ -686,8 +686,6 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		var day = date.ToDateTime(TimeOnly.MinValue);
 		return period == RemoteWorkedTimePeriod.Week ? SubmissionPeriod.WeekOf(day) : SubmissionPeriod.Day(day);
 	}
-
-	private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
 	private DateTime ToLocalTime(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, _timeProvider.LocalTimeZone).DateTime;
 
