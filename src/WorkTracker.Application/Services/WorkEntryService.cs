@@ -308,7 +308,7 @@ public sealed class WorkEntryService : IWorkEntryService
 		// For adjustments: use DateTime.MaxValue for active entries so the resolver
 		// correctly produces TrimEnd/Delete (not TrimStart/Split with an artificial +1min boundary)
 		var candidateEnd = roundedEnd ?? DateTime.MaxValue;
-		var adjustments = OverlapResolver.Resolve(overlapping, roundedStart, candidateEnd);
+		var adjustments = OverlapResolver.Resolve(overlapping, roundedStart, candidateEnd, roundedNow);
 
 		return new OverlapResolutionPlan { Adjustments = adjustments };
 	}

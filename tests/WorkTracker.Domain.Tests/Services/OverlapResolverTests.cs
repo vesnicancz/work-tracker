@@ -29,9 +29,37 @@ public class OverlapResolverTests
 	[Fact]
 	public void Resolve_NoOverlaps_ReturnsEmpty()
 	{
-		var result = OverlapResolver.Resolve([], At(10), At(11));
+		var result = OverlapResolver.Resolve([], At(10), At(11), At(12));
 
 		result.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void Resolve_RunningWorkCoveredByAnEntryEndingLater_DeletesIt()
+	{
+		var result = OverlapResolver.Resolve([CreateActiveEntry(1, 10)], At(9), At(12), At(11));
+
+		result.Should().ContainSingle().Which.Kind.Should().Be(OverlapAdjustmentKind.Delete);
+	}
+
+	[Fact]
+	public void Resolve_RunningWorkWhoseStartIsCoveredByAPastEntry_StartsWhereThatEnds()
+	{
+		var result = OverlapResolver.Resolve([CreateActiveEntry(1, 10)], At(9), At(11), At(12));
+
+		var adjustment = result.Should().ContainSingle().Which;
+		adjustment.Kind.Should().Be(OverlapAdjustmentKind.TrimStart);
+		adjustment.NewStart.Should().Be(At(11));
+	}
+
+	[Fact]
+	public void Resolve_RunningWorkBegunBeforeAnEntryEndingLater_EndsWhereThatBegins()
+	{
+		var result = OverlapResolver.Resolve([CreateActiveEntry(1, 9)], At(10), At(12), At(11));
+
+		var adjustment = result.Should().ContainSingle().Which;
+		adjustment.Kind.Should().Be(OverlapAdjustmentKind.TrimEnd);
+		adjustment.NewEnd.Should().Be(At(10));
 	}
 
 	[Fact]
@@ -168,7 +196,7 @@ public class OverlapResolverTests
 			CreateEntry(2, 11, 13)
 		};
 
-		var result = OverlapResolver.Resolve(entries, At(10), At(12));
+		var result = OverlapResolver.Resolve(entries, At(10), At(12), At(13));
 
 		result.Should().HaveCount(2);
 		result[0].WorkEntryId.Should().Be(1);
