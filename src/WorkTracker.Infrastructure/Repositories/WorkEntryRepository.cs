@@ -73,11 +73,4 @@ public sealed class WorkEntryRepository : IWorkEntryRepository
 			.Overlapping(workEntry.Id, workEntry.StartTime, workEntry.EndTime)
 			.AnyAsync(cancellationToken);
 	}
-
-	public Task<bool> HasOverlappingEntriesAsync(int? excludeEntryId, DateTime startTime, DateTime? endTime, CancellationToken cancellationToken)
-	{
-		return _context.WorkEntries
-			.Overlapping(excludeEntryId, startTime, endTime)
-			.AnyAsync(cancellationToken);
-	}
 }

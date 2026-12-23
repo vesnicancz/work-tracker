@@ -505,6 +505,7 @@ Běžící práce končí nejpozději na začátku prvního záznamu, který za�
 
 - Když aplikace běží, ukončí práci sama v okamžiku začátku schůzky a dá vědět notifikací, například „Práce na DEMO-151 skončila v 10:00, kdy začal záznam Standup“. Tahle notifikace se ukáže vždy, protože aplikace zápis udělala sama.
 - Když aplikace neběžela, ukončí práci stejně při dalším spuštění, nejvýš den zpětně. Starší přetečení vyřeší zastavení nebo start nové práce, i z CLI, MCP nebo Stream Decku: práce skončí na začátku schůzky, ne teď.
+- Záznam, který přidáš na později, běžící práci nezmění: ta běží dál a skončí, až záznam začne. Do té doby jde běžící práci upravit i posunout jí začátek. Záznam, jehož začátek už nastal, ukončí běžící práci hned na svém začátku.
 - Záznam bez konce nejde začít v minulosti před jiným záznamem, který už začal. Zadej místo něj blok s koncem.
 
 ### Dialog odeslání záznamů

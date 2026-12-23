@@ -134,7 +134,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.AddWorkEntryAsync(ticketId, description, start, end, cancellationToken));
 				},
-				Writing("add_work_entry", "Adds a work entry with a given time and returns it with its id. Needs a ticket, a description or both. If work being tracked started before the start, it ends at the start and isn't resumed after this entry. Fails on any other overlap, and without an end also when another entry began between the start and now.")),
+				Writing("add_work_entry", "Adds a work entry with a given time and returns it with its id. Needs a ticket, a description or both. If work being tracked started before the start, it ends there, at once when the start has passed and otherwise when the entry begins, and isn't resumed after it. Fails on any other overlap, and without an end also when another entry began between the start and now.")),
 
 			CreateUpdateWorkEntry(host, allowDestructiveChanges),
 

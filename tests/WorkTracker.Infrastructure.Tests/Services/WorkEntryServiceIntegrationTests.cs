@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using WorkTracker.Application.Common;
+using WorkTracker.Application.DTOs;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Infrastructure.Data;
@@ -151,6 +152,64 @@ public sealed class WorkEntryServiceIntegrationTests : IAsyncLifetime
 
 		result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error : "the call should be added");
 		(await ReadAsync(active.Id)).EndTime.Should().Be(meeting.StartTime);
+	}
+
+	private async Task<(WorkEntry Active, WorkEntry Meeting)> SeedWorkWithAMeetingLaterAsync()
+	{
+		var now = DateTimeHelper.RoundToMinute(DateTime.Now);
+		var active = WorkEntry.Create("PROJ-OLD", now.AddHours(-1), null, "Old work", now);
+		var meeting = WorkEntry.Create(null, now.AddHours(4), now.AddHours(5), "Review", now);
+		using var seed = _fixture.CreateVerificationContext();
+		await seed.WorkEntries.AddRangeAsync([active, meeting], TestContext.Current.CancellationToken);
+		await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+		return (active, meeting);
+	}
+
+	[Fact]
+	public async Task EditWorkEntryAsync_TicketOfWorkBeingTracked_WithAMeetingLater_IsSaved()
+	{
+		var (active, _) = await SeedWorkWithAMeetingLaterAsync();
+
+		var result = await _service.EditWorkEntryAsync(active.Id, new WorkEntryChanges(TicketId: "PROJ-NEW"), TestContext.Current.CancellationToken);
+
+		result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error : "a later meeting doesn't clash with running work yet");
+		(await ReadAsync(active.Id)).TicketId.Should().Be("PROJ-NEW");
+	}
+
+	[Fact]
+	public async Task ShiftActiveWorkStartAsync_WithAMeetingLater_IsSaved()
+	{
+		var (active, _) = await SeedWorkWithAMeetingLaterAsync();
+
+		var result = await _service.ShiftActiveWorkStartAsync(TimeSpan.FromMinutes(-10), TestContext.Current.CancellationToken);
+
+		result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error : "a later meeting doesn't clash with running work yet");
+		(await ReadAsync(active.Id)).StartTime.Should().Be(active.StartTime.AddMinutes(-10));
+	}
+
+	[Fact]
+	public async Task StartWorkAsync_MeetingsPlannedLaterDuringWork_LeaveTheWorkRunning()
+	{
+		var (active, meeting) = await SeedWorkWithAMeetingLaterAsync();
+		var earlier = meeting.StartTime.AddHours(-2);
+		var plan = await _service.ComputeOverlapResolutionAsync(null, earlier, earlier.AddHours(1), TestContext.Current.CancellationToken);
+
+		var result = await _service.StartWorkAsync(null, earlier, "Standup", earlier.AddHours(1), TestContext.Current.CancellationToken);
+
+		plan.HasAdjustments.Should().BeFalse();
+		result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error : "a meeting planned later doesn't clash with running work yet");
+		(await ReadAsync(active.Id)).IsActive.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task ComputeOverlapResolutionAsync_EntryThatAlreadyBegan_StillEndsTheWorkBeingTracked()
+	{
+		var (active, _) = await SeedWorkWithAMeetingLaterAsync();
+		var start = active.StartTime.AddMinutes(30);
+
+		var plan = await _service.ComputeOverlapResolutionAsync(null, start, start.AddMinutes(15), TestContext.Current.CancellationToken);
+
+		plan.Adjustments.Should().ContainSingle().Which.WorkEntryId.Should().Be(active.Id);
 	}
 
 	[Fact]
