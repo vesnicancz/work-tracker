@@ -213,7 +213,7 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 		{
 			if (request.Command == Commands.GetSuggestions)
 			{
-				return new RemoteResponse(request.Id, true, null, await GetSuggestionsAsync(cancellationToken));
+				return new RemoteResponse(request.Id, true, null, RemoteSuggestionsMessage.From(await GetSuggestionsAsync(cancellationToken)));
 			}
 
 			if (request.Command == Commands.GetFavorites)

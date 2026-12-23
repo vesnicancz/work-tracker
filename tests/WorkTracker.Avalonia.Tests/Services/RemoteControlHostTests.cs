@@ -97,7 +97,7 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
-		state.ActiveWork.Should().Be(new RemoteWorkItem(
+		state.ActiveWork.Should().Be(new RemoteWorkEntry(
 			3,
 			"PROJ-1", "Coding", new DateTimeOffset(Now.AddHours(-2), TimeSpan.FromHours(1)), null));
 		state.LastWork.Should().BeNull();
@@ -110,7 +110,7 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
-		state.LastWork!.EndedAt.Should().Be(new DateTimeOffset(Now.AddDays(-5).AddHours(4), TimeSpan.FromHours(1)));
+		state.LastWork!.EndTime.Should().Be(new DateTimeOffset(Now.AddDays(-5).AddHours(4), TimeSpan.FromHours(1)));
 	}
 
 	[Fact]
@@ -163,6 +163,7 @@ public sealed class RemoteControlHostTests : IDisposable
 		var state = await _host.GetStateAsync(MaxAge, TestToken);
 
 		state.ScheduledWork.Should().Be(new RemoteScheduledWork(
+			5,
 			null,
 			"Standup",
 			new DateTimeOffset(Now.AddMinutes(-15), TimeSpan.FromHours(1)),
@@ -672,7 +673,7 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		var suggestions = await _host.GetSuggestionsAsync(TestToken);
 
-		suggestions.FailedSources.Should().Equal("O365 Calendar");
+		suggestions.FailedSources.Should().Equal(new RemoteFailedSource("O365 Calendar", "Not signed in."));
 		suggestions.Items.Should().ContainSingle().Which.TicketId.Should().Be("PROJ-1");
 	}
 

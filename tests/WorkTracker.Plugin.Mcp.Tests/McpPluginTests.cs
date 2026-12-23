@@ -448,6 +448,34 @@ public sealed class McpPluginTests : IAsyncLifetime
 		TextOf(result).Should().Contain("\"id\":8");
 	}
 
+	[Theory]
+	[InlineData("list_work_entries", "from", "yesterday", "DateOnly")]
+	[InlineData("get_worked_time", "period", "Month", "RemoteWorkedTimePeriod")]
+	public async Task UnreadableArgument_SaysWhatItExpects(string tool, string name, string value, string type)
+	{
+		await AttachAsync();
+		Dictionary<string, object?> arguments = tool == "list_work_entries"
+			? new() { ["from"] = "2026-11-02", ["to"] = "2026-11-04" }
+			: new() { ["date"] = "2026-11-04", ["period"] = "Day" };
+		arguments[name] = value;
+
+		var result = await CallAsync(tool, arguments);
+
+		result.IsError.Should().BeTrue();
+		TextOf(result).Should().StartWith("An argument can't be read").And.Contain(type).And.Contain("yyyy-MM-dd").And.NotContain("Path:");
+	}
+
+	[Fact]
+	public async Task Results_KeepDiacritics()
+	{
+		_host.Setup(h => h.GetFavorites()).Returns([new RemoteFavorite("Získání dat", "PROJ-1", null, false)]);
+		await AttachAsync();
+
+		var result = await CallAsync("get_favorites", []);
+
+		TextOf(result).Should().Contain("Získání dat");
+	}
+
 	[Fact]
 	public async Task Failure_ComesBackAsAnErrorWithTheReason()
 	{
@@ -472,8 +500,8 @@ public sealed class McpPluginTests : IAsyncLifetime
 		_host
 			.Setup(h => h.GetStateAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(new RemoteControlState(
-				active ? new RemoteWorkItem(1, "PROJ-1", null, now, null) : null,
-				scheduled ? new RemoteScheduledWork(null, "Meeting", now, now.AddHours(1)) : null,
+				active ? new RemoteWorkEntry(1, "PROJ-1", null, now, null) : null,
+				scheduled ? new RemoteScheduledWork(2, null, "Meeting", now, now.AddHours(1)) : null,
 				null,
 				new RemoteWorkedTime(TimeSpan.Zero, TimeSpan.Zero, false, TimeSpan.FromHours(8), TimeSpan.FromHours(40)),
 				new RemotePomodoroState(StatusIndicatorState.Idle, TimeSpan.Zero, 0, 4)));

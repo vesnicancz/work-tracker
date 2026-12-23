@@ -85,9 +85,9 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		ScheduleStateChange(now);
 
 		return new RemoteControlState(
-			ToRemoteWorkItem(activeWork),
+			activeWork == null ? null : ToRemoteWorkEntry(activeWork),
 			ToRemoteScheduledWork(scheduledWork),
-			ToRemoteWorkItem(lastWork),
+			lastWork == null ? null : ToRemoteWorkEntry(lastWork),
 			GetWorkedTime(entries, weekStart, now),
 			new RemotePomodoroState(
 				ToIndicatorState(pomodoro.CurrentPhase),
@@ -198,7 +198,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			groups.SelectMany(g => g.Items)
 				.Select(s => new RemoteSuggestion(s.Title, s.TicketId, ToLocalOffset(s.StartTime), ToLocalOffset(s.EndTime), s.Source))
 				.ToList(),
-			groups.Where(g => g.Error != null).Select(g => g.PluginName).ToList());
+			groups.Where(g => g.Error != null).Select(g => new RemoteFailedSource(g.PluginName, g.Error!)).ToList());
 	}
 
 	public async Task<RemoteWorkedTimeSummary> GetWorkedTimeAsync(DateOnly date, RemoteWorkedTimePeriod period, CancellationToken cancellationToken)
@@ -651,17 +651,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			return null;
 		}
 
-		return new RemoteScheduledWork(entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime.Value));
-	}
-
-	private RemoteWorkItem? ToRemoteWorkItem(WorkEntry? entry)
-	{
-		if (entry == null)
-		{
-			return null;
-		}
-
-		return new RemoteWorkItem(entry.Id, entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime));
+		return new RemoteScheduledWork(entry.Id, entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime.Value));
 	}
 
 	private RemoteWorkEntry ToRemoteWorkEntry(WorkEntry entry) =>

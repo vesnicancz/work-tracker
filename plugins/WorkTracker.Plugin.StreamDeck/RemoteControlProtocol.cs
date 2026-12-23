@@ -59,11 +59,22 @@ internal sealed record RemoteResponse(
 	long? Id,
 	bool Success,
 	string? Error,
-	RemoteSuggestions? Suggestions = null,
+	RemoteSuggestionsMessage? Suggestions = null,
 	IReadOnlyList<RemoteFavorite>? Favorites = null,
 	RemoteWorkedTimeSummaryMessage? WorkedTime = null)
 {
 	public string Type => "result";
+}
+
+/// <summary>
+/// The failed sources go by name only: a key has no room for the reason.
+/// </summary>
+internal sealed record RemoteSuggestionsMessage(IReadOnlyList<RemoteSuggestion> Items, IReadOnlyList<string> FailedSources)
+{
+	public static RemoteSuggestionsMessage From(RemoteSuggestions suggestions)
+	{
+		return new RemoteSuggestionsMessage(suggestions.Items, [.. suggestions.FailedSources.Select(source => source.Name)]);
+	}
 }
 
 internal sealed record RemoteStateMessage(
@@ -94,9 +105,9 @@ internal sealed record RemoteStateMessage(
 /// </summary>
 internal sealed record RemoteWorkMessage(string? TicketId, string? Description, DateTimeOffset StartedAt, DateTimeOffset? EndedAt)
 {
-	public static RemoteWorkMessage? From(RemoteWorkItem? item)
+	public static RemoteWorkMessage? From(RemoteWorkEntry? entry)
 	{
-		return item == null ? null : new RemoteWorkMessage(item.TicketId, item.Description, item.StartedAt, item.EndedAt);
+		return entry == null ? null : new RemoteWorkMessage(entry.TicketId, entry.Description, entry.StartTime, entry.EndTime);
 	}
 }
 

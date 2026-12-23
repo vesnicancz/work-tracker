@@ -37,8 +37,8 @@ public class RemoteControlProtocolFixtureTests
 	{
 		var state = new RemoteControlState(
 			null,
-			new RemoteScheduledWork(null, "Standup", new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1)), new DateTimeOffset(2026, 11, 4, 10, 30, 0, TimeSpan.FromHours(1))),
-			new RemoteWorkItem(1, "PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1))),
+			new RemoteScheduledWork(2, null, "Standup", new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1)), new DateTimeOffset(2026, 11, 4, 10, 30, 0, TimeSpan.FromHours(1))),
+			new RemoteWorkEntry(1, "PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1))),
 			new RemoteWorkedTime(TimeSpan.FromMinutes(342), TimeSpan.FromMinutes(1935), true, TimeSpan.FromHours(8), TimeSpan.FromHours(40)),
 			new RemotePomodoroState(StatusIndicatorState.ShortBreak, TimeSpan.FromSeconds(90), 2, 4));
 
@@ -53,9 +53,9 @@ public class RemoteControlProtocolFixtureTests
 				new RemoteSuggestion("Standup", null, TenOClock, TenOClock.AddMinutes(15), "O365 Calendar"),
 				new RemoteSuggestion("Fix login", "PROJ-1", null, null, "Jira")
 			],
-			["GitHub"]);
+			[new RemoteFailedSource("GitHub", "Not signed in.")]);
 
-		ShouldMatchFixture(new RemoteResponse(3, true, null, suggestions), "suggestions-result");
+		ShouldMatchFixture(new RemoteResponse(3, true, null, RemoteSuggestionsMessage.From(suggestions)), "suggestions-result");
 	}
 
 	[Fact]

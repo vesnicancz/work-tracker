@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Unicode;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -53,7 +55,7 @@ internal static class WorkTrackerTools
 						ToMinutes(worked.DailyTarget),
 						ToMinutes(worked.WeeklyTarget));
 				},
-				ReadOnly("get_status", $"Gets the current time, the work being tracked and the time worked today and this week (from Monday), with the user's targets for them. When nothing is tracked, also the scheduled work in progress {ScheduledWork} and the most recently finished work of the last 7 days. The work being tracked and the most recent work have the ids for update_work_entry.")),
+				ReadOnly("get_status", $"Gets the current time, the work being tracked and the time worked today and this week (from Monday), with the user's targets for them. When nothing is tracked, also the scheduled work in progress {ScheduledWork} and the most recently finished work of the last 7 days. Each of them has its id for update_work_entry.")),
 
 			McpServerTool.Create(
 				async (
@@ -88,7 +90,7 @@ internal static class WorkTrackerTools
 
 			McpServerTool.Create(
 				async (CancellationToken cancellationToken) => await host.GetSuggestionsAsync(cancellationToken),
-				ReadOnly("get_suggestions", "Gets today's suggested work from the user's calendar and issue trackers. Calendar events have times and fit add_work_entry, issues fit start_work. Work already in the entries isn't left out, so check list_work_entries before adding an event. Lists the sources that failed.", openWorld: true)),
+				ReadOnly("get_suggestions", "Gets today's suggested work from the user's calendar and issue trackers. Calendar events have times and fit add_work_entry, issues fit start_work. Work already in the entries isn't left out, so check list_work_entries before adding an event. Lists the sources that failed, with the reason.", openWorld: true)),
 
 			McpServerTool.Create(
 				() => host.GetFavorites(),
@@ -283,19 +285,42 @@ internal static class WorkTrackerTools
 		return (int)duration.TotalMinutes;
 	}
 
+	/// <summary>
+	/// Turns an argument the tool can't read, such as "yesterday" for a date, into an error the model can
+	/// correct. The SDK would answer only that an error occurred.
+	/// </summary>
+	public static McpRequestHandler<CallToolRequestParams, CallToolResult> ReportUnreadableArguments(McpRequestHandler<CallToolRequestParams, CallToolResult> next)
+	{
+		return async (request, cancellationToken) =>
+		{
+			try
+			{
+				return await next(request, cancellationToken);
+			}
+			catch (JsonException ex)
+			{
+				var reason = ex.Message.Split(" Path:")[0];
+				return Text($"An argument can't be read: {reason} Dates are yyyy-MM-dd, times ISO 8601 with an offset, and other values as the input schema lists them.", isError: true);
+			}
+		};
+	}
+
 	private static JsonSerializerOptions CreateSerializerOptions()
 	{
 		var options = new JsonSerializerOptions(McpJsonUtilities.DefaultOptions);
 		options.Converters.Add(new JsonStringEnumConverter());
+
+		// Czech texts would otherwise come out as \u00ED, six characters for one
+		options.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All);
 		options.MakeReadOnly(populateMissingResolver: true);
 		return options;
 	}
 
 	internal sealed record StatusResult(
 		DateTimeOffset Now,
-		RemoteWorkItem? ActiveWork,
+		RemoteWorkEntry? ActiveWork,
 		RemoteScheduledWork? ScheduledWork,
-		RemoteWorkItem? LastWork,
+		RemoteWorkEntry? LastWork,
 		int WorkedTodayMinutes,
 		int WorkedThisWeekMinutes,
 		int DailyTargetMinutes,

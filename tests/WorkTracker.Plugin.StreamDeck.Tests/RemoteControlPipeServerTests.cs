@@ -10,7 +10,7 @@ namespace WorkTracker.Plugin.StreamDeck.Tests;
 
 public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 {
-	private static readonly RemoteWorkItem Work = new(1, "PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), null);
+	private static readonly RemoteWorkEntry Work = new(1, "PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), null);
 
 	private static readonly RemoteWorkEntry StartedEntry = new(2, "PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), null);
 
@@ -56,7 +56,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 		var activeWork = state.GetProperty("activeWork");
 		activeWork.GetProperty("ticketId").GetString().Should().Be("PROJ-1");
 		activeWork.GetProperty("description").GetString().Should().Be("Coding");
-		activeWork.GetProperty("startedAt").GetDateTimeOffset().Should().Be(Work.StartedAt);
+		activeWork.GetProperty("startedAt").GetDateTimeOffset().Should().Be(Work.StartTime);
 		state.GetProperty("lastWork").ValueKind.Should().Be(JsonValueKind.Null);
 
 		var workedTime = state.GetProperty("workedTime");
@@ -102,7 +102,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	[Fact]
 	public async Task ToggleWork_DuringScheduledWork_StopsIt()
 	{
-		var meeting = new RemoteScheduledWork(null, "Standup", Work.StartedAt, Work.StartedAt.AddMinutes(30));
+		var meeting = new RemoteScheduledWork(2, null, "Standup", Work.StartTime, Work.StartTime.AddMinutes(30));
 		SetState(new RemoteControlState(null, meeting, Work, WorkedTime, Pomodoro));
 		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
 
@@ -235,7 +235,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 		var start = new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1));
 		_host.Setup(h => h.GetSuggestionsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new RemoteSuggestions(
 			[new RemoteSuggestion("Standup", null, start, start.AddMinutes(15), "O365 Calendar"), new RemoteSuggestion("Fix login", "PROJ-1", null, null, "Jira")],
-			["GitHub"]));
+			[new RemoteFailedSource("GitHub", "Not signed in.")]));
 
 		var response = await SendAsync("""{"id":3,"command":"getSuggestions"}""");
 
