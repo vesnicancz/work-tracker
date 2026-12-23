@@ -12,8 +12,8 @@
 # Signing is ad-hoc unless CODESIGN_IDENTITY names a real identity. Ad-hoc is what an account-less
 # setup can produce: it makes the app launchable on Apple Silicon, but it is not a Gatekeeper pass,
 # so a downloaded build still needs one right-click > Open. A self-signed certificate is not a
-# Gatekeeper pass either, but its identity is stable, so the Keychain stops asking again after
-# every update. Going further means a paid Developer ID — export it into the runner keychain, set
+# Gatekeeper pass either, and with both the Keychain asks for every stored secret again after each
+# update. Going further means a paid Developer ID — export it into the runner keychain, set
 # CODESIGN_IDENTITY to it (an identity named "Developer ID Application: …" gets the hardened
 # runtime and entitlements.plist, as notarization requires), and submit the archive to notarytool
 # afterwards.
@@ -101,10 +101,10 @@ if [[ $identity == "Developer ID Application:"* ]]; then
 	echo "Signing with Developer ID: $identity"
 	sign_args+=(--timestamp --options runtime --entitlements "$entitlements")
 else
-	# Ad-hoc, or a self-signed certificate. A self-signed one is not for notarization: what it buys
-	# is an identity that stays the same from one build to the next, so the Keychain keeps the
-	# access a user granted with "Always Allow" across updates, where an ad-hoc build is a new app
-	# every time. Without notarization neither needs the hardened runtime or a timestamp, and an
+	# Ad-hoc, or a self-signed certificate. Neither keeps the access a user granted with "Always
+	# Allow" across updates: the Keychain also checks an item's partition list, where only a
+	# certificate issued by Apple counts as a team, and any other app is known by the hash of that
+	# one build. Without notarization neither needs the hardened runtime or a timestamp, and an
 	# ad-hoc signature cannot be timestamped at all.
 	if [[ $identity == "-" ]]; then
 		echo "Signing ad-hoc"
