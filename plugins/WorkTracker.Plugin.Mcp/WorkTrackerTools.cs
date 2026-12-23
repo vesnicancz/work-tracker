@@ -129,7 +129,7 @@ internal static class WorkTrackerTools
 			McpServerTool.Create(
 				async (
 					[Description("The start, ISO 8601 with an offset. It may be later today only with an end, never on a later day.")] DateTimeOffset start,
-					[Description("The end, ISO 8601 with an offset. Without it the work keeps running.")] DateTimeOffset? end = null,
+					[Description("The end, ISO 8601 with an offset, at most 24 hours after the start. Without it the work keeps running.")] DateTimeOffset? end = null,
 					[Description("The ticket worked on, such as PROJ-123.")] string? ticketId = null,
 					[Description("What the work was about.")] string? description = null,
 					CancellationToken cancellationToken = default) =>
@@ -232,7 +232,7 @@ internal static class WorkTrackerTools
 				[Description(NewTicket)] string? ticketId = null,
 				[Description(NewDescription)] string? description = null,
 				[Description("The new start, ISO 8601 with an offset. Stays as it is when omitted. It may be later today only with an end, never on a later day.")] DateTimeOffset? start = null,
-				[Description("The new end, ISO 8601 with an offset. Stays as it is when omitted, so the work being tracked keeps running.")] DateTimeOffset? end = null,
+				[Description("The new end, ISO 8601 with an offset, at most 24 hours after the start. Stays as it is when omitted, so the work being tracked keeps running.")] DateTimeOffset? end = null,
 				CancellationToken cancellationToken = default) =>
 			{
 				return ToToolResult(await host.UpdateWorkEntryAsync(id, new RemoteWorkEntryChanges(ticketId, description, start, end), cancellationToken));

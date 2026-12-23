@@ -867,6 +867,9 @@
   <data name="RemoteEntryAfterToday" xml:space="preserve">
     <value>Only entries for today or earlier can be added.</value>
   </data>
+  <data name="RemoteEntryTooLong" xml:space="preserve">
+    <value>An entry can be at most 24 hours long. Check the day of its end.</value>
+  </data>
   <data name="RemoteEntryWouldChangeOthers" xml:space="preserve">
     <value>The entry would change other entries. Add it in the application.</value>
   </data>

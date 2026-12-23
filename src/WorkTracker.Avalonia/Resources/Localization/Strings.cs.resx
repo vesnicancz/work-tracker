@@ -867,6 +867,9 @@
   <data name="RemoteEntryAfterToday" xml:space="preserve">
     <value>Přidat jde jen záznam na dnešek nebo dřívější den.</value>
   </data>
+  <data name="RemoteEntryTooLong" xml:space="preserve">
+    <value>Záznam může trvat nejvýš 24 hodin. Zkontroluj den, kdy končí.</value>
+  </data>
   <data name="RemoteEntryWouldChangeOthers" xml:space="preserve">
     <value>Záznam by změnil jiné záznamy. Přidej ho přímo v aplikaci.</value>
   </data>
