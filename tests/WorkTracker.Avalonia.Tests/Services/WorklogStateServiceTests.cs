@@ -771,6 +771,69 @@ public class WorklogStateServiceTests : IDisposable
 	}
 
 	[Fact]
+	public async Task RefreshIfDueAsync_AfterAnEntryBeganDuringSleep_EndsTheWorkOnce()
+	{
+		var active = WorkStartedAt(Now.AddHours(-1));
+		var meeting = CreateScheduledEntry(5, Now.AddMinutes(30), Now.AddMinutes(60));
+		SetEntries(meeting, active);
+		await InitializeSut(active);
+		SetStoppableWork(active, meeting.StartTime);
+		_timeProvider.Sleep(TimeSpan.FromHours(3));
+
+		await Task.WhenAll(_sut.RefreshIfDueAsync(), _sut.RefreshIfDueAsync());
+
+		_mockWorkEntryService.Verify(s => s.StopWorkAsync(meeting.StartTime, It.IsAny<CancellationToken>()), Times.Once);
+		_sut.IsWorking.Should().BeFalse();
+		_actionFeedback.Verify(f => f.ReportSuccessAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task RefreshIfDueAsync_AfterScheduledWorkEndedDuringSleep_ShowsNone()
+	{
+		SetEntries(CreateScheduledEntry(5, Now.AddMinutes(-15), Now.AddMinutes(15)));
+		await InitializeSut();
+		var received = new List<WorkEntry?>();
+		_sut.CurrentWorkChanged += (_, work) => received.Add(work);
+		_timeProvider.Sleep(TimeSpan.FromHours(2));
+
+		await _sut.RefreshIfDueAsync();
+
+		_sut.CurrentWork.Should().BeNull();
+		received.Should().ContainSingle().Which.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task RefreshIfDueAsync_BeforeAnythingBeginsOrEnds_ReadsNothing()
+	{
+		SetEntries(CreateScheduledEntry(5, Now.AddMinutes(30), Now.AddMinutes(60)));
+		await InitializeSut();
+		_mockWorkEntryService.Invocations.Clear();
+		_timeProvider.Sleep(TimeSpan.FromMinutes(29));
+
+		await _sut.RefreshIfDueAsync();
+
+		_mockWorkEntryService.Invocations.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task RefreshIfDueAsync_AfterAFailedRefresh_WaitsAMinute()
+	{
+		SetEntries(CreateScheduledEntry(5, Now.AddMinutes(-15), Now.AddMinutes(15)));
+		await InitializeSut();
+		_mockWorkEntryService.Setup(s => s.GetActiveWorkAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("Locked"));
+		_timeProvider.Sleep(TimeSpan.FromHours(2));
+		await _sut.RefreshIfDueAsync();
+		SetNoActiveWork();
+
+		await _sut.RefreshIfDueAsync();
+		_sut.IsWorking.Should().BeTrue();
+
+		_timeProvider.Sleep(TimeSpan.FromMinutes(1));
+		await _sut.RefreshIfDueAsync();
+		_sut.IsWorking.Should().BeFalse();
+	}
+
+	[Fact]
 	public async Task InitializeAsync_WithWorkRunningPastAnEntryThatBegan_EndsTheWork()
 	{
 		var active = WorkStartedAt(Now.AddHours(-3));
