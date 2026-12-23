@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -113,6 +114,27 @@ public sealed class McpPluginTests : IAsyncLifetime
 	{
 		await using var client = await ConnectAsync();
 		return await client.CallToolAsync(tool, arguments, cancellationToken: TestToken);
+	}
+
+	[Fact]
+	public async Task Request_OverANetworkAddress_IsForbiddenDespiteTheToken()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere the listener is bound to the loopback address only");
+		var address = NetworkInterface.GetAllNetworkInterfaces()
+			.Where(n => n.OperationalStatus == OperationalStatus.Up)
+			.SelectMany(n => n.GetIPProperties().UnicastAddresses)
+			.Select(a => a.Address)
+			.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a));
+		Assert.SkipWhen(address == null, "The computer has no network address");
+		await AttachAsync();
+
+		var status = await SendAsync(r =>
+		{
+			r.RequestUri = new UriBuilder(Endpoint) { Host = address!.ToString() }.Uri;
+			r.Headers.Host = Endpoint.Authority;
+		});
+
+		status.Should().Be(HttpStatusCode.Forbidden);
 	}
 
 	[Fact]
