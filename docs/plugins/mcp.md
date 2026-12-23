@@ -16,10 +16,10 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 
 | Nástroj | Co dělá |
 |---------|---------|
-| `get_status` | Aktuální čas, běžící práce (s id záznamu), probíhající záznam s pevným časem, poslední práce a odpracovaný čas s denním a týdenním cílem z [nastavení aplikace](../user-guide.md#okno-nastavení) |
+| `get_status` | Aktuální čas, běžící práce, probíhající záznam s pevným časem a poslední práce, každá s id záznamu, a odpracovaný čas s denním a týdenním cílem z [nastavení aplikace](../user-guide.md#okno-nastavení) |
 | `list_work_entries` | Záznamy za zvolené dny, nejvýš 62 dní najednou. Obrácený rozsah vrátí chybu |
 | `get_worked_time` | Odpracovaný čas za den nebo týden (pondělí až neděle) a cíl toho období |
-| `get_suggestions` | Dnešní návrhy ze zapnutých pluginů, sdílené s dialogem návrhů včetně cache. Nevynechává práci, která už v záznamech je |
+| `get_suggestions` | Dnešní návrhy ze zapnutých pluginů, sdílené s dialogem návrhů včetně cache. Nevynechává práci, která už v záznamech je. Zdroj, který selhal, uvede i s důvodem |
 | `get_favorites` | Oblíbené položky |
 | `start_work`, `stop_work`, `resume_last_work` | Spuštění, zastavení a navázání na poslední dokončenou práci jako **Pokračovat** v okně. Navázat jde, jen když se nic nesleduje a za posledních 7 dní nějaká práce skončila. Probíhající záznam s pevným časem navázání ukončí a obnoví práci před ním. Spuštění i navázání vrátí nový záznam s id |
 | `add_work_entry` | Přidá záznam s časem, nejpozději na dnešek, a vrátí ho i s id. Záznam, který začíná později dnes, musí mít konec. Běžící práci, která začala dřív a překrývá se s ním, ukončí na jeho začátku. Při jiném překryvu selže |
@@ -29,7 +29,7 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 | `preview_worklogs` | Náhled toho, co by se odeslalo. Obsahuje i už odeslanou práci a nijak ji neoznačuje |
 | `submit_worklogs` | Odešle den nebo týden. Jen se zapnutým **Allow submitting worklogs** |
 
-Odpracovaný čas a cíle vracejí nástroje v celých minutách zaokrouhlených dolů.
+Odpracovaný čas a cíle vracejí nástroje v celých minutách zaokrouhlených dolů. Argument, který nejde přečíst (např. `yesterday` místo data), vrátí chybu s očekávaným formátem.
 
 Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovladačů, viz [Notifikace](../user-guide.md#notifikace).
 

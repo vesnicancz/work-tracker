@@ -15,23 +15,17 @@ namespace WorkTracker.Plugin.Abstractions;
 /// <param name="WorkedTime">The time worked today and this week.</param>
 /// <param name="Pomodoro">The Pomodoro timer.</param>
 public sealed record RemoteControlState(
-	RemoteWorkItem? ActiveWork,
+	RemoteWorkEntry? ActiveWork,
 	RemoteScheduledWork? ScheduledWork,
-	RemoteWorkItem? LastWork,
+	RemoteWorkEntry? LastWork,
 	RemoteWorkedTime WorkedTime,
 	RemotePomodoroState Pomodoro);
 
 /// <summary>
-/// A work entry. At least one of <paramref name="TicketId"/> and <paramref name="Description"/> is set.
-/// </summary>
-/// <param name="Id">Identifies the entry for as long as it exists.</param>
-/// <param name="EndedAt">When the work stopped, <c>null</c> while it is being tracked.</param>
-public sealed record RemoteWorkItem(int Id, string? TicketId, string? Description, DateTimeOffset StartedAt, DateTimeOffset? EndedAt);
-
-/// <summary>
 /// A work entry with a fixed time. At least one of <paramref name="TicketId"/> and <paramref name="Description"/> is set.
 /// </summary>
-public sealed record RemoteScheduledWork(string? TicketId, string? Description, DateTimeOffset StartTime, DateTimeOffset EndTime);
+/// <param name="Id">Identifies the entry for as long as it exists.</param>
+public sealed record RemoteScheduledWork(int Id, string? TicketId, string? Description, DateTimeOffset StartTime, DateTimeOffset EndTime);
 
 /// <summary>
 /// The time worked today and this week, which starts on Monday, up to the moment the state was read.
@@ -60,8 +54,12 @@ public enum RemoteWorkedTimePeriod
 public sealed record RemoteWorkedTimeSummary(DateOnly FirstDay, DateOnly LastDay, TimeSpan Worked, TimeSpan Target);
 
 /// <param name="Items">The suggestions of all plugins that answered.</param>
-/// <param name="FailedSources">The names of the plugins that could not provide their suggestions.</param>
-public sealed record RemoteSuggestions(IReadOnlyList<RemoteSuggestion> Items, IReadOnlyList<string> FailedSources);
+/// <param name="FailedSources">The plugins that could not provide their suggestions.</param>
+public sealed record RemoteSuggestions(IReadOnlyList<RemoteSuggestion> Items, IReadOnlyList<RemoteFailedSource> FailedSources);
+
+/// <param name="Name">The name of the plugin.</param>
+/// <param name="Error">Why it failed, in the language of the application.</param>
+public sealed record RemoteFailedSource(string Name, string Error);
 
 /// <summary>
 /// A suggested work item. Times are set for sources with a time slot, such as a calendar.
