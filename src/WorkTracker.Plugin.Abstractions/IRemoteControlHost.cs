@@ -78,9 +78,9 @@ public interface IRemoteControlHost
 	Task<PluginResult<RemoteWrittenEntry>> UpdateWorkEntryAsync(int id, RemoteWorkEntryChanges changes, CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Deletes an entry, the one being tracked included.
+	/// Deletes an entry, the one being tracked included, and returns it as it was.
 	/// </summary>
-	Task<PluginResult> DeleteWorkEntryAsync(int id, CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWorkEntry>> DeleteWorkEntryAsync(int id, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Gets the enabled worklog upload plugins.

@@ -163,9 +163,9 @@ internal static class WorkTrackerTools
 					[Description("The id from list_work_entries.")] int id,
 					CancellationToken cancellationToken) =>
 				{
-					return ToToolResult(await host.DeleteWorkEntryAsync(id, cancellationToken), "Entry deleted.");
+					return ToToolResult(await host.DeleteWorkEntryAsync(id, cancellationToken));
 				},
-				Writing("delete_work_entry", "Deletes a work entry, the one being tracked included. It can't be restored, so make sure with the user which entry it is.", destructive: true)));
+				Writing("delete_work_entry", "Deletes a work entry, the one being tracked included, and returns it as it was. It can't be restored, only added again with a new id, so make sure with the user which entry it is.", destructive: true)));
 		}
 
 		if (allowWorklogSubmission)
@@ -269,11 +269,6 @@ internal static class WorkTrackerTools
 	/// <summary>
 	/// A failure goes back as a tool result marked as an error, so the model sees why and can correct itself.
 	/// </summary>
-	private static CallToolResult ToToolResult(PluginResult result, string successMessage)
-	{
-		return Text(result.IsSuccess ? successMessage : result.Error ?? "The operation failed.", result.IsFailure);
-	}
-
 	private static CallToolResult ToToolResult<T>(PluginResult<T> result, bool isError = false)
 	{
 		return result.IsSuccess

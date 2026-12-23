@@ -298,7 +298,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			cancellationToken);
 	}
 
-	public Task<PluginResult> DeleteWorkEntryAsync(int id, CancellationToken cancellationToken)
+	public Task<PluginResult<RemoteWorkEntry>> DeleteWorkEntryAsync(int id, CancellationToken cancellationToken)
 	{
 		var deletedWork = string.Empty;
 
@@ -308,11 +308,14 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 				var entry = await _workEntryService.GetWorkEntryByIdAsync(id, cancellationToken);
 				if (entry == null)
 				{
-					return PluginResult.Failure(_localization.GetFormattedString("RemoteEntryNotFound", id), PluginErrorCategory.NotFound);
+					return PluginResult<RemoteWorkEntry>.Failure(_localization.GetFormattedString("RemoteEntryNotFound", id), PluginErrorCategory.NotFound);
 				}
 
 				deletedWork = DescribeWork(entry.TicketId, entry.Description);
-				return ToPluginResult(await _worklogStateService.DeleteWorkEntryAsync(id, cancellationToken));
+				var result = await _worklogStateService.DeleteWorkEntryAsync(id, cancellationToken);
+				return result.IsSuccess
+					? PluginResult<RemoteWorkEntry>.Success(ToRemoteWorkEntry(entry))
+					: PluginResult<RemoteWorkEntry>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
 			},
 			() => _localization.GetFormattedString("RemoteEntryDeleted", deletedWork),
 			cancellationToken);

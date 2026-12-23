@@ -1168,14 +1168,14 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
-	public async Task DeleteWorkEntry_DeletesItAndSaysWhich()
+	public async Task DeleteWorkEntry_DeletesItAndReturnsIt()
 	{
-		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, Now.AddHours(-3), Now.AddHours(-2)));
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, MeetingStart.DateTime, MeetingEnd.DateTime));
 		_worklogState.Setup(s => s.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
 
 		var result = await _host.DeleteWorkEntryAsync(7, TestToken);
 
-		result.IsSuccess.Should().BeTrue();
+		result.Value.Should().Be(new RemoteWorkEntry(7, null, "Standup", MeetingStart, MeetingEnd));
 		_worklogState.Verify(s => s.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>()), Times.Once);
 		VerifySuccessReported("RemoteEntryDeleted: Standup");
 	}
