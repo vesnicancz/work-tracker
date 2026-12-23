@@ -63,6 +63,8 @@ public sealed class ExternalWorkChangeMonitor : IExternalWorkChangeMonitor, IDis
 
 		try
 		{
+			await _worklogStateService.RefreshIfDueAsync();
+
 			var change = _changeDetector.GetLastChangeUtc();
 
 			// Null says nothing about the data, e.g. a removable drive that is not connected right now

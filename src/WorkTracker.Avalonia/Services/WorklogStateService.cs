@@ -29,6 +29,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 	private WorkEntry? _activeWork;
 	private WorkEntry? _scheduledWork;
 	private ITimer? _refreshTimer;
+	private DateTime _refreshDue;
 
 	public WorklogStateService(
 		IWorkEntryService workEntryService,
@@ -334,6 +335,12 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			cancellationToken);
 	}
 
+	public Task RefreshIfDueAsync()
+	{
+		ThrowIfNotInitialized();
+		return RefreshOnScheduleAsync(onlyWhenDue: true);
+	}
+
 	public async Task NotifyWorkEntriesModifiedAsync(CancellationToken cancellationToken)
 	{
 		ThrowIfNotInitialized();
@@ -506,7 +513,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 
 		_activeWork = activeWork;
 		_scheduledWork = activeWork == null ? FindScheduledWork(entries, now) : null;
-		ScheduleRefresh(NextBoundary(entries, now) - now);
+		ScheduleRefresh(NextBoundary(entries, now), now);
 
 		_logger.LogDebug(
 			"State refreshed: IsTracking={IsTracking}, ScheduledWork={ScheduledWorkId}",
@@ -581,8 +588,10 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			.Min();
 	}
 
-	private void ScheduleRefresh(TimeSpan dueTime)
+	private void ScheduleRefresh(DateTime due, DateTime now)
 	{
+		_refreshDue = due;
+
 		lock (_refreshTimerLock)
 		{
 			if (_disposed)
@@ -591,11 +600,15 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			}
 
 			_refreshTimer?.Dispose();
-			_refreshTimer = _timeProvider.CreateTimer(_ => _ = RefreshOnScheduleAsync(), null, dueTime, Timeout.InfiniteTimeSpan);
+			_refreshTimer = _timeProvider.CreateTimer(_ => _ = RefreshOnScheduleAsync(onlyWhenDue: false), null, due - now, Timeout.InfiniteTimeSpan);
 		}
 	}
 
-	private async Task RefreshOnScheduleAsync()
+	/// <param name="onlyWhenDue">
+	/// Checked under the state lock, so that a refresh that has just run isn't repeated. The timer goes
+	/// ahead anyway: it can fire a moment early.
+	/// </param>
+	private async Task RefreshOnScheduleAsync(bool onlyWhenDue)
 	{
 		var oldState = default(WorkState);
 		var workEnded = false;
@@ -604,6 +617,11 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			await _stateLock.WaitAsync();
 			try
 			{
+				if (onlyWhenDue && Now < _refreshDue)
+				{
+					return;
+				}
+
 				oldState = State;
 				workEnded = await RefreshFromDatabaseCoreAsync(CancellationToken.None);
 			}
@@ -619,7 +637,8 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Failed to refresh the state when scheduled work began or ended, trying again in a minute");
-			ScheduleRefresh(TimeSpan.FromMinutes(1));
+			var now = Now;
+			ScheduleRefresh(now.AddMinutes(1), now);
 			return;
 		}
 

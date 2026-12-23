@@ -131,6 +131,12 @@ public interface IWorklogStateService
 	Task NotifyWorkEntriesModifiedAsync(CancellationToken cancellationToken);
 
 	/// <summary>
+	/// Reads the state again if an entry has begun or ended since it was last read. A timer does so on
+	/// time, but it stands still while the computer sleeps; calling this regularly catches up after waking.
+	/// </summary>
+	Task RefreshIfDueAsync();
+
+	/// <summary>
 	/// Computes an overlap resolution plan for a new or updated work entry.
 	/// </summary>
 	Task<OverlapResolutionPlan> ComputeOverlapResolutionAsync(
