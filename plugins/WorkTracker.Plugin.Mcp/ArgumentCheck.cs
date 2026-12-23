@@ -104,7 +104,9 @@ internal static class ArgumentCheck
 					return null;
 				case "date-time":
 					value.Deserialize<DateTimeOffset>();
-					return null;
+
+					// Binding would take a date alone as its midnight
+					return value.GetString()!.Contains('T') ? null : $"'{name}' must be a date and time, not only a date.";
 				default:
 					return null;
 			}
