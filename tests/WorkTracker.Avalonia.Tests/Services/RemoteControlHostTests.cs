@@ -695,6 +695,15 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
+	public async Task AddWorkEntry_EndingBeforeItStarts_SaysSo()
+	{
+		var result = await _host.AddWorkEntryAsync(null, "Standup", MeetingEnd, MeetingStart, TestToken);
+
+		result.Error.Should().Be("ErrorInvalidEndTime");
+		_worklogState.Verify(s => s.CreateWorkEntryAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
 	public async Task AddWorkEntry_OnALaterDay_Fails()
 	{
 		var result = await _host.AddWorkEntryAsync(null, "Standup", MeetingStart.AddDays(1), MeetingEnd.AddDays(1), TestToken);
@@ -1107,6 +1116,17 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		result.Value!.Entry.EndTime.Should().BeNull();
 		_worklogState.Verify(s => s.UpdateWorkEntryAsync(7, "PROJ-1", MeetingStart.DateTime, null, null, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task UpdateWorkEntry_EndMovedBeforeTheStart_SaysSo()
+	{
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, MeetingStart.DateTime, MeetingEnd.DateTime));
+
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(EndTime: MeetingStart.AddMinutes(-5)), TestToken);
+
+		result.Error.Should().Be("ErrorInvalidEndTime");
+		VerifyNoEntryUpdate();
 	}
 
 	[Fact]
