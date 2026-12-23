@@ -142,13 +142,14 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 				return;
 			}
 
+			var tools = WorkTrackerTools.Create(host, _allowWorklogSubmission, _allowDestructiveChanges);
 			var options = new McpServerOptions
 			{
 				ServerInfo = new Implementation { Name = "WorkTracker", Version = Metadata.Version.ToString() },
 				ServerInstructions = WorkTrackerTools.Instructions,
-				ToolCollection = [.. WorkTrackerTools.Create(host, _allowWorklogSubmission, _allowDestructiveChanges)]
+				ToolCollection = [.. tools]
 			};
-			options.Filters.Request.CallToolFilters.Add(WorkTrackerTools.ReportUnreadableArguments);
+			options.Filters.Request.CallToolFilters.Add(WorkTrackerTools.CheckArguments(tools));
 
 			var server = new McpHttpServer(_port, _accessToken, options, _loggerFactory, Logger);
 			try

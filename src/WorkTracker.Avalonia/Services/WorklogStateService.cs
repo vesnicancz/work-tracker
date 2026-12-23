@@ -167,6 +167,11 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			cancellationToken);
 	}
 
+	private static Result<WorkEntry?> AllowNone(Result<WorkEntry> result)
+	{
+		return result.IsSuccess ? Result.Success<WorkEntry?>(result.Value) : Result.Failure<WorkEntry?>(result);
+	}
+
 	public async Task<Result> StopTrackingAsync(CancellationToken cancellationToken)
 	{
 		ThrowIfNotInitialized();
@@ -218,31 +223,31 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 		return result;
 	}
 
-	public Task<Result> StopCurrentWorkAsync(CancellationToken cancellationToken)
+	public Task<Result<WorkEntry?>> StopCurrentWorkAsync(CancellationToken cancellationToken)
 	{
 		ThrowIfNotInitialized();
 
 		if (!IsWorking)
 		{
 			_logger.LogDebug("No current work to stop");
-			return Task.FromResult(Result.Success());
+			return Task.FromResult(Result.Success<WorkEntry?>(null));
 		}
 
-		return ExecuteLockedAsync(
+		return ExecuteLockedAsync<WorkEntry?>(
 			async (svc, ct) =>
 			{
 				if (_activeWork != null)
 				{
-					return (Result)await svc.StopWorkAsync(cancellationToken: ct);
+					return AllowNone(await svc.StopWorkAsync(cancellationToken: ct));
 				}
 
 				if (_scheduledWork is { } scheduledWork)
 				{
 					_logger.LogDebug("Ending scheduled work {Id} now", scheduledWork.Id);
-					return (Result)await svc.EditWorkEntryAsync(scheduledWork.Id, new WorkEntryChanges(EndTime: Now), ct);
+					return AllowNone(await svc.EditWorkEntryAsync(scheduledWork.Id, new WorkEntryChanges(EndTime: Now), ct));
 				}
 
-				return Result.Success();
+				return Result.Success<WorkEntry?>(null);
 			},
 			_ => RefreshAfterSaveAsync(),
 			"StopCurrentWork",

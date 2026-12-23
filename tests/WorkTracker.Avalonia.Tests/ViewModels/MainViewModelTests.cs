@@ -130,7 +130,7 @@ public class MainViewModelTests
 		harness.WorklogState.SetupGet(s => s.IsWorking).Returns(true);
 		harness.WorklogState
 			.Setup(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()))
-			.ReturnsAsync(Result.Success());
+			.ReturnsAsync(Result.Success<WorkEntry?>(null));
 		using var vm = harness.CreateViewModel();
 
 		vm.StopWorkCommand.CanExecute(null).Should().BeTrue();

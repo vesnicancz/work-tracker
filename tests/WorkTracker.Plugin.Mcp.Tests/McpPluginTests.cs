@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Client;
@@ -448,21 +449,53 @@ public sealed class McpPluginTests : IAsyncLifetime
 		TextOf(result).Should().Contain("\"id\":8");
 	}
 
+	public static TheoryData<string, string, string> WrongArguments => new()
+	{
+		{ "list_work_entries", """{"from":"yesterday","to":"2026-11-04"}""", "'from' must be a date, yyyy-MM-dd." },
+		{ "get_worked_time", """{"date":"2026-11-04","period":"Month"}""", "'period' must be one of Day, Week." },
+		{ "get_worked_time", """{"date":"2026-11-04"}""", "Missing argument 'period'." },
+		{ "get_suggestions", """{"date":"2026-11-04"}""", "Unknown argument 'date'. This tool takes no arguments." },
+		{ "update_work_entry", """{"id":7,"start":"2026-11-04T09:00:00+01:00"}""", "Unknown argument 'start'. This tool takes id, ticketId, description." },
+		{ "update_work_entry", """{"id":"seven"}""", "'id' must be a whole number." },
+		{ "add_work_entry", """{"start":"9am"}""", "'start' must be a date and time, ISO 8601 with an offset." },
+		{ "add_work_entry", """{"start":null}""", "Missing argument 'start'." },
+	};
+
 	[Theory]
-	[InlineData("list_work_entries", "from", "yesterday", "DateOnly")]
-	[InlineData("get_worked_time", "period", "Month", "RemoteWorkedTimePeriod")]
-	public async Task UnreadableArgument_SaysWhatItExpects(string tool, string name, string value, string type)
+	[MemberData(nameof(WrongArguments))]
+	public async Task WrongArgument_IsRefusedWithWhatTheToolTakes(string tool, string arguments, string expected)
 	{
 		await AttachAsync();
-		Dictionary<string, object?> arguments = tool == "list_work_entries"
-			? new() { ["from"] = "2026-11-02", ["to"] = "2026-11-04" }
-			: new() { ["date"] = "2026-11-04", ["period"] = "Day" };
-		arguments[name] = value;
 
-		var result = await CallAsync(tool, arguments);
+		var result = await CallAsync(tool, JsonSerializer.Deserialize<Dictionary<string, object?>>(arguments)!);
 
 		result.IsError.Should().BeTrue();
-		TextOf(result).Should().StartWith("An argument can't be read").And.Contain(type).And.Contain("yyyy-MM-dd").And.NotContain("Path:");
+		TextOf(result).Should().Be(expected);
+		_host.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public async Task EnumArgument_IsReadRegardlessOfCase()
+	{
+		_host
+			.Setup(h => h.GetWorkedTimeAsync(new DateOnly(2026, 11, 4), RemoteWorkedTimePeriod.Week, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 8), TimeSpan.FromHours(10), TimeSpan.FromHours(40)));
+		await AttachAsync();
+
+		var result = await CallAsync("get_worked_time", new() { ["date"] = "2026-11-04", ["period"] = "week" });
+
+		result.IsError.Should().NotBe(true);
+	}
+
+	[Fact]
+	public async Task Tools_RefuseArgumentsTheirSchemaDoesNotList()
+	{
+		await AttachAsync();
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Should().OnlyContain(t => t.ProtocolTool.InputSchema.GetProperty("additionalProperties").GetBoolean() == false);
 	}
 
 	[Fact]
@@ -490,25 +523,31 @@ public sealed class McpPluginTests : IAsyncLifetime
 		TextOf(result).Should().Be("Needs a ticket");
 	}
 
-	[Theory]
-	[InlineData(false, false, "There was no work to stop.")]
-	[InlineData(true, false, "Work stopped.")]
-	[InlineData(false, true, "Work stopped.")]
-	public async Task StopWork_SaysWhetherThereWasAny(bool active, bool scheduled, string expected)
+	[Fact]
+	public async Task StopWork_WithNothingToStop_SaysSo()
 	{
-		var now = DateTimeOffset.Now;
-		_host
-			.Setup(h => h.GetStateAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new RemoteControlState(
-				active ? new RemoteWorkEntry(1, "PROJ-1", null, now, null) : null,
-				scheduled ? new RemoteScheduledWork(2, null, "Meeting", now, now.AddHours(1)) : null,
-				null,
-				new RemoteWorkedTime(TimeSpan.Zero, TimeSpan.Zero, false, TimeSpan.FromHours(8), TimeSpan.FromHours(40)),
-				new RemotePomodoroState(StatusIndicatorState.Idle, TimeSpan.Zero, 0, 4)));
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(null));
 		await AttachAsync();
 
-		TextOf(await CallAsync("stop_work", [])).Should().Be(expected);
+		var result = await CallAsync("stop_work", []);
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Be("There was no work to stop.");
+	}
+
+	[Fact]
+	public async Task StopWork_ReturnsTheEntryWithItsEnd()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(new RemoteWorkEntry(7, "PROJ-1", null, start, start.AddHours(1))));
+		await AttachAsync();
+
+		var result = await CallAsync("stop_work", []);
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("\"id\":7").And.Contain("\"endTime\":\"2026-11-04T10:00:00+01:00\"");
 	}
 
 	[Fact]
