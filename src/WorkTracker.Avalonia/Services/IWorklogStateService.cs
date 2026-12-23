@@ -80,10 +80,10 @@ public interface IWorklogStateService
 		CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Updates an existing work entry.
+	/// Updates an existing work entry and returns it as saved.
 	/// Automatically notifies about state changes.
 	/// </summary>
-	Task<Result> UpdateWorkEntryAsync(
+	Task<Result<WorkEntry>> UpdateWorkEntryAsync(
 		int id,
 		string? ticketId,
 		DateTime startTime,
@@ -144,9 +144,9 @@ public interface IWorklogStateService
 		OverlapResolutionPlan plan, CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Updates an existing work entry with automatic overlap resolution.
+	/// Updates an existing work entry with automatic overlap resolution and returns it as saved.
 	/// </summary>
-	Task<Result> UpdateWorkEntryWithResolutionAsync(
+	Task<Result<WorkEntry>> UpdateWorkEntryWithResolutionAsync(
 		int id, string? ticketId, DateTime startTime, DateTime? endTime, string? description,
 		OverlapResolutionPlan plan, CancellationToken cancellationToken);
 }

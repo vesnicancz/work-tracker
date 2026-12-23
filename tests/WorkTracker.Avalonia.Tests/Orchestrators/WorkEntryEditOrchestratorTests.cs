@@ -9,6 +9,7 @@ using WorkTracker.Domain.Services;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
+using WorkTracker.Tests.Common.Builders;
 
 namespace WorkTracker.Avalonia.Tests.Orchestrators;
 
@@ -224,7 +225,7 @@ public class WorkEntryEditOrchestratorTests
 	{
 		_mockStateService
 			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(Result.Success());
+			.ReturnsAsync(Result.Success(new WorkEntryBuilder().Build()));
 
 		var result = await _orchestrator.SaveExistingAsync(1, "PROJ-1", DateTime.Now, null, "desc", TestContext.Current.CancellationToken);
 
@@ -237,7 +238,7 @@ public class WorkEntryEditOrchestratorTests
 	{
 		_mockStateService
 			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(Result.Failure("Not found"));
+			.ReturnsAsync(Result.Failure<WorkEntry>("Not found"));
 
 		var result = await _orchestrator.SaveExistingAsync(99, "PROJ-1", DateTime.Now, null, "desc", TestContext.Current.CancellationToken);
 

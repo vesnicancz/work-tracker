@@ -867,6 +867,9 @@
   <data name="RemoteWorkAlreadyTracked" xml:space="preserve">
     <value>Work is already being tracked.</value>
   </data>
+  <data name="RemoteStartOverlap" xml:space="preserve">
+    <value>Work can't start now: another entry begins in this minute or is still going on.</value>
+  </data>
   <data name="RemoteNoActiveWork" xml:space="preserve">
     <value>No work is being tracked.</value>
   </data>
