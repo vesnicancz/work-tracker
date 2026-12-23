@@ -65,6 +65,22 @@ public class CachedWorkSuggestionOrchestratorTests
 	}
 
 	[Fact]
+	public async Task GetGroupedSuggestionsAsync_AfterAPluginFailed_AsksAgain()
+	{
+		var plugin = MockPluginFactory.CreateSuggestionPlugin("o365", "o365");
+		plugin.Setup(p => p.GetSuggestionsAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<IReadOnlyList<WorkSuggestion>>.Failure("Not signed in.", PluginErrorCategory.Authentication));
+		_mockPluginManager.Setup(m => m.WorkSuggestionPlugins).Returns([plugin.Object]);
+		var date = new DateTime(2026, 4, 17);
+
+		var first = await _cached.GetGroupedSuggestionsAsync(date, CancellationToken.None);
+		await _cached.GetGroupedSuggestionsAsync(date, CancellationToken.None);
+
+		first.Should().ContainSingle().Which.Error.Should().NotBeNull();
+		plugin.Verify(p => p.GetSuggestionsAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+	}
+
+	[Fact]
 	public async Task GetGroupedSuggestionsAsync_AfterTtl_RefetchesFromInner()
 	{
 		var plugin = SetupPlugin();
@@ -256,11 +272,9 @@ public class CachedWorkSuggestionOrchestratorTests
 	}
 
 	[Fact]
-	public async Task GetGroupedSuggestionsAsync_PluginErrorIsCached_NotRetriedWithinTtl()
+	public async Task GetGroupedSuggestionsAsync_AfterAPluginThrew_AsksAgain()
 	{
-		// WorkSuggestionOrchestrator catches plugin exceptions and returns Error groups
-		// (rather than letting them bubble), so an Error group is treated like any other
-		// successful result and cached for the TTL. Manual Refresh is the recovery path.
+		// WorkSuggestionOrchestrator turns the exception into an Error group, which isn't cached either
 		var plugin = MockPluginFactory.CreateSuggestionPlugin("jira", "Jira");
 		plugin.Setup(p => p.GetSuggestionsAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
 			.ThrowsAsync(new InvalidOperationException("boom"));
@@ -272,7 +286,7 @@ public class CachedWorkSuggestionOrchestratorTests
 
 		await _cached.GetGroupedSuggestionsAsync(date, CancellationToken.None);
 
-		plugin.Verify(p => p.GetSuggestionsAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
+		plugin.Verify(p => p.GetSuggestionsAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
 	}
 
 	private sealed class TestTimeProvider : TimeProvider
