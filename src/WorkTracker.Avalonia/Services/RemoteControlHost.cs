@@ -182,7 +182,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			{
 				var start = ToLocalTime(startTime);
 				DateTime? end = endTime == null ? null : ToLocalTime(endTime.Value);
-				if (CheckNotInFuture(start, end) is { } error)
+				if (CheckTimes(start, end) is { } error)
 				{
 					return PluginResult<RemoteWrittenEntry>.Failure(error, PluginErrorCategory.Validation);
 				}
@@ -270,7 +270,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 				}
 				else
 				{
-					if (CheckNotInFuture(start, end) is { } error)
+					if (CheckTimes(start, end) is { } error)
 					{
 						return PluginResult<RemoteWrittenEntry>.Failure(error, PluginErrorCategory.Validation);
 					}
@@ -440,15 +440,20 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	private DateTime Now => _timeProvider.GetLocalNow().DateTime;
 
 	/// <summary>
-	/// A remote entry may start later today, such as a meeting, but only with an end: one without would be tracked
-	/// work that hasn't begun. Days after today are not for remote control.
+	/// The end can't be before the start. A remote entry may start later today, such as a meeting, but only
+	/// with an end: one without would be tracked work that hasn't begun. Days after today are not for remote control.
 	/// </summary>
-	private string? CheckNotInFuture(DateTime start, DateTime? end)
+	private string? CheckTimes(DateTime start, DateTime? end)
 	{
 		var now = Now;
 		if (start.Date > now.Date)
 		{
 			return _localization["RemoteEntryAfterToday"];
+		}
+
+		if (end < start)
+		{
+			return _localization["ErrorInvalidEndTime"];
 		}
 
 		return end == null && start > now ? _localization["RemoteStartInFuture"] : null;
