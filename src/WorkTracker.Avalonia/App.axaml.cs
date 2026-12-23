@@ -243,7 +243,7 @@ public partial class App : global::Avalonia.Application
 
 		// Load plugins in the background — not needed for initial UI
 		var pluginLogger = _host.Services.GetRequiredService<ILoggerFactory>().CreateLogger<App>();
-		var notificationService = _host.Services.GetRequiredService<INotificationService>();
+		var actionFeedback = _host.Services.GetRequiredService<IActionFeedbackService>();
 		_pluginStartup = Task.Run(async () =>
 		{
 			try
@@ -254,7 +254,7 @@ public partial class App : global::Avalonia.Application
 					settingsService.Settings.PluginConfigurations,
 					_ => true,
 					CancellationToken.None);
-				notificationService.ReportPluginFailures(localization, failedPlugins);
+				await actionFeedback.ReportPluginFailuresAsync(localization, failedPlugins, CancellationToken.None);
 
 				await _host.Services.GetRequiredService<IRemoteControlCoordinator>().SyncAsync(CancellationToken.None);
 
@@ -264,7 +264,7 @@ public partial class App : global::Avalonia.Application
 			catch (Exception pluginEx)
 			{
 				pluginLogger.LogError(pluginEx, "Plugin initialization failed");
-				notificationService.ShowError($"Plugin initialization failed: {pluginEx.Message}");
+				await actionFeedback.ReportFailureAsync($"Plugin initialization failed: {pluginEx.Message}", CancellationToken.None);
 			}
 		});
 	}

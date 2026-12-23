@@ -110,7 +110,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 					? PluginResult<RemoteWrittenEntry>.Failure(_localization["RemoteStartOverlap"], PluginErrorCategory.Validation)
 					: await ToWrittenResultAsync(result, couldEnd.OfType<WorkEntry>().Select(e => (e.Id, e.EndTime)), cancellationToken);
 			},
-			() => _localization.GetFormattedString("RemoteWorkStarted", DescribeWork(ticketId, description)),
+			() => _localization.GetFormattedString("WorkStarted", DescribeWork(ticketId, description)),
 			cancellationToken);
 	}
 
@@ -128,7 +128,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 					? PluginResult<RemoteWorkEntry?>.Success(result.Value == null ? null : ToRemoteWorkEntry(result.Value))
 					: PluginResult<RemoteWorkEntry?>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
 			},
-			() => _localization.GetFormattedString("RemoteWorkStopped", stoppedWork),
+			() => _localization.GetFormattedString("WorkStopped", stoppedWork),
 			cancellationToken);
 	}
 
@@ -546,7 +546,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		{
 			await _actionFeedback.ReportFailureAsync(result.Error!, cancellationToken);
 		}
-		else if (_settingsService.Settings.ShowRemoteControlNotifications && successMessage() is { } message)
+		else if (_settingsService.Settings.NotifyActionsOutsideWindow && successMessage() is { } message)
 		{
 			await _actionFeedback.ReportSuccessAsync(message, cancellationToken);
 		}
@@ -580,7 +580,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			return _actionFeedback.ReportFailureAsync(message, cancellationToken);
 		}
 
-		return _settingsService.Settings.ShowRemoteControlNotifications
+		return _settingsService.Settings.NotifyActionsOutsideWindow
 			? _actionFeedback.ReportSuccessAsync(message, cancellationToken)
 			: Task.CompletedTask;
 	}
@@ -607,7 +607,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 
 	private static string DescribeWork(string? ticketId, string? description)
 	{
-		return string.Join(" – ", new[] { ticketId, description }.Where(part => !string.IsNullOrWhiteSpace(part)));
+		return WorkDescription.Describe(ticketId, description);
 	}
 
 	private string DescribeTimeRange(DateTimeOffset startTime, DateTimeOffset? endTime)

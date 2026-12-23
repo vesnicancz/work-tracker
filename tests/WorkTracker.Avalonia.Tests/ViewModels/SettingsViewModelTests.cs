@@ -271,73 +271,40 @@ public class SettingsViewModelTests
 	#region Notification settings
 
 	[Fact]
-	public void HasEnabledRemoteControlPlugin_WithoutPlugins_IsFalse()
-	{
-		var vm = new Harness().CreateViewModel();
-
-		vm.Plugins.HasEnabledRemoteControlPlugin.Should().BeFalse();
-	}
-
-	[Fact]
-	public void HasEnabledRemoteControlPlugin_WithOnlyAnotherEnabledPlugin_IsFalse()
-	{
-		var harness = new Harness();
-		harness.Orchestrator.Setup(o => o.LoadPlugins()).Returns([Plugin<IStatusIndicatorPlugin>(isEnabled: true)]);
-
-		var vm = harness.CreateViewModel();
-
-		vm.Plugins.HasEnabledRemoteControlPlugin.Should().BeFalse();
-	}
-
-	[Fact]
-	public void HasEnabledRemoteControlPlugin_WithEnabledRemoteControlPlugin_IsTrue()
-	{
-		var harness = new Harness();
-		harness.Orchestrator.Setup(o => o.LoadPlugins()).Returns([Plugin<IRemoteControlPlugin>(isEnabled: true)]);
-
-		var vm = harness.CreateViewModel();
-
-		vm.Plugins.HasEnabledRemoteControlPlugin.Should().BeTrue();
-	}
-
-	[Fact]
-	public void HasEnabledRemoteControlPlugin_FollowsThePluginBeingSwitched()
-	{
-		var harness = new Harness();
-		harness.Orchestrator.Setup(o => o.LoadPlugins()).Returns([Plugin<IRemoteControlPlugin>(isEnabled: false)]);
-		var vm = harness.CreateViewModel();
-		using var monitor = vm.Plugins.Monitor();
-
-		vm.Plugins.Items[0].IsEnabled = true;
-
-		vm.Plugins.HasEnabledRemoteControlPlugin.Should().BeTrue();
-		monitor.Should().RaisePropertyChangeFor(x => x.HasEnabledRemoteControlPlugin);
-	}
-
-	[Fact]
 	public void PomodoroChange_WithNotificationsTurnedOff_StoresThemAsTurnedOff()
 	{
 		var harness = new Harness();
 		harness.SettingsModel.Pomodoro.Enabled = false;
-		harness.SettingsModel.Pomodoro.ShowSystemNotifications = false;
+		harness.SettingsModel.Pomodoro.ShowPhaseNotifications = false;
 		var vm = harness.CreateViewModel();
 
 		vm.Pomodoro.Enabled = true;
 
 		var stored = harness.TheStoredChange();
 		stored.Pomodoro.Enabled.Should().BeTrue();
-		stored.Pomodoro.ShowSystemNotifications.Should().BeFalse();
+		stored.Pomodoro.ShowPhaseNotifications.Should().BeFalse();
 	}
 
 	[Fact]
-	public void ShowRemoteControlNotifications_Changed_IsStored()
+	public void NotifyActionsOutsideWindow_Changed_IsStored()
 	{
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
 
-		vm.ShowRemoteControlNotifications = false;
+		vm.NotifyActionsOutsideWindow = false;
 
-		harness.TheStoredChange().ShowRemoteControlNotifications.Should().BeFalse();
+		harness.TheStoredChange().NotifyActionsOutsideWindow.Should().BeFalse();
+	}
+
+	[Fact]
+	public void NotifyAutomaticChanges_Changed_IsStored()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.NotifyAutomaticChanges = false;
+
+		harness.TheStoredChange().NotifyAutomaticChanges.Should().BeFalse();
 	}
 
 	#endregion Notification settings
@@ -470,8 +437,9 @@ public class SettingsViewModelTests
 		harness.SettingsModel.ShowDailyTarget = false;
 		harness.SettingsModel.StartMinimized = true;
 		harness.SettingsModel.CheckForUpdates = false;
-		harness.SettingsModel.ShowRemoteControlNotifications = false;
-		harness.SettingsModel.Pomodoro.ShowSystemNotifications = false;
+		harness.SettingsModel.NotifyActionsOutsideWindow = false;
+		harness.SettingsModel.NotifyAutomaticChanges = false;
+		harness.SettingsModel.Pomodoro.ShowPhaseNotifications = false;
 		harness.SettingsModel.Appearance = AppearanceMode.Dark;
 		harness.SettingsModel.Pomodoro.WorkMinutes = 50;
 		harness.SettingsModel.FavoriteWorkItems.Add(Favorite("Standup"));
@@ -485,8 +453,9 @@ public class SettingsViewModelTests
 		vm.ShowDailyTarget.Should().BeFalse();
 		vm.StartMinimized.Should().BeTrue();
 		vm.CheckForUpdates.Should().BeFalse();
-		vm.ShowRemoteControlNotifications.Should().BeFalse();
-		vm.Pomodoro.ShowSystemNotifications.Should().BeFalse();
+		vm.NotifyActionsOutsideWindow.Should().BeFalse();
+		vm.NotifyAutomaticChanges.Should().BeFalse();
+		vm.Pomodoro.ShowPhaseNotifications.Should().BeFalse();
 		vm.StartWithWindows.Should().BeTrue();
 		vm.Appearance.SelectedMode.Value.Should().Be(AppearanceMode.Dark);
 		vm.Pomodoro.WorkMinutes.Should().Be(50);
@@ -1011,12 +980,12 @@ public class SettingsViewModelTests
 		vm.StartMinimized = true;
 		vm.CheckForUpdates = false;
 
-		vm.ShowRemoteControlNotifications = false;
+		vm.NotifyActionsOutsideWindow = false;
 
 		harness.Changes.Should().HaveCount(3);
-		var sent = new ApplicationSettings { StartMinimized = false, CheckForUpdates = true, ShowRemoteControlNotifications = true };
+		var sent = new ApplicationSettings { StartMinimized = false, CheckForUpdates = true, NotifyActionsOutsideWindow = true };
 		harness.Changes[2](sent);
-		sent.ShowRemoteControlNotifications.Should().BeFalse();
+		sent.NotifyActionsOutsideWindow.Should().BeFalse();
 		sent.StartMinimized.Should().BeFalse();
 		sent.CheckForUpdates.Should().BeTrue();
 	}
@@ -1037,13 +1006,13 @@ public class SettingsViewModelTests
 		second.StartMinimized.Should().BeTrue();
 		second.CheckForUpdates.Should().BeFalse();
 
-		vm.ShowRemoteControlNotifications = false;
+		vm.NotifyActionsOutsideWindow = false;
 
-		var third = new ApplicationSettings { StartMinimized = false, CheckForUpdates = true, ShowRemoteControlNotifications = true };
+		var third = new ApplicationSettings { StartMinimized = false, CheckForUpdates = true, NotifyActionsOutsideWindow = true };
 		harness.Changes[2](third);
 		third.StartMinimized.Should().BeTrue();
 		third.CheckForUpdates.Should().BeFalse();
-		third.ShowRemoteControlNotifications.Should().BeFalse();
+		third.NotifyActionsOutsideWindow.Should().BeFalse();
 		vm.HasSaveError.Should().BeFalse("the third save went through");
 	}
 

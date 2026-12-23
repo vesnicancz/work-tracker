@@ -4,6 +4,7 @@ using WorkTracker.Application.DTOs;
 using WorkTracker.Domain.Services;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
+using WorkTracker.Avalonia.Helpers;
 
 namespace WorkTracker.Avalonia.Services;
 
@@ -17,6 +18,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 	private readonly IUiDispatcher _uiDispatcher;
 	private readonly IActionFeedbackService _actionFeedback;
 	private readonly ILocalizationService _localization;
+	private readonly ISettingsService _settingsService;
 	private readonly TimeProvider _timeProvider;
 	private readonly ILogger<WorklogStateService> _logger;
 	private readonly SemaphoreSlim _stateLock = new(1, 1);
@@ -33,6 +35,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 		IUiDispatcher uiDispatcher,
 		IActionFeedbackService actionFeedback,
 		ILocalizationService localization,
+		ISettingsService settingsService,
 		TimeProvider timeProvider,
 		ILogger<WorklogStateService> logger)
 	{
@@ -40,6 +43,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 		_uiDispatcher = uiDispatcher;
 		_actionFeedback = actionFeedback;
 		_localization = localization;
+		_settingsService = settingsService;
 		_timeProvider = timeProvider;
 		_logger = logger;
 	}
@@ -526,7 +530,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 	/// <summary>
 	/// Ends the work being tracked where <paramref name="begun"/> starts, as stopping it would anyway, so
 	/// that the state shows the meeting and the time isn't counted twice. The application saves this on
-	/// its own, so the user is always told, whatever the notification settings say.
+	/// its own, so the user is told unless the settings turn off the reports of automatic changes.
 	/// </summary>
 	private async Task<bool> EndWorkAsync(WorkEntry activeWork, WorkEntry begun, CancellationToken cancellationToken)
 	{
@@ -538,6 +542,11 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 		}
 
 		_logger.LogInformation("Ended work {Id} at {EndTime}, where entry {BegunId} begins", activeWork.Id, begun.StartTime, begun.Id);
+		if (!_settingsService.Settings.NotifyAutomaticChanges)
+		{
+			return true;
+		}
+
 		var message = _localization.GetFormattedString("WorkEndedWhenEntryBegan", DescribeWork(activeWork), begun.StartTime.ToString("HH:mm"), DescribeWork(begun));
 
 		// Not awaited: the state lock is held here, and the report waits for the UI thread
@@ -547,7 +556,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 
 	private static string DescribeWork(WorkEntry entry)
 	{
-		return string.Join(" – ", new[] { entry.TicketId, entry.Description }.Where(part => !string.IsNullOrWhiteSpace(part)));
+		return WorkDescription.Describe(entry.TicketId, entry.Description);
 	}
 
 	/// <summary>

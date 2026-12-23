@@ -124,10 +124,46 @@ public class ApplicationSettings : PluginSettings
 	}
 
 	/// <summary>
-	/// Whether to confirm actions started from a remote controller such as Stream Deck.
-	/// Failures of those actions are reported regardless.
+	/// Whether to confirm what the user started outside the main window: from the menu of the icon in the
+	/// notification area or the menu bar, or from a remote controller such as Stream Deck or an AI assistant
+	/// over MCP. Failures are reported regardless.
 	/// </summary>
-	public bool ShowRemoteControlNotifications { get; set; } = true;
+	public bool NotifyActionsOutsideWindow { get; set; } = true;
+
+	/// <summary>
+	/// Whether to tell the user about changes the application makes to the entries on its own: work ended
+	/// where a meeting begins, tracking started or stopped by the Pomodoro. Failures are reported regardless.
+	/// </summary>
+	public bool NotifyAutomaticChanges { get; set; } = true;
+
+	/// <summary>
+	/// A settings file from before the notification settings were grouped by who started the action keeps
+	/// the confirmation of remote actions as <c>ShowRemoteControlNotifications</c>, and the Pomodoro phase
+	/// notifications as <c>ShowSystemNotifications</c>; the current names win when the file has them.
+	/// </summary>
+	internal static void ReadLegacyNotificationSettings(JsonElement settingsRoot, ApplicationSettings settings)
+	{
+		if (!settingsRoot.TryGetProperty(nameof(NotifyActionsOutsideWindow), out _)
+			&& TryGetBoolean(settingsRoot, "ShowRemoteControlNotifications") is { } remote)
+		{
+			settings.NotifyActionsOutsideWindow = remote;
+		}
+
+		if (settingsRoot.TryGetProperty(nameof(Pomodoro), out var pomodoro)
+			&& pomodoro.ValueKind == JsonValueKind.Object
+			&& !pomodoro.TryGetProperty(nameof(PomodoroSettings.ShowPhaseNotifications), out _)
+			&& TryGetBoolean(pomodoro, "ShowSystemNotifications") is { } phases)
+		{
+			(settings.Pomodoro ??= new()).ShowPhaseNotifications = phases;
+		}
+	}
+
+	private static bool? TryGetBoolean(JsonElement element, string name)
+	{
+		return element.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False
+			? value.GetBoolean()
+			: null;
+	}
 
 	/// <summary>
 	/// Favorite work items for quick access from tray menu
@@ -200,7 +236,8 @@ public class ApplicationSettings : PluginSettings
 		StartMinimized = StartMinimized,
 		CheckForUpdates = CheckForUpdates,
 		GlobalShortcuts = new Dictionary<string, string?>(GlobalShortcuts),
-		ShowRemoteControlNotifications = ShowRemoteControlNotifications,
+		NotifyActionsOutsideWindow = NotifyActionsOutsideWindow,
+		NotifyAutomaticChanges = NotifyAutomaticChanges,
 		PluginConfigurations = PluginConfigurations.ToDictionary(
 			pair => pair.Key,
 			pair => pair.Value is null ? new Dictionary<string, string>() : new Dictionary<string, string>(pair.Value)),
@@ -228,7 +265,7 @@ public class ApplicationSettings : PluginSettings
 			PomodorosBeforeLongBreak = Pomodoro.PomodorosBeforeLongBreak,
 			AutoStartWorkTracking = Pomodoro.AutoStartWorkTracking,
 			AutoStopWorkTracking = Pomodoro.AutoStopWorkTracking,
-			ShowSystemNotifications = Pomodoro.ShowSystemNotifications
+			ShowPhaseNotifications = Pomodoro.ShowPhaseNotifications
 		}
 	};
 }

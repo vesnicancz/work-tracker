@@ -21,7 +21,7 @@ public class SettingsOrchestratorTests
 	private readonly Mock<ITrayIconService> _mockTrayIconService;
 	private readonly Mock<IRemoteControlCoordinator> _mockRemoteControlCoordinator = new();
 	private readonly Mock<IWorkSuggestionCache> _mockSuggestionCache = new();
-	private readonly Mock<INotificationService> _mockNotificationService = new();
+	private readonly Mock<IActionFeedbackService> _mockActionFeedback = new();
 	private readonly Mock<ILocalizationService> _mockLocalization = new();
 	private readonly SettingsOrchestrator _orchestrator;
 
@@ -67,7 +67,7 @@ public class SettingsOrchestratorTests
 			_mockTrayIconService.Object,
 			_mockRemoteControlCoordinator.Object,
 			_mockSuggestionCache.Object,
-			_mockNotificationService.Object,
+			_mockActionFeedback.Object,
 			_mockLocalization.Object,
 			new Mock<ILogger<SettingsOrchestrator>>().Object);
 	}
@@ -511,7 +511,7 @@ public class SettingsOrchestratorTests
 		var errors = await _orchestrator.ApplyPluginAsync(Entry(plugin.Object, isEnabled: true), TestContext.Current.CancellationToken);
 
 		errors.Should().BeEmpty();
-		_mockNotificationService.Verify(n => n.ShowError(It.Is<string>(m => m.Contains("PluginInitializationFailed") && m.Contains("Tempo"))), Times.Once);
+		_mockActionFeedback.Verify(f => f.ReportFailureAsync(It.Is<string>(m => m.Contains("PluginInitializationFailed") && m.Contains("Tempo")), It.IsAny<CancellationToken>()), Times.Once);
 		_mockSuggestionCache.Verify(c => c.Invalidate(), Times.Once);
 		_mockRemoteControlCoordinator.Verify(c => c.SyncAsync(It.IsAny<CancellationToken>()), Times.Once);
 	}
@@ -828,7 +828,7 @@ public class SettingsOrchestratorTests
 				_mockTrayIconService.Object,
 				_mockRemoteControlCoordinator.Object,
 				_mockSuggestionCache.Object,
-				_mockNotificationService.Object,
+				_mockActionFeedback.Object,
 				_mockLocalization.Object,
 				new Mock<ILogger<SettingsOrchestrator>>().Object);
 			var settingsPath = Path.Combine(directory, "settings.json");

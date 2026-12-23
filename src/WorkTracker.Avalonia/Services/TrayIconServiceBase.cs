@@ -283,6 +283,16 @@ public abstract class TrayIconServiceBase : ITrayIconService, IDisposable
 	/// A click on the icon has no other way to show that it failed. The token source is gone once the
 	/// service is disposed, and by then nobody is looking.
 	/// </summary>
+	/// <summary>
+	/// The menu closes as soon as an item is chosen, so nothing would show that it worked.
+	/// </summary>
+	protected Task ReportSuccessAsync(string message)
+	{
+		return IsDisposed || !SettingsService.Settings.NotifyActionsOutsideWindow
+			? Task.CompletedTask
+			: _actionFeedback.ReportSuccessAsync(message, _cts.Token);
+	}
+
 	protected Task ReportFailureAsync(string message)
 	{
 		return IsDisposed ? Task.CompletedTask : _actionFeedback.ReportFailureAsync(message, _cts.Token);

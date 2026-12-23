@@ -27,7 +27,7 @@ Integrace má dvě části. **WorkTracker plugin** běží v GUI a na named pipe
 
 Pruh se překreslí sám, jakmile se stav změní kdekoli, například v okně aplikace, a také ve chvíli, kdy záznam s pevným časem začne nebo skončí.
 
-WorkTracker navíc výsledek akcí ze Stream Decku oznamuje sám, jako toast v aktivním hlavním okně, jinak jako systémovou notifikaci. Potvrzení jde vypnout v **Nastavení → Obecné → Akce z externích ovladačů**, chyby se ukazují vždy. Viz [Notifikace](../user-guide.md#notifikace).
+WorkTracker navíc výsledek akcí ze Stream Decku oznamuje sám, jako toast v aktivním hlavním okně, jinak jako systémovou notifikaci. Potvrzení jde vypnout v **Nastavení → Obecné → Oznámení → Akce mimo okno**, chyby se ukazují vždy. Viz [Notifikace](../user-guide.md#notifikace).
 
 **Otáčení ovladače** opravuje začátek běžící práce, o minutu na jeden krok. Po směru hodinových ručiček čas přidává (začátek se posouvá dřív), proti směru ubírá. Do WorkTrackeru se změna uloží až 3 s poté, co se ovladač zastaví, takže špatné otočení jde ještě vrátit. Do té doby ukazuje pruh místo uplynulého času nový začátek (`from 09:12`), po uložení zase uplynulý čas. Stisk ovladače změnu uloží hned a teprve pak práci zastaví. Začátek nejde posunout do budoucnosti. Pokud by se práce překryla s jiným záznamem, pruh ukáže varování a vrátí původní čas. Když žádná práce neběží, otáčení nic nedělá, ani během záznamu s pevným časem: ten se upravuje v aplikaci.
 

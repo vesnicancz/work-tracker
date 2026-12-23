@@ -25,15 +25,24 @@ public sealed class ActionFeedbackService : IActionFeedbackService
 
 	public Task ReportSuccessAsync(string message, CancellationToken cancellationToken)
 	{
-		return ReportAsync(message, _notificationService.ShowSuccess, cancellationToken);
+		return ReportAsync(message, _notificationService.ShowSuccess, isFailure: false, cancellationToken);
+	}
+
+	public Task ReportInformationAsync(string message, CancellationToken cancellationToken)
+	{
+		return ReportAsync(message, _notificationService.ShowInformation, isFailure: false, cancellationToken);
 	}
 
 	public Task ReportFailureAsync(string message, CancellationToken cancellationToken)
 	{
-		return ReportAsync(message, _notificationService.ShowError, cancellationToken);
+		return ReportAsync(message, _notificationService.ShowError, isFailure: true, cancellationToken);
 	}
 
-	private async Task ReportAsync(string message, Action<string> showToast, CancellationToken cancellationToken)
+	/// <summary>
+	/// A new report replaces the previous one so they don't pile up when a button is pressed again and again,
+	/// but a failure is never replaced: a success right after it would hide it before it was read.
+	/// </summary>
+	private async Task ReportAsync(string message, Action<string> showToast, bool isFailure, CancellationToken cancellationToken)
 	{
 		try
 		{
@@ -42,6 +51,10 @@ public sealed class ActionFeedbackService : IActionFeedbackService
 				if (_notificationService.IsVisibleToUser)
 				{
 					showToast(message);
+				}
+				else if (isFailure)
+				{
+					await _systemNotification.ShowNotificationAsync(NotificationTitle, message);
 				}
 				else
 				{

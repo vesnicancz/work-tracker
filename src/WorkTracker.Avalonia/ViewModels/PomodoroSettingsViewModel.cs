@@ -18,7 +18,7 @@ public class PomodoroSettingsViewModel : ViewModelBase
 	private int _pomodorosBeforeLongBreak;
 	private bool _autoStartTracking;
 	private bool _autoStopTracking;
-	private bool _showSystemNotifications;
+	private bool _showPhaseNotifications;
 	private PomodoroCyclePreview _cycle;
 
 	public PomodoroSettingsViewModel(PomodoroSettings settings, ILocalizationService localization)
@@ -31,7 +31,7 @@ public class PomodoroSettingsViewModel : ViewModelBase
 		_pomodorosBeforeLongBreak = settings.PomodorosBeforeLongBreak;
 		_autoStartTracking = settings.AutoStartWorkTracking;
 		_autoStopTracking = settings.AutoStopWorkTracking;
-		_showSystemNotifications = settings.ShowSystemNotifications;
+		_showPhaseNotifications = settings.ShowPhaseNotifications;
 		_cycle = BuildCycle();
 	}
 
@@ -77,10 +77,10 @@ public class PomodoroSettingsViewModel : ViewModelBase
 		set => SetProperty(ref _autoStopTracking, value);
 	}
 
-	public bool ShowSystemNotifications
+	public bool ShowPhaseNotifications
 	{
-		get => _showSystemNotifications;
-		set => SetProperty(ref _showSystemNotifications, value);
+		get => _showPhaseNotifications;
+		set => SetProperty(ref _showPhaseNotifications, value);
 	}
 
 	/// <summary>
@@ -114,7 +114,7 @@ public class PomodoroSettingsViewModel : ViewModelBase
 		PomodorosBeforeLongBreak = PomodorosBeforeLongBreak,
 		AutoStartWorkTracking = AutoStartTracking,
 		AutoStopWorkTracking = AutoStopTracking,
-		ShowSystemNotifications = ShowSystemNotifications
+		ShowPhaseNotifications = ShowPhaseNotifications
 	};
 
 	/// <summary>

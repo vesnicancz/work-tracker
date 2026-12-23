@@ -63,12 +63,14 @@ public sealed class SettingsService : ISettingsService, IDisposable
 			}
 
 			// A file from before the appearance mode existed holds a named theme instead, and one from
-			// before the shortcuts were kept by action holds the keys of a new entry alone
+			// before the shortcuts were kept by action holds the keys of a new entry alone, and one from before
+			// the notification settings were grouped by who started the action holds their old names
 			settings.GlobalShortcuts ??= new();
 			using (var document = JsonDocument.Parse(json))
 			{
 				settings.Appearance = AppearanceMode.Read(document.RootElement);
 				ApplicationSettings.ReadLegacyGlobalShortcut(document.RootElement, settings.GlobalShortcuts);
+				ApplicationSettings.ReadLegacyNotificationSettings(document.RootElement, settings);
 			}
 
 			settings.AccentColor = AccentColorCatalog.Normalize(settings.AccentColor);

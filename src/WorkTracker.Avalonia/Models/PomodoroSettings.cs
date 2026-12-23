@@ -17,7 +17,11 @@ public class PomodoroSettings
 	public int PomodorosBeforeLongBreak { get; set; } = 4;
 	public bool AutoStartWorkTracking { get; set; }
 	public bool AutoStopWorkTracking { get; set; }
-	public bool ShowSystemNotifications { get; set; } = true;
+
+	/// <summary>
+	/// Whether to tell the user when work or a break begins.
+	/// </summary>
+	public bool ShowPhaseNotifications { get; set; } = true;
 
 	/// <summary>
 	/// Moves the intervals of a stored file into the limits, for a file written before they existed or edited by hand.

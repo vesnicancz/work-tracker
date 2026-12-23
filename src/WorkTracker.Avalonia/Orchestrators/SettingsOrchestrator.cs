@@ -17,7 +17,7 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 	private readonly ITrayIconService _trayIconService;
 	private readonly IRemoteControlCoordinator _remoteControlCoordinator;
 	private readonly IWorkSuggestionCache _suggestionCache;
-	private readonly INotificationService _notificationService;
+	private readonly IActionFeedbackService _actionFeedback;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger<SettingsOrchestrator> _logger;
 
@@ -30,13 +30,13 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		ITrayIconService trayIconService,
 		IRemoteControlCoordinator remoteControlCoordinator,
 		IWorkSuggestionCache suggestionCache,
-		INotificationService notificationService,
+		IActionFeedbackService actionFeedback,
 		ILocalizationService localization,
 		ILogger<SettingsOrchestrator> logger)
 	{
 		_remoteControlCoordinator = remoteControlCoordinator;
 		_suggestionCache = suggestionCache;
-		_notificationService = notificationService;
+		_actionFeedback = actionFeedback;
 		_localization = localization;
 		_settingsService = settingsService;
 		_pluginManager = pluginManager;
@@ -133,7 +133,7 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 
 		// Starts or restarts this plugin; the others keep their configuration and are left alone
 		var failedPlugins = await _pluginManager.InitializePluginsAsync(_configurationSource.Resolve(settings.PluginConfigurations), cancellationToken);
-		_notificationService.ReportPluginFailures(_localization, failedPlugins);
+		await _actionFeedback.ReportPluginFailuresAsync(_localization, failedPlugins, cancellationToken);
 
 		// What is cached came from the plugins as they were before
 		_suggestionCache.Invalidate();

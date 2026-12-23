@@ -351,7 +351,7 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		result.IsSuccess.Should().BeTrue();
 		_worklogState.Verify(s => s.StopCurrentWorkAsync(It.IsAny<CancellationToken>()), Times.Once);
-		VerifySuccessReported("RemoteWorkStopped: Standup");
+		VerifySuccessReported("WorkStopped: Standup");
 	}
 
 	[Fact]
@@ -859,7 +859,7 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		await _host.StartWorkAsync("PROJ-1", "Coding", TestToken);
 
-		VerifySuccessReported("RemoteWorkStarted: PROJ-1 – Coding");
+		VerifySuccessReported("WorkStarted: PROJ-1 – Coding");
 		VerifyNoFailureReported();
 	}
 
@@ -870,13 +870,13 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		await _host.StartWorkAsync(null, "Coding", TestToken);
 
-		VerifySuccessReported("RemoteWorkStarted: Coding");
+		VerifySuccessReported("WorkStarted: Coding");
 	}
 
 	[Fact]
 	public async Task StartWork_WithConfirmationsTurnedOff_StaysQuiet()
 	{
-		_settings.ShowRemoteControlNotifications = false;
+		_settings.NotifyActionsOutsideWindow = false;
 		SetStartSucceeds();
 
 		await _host.StartWorkAsync("PROJ-1", "Coding", TestToken);
@@ -887,7 +887,7 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public async Task StartWork_Failure_IsReportedEvenWithConfirmationsTurnedOff()
 	{
-		_settings.ShowRemoteControlNotifications = false;
+		_settings.NotifyActionsOutsideWindow = false;
 		_worklogState
 			.Setup(s => s.StartTrackingAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(Result.Failure<WorkEntry>("Nope."));
@@ -950,7 +950,7 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		await _host.StopWorkAsync(TestToken);
 
-		VerifySuccessReported("RemoteWorkStopped: PROJ-1 – Coding");
+		VerifySuccessReported("WorkStopped: PROJ-1 – Coding");
 	}
 
 	[Fact]
@@ -961,13 +961,13 @@ public sealed class RemoteControlHostTests : IDisposable
 
 		await _host.ResumeLastWorkAsync(MaxAge, TestToken);
 
-		VerifySuccessReported("RemoteWorkStarted: PROJ-1 – Coding");
+		VerifySuccessReported("WorkStarted: PROJ-1 – Coding");
 	}
 
 	[Fact]
 	public async Task ResumeLastWork_WithoutRecentWork_ReportsFailure()
 	{
-		_settings.ShowRemoteControlNotifications = false;
+		_settings.NotifyActionsOutsideWindow = false;
 
 		var result = await _host.ResumeLastWorkAsync(MaxAge, TestToken);
 

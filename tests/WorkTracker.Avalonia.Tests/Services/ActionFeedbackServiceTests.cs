@@ -50,14 +50,36 @@ public class ActionFeedbackServiceTests
 	}
 
 	[Fact]
-	public async Task Report_WhileWindowIsOutOfSight_ReplacesThePreviousSystemNotification()
+	public async Task ReportInformation_WhileUserSeesTheWindow_ShowsOnlyAnInformationToast()
+	{
+		_toasts.Setup(t => t.IsVisibleToUser).Returns(true);
+
+		await _service.ReportInformationAsync("Break", TestToken);
+
+		_toasts.Verify(t => t.ShowInformation("Break"), Times.Once);
+		_systemNotifications.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public async Task ReportSuccessOrInformation_WhileWindowIsOutOfSight_ReplacesThePreviousSystemNotification()
 	{
 		await _service.ReportSuccessAsync("Started", TestToken);
-		await _service.ReportFailureAsync("Nope", TestToken);
+		await _service.ReportInformationAsync("Break", TestToken);
 
 		_systemNotifications.Verify(n => n.ShowReplacingNotificationAsync("WorkTracker", "Started"), Times.Once);
-		_systemNotifications.Verify(n => n.ShowReplacingNotificationAsync("WorkTracker", "Nope"), Times.Once);
+		_systemNotifications.Verify(n => n.ShowReplacingNotificationAsync("WorkTracker", "Break"), Times.Once);
 		_toasts.Verify(t => t.ShowSuccess(It.IsAny<string>()), Times.Never);
+		_toasts.Verify(t => t.ShowInformation(It.IsAny<string>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task ReportFailure_WhileWindowIsOutOfSight_ShowsASystemNotificationNothingReplaces()
+	{
+		// A success right after it must not take its place before the user has read it
+		await _service.ReportFailureAsync("Nope", TestToken);
+
+		_systemNotifications.Verify(n => n.ShowNotificationAsync("WorkTracker", "Nope"), Times.Once);
+		_systemNotifications.Verify(n => n.ShowReplacingNotificationAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 		_toasts.Verify(t => t.ShowError(It.IsAny<string>()), Times.Never);
 	}
 

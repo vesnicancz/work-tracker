@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.ViewModels;
@@ -189,6 +190,10 @@ public sealed class TrayIconService : TrayIconServiceBase
 				Logger.LogWarning("Failed to stop work from tray: {Error}", result.Error);
 				await ReportFailureAsync(LocalizationService.GetFormattedString("TrayStopWorkFailed", result.Error));
 			}
+			else if (result.Value is { } stopped)
+			{
+				await ReportSuccessAsync(LocalizationService.GetFormattedString("WorkStopped", WorkDescription.Describe(stopped.TicketId, stopped.Description)));
+			}
 		}
 		catch (OperationCanceledException) { /* Service is being disposed */ }
 		catch (Exception ex)
@@ -228,6 +233,10 @@ public sealed class TrayIconService : TrayIconServiceBase
 			{
 				Logger.LogWarning("Failed to start favorite work from tray: {Error}", result.Error);
 				await ReportFailureAsync(LocalizationService.GetFormattedString("TrayStartFavoriteFailed", favorite.Name, result.Error));
+			}
+			else
+			{
+				await ReportSuccessAsync(LocalizationService.GetFormattedString("WorkStarted", WorkDescription.Describe(favorite.TicketId, favorite.Description)));
 			}
 		}
 		catch (OperationCanceledException) { /* Service is being disposed */ }

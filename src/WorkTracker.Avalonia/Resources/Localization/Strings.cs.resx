@@ -258,24 +258,6 @@
   <data name="EndTimeMustBeAfterStartTime" xml:space="preserve">
     <value>Konec nesmí být před začátkem</value>
   </data>
-  <data name="WorkTrackingStarted" xml:space="preserve">
-    <value>Sledování práce spuštěno</value>
-  </data>
-  <data name="WorkTrackingStopped" xml:space="preserve">
-    <value>Sledování práce zastaveno</value>
-  </data>
-  <data name="WorkEntryCreated" xml:space="preserve">
-    <value>Záznam práce vytvořen</value>
-  </data>
-  <data name="WorkEntryUpdated" xml:space="preserve">
-    <value>Záznam práce aktualizován</value>
-  </data>
-  <data name="WorkEntryDeleted" xml:space="preserve">
-    <value>Záznam práce smazán</value>
-  </data>
-  <data name="WorkRestartedSuccessfully" xml:space="preserve">
-    <value>Práce úspěšně restartována</value>
-  </data>
   <data name="PluginInitializationFailed" xml:space="preserve">
     <value>Plugin se nepodařilo spustit: {0}. Podrobnosti jsou v logu.</value>
   </data>
@@ -731,14 +713,8 @@
   <data name="PomodoroAutoStopTrackingDesc" xml:space="preserve">
     <value>Pauza se nezapočítá do odpracovaného času</value>
   </data>
-  <data name="PomodoroWorkPhaseStarted" xml:space="preserve">
-    <value>Zpět do práce!</value>
-  </data>
-  <data name="PomodoroBreakStarted" xml:space="preserve">
-    <value>Čas na pauzu!</value>
-  </data>
   <data name="PomodoroLongBreakStarted" xml:space="preserve">
-    <value>Čas na dlouhou pauzu!</value>
+    <value>Pomodoro dokončeno! Čas na dlouhou pauzu.</value>
   </data>
   <data name="OverlapResolutionTitle" xml:space="preserve">
     <value>Záznam se překrývá s jinými</value>
@@ -801,25 +777,37 @@
   </data>
 
   <!-- Notifications -->
-  <data name="ShowRemoteControlNotifications" xml:space="preserve">
-    <value>Akce z externích ovladačů</value>
+  <data name="SettingsNotificationsGroup" xml:space="preserve">
+    <value>Oznámení</value>
   </data>
-  <data name="ShowRemoteControlNotificationsDesc" xml:space="preserve">
-    <value>Potvrzovat akce spuštěné ze zařízení, jako je Stream Deck. Chyby se zobrazují vždy.</value>
+  <data name="NotifyActionsOutsideWindow" xml:space="preserve">
+    <value>Akce mimo okno</value>
   </data>
-  <data name="PomodoroShowSystemNotifications" xml:space="preserve">
-    <value>Systémová oznámení</value>
+  <data name="NotifyActionsOutsideWindowDesc" xml:space="preserve">
+    <value>Potvrdí akce z ikony v oznamovací oblasti, ze Stream Decku nebo od AI asistenta přes MCP. Chyby se zobrazují vždy.</value>
   </data>
-  <data name="PomodoroShowSystemNotificationsDesc" xml:space="preserve">
-    <value>Upozorní na začátek práce nebo pauzy, i když je okno skryté</value>
+  <data name="NotifyActionsOutsideWindowDesc_MacOS" xml:space="preserve">
+    <value>Potvrdí akce z ikony v menu baru, ze Stream Decku nebo od AI asistenta přes MCP. Chyby se zobrazují vždy.</value>
   </data>
-  <data name="RemoteWorkStarted" xml:space="preserve">
+  <data name="NotifyAutomaticChanges" xml:space="preserve">
+    <value>Automatické změny</value>
+  </data>
+  <data name="NotifyAutomaticChangesDesc" xml:space="preserve">
+    <value>Ohlásí, když aplikace sama ukončí práci na začátku schůzky nebo ji Pomodoro spustí či zastaví. Chyby se zobrazují vždy.</value>
+  </data>
+  <data name="PomodoroShowPhaseNotifications" xml:space="preserve">
+    <value>Oznámení</value>
+  </data>
+  <data name="PomodoroShowPhaseNotificationsDesc" xml:space="preserve">
+    <value>Ohlásí začátek práce a pauzy</value>
+  </data>
+  <data name="WorkStarted" xml:space="preserve">
     <value>Práce spuštěna: {0}</value>
   </data>
   <data name="WorkEndedWhenEntryBegan" xml:space="preserve">
     <value>Práce na {0} skončila v {1}, kdy začal záznam {2}.</value>
   </data>
-  <data name="RemoteWorkStopped" xml:space="preserve">
+  <data name="WorkStopped" xml:space="preserve">
     <value>Práce zastavena: {0}</value>
   </data>
   <data name="RemoteEntryAdded" xml:space="preserve">

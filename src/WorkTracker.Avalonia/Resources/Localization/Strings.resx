@@ -258,24 +258,6 @@
   <data name="EndTimeMustBeAfterStartTime" xml:space="preserve">
     <value>End time cannot be before start time</value>
   </data>
-  <data name="WorkTrackingStarted" xml:space="preserve">
-    <value>Work tracking started</value>
-  </data>
-  <data name="WorkTrackingStopped" xml:space="preserve">
-    <value>Work tracking stopped</value>
-  </data>
-  <data name="WorkEntryCreated" xml:space="preserve">
-    <value>Work entry created</value>
-  </data>
-  <data name="WorkEntryUpdated" xml:space="preserve">
-    <value>Work entry updated</value>
-  </data>
-  <data name="WorkEntryDeleted" xml:space="preserve">
-    <value>Work entry deleted</value>
-  </data>
-  <data name="WorkRestartedSuccessfully" xml:space="preserve">
-    <value>Work restarted successfully</value>
-  </data>
   <data name="PluginInitializationFailed" xml:space="preserve">
     <value>Could not start plugin: {0}. Details are in the log.</value>
   </data>
@@ -731,14 +713,8 @@
   <data name="PomodoroAutoStopTrackingDesc" xml:space="preserve">
     <value>A break doesn't count as time worked</value>
   </data>
-  <data name="PomodoroWorkPhaseStarted" xml:space="preserve">
-    <value>Back to work!</value>
-  </data>
-  <data name="PomodoroBreakStarted" xml:space="preserve">
-    <value>Time for a break!</value>
-  </data>
   <data name="PomodoroLongBreakStarted" xml:space="preserve">
-    <value>Time for a long break!</value>
+    <value>Pomodoro completed! Time for a long break.</value>
   </data>
   <data name="OverlapResolutionTitle" xml:space="preserve">
     <value>The entry overlaps others</value>
@@ -801,25 +777,37 @@
   </data>
 
   <!-- Notifications -->
-  <data name="ShowRemoteControlNotifications" xml:space="preserve">
-    <value>Actions from external controllers</value>
+  <data name="SettingsNotificationsGroup" xml:space="preserve">
+    <value>Notifications</value>
   </data>
-  <data name="ShowRemoteControlNotificationsDesc" xml:space="preserve">
-    <value>Confirm actions started from a device such as Stream Deck. Errors are always shown.</value>
+  <data name="NotifyActionsOutsideWindow" xml:space="preserve">
+    <value>Actions outside the window</value>
   </data>
-  <data name="PomodoroShowSystemNotifications" xml:space="preserve">
-    <value>System notifications</value>
+  <data name="NotifyActionsOutsideWindowDesc" xml:space="preserve">
+    <value>Confirms actions from the notification area icon, Stream Deck or an AI assistant over MCP. Errors are always shown.</value>
   </data>
-  <data name="PomodoroShowSystemNotificationsDesc" xml:space="preserve">
-    <value>Alerts you when work or a break begins, even while the window is hidden</value>
+  <data name="NotifyActionsOutsideWindowDesc_MacOS" xml:space="preserve">
+    <value>Confirms actions from the menu bar icon, Stream Deck or an AI assistant over MCP. Errors are always shown.</value>
   </data>
-  <data name="RemoteWorkStarted" xml:space="preserve">
+  <data name="NotifyAutomaticChanges" xml:space="preserve">
+    <value>Automatic changes</value>
+  </data>
+  <data name="NotifyAutomaticChangesDesc" xml:space="preserve">
+    <value>Tells you when the app ends work as a meeting begins, or when the Pomodoro starts or stops tracking. Errors are always shown.</value>
+  </data>
+  <data name="PomodoroShowPhaseNotifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="PomodoroShowPhaseNotificationsDesc" xml:space="preserve">
+    <value>Tells you when work or a break begins</value>
+  </data>
+  <data name="WorkStarted" xml:space="preserve">
     <value>Work started: {0}</value>
   </data>
   <data name="WorkEndedWhenEntryBegan" xml:space="preserve">
     <value>Work on {0} ended at {1}, when {2} began.</value>
   </data>
-  <data name="RemoteWorkStopped" xml:space="preserve">
+  <data name="WorkStopped" xml:space="preserve">
     <value>Work stopped: {0}</value>
   </data>
   <data name="RemoteEntryAdded" xml:space="preserve">
