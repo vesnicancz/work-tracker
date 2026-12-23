@@ -140,6 +140,13 @@ internal sealed class McpHttpServer : IAsyncDisposable
 
 	private HttpStatusCode? Reject(HttpListenerRequest request)
 	{
+		// http.sys listens on every address whatever the prefix says, so another computer that sends
+		// "localhost" as the Host header gets this far
+		if (!IPAddress.IsLoopback(request.RemoteEndPoint.Address))
+		{
+			return HttpStatusCode.Forbidden;
+		}
+
 		if (!string.Equals(request.Url?.AbsolutePath, Path, StringComparison.Ordinal))
 		{
 			return HttpStatusCode.NotFound;
