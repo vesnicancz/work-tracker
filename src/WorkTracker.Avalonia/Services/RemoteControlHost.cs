@@ -17,6 +17,11 @@ namespace WorkTracker.Avalonia.Services;
 /// </summary>
 public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 {
+	/// <summary>
+	/// The same as the longest worklog that can be submitted.
+	/// </summary>
+	private static readonly TimeSpan MaxEntryLength = TimeSpan.FromHours(24);
+
 	private readonly IWorklogStateService _worklogStateService;
 	private readonly IPomodoroService _pomodoroService;
 	private readonly ISettingsService _settingsService;
@@ -457,6 +462,12 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		if (end < start)
 		{
 			return _localization["ErrorInvalidEndTime"];
+		}
+
+		// Catches a wrong day in the end, which nobody sees here the way they would in the window
+		if (end - start > MaxEntryLength)
+		{
+			return _localization["RemoteEntryTooLong"];
 		}
 
 		return end == null && start > now ? _localization["RemoteStartInFuture"] : null;

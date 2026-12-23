@@ -704,6 +704,28 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
+	public async Task AddWorkEntry_EndingOnAWrongDay_SaysItIsTooLong()
+	{
+		var result = await _host.AddWorkEntryAsync(null, "Standup", MeetingStart, MeetingEnd.AddDays(1), TestToken);
+
+		result.Error.Should().Be("RemoteEntryTooLong");
+		_worklogState.Verify(s => s.CreateWorkEntryAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task AddWorkEntry_OverMidnightUpTo24Hours_CreatesIt()
+	{
+		SetOverlapPlan();
+		_worklogState
+			.Setup(s => s.CreateWorkEntryAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Success(Entry(null, Now)));
+
+		var result = await _host.AddWorkEntryAsync(null, "Release", MeetingStart, MeetingStart.AddDays(1), TestToken);
+
+		result.IsSuccess.Should().BeTrue();
+	}
+
+	[Fact]
 	public async Task AddWorkEntry_OnALaterDay_Fails()
 	{
 		var result = await _host.AddWorkEntryAsync(null, "Standup", MeetingStart.AddDays(1), MeetingEnd.AddDays(1), TestToken);
@@ -1126,6 +1148,17 @@ public sealed class RemoteControlHostTests : IDisposable
 		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(EndTime: MeetingStart.AddMinutes(-5)), TestToken);
 
 		result.Error.Should().Be("ErrorInvalidEndTime");
+		VerifyNoEntryUpdate();
+	}
+
+	[Fact]
+	public async Task UpdateWorkEntry_EndMovedToAWrongDay_SaysItIsTooLong()
+	{
+		_workEntries.Setup(s => s.GetWorkEntryByIdAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(Scheduled(7, MeetingStart.DateTime, MeetingEnd.DateTime));
+
+		var result = await _host.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(EndTime: MeetingEnd.AddDays(1)), TestToken);
+
+		result.Error.Should().Be("RemoteEntryTooLong");
 		VerifyNoEntryUpdate();
 	}
 
