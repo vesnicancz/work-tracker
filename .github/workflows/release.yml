@@ -183,10 +183,9 @@ jobs:
         shell: bash
         run: cp LICENSE publish/${{ matrix.artifact }}/
 
-      # An ad-hoc signature gives every build a new identity, and the Keychain ties "Always Allow"
-      # to that identity: after each update the app asked for the password once for every stored
-      # secret. A certificate kept in the repository secrets signs every build the same way, so the
-      # access granted once stays. Without the secrets (a fork) the app is signed ad-hoc as before.
+      # Signs with the certificate kept in the repository secrets, or ad-hoc without them (a fork).
+      # Only a Developer ID stops the Keychain from asking for the password again after each update.
+      # A self-signed certificate does not, see build/macos/make-app-bundle.sh.
       # A self-signed certificate is trusted for code signing on the runner only, because codesign
       # refuses a signer whose chain it cannot build; users' Macs never need to trust it.
       - name: Import the signing certificate (macOS)
