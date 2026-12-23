@@ -117,7 +117,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	public async Task ToggleWork_WhileIdle_ResumesLastWork()
 	{
 		SetState(new RemoteControlState(null, null, Work, WorkedTime, Pomodoro));
-		_host.Setup(h => h.ResumeLastWorkAsync(MaxAge, It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(StartedEntry));
+		_host.Setup(h => h.ResumeLastWorkAsync(MaxAge, It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(StartedEntry, [])));
 
 		var response = await SendAsync("""{"id":1,"command":"toggleWork"}""");
 
@@ -201,7 +201,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	[Fact]
 	public async Task StartWork_PassesTicketAndDescriptionToHost()
 	{
-		_host.Setup(h => h.StartWorkAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(StartedEntry));
+		_host.Setup(h => h.StartWorkAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(StartedEntry, [])));
 
 		await SendAsync("""{"id":1,"command":"startWork","ticketId":"PROJ-2","description":"Review"}""");
 
@@ -212,7 +212,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	public async Task AddWork_PassesTimesToHost()
 	{
 		var start = new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1));
-		_host.Setup(h => h.AddWorkEntryAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(1, null, "Standup", start, start.AddMinutes(30))));
+		_host.Setup(h => h.AddWorkEntryAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(1, null, "Standup", start, start.AddMinutes(30)), [])));
 
 		var response = await SendAsync("""{"id":1,"command":"addWork","description":"Standup","startTime":"2026-11-04T10:00:00+01:00","endTime":"2026-11-04T10:30:00+01:00"}""");
 

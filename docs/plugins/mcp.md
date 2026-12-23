@@ -29,7 +29,7 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 | `preview_worklogs` | Náhled toho, co by se odeslalo. Obsahuje i už odeslanou práci a nijak ji neoznačuje |
 | `submit_worklogs` | Odešle den nebo týden. Jen se zapnutým **Allow submitting worklogs** |
 
-Odpracovaný čas a cíle vracejí nástroje v celých minutách zaokrouhlených dolů. Argumenty se kontrolují podle schématu nástroje: neznámý argument (třeba `start` u `update_work_entry` bez **Allow destructive changes**), chybějící povinný nebo hodnota, kterou nejde přečíst (např. `yesterday` místo data), vrátí chybu s názvem argumentu a tím, co čeká.
+Spuštění, navázání, přidání a změna záznamu vracejí záznam v `entry` a v `endedWork` záznamy, které tím skončily, i s novým koncem. Odpracovaný čas a cíle vracejí nástroje v celých minutách zaokrouhlených dolů. Argumenty se kontrolují podle schématu nástroje: neznámý argument (třeba `start` u `update_work_entry` bez **Allow destructive changes**), chybějící povinný nebo hodnota, kterou nejde přečíst (např. `yesterday` místo data), vrátí chybu s názvem argumentu a tím, co čeká.
 
 Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovladačů, viz [Notifikace](../user-guide.md#notifikace).
 
