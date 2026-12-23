@@ -264,14 +264,19 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
-	public async Task DeleteWorkEntry_PassesTheId()
+	public async Task DeleteWorkEntry_PassesTheIdAndReturnsTheEntry()
 	{
-		_host.Setup(h => h.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, "PROJ-1", "Coding", start, start.AddHours(1))));
 		await AttachAsync(allowDestructive: true);
 
 		var result = await CallAsync("delete_work_entry", new() { ["id"] = 7 });
 
-		TextOf(result).Should().Be("Entry deleted.");
+		var deleted = JsonDocument.Parse(TextOf(result)).RootElement;
+		deleted.GetProperty("ticketId").GetString().Should().Be("PROJ-1");
+		deleted.GetProperty("startTime").GetDateTimeOffset().Should().Be(start);
 		_host.Verify(h => h.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>()), Times.Once);
 	}
 

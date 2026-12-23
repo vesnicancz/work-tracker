@@ -24,7 +24,7 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 | `start_work`, `stop_work`, `resume_last_work` | Spuštění, zastavení a navázání na poslední dokončenou práci jako **Pokračovat** v okně. Navázat jde, jen když se nic nesleduje a za posledních 7 dní nějaká práce skončila. Probíhající záznam s pevným časem navázání ukončí a obnoví práci před ním. Spuštění i navázání vrátí nový záznam s id, zastavení ukončený záznam i s koncem, nebo řekne, že nic neběželo |
 | `add_work_entry` | Přidá záznam s časem, nejpozději na dnešek, a vrátí ho i s id. Záznam bez konce selže, když mezi jeho začátkem a teď začal jiný záznam. Záznam, který začíná později dnes, musí mít konec. Běžící práci, která začala dřív, ukončí na jeho začátku: hned, když už začátek nastal, jinak až v něm. Při jiném překryvu selže |
 | `update_work_entry` | Změní ticket, popis a se zapnutým **Allow destructive changes** i časy záznamu. Mění se jen to, co klient pošle, prázdný text hodnotu smaže. Ticket nebo popis musí zůstat. Pro nové časy platí stejná pravidla jako u `add_work_entry`, běžící práce bez nového konce běží dál |
-| `delete_work_entry` | Smaže záznam, i běžící. Jen se zapnutým **Allow destructive changes** |
+| `delete_work_entry` | Smaže záznam, i běžící, a vrátí ho, jaký byl. Obnovit ho nejde, jen znovu přidat s novým id. Jen se zapnutým **Allow destructive changes** |
 | `list_worklog_providers` | Zapnuté pluginy pro odesílání, jejich režimy a povinná pole worklogu (např. `Ticket` u Tempa), obojí jako seznam |
 | `preview_worklogs` | Náhled toho, co by se odeslalo. Obsahuje i už odeslanou práci a nijak ji neoznačuje |
 | `submit_worklogs` | Odešle den nebo týden. Jen se zapnutým **Allow submitting worklogs** |
