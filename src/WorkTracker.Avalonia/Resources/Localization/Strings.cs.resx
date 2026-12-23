@@ -816,6 +816,9 @@
   <data name="RemoteWorkStarted" xml:space="preserve">
     <value>Práce spuštěna: {0}</value>
   </data>
+  <data name="WorkEndedWhenEntryBegan" xml:space="preserve">
+    <value>Práce na {0} skončila v {1}, kdy začal záznam {2}.</value>
+  </data>
   <data name="RemoteWorkStopped" xml:space="preserve">
     <value>Práce zastavena: {0}</value>
   </data>

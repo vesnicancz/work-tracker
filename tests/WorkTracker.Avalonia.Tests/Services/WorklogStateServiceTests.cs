@@ -12,6 +12,8 @@ namespace WorkTracker.Avalonia.Tests.Services;
 public class WorklogStateServiceTests : IDisposable
 {
 	private readonly Mock<IWorkEntryService> _mockWorkEntryService = new();
+	private readonly Mock<IActionFeedbackService> _actionFeedback = new();
+	private readonly Mock<ILocalizationService> _localization = new();
 	private readonly RecordingUiDispatcher _uiDispatcher = new();
 	private readonly ManualTimeProvider _timeProvider = new(new DateTime(2026, 12, 8, 10, 0, 0));
 	private readonly WorklogStateService _sut;
@@ -21,8 +23,13 @@ public class WorklogStateServiceTests : IDisposable
 		_sut = new WorklogStateService(
 			_mockWorkEntryService.Object,
 			_uiDispatcher,
+			_actionFeedback.Object,
+			_localization.Object,
 			_timeProvider,
 			new Mock<ILogger<WorklogStateService>>().Object);
+		_localization
+			.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
+			.Returns((string key, object[] args) => $"{key}: {string.Join(", ", args)}");
 	}
 
 	private DateTime Now => _timeProvider.Now;
@@ -719,6 +726,84 @@ public class WorklogStateServiceTests : IDisposable
 		_timeProvider.Advance(TimeSpan.FromMinutes(15));
 
 		_mockWorkEntryService.VerifyNoOtherCalls();
+	}
+
+	private WorkEntry WorkStartedAt(DateTime start) =>
+		WorkEntry.Reconstitute(1, "PROJ-1", start, null, "Coding", true, start);
+
+	/// <summary>The service stops the work where the meeting begins; the state reads it as stopped then.</summary>
+	private void SetStoppableWork(WorkEntry active, DateTime meetingStart)
+	{
+		_mockWorkEntryService
+			.Setup(s => s.StopWorkAsync(meetingStart, It.IsAny<CancellationToken>()))
+			.Callback(() => _mockWorkEntryService
+				.Setup(s => s.GetActiveWorkAsync(It.IsAny<CancellationToken>()))
+				.ReturnsAsync((WorkEntry?)null))
+			.ReturnsAsync(Result.Success(WorkEntry.Reconstitute(active.Id, active.TicketId, active.StartTime, meetingStart, active.Description, false, active.StartTime)));
+	}
+
+	[Fact]
+	public async Task ScheduledWork_WhenItBeginsDuringTrackedWork_EndsTheWorkAndSaysSo()
+	{
+		var active = WorkStartedAt(Now.AddHours(-1));
+		var meeting = CreateScheduledEntry(5, Now.AddMinutes(30), Now.AddMinutes(60));
+		SetEntries(meeting, active);
+		await InitializeSut(active);
+		SetStoppableWork(active, meeting.StartTime);
+		var modified = false;
+		_sut.WorkEntriesModified += (_, _) => modified = true;
+
+		_timeProvider.Advance(TimeSpan.FromMinutes(30));
+
+		_mockWorkEntryService.Verify(s => s.StopWorkAsync(meeting.StartTime, It.IsAny<CancellationToken>()), Times.Once);
+		_sut.IsTracking.Should().BeFalse();
+		_sut.CurrentWork.Should().BeSameAs(meeting);
+		modified.Should().BeTrue();
+		_actionFeedback.Verify(f => f.ReportSuccessAsync("WorkEndedWhenEntryBegan: PROJ-1 – Coding, 10:30, Standup", It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task InitializeAsync_WithWorkRunningPastAnEntryThatBegan_EndsTheWork()
+	{
+		var active = WorkStartedAt(Now.AddHours(-3));
+		var meeting = CreateScheduledEntry(5, Now.AddHours(-2), Now.AddHours(-1));
+		SetEntries(meeting, active);
+		SetStoppableWork(active, meeting.StartTime);
+
+		await InitializeSut(active);
+
+		_mockWorkEntryService.Verify(s => s.StopWorkAsync(meeting.StartTime, It.IsAny<CancellationToken>()), Times.Once);
+		_sut.IsTracking.Should().BeFalse();
+		_actionFeedback.Verify(f => f.ReportSuccessAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task InitializeAsync_WithEntryPlannedForLater_KeepsTheWorkRunning()
+	{
+		var active = WorkStartedAt(Now.AddHours(-1));
+		SetEntries(CreateScheduledEntry(5, Now.AddMinutes(30), Now.AddMinutes(60)), active);
+
+		await InitializeSut(active);
+
+		_mockWorkEntryService.Verify(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Never);
+		_sut.IsTracking.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task ScheduledWork_WhenEndingTheWorkFails_KeepsItAndSaysNothing()
+	{
+		var active = WorkStartedAt(Now.AddHours(-1));
+		var meeting = CreateScheduledEntry(5, Now.AddMinutes(30), Now.AddMinutes(60));
+		SetEntries(meeting, active);
+		await InitializeSut(active);
+		_mockWorkEntryService
+			.Setup(s => s.StopWorkAsync(It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(Result.Failure<WorkEntry>(WorkEntryErrors.NoActiveWork));
+
+		_timeProvider.Advance(TimeSpan.FromMinutes(30));
+
+		_sut.IsTracking.Should().BeTrue();
+		_actionFeedback.Verify(f => f.ReportSuccessAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]

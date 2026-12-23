@@ -184,7 +184,7 @@ public class OverlapResolverTests
 			CreateEntry(2, 9, 12)
 		};
 
-		var result = OverlapResolver.ResolveOpenEndedStart(entries, At(10));
+		var result = OverlapResolver.ResolveOpenEndedStart(entries, At(10), At(10));
 
 		result.Should().HaveCount(2);
 		result!.Should().OnlyContain(a => a.Kind == OverlapAdjustmentKind.TrimEnd && a.NewEnd == At(10));
@@ -193,7 +193,7 @@ public class OverlapResolverTests
 	[Fact]
 	public void ResolveOpenEndedStart_LeavesEntriesPlannedForLaterAlone()
 	{
-		var result = OverlapResolver.ResolveOpenEndedStart([CreateEntry(1, 12, 13)], At(10));
+		var result = OverlapResolver.ResolveOpenEndedStart([CreateEntry(1, 12, 13)], At(10), At(10));
 
 		result.Should().BeEmpty();
 	}
@@ -201,15 +201,31 @@ public class OverlapResolverTests
 	[Fact]
 	public void ResolveOpenEndedStart_WithEntryStartingInTheSameMinute_IsRefused()
 	{
-		var result = OverlapResolver.ResolveOpenEndedStart([CreateEntry(1, 10, 11)], At(10));
+		var result = OverlapResolver.ResolveOpenEndedStart([CreateEntry(1, 10, 11)], At(10), At(10));
 
 		result.Should().BeNull();
 	}
 
 	[Fact]
+	public void ResolveOpenEndedStart_InThePastBeforeAnEntryThatAlreadyBegan_IsRefused()
+	{
+		var result = OverlapResolver.ResolveOpenEndedStart([CreateEntry(1, 9, 10)], At(8), At(11));
+
+		result.Should().BeNull();
+	}
+
+	[Fact]
+	public void ResolveOpenEndedStart_InThePastBeforeAnEntryPlannedForLater_LeavesItAlone()
+	{
+		var result = OverlapResolver.ResolveOpenEndedStart([CreateEntry(1, 12, 13)], At(8), At(11));
+
+		result.Should().BeEmpty();
+	}
+
+	[Fact]
 	public void ResolveOpenEndedStart_WithRunningEntryStartingLater_IsRefused()
 	{
-		var result = OverlapResolver.ResolveOpenEndedStart([CreateActiveEntry(1, 12)], At(10));
+		var result = OverlapResolver.ResolveOpenEndedStart([CreateActiveEntry(1, 12)], At(10), At(10));
 
 		result.Should().BeNull();
 	}

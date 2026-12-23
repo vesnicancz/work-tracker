@@ -329,7 +329,7 @@ if (result.IsFailure)
 
 `IUnitOfWork` obaluje zápisy a kontroly, na kterých závisí, do jedné EF Core transakce (`IDbContextTransaction`). Jde přes něj každý zápis ve `WorkEntryService`: SQLite transakce si bere zámek pro zápis hned na začátku (`BEGIN IMMEDIATE`), takže se GUI a CLI nemůžou dostat mezi kontrolu a zápis. Pojistkou je unikátní index `IX_WorkEntries_IsActive` s filtrem `IsActive = 1`, který druhý běžící záznam odmítne i na úrovni databáze. Víc záznamů se v jedné transakci mění třeba při:
 
-- **Auto‑stop + start nového** — start záznamu bez konce, zatímco jiný běží (CLI i GUI, `WorkEntryService.StartOpenEndedWorkAsync`). Zavře se aktivní záznam i rozběhnutý meeting s nastaveným koncem.
+- **Auto‑stop + start nového** — start záznamu bez konce, zatímco jiný běží (CLI i GUI, `WorkEntryService.StartOpenEndedWorkAsync`). Zavře se aktivní záznam i rozběhnutý meeting s nastaveným koncem. Běžící práce přitom končí nejpozději tam, kde po jejím začátku začal jiný záznam (stejně jako při zastavení), a záznam bez konce nejde začít před jiným, který už začal.
 - **Vytvoření nebo edit s překryvem**, kdy aplikace zároveň ořízne, smaže nebo rozdělí kolidující záznam
 
 ```csharp

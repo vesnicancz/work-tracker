@@ -15,6 +15,8 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 {
 	private readonly IWorkEntryService _workEntryService;
 	private readonly IUiDispatcher _uiDispatcher;
+	private readonly IActionFeedbackService _actionFeedback;
+	private readonly ILocalizationService _localization;
 	private readonly TimeProvider _timeProvider;
 	private readonly ILogger<WorklogStateService> _logger;
 	private readonly SemaphoreSlim _stateLock = new(1, 1);
@@ -29,11 +31,15 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 	public WorklogStateService(
 		IWorkEntryService workEntryService,
 		IUiDispatcher uiDispatcher,
+		IActionFeedbackService actionFeedback,
+		ILocalizationService localization,
 		TimeProvider timeProvider,
 		ILogger<WorklogStateService> logger)
 	{
 		_workEntryService = workEntryService;
 		_uiDispatcher = uiDispatcher;
+		_actionFeedback = actionFeedback;
+		_localization = localization;
 		_timeProvider = timeProvider;
 		_logger = logger;
 	}
@@ -470,13 +476,23 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 
 	#region Private Helpers
 
-	private async Task RefreshFromDatabaseCoreAsync(CancellationToken cancellationToken)
+	/// <returns>Whether the work being tracked was ended because an entry began.</returns>
+	private async Task<bool> RefreshFromDatabaseCoreAsync(CancellationToken cancellationToken)
 	{
 		_logger.LogDebug("Refreshing state from database");
 
 		var activeWork = await _workEntryService.GetActiveWorkAsync(cancellationToken);
 		var now = Now;
 		var entries = (await _workEntryService.GetWorkEntriesByDateRangeAsync(now.AddDays(-1), now.AddDays(1), cancellationToken)).ToList();
+
+		var workEnded = activeWork != null
+			&& FindEntryBegunDuring(activeWork, entries, now) is { } begun
+			&& await EndWorkAsync(activeWork, begun, cancellationToken);
+		if (workEnded)
+		{
+			activeWork = await _workEntryService.GetActiveWorkAsync(cancellationToken);
+			entries = (await _workEntryService.GetWorkEntriesByDateRangeAsync(now.AddDays(-1), now.AddDays(1), cancellationToken)).ToList();
+		}
 
 		_activeWork = activeWork;
 		_scheduledWork = activeWork == null ? FindScheduledWork(entries, now) : null;
@@ -486,6 +502,46 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			"State refreshed: IsTracking={IsTracking}, ScheduledWork={ScheduledWorkId}",
 			_activeWork != null,
 			_scheduledWork?.Id);
+		return workEnded;
+	}
+
+	/// <summary>
+	/// The first entry that began after the work being tracked did, such as a meeting planned while it ran.
+	/// Only the entries read for the state count: work forgotten for longer ends at the meeting once it
+	/// is stopped, by the same rule in the work entry service.
+	/// </summary>
+	private static WorkEntry? FindEntryBegunDuring(WorkEntry activeWork, IEnumerable<WorkEntry> entries, DateTime now)
+	{
+		return entries
+			.Where(e => e.Id != activeWork.Id && e.StartTime > activeWork.StartTime && e.StartTime <= now)
+			.MinBy(e => e.StartTime);
+	}
+
+	/// <summary>
+	/// Ends the work being tracked where <paramref name="begun"/> starts, as stopping it would anyway, so
+	/// that the state shows the meeting and the time isn't counted twice. The application saves this on
+	/// its own, so the user is always told, whatever the notification settings say.
+	/// </summary>
+	private async Task<bool> EndWorkAsync(WorkEntry activeWork, WorkEntry begun, CancellationToken cancellationToken)
+	{
+		var result = await _workEntryService.StopWorkAsync(begun.StartTime, cancellationToken);
+		if (result.IsFailure)
+		{
+			_logger.LogWarning("Failed to end work {Id} where entry {BegunId} begins: {Error}", activeWork.Id, begun.Id, result.Error);
+			return false;
+		}
+
+		_logger.LogInformation("Ended work {Id} at {EndTime}, where entry {BegunId} begins", activeWork.Id, begun.StartTime, begun.Id);
+		var message = _localization.GetFormattedString("WorkEndedWhenEntryBegan", DescribeWork(activeWork), begun.StartTime.ToString("HH:mm"), DescribeWork(begun));
+
+		// Not awaited: the state lock is held here, and the report waits for the UI thread
+		_ = _actionFeedback.ReportSuccessAsync(message, CancellationToken.None);
+		return true;
+	}
+
+	private static string DescribeWork(WorkEntry entry)
+	{
+		return string.Join(" – ", new[] { entry.TicketId, entry.Description }.Where(part => !string.IsNullOrWhiteSpace(part)));
 	}
 
 	/// <summary>
@@ -498,7 +554,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 
 	/// <summary>
 	/// Scheduled work begins and ends without anything being saved, so the state has to be read again
-	/// then. Midnight brings the next day's entries into the range the state is read from.
+	/// then, and work being tracked ends when an entry begins. Midnight brings the next day's entries into the range the state is read from.
 	/// </summary>
 	private static DateTime NextBoundary(IEnumerable<WorkEntry> entries, DateTime now)
 	{
@@ -527,13 +583,14 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 	private async Task RefreshOnScheduleAsync()
 	{
 		var oldState = default(WorkState);
+		var workEnded = false;
 		try
 		{
 			await _stateLock.WaitAsync();
 			try
 			{
 				oldState = State;
-				await RefreshFromDatabaseCoreAsync(CancellationToken.None);
+				workEnded = await RefreshFromDatabaseCoreAsync(CancellationToken.None);
 			}
 			finally
 			{
@@ -551,7 +608,7 @@ public sealed class WorklogStateService : IWorklogStateService, IDisposable
 			return;
 		}
 
-		await RaiseEventsAsync(oldState, workEntriesModified: false);
+		await RaiseEventsAsync(oldState, workEntriesModified: workEnded);
 	}
 
 	/// <summary>

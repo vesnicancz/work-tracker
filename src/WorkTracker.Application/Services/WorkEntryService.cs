@@ -85,7 +85,7 @@ public sealed class WorkEntryService : IWorkEntryService
 
 		var overlapping = await uow.WorkEntries.GetOverlappingEntriesAsync(null, workEntry.StartTime, null, cancellationToken);
 
-		var adjustments = OverlapResolver.ResolveOpenEndedStart(overlapping, workEntry.StartTime);
+		var adjustments = OverlapResolver.ResolveOpenEndedStart(overlapping, workEntry.StartTime, roundedNow);
 		if (adjustments == null)
 		{
 			_logger.LogWarning("Work entry overlaps with existing entry for ticket {TicketId} ({StartTime} - {EndTime})", workEntry.TicketId, workEntry.StartTime, workEntry.EndTime);
@@ -119,7 +119,8 @@ public sealed class WorkEntryService : IWorkEntryService
 		}
 
 		var now = Now;
-		activeEntry.Stop(DateTimeHelper.RoundToMinute(endTime ?? now), DateTimeHelper.RoundToMinute(now));
+		var end = await EndBeforeNextEntryAsync(uow.WorkEntries, activeEntry, DateTimeHelper.RoundToMinute(endTime ?? now), cancellationToken);
+		activeEntry.Stop(end, DateTimeHelper.RoundToMinute(now));
 
 		if (!activeEntry.IsValid())
 		{
@@ -400,6 +401,16 @@ public sealed class WorkEntryService : IWorkEntryService
 		return Result.Success(workEntry);
 	}
 
+	/// <summary>
+	/// Work being tracked ends at <paramref name="end"/>, or where the next entry after its start begins
+	/// if that comes first: it doesn't go on through a meeting, and it isn't resumed after one.
+	/// </summary>
+	private static async Task<DateTime> EndBeforeNextEntryAsync(IWorkEntryReader entries, WorkEntry activeEntry, DateTime end, CancellationToken cancellationToken)
+	{
+		var later = await entries.GetOverlappingEntriesAsync(activeEntry.Id, activeEntry.StartTime, end, cancellationToken);
+		return later.FirstOrDefault(e => e.StartTime > activeEntry.StartTime)?.StartTime ?? end;
+	}
+
 	private async Task<Result> ApplyAdjustmentsAsync(IWorkEntryRepository repository, IReadOnlyList<OverlapAdjustment> adjustments, DateTime roundedNow, CancellationToken cancellationToken)
 	{
 		foreach (var adjustment in adjustments)
@@ -424,9 +435,12 @@ public sealed class WorkEntryService : IWorkEntryService
 						return Result.Failure($"Overlapping entry {adjustment.WorkEntryId} no longer exists");
 					}
 
-					entry.AdjustEndTime(adjustment.NewEnd.Value, roundedNow);
+					var newEnd = entry.EndTime == null
+						? await EndBeforeNextEntryAsync(repository, entry, adjustment.NewEnd.Value, cancellationToken)
+						: adjustment.NewEnd.Value;
+					entry.AdjustEndTime(newEnd, roundedNow);
 					await repository.UpdateAsync(entry, cancellationToken);
-					_logger.LogInformation("Trimmed end of entry {Id} to {NewEnd}", adjustment.WorkEntryId, adjustment.NewEnd);
+					_logger.LogInformation("Trimmed end of entry {Id} to {NewEnd}", adjustment.WorkEntryId, newEnd);
 					break;
 				}
 

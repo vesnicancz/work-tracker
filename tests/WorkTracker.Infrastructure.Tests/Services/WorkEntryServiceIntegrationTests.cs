@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using WorkTracker.Application.Common;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Infrastructure.Data;
@@ -98,6 +99,77 @@ public sealed class WorkEntryServiceIntegrationTests : IAsyncLifetime
 		stillActive.EndTime.Should().BeNull();
 	}
 
+	private async Task<(WorkEntry Active, WorkEntry Meeting)> SeedWorkRunningPastAMeetingAsync()
+	{
+		var now = DateTimeHelper.RoundToMinute(DateTime.Now);
+		var active = WorkEntry.Create("PROJ-OLD", now.AddHours(-3), null, "Old work", now);
+		var meeting = WorkEntry.Create(null, now.AddHours(-2), now.AddHours(-1), "Standup", now);
+		using var seed = _fixture.CreateVerificationContext();
+		await seed.WorkEntries.AddRangeAsync([active, meeting], TestContext.Current.CancellationToken);
+		await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+		return (active, meeting);
+	}
+
+	private async Task<WorkEntry> ReadAsync(int id)
+	{
+		using var verify = _fixture.CreateVerificationContext();
+		return await verify.WorkEntries.AsNoTracking().SingleAsync(e => e.Id == id, TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task StopWorkAsync_AfterAMeetingBegan_EndsTheWorkWhereTheMeetingBegins()
+	{
+		var (active, meeting) = await SeedWorkRunningPastAMeetingAsync();
+
+		var result = await _service.StopWorkAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+		result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error : "the work should end at the meeting");
+		(await ReadAsync(active.Id)).EndTime.Should().Be(meeting.StartTime);
+	}
+
+	[Fact]
+	public async Task StartWorkAsync_AfterAMeetingBegan_EndsTheOldWorkWhereTheMeetingBegins()
+	{
+		var (active, meeting) = await SeedWorkRunningPastAMeetingAsync();
+
+		var result = await _service.StartWorkAsync("PROJ-NEW", null, "New work", cancellationToken: TestContext.Current.CancellationToken);
+
+		result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error : "the new work should start");
+		(await ReadAsync(active.Id)).EndTime.Should().Be(meeting.StartTime);
+		result.Value!.IsActive.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task CreateWithOverlapResolutionAsync_IntoWorkRunningPastAMeeting_EndsTheWorkWhereTheFirstMeetingBegins()
+	{
+		var (active, meeting) = await SeedWorkRunningPastAMeetingAsync();
+		var start = meeting.EndTime!.Value.AddMinutes(30);
+		var end = start.AddMinutes(15);
+		var plan = await _service.ComputeOverlapResolutionAsync(null, start, end, TestContext.Current.CancellationToken);
+
+		var result = await _service.CreateWithOverlapResolutionAsync(null, start, "Call", end, plan, TestContext.Current.CancellationToken);
+
+		result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error : "the call should be added");
+		(await ReadAsync(active.Id)).EndTime.Should().Be(meeting.StartTime);
+	}
+
+	[Fact]
+	public async Task StartWorkAsync_InThePastBeforeAnEntryThatBegan_IsRefused()
+	{
+		var now = DateTimeHelper.RoundToMinute(DateTime.Now);
+		var meeting = WorkEntry.Create(null, now.AddHours(-2), now.AddHours(-1), "Standup", now);
+		using (var seed = _fixture.CreateVerificationContext())
+		{
+			await seed.WorkEntries.AddAsync(meeting, TestContext.Current.CancellationToken);
+			await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+		}
+
+		var result = await _service.StartWorkAsync("PROJ-NEW", now.AddHours(-3), "New work", cancellationToken: TestContext.Current.CancellationToken);
+
+		result.IsFailure.Should().BeTrue();
+		result.ErrorDetail.Should().Be(WorkEntryErrors.Overlap);
+	}
+
 	[Fact]
 	public async Task StartWorkAsync_DuringMeetingWithEndTime_EndsMeetingAndStartsNewWork()
 	{
@@ -128,8 +200,8 @@ public sealed class WorkEntryServiceIntegrationTests : IAsyncLifetime
 	[Fact]
 	public async Task StartWorkAsync_WithActiveEntryAndMeetingPlannedLater_AutoStopsAndKeepsMeeting()
 	{
-		// Arrange — active work plus a meeting later in the day
-		var start = new DateTime(2026, 1, 15, 10, 0, 0);
+		// Arrange — active work plus a meeting later on
+		var start = DateTimeHelper.RoundToMinute(DateTime.Now);
 		var active = WorkEntry.Create("PROJ-OLD", start.AddHours(-2), null, "Old work", start.AddHours(-2));
 		var meeting = WorkEntry.Create(null, start.AddHours(4), start.AddHours(5), "Review", start);
 		using (var seed = _fixture.CreateVerificationContext())
@@ -139,7 +211,7 @@ public sealed class WorkEntryServiceIntegrationTests : IAsyncLifetime
 		}
 
 		// Act — regression: the open-ended new entry used to count as running forever and hit the later meeting
-		var result = await _service.StartWorkAsync("PROJ-NEW", start, "New work", cancellationToken: TestContext.Current.CancellationToken);
+		var result = await _service.StartWorkAsync("PROJ-NEW", null, "New work", cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error : "a later meeting must not block starting work");

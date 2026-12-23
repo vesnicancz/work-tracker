@@ -816,6 +816,9 @@
   <data name="RemoteWorkStarted" xml:space="preserve">
     <value>Work started: {0}</value>
   </data>
+  <data name="WorkEndedWhenEntryBegan" xml:space="preserve">
+    <value>Work on {0} ended at {1}, when {2} began.</value>
+  </data>
   <data name="RemoteWorkStopped" xml:space="preserve">
     <value>Work stopped: {0}</value>
   </data>
