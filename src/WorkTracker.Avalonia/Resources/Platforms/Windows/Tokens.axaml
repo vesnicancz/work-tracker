@@ -284,5 +284,7 @@
     <x:Double x:Key="DialogWidth">480</x:Double>
     <CornerRadius x:Key="DialogCornerRadius">8</CornerRadius>
     <x:Double x:Key="DialogTitleFontSize">20</x:Double>
+    <!-- The box with the provider in the submit form, when there is room for it -->
+    <x:Double x:Key="SubmitProviderWidth">190</x:Double>
 
 </ResourceDictionary>

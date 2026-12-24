@@ -23,8 +23,17 @@
             </StackPanel>
 
             <!-- Options: the day or the week, the mode, and where to -->
-            <Grid Grid.Row="1" Classes="submitOptions" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto"
-                  IsEnabled="{Binding !IsSending}">
+            <Grid Grid.Row="1" Classes="submitOptions" IsEnabled="{Binding !IsSending}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <!-- The provider takes the room left up to its width, the gap before it only what is
+                         over: where the period is long, the box gets narrower instead of leaving the row -->
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="1000*" MaxWidth="{DynamicResource SubmitProviderWidth}" />
+                </Grid.ColumnDefinitions>
                 <!-- The day or the week, with arrows to the one before and after, as in the main window -->
                 <StackPanel Classes="submitPeriod" Orientation="Horizontal">
                     <Button Classes="flat toolbar submitDate step" Command="{Binding PreviousPeriodCommand}"
