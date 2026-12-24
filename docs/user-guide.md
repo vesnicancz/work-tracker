@@ -54,6 +54,8 @@ Na stránce [Releases](https://github.com/vesnicancz/work-tracker/releases/lates
    - **Z Terminálu (kterákoli verze):** `xattr -dr com.apple.quarantine /Applications/WorkTracker.app`
 
    Potom už aplikace startuje normálně. Každá nově stažená verze ale potřebuje povolení znovu.
+
+   Jakmile máš v pluginech uložené tokeny, zeptá se macOS po každé aktualizaci na heslo ke Klíčence, jednou za každý z nich. Zvol **Povolit vždy**, jinak se bude ptát při každém spuštění.
 4. Pluginy rozbal do `~/Library/Application Support/WorkTracker/plugins/` — do podepsaného bundlu `WorkTracker.app` se nezapisuje.
 
 Balíčky jsou framework‑dependent (není zahrnutý .NET runtime). Je potřeba mít nainstalovaný **.NET 10 Runtime**.
