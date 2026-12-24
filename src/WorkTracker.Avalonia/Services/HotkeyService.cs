@@ -59,10 +59,18 @@ public sealed class HotkeyService : IHotkeyService
 		_mainWindowAccessor = mainWindowAccessor;
 		foreach (var action in s_actions)
 		{
-			_gestures[action] = Allowed(settingsService.Settings.GlobalShortcutKeys(action))
-				?? Allowed(ApplicationSettings.DefaultGlobalShortcut(action));
+			_gestures[action] = StoredGesture(settingsService.Settings, action);
 		}
 	}
+
+	/// <summary>
+	/// The keys the settings give <paramref name="action"/>. Only keys that are not allowed give way
+	/// to the default: none at all are the choice of a user who took them away.
+	/// </summary>
+	internal static KeyGesture? StoredGesture(ApplicationSettings settings, GlobalShortcutAction action)
+		=> settings.GlobalShortcutKeys(action) is { } keys
+			? Allowed(keys) ?? Allowed(ApplicationSettings.DefaultGlobalShortcut(action))
+			: null;
 
 	private static KeyGesture? Allowed(string? text)
 		=> GlobalShortcut.TryParse(text) is { } gesture && GlobalShortcut.IsAllowed(gesture) ? gesture : null;

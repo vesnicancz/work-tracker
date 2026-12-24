@@ -13,10 +13,18 @@ public partial class SettingsWindow : Window
 	{
 		InitializeComponent();
 
-		// Another page in the navigation closes the page of a plugin, so coming back shows the list
 		Nav.SelectionChanged += (_, _) =>
 		{
-			if (!NavPlugins.IsSelected && DataContext is SettingsViewModel settings)
+			if (DataContext is not SettingsViewModel settings)
+			{
+				return;
+			}
+
+			// The page with the shortcut is gone, and waiting on would take the keys typed on the new one
+			settings.RecordingShortcut?.CancelRecording();
+
+			// Another page in the navigation closes the page of a plugin, so coming back shows the list
+			if (!NavPlugins.IsSelected)
 			{
 				settings.Plugins.CloseDetail();
 			}
