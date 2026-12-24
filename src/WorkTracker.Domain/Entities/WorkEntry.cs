@@ -48,6 +48,13 @@ public sealed class WorkEntry
 	}
 
 	/// <summary>
+	/// The ticket and the description as an entry saves them, so that a text from elsewhere, such as
+	/// a favorite, can be compared with the entry started from it.
+	/// </summary>
+	public static (string? TicketId, string? Description) NormalizeTexts(string? ticketId, string? description) =>
+		(NormalizeTicketId(TrimToNull(ticketId)), TrimToNull(description));
+
+	/// <summary>
 	/// Spaces around a text would make the same work look like two, such as in aggregated worklogs.
 	/// Not a part of <see cref="NormalizeTicketId"/>, which also runs while the ticket is being typed.
 	/// </summary>
@@ -72,7 +79,7 @@ public sealed class WorkEntry
 	/// </summary>
 	public void UpdateFields(string? ticketId, DateTime? startTime, DateTime? endTime, string? description, DateTime now)
 	{
-		TicketId = NormalizeTicketId(TrimToNull(ticketId));
+		(TicketId, Description) = NormalizeTexts(ticketId, description);
 		if (startTime.HasValue)
 		{
 			StartTime = startTime.Value;
@@ -80,7 +87,6 @@ public sealed class WorkEntry
 
 		EndTime = endTime;
 		IsActive = !endTime.HasValue;
-		Description = TrimToNull(description);
 		UpdatedAt = now;
 	}
 
@@ -110,12 +116,14 @@ public sealed class WorkEntry
 	/// </summary>
 	public static WorkEntry Create(string? ticketId, DateTime startTime, DateTime? endTime, string? description, DateTime now)
 	{
+		var texts = NormalizeTexts(ticketId, description);
+
 		return new WorkEntry
 		{
-			TicketId = NormalizeTicketId(TrimToNull(ticketId)),
+			TicketId = texts.TicketId,
 			StartTime = startTime,
 			EndTime = endTime,
-			Description = TrimToNull(description),
+			Description = texts.Description,
 			IsActive = !endTime.HasValue,
 			CreatedAt = now
 		};

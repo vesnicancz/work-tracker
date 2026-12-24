@@ -214,7 +214,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 
 		return new RemoteSuggestions(
 			groups.SelectMany(g => g.Items)
-				.Select(s => new RemoteSuggestion(s.Title, s.TicketId, ToLocalOffset(s.StartTime), ToLocalOffset(s.EndTime), s.Source))
+				.Select(ToRemoteSuggestion)
 				.ToList(),
 			groups.Where(g => g.Error != null).Select(g => new RemoteFailedSource(g.PluginName, g.Error!)).ToList());
 	}
@@ -400,7 +400,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	public IReadOnlyList<RemoteFavorite> GetFavorites()
 	{
 		return _settingsService.Settings.FavoriteWorkItems
-			.Select(f => new RemoteFavorite(f.Name, f.TicketId, f.Description, f.ShowAsTemplate))
+			.Select(ToRemoteFavorite)
 			.ToList();
 	}
 
@@ -691,6 +691,27 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 
 	private RemoteWorkEntry ToRemoteWorkEntry(WorkEntry entry) =>
 		new(entry.Id, entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime));
+
+	/// <summary>
+	/// With the texts an entry started from it gets, because Stream Deck compares them to tell whether it is running.
+	/// </summary>
+	private RemoteSuggestion ToRemoteSuggestion(WorkSuggestion suggestion)
+	{
+		var (ticketId, title) = WorkEntry.NormalizeTexts(suggestion.TicketId, suggestion.Title);
+		return new RemoteSuggestion(title ?? string.Empty, ticketId, ToLocalOffset(suggestion.StartTime), ToLocalOffset(suggestion.EndTime), suggestion.Source);
+	}
+
+	/// <summary>
+	/// With the texts an entry started from it gets, as in <see cref="ToRemoteSuggestion"/>. A template only
+	/// fills in the dialog, where a space at the end, such as in "Call with ", is there to type after.
+	/// </summary>
+	private static RemoteFavorite ToRemoteFavorite(FavoriteWorkItem favorite)
+	{
+		var (ticketId, description) = favorite.ShowAsTemplate
+			? (favorite.TicketId, favorite.Description)
+			: WorkEntry.NormalizeTexts(favorite.TicketId, favorite.Description);
+		return new RemoteFavorite(favorite.Name, ticketId, description, favorite.ShowAsTemplate);
+	}
 
 	private static SubmissionPeriod ToSubmissionPeriod(DateOnly date, RemoteWorkedTimePeriod period)
 	{

@@ -759,6 +759,22 @@ public sealed class RemoteControlHostTests : IDisposable
 	}
 
 	[Fact]
+	public async Task GetSuggestions_WritesTheTextsAsAnEntryDoes()
+	{
+		SetSuggestionGroups(Group("Jira", Suggestion(" Fix login ", " proj-1 ", "Jira"), Suggestion("Standup", " ", "Jira"), Suggestion(" ", "PROJ-2", "Jira")));
+
+		var suggestions = await _host.GetSuggestionsAsync(TestToken);
+
+		Assert.Equal(
+			[
+				new RemoteSuggestion("Fix login", "PROJ-1", null, null, "Jira"),
+				new RemoteSuggestion("Standup", null, null, null, "Jira"),
+				new RemoteSuggestion(string.Empty, "PROJ-2", null, null, "Jira")
+			],
+			suggestions.Items);
+	}
+
+	[Fact]
 	public async Task GetSuggestions_WithFailingPlugin_KeepsTheOthersAndNamesTheFailure()
 	{
 		SetSuggestionGroups(
@@ -815,6 +831,31 @@ public sealed class RemoteControlHostTests : IDisposable
 		_host.GetFavorites().Should().Equal(
 			new RemoteFavorite("Support", "PROJ-2", "Helping out", false),
 			new RemoteFavorite("Meeting", null, null, true));
+	}
+
+	[Fact]
+	public void GetFavorites_WritesTheTextsAsAnEntryDoes()
+	{
+		_settings.FavoriteWorkItems =
+		[
+			new FavoriteWorkItem { Name = "Support", TicketId = " proj-2", Description = "Helping out " },
+			new FavoriteWorkItem { Name = "Meeting", TicketId = " ", Description = "Weekly" }
+		];
+
+		Assert.Equal(
+			[
+				new RemoteFavorite("Support", "PROJ-2", "Helping out", false),
+				new RemoteFavorite("Meeting", null, "Weekly", false)
+			],
+			_host.GetFavorites());
+	}
+
+	[Fact]
+	public void GetFavorites_KeepsTheTextsOfATemplate()
+	{
+		_settings.FavoriteWorkItems = [new FavoriteWorkItem { Name = "Call", Description = "Call with ", ShowAsTemplate = true }];
+
+		Assert.Equal([new RemoteFavorite("Call", null, "Call with ", true)], _host.GetFavorites());
 	}
 
 	[Fact]
