@@ -139,13 +139,12 @@ public sealed class DialogService : IDialogService
 	/// </summary>
 	private bool ActivateOpenModal()
 	{
-		if (_mainWindowAccessor.MainWindow?.OwnedWindows.FirstOrDefault(window => window.IsVisible) is not { } modal)
+		if (_mainWindowAccessor.MainWindow is not MainWindow mainWindow || !mainWindow.ActivateOpenModal())
 		{
 			return false;
 		}
 
-		_logger.LogDebug("A dialog was requested while another window is open, activating that one");
-		modal.Activate();
+		_logger.LogDebug("A dialog was requested while another window is open, activated that one");
 		return true;
 	}
 
