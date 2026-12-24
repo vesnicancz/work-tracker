@@ -8,17 +8,18 @@
              KeyboardNavigation.TabNavigation="Cycle">
 
     <!-- Asks before an entry that overlaps others is saved: the time axis before and after the
-         save, then a row for every entry that gives way. A sheet on macOS, a dialog on Windows. -->
-    <Grid RowDefinitions="Auto,Auto">
+         save, then a row for every entry that gives way. A sheet on macOS, a dialog on Windows. As
+         tall as its content; when the window is lower than that, the rows scroll. -->
+    <Grid RowDefinitions="*,Auto">
 
-        <StackPanel Grid.Row="0" Classes="overlapBody">
+        <Grid Grid.Row="0" Classes="overlapBody" RowDefinitions="Auto,Auto,Auto,*">
 
             <TextBlock Classes="dialogTitle" Text="{markup:Localize OverlapResolutionTitle}" />
             <!-- The runs touch: the spaces between them come from the texts -->
-            <TextBlock Classes="overlapIntro"><Run Classes.ticket="{Binding NewEntryIsTicket}" Text="{Binding NewEntryLabel}" FontWeight="Bold" /><Run Text="{Binding IntroText}" /></TextBlock>
+            <TextBlock Grid.Row="1" Classes="overlapIntro"><Run Classes.ticket="{Binding NewEntryIsTicket}" Text="{Binding NewEntryLabel}" FontWeight="Bold" /><Run Text="{Binding IntroText}" /></TextBlock>
 
             <!-- The axis: now and after the save, the hours under them, the legend of the new entry -->
-            <Grid Classes="overlapAxis" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
+            <Grid Grid.Row="2" Classes="overlapAxis" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
                   AutomationProperties.Name="{markup:Localize OverlapResolutionTitle}">
                 <TextBlock Grid.Row="0" Classes="overlapRowLabel" Text="{markup:Localize OverlapNow}" />
                 <wt:OverlapTimeline Grid.Row="0" Grid.Column="1" Classes="overlapRow" Bars="{Binding Preview.Before}" />
@@ -31,29 +32,28 @@
                 </StackPanel>
             </Grid>
 
-            <Border Classes="formGroup settings joined overlapRows">
-                <ItemsControl ItemsSource="{Binding Rows}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:OverlapAdjustmentRow">
-                            <Border Classes="formRow setting overlapAdjustment">
-                                <Grid ColumnDefinitions="Auto,*,Auto">
-                                    <Panel Classes="overlapTile">
-                                        <wt:CategorySwatch CategoryIndex="{Binding CategoryIndex}" />
-                                        <wt:Icon Symbol="{Binding Symbol}" />
-                                    </Panel>
-                                    <StackPanel Grid.Column="1" Classes="overlapEntry">
-                                        <TextBlock Classes="overlapEntryName"><Run Classes="ticket" Text="{Binding TicketId}" /><Run Classes="overlapDescription" Text="{Binding DescriptionText}" /></TextBlock>
-                                        <TextBlock Classes="overlapDetail"><Run Text="{Binding Detail}" /><Run Text="{Binding DetailEmphasis}" FontWeight="SemiBold" /></TextBlock>
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="2" Classes="overlapVerb" Text="{Binding Verb}" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+            <Border Grid.Row="3" Classes="formGroup settings joined overlapRows">
+                <ScrollViewer x:Name="RowsScroller" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OverlapAdjustmentRow">
+                                <Border Classes="formRow setting overlapAdjustment">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <wt:CategorySwatch Classes="overlapTile" CategoryIndex="{Binding CategoryIndex}" Symbol="{Binding Symbol}" />
+                                        <StackPanel Grid.Column="1" Classes="overlapEntry">
+                                            <TextBlock Classes="overlapEntryName"><Run Classes="ticket" Text="{Binding TicketId}" /><Run Classes="overlapDescription" Text="{Binding DescriptionText}" /></TextBlock>
+                                            <TextBlock Classes="overlapDetail"><Run Text="{Binding Detail}" /><Run Text="{Binding DetailEmphasis}" FontWeight="SemiBold" /></TextBlock>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Classes="overlapVerb" Text="{Binding Verb}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </Border>
 
-        </StackPanel>
+        </Grid>
 
         <!-- Windows: the main action first, on the darker strip -->
         <Border Grid.Row="1" Classes="dialogFooter winOnly">

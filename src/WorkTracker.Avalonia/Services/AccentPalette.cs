@@ -72,6 +72,13 @@ public static class AccentPalette
 	}
 
 	/// <summary>
+	/// The color of small text and icons on <paramref name="fill"/>: white while it is readable there,
+	/// otherwise black.
+	/// </summary>
+	public static Color LabelOn(Color fill) =>
+		Contrast(Colors.White, fill) >= MinimumTextContrast ? Colors.White : Colors.Black;
+
+	/// <summary>
 	/// <paramref name="top"/> painted over the opaque <paramref name="bottom"/>.
 	/// </summary>
 	public static Color Composite(Color top, Color bottom)

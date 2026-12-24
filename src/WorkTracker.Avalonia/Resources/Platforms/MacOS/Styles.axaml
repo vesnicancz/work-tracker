@@ -1291,11 +1291,11 @@
     <Style Selector="views|OverlapResolutionView">
         <Setter Property="Width" Value="520" />
     </Style>
-    <Style Selector="StackPanel.overlapBody">
+    <Style Selector="Grid.overlapBody">
         <Setter Property="Margin" Value="20,18,20,14" />
-        <Setter Property="Spacing" Value="12" />
+        <Setter Property="RowSpacing" Value="12" />
     </Style>
-    <Style Selector="StackPanel.overlapBody > TextBlock.dialogTitle">
+    <Style Selector="Grid.overlapBody > TextBlock.dialogTitle">
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
@@ -1315,16 +1315,12 @@
     <Style Selector="Border.formGroup.joined Border.formRow.setting.overlapAdjustment">
         <Setter Property="Padding" Value="10,7" />
     </Style>
-    <Style Selector="Panel.overlapTile">
+    <Style Selector="wt|CategorySwatch.overlapTile">
         <Setter Property="Width" Value="22" />
         <Setter Property="Height" Value="22" />
         <Setter Property="Margin" Value="0,0,10,0" />
-    </Style>
-    <Style Selector="Panel.overlapTile > wt|CategorySwatch">
         <Setter Property="Radius" Value="5" />
-    </Style>
-    <Style Selector="Panel.overlapTile > wt|Icon">
-        <Setter Property="Size" Value="13" />
+        <Setter Property="SymbolSize" Value="13" />
     </Style>
     <Style Selector="TextBlock.overlapEntryName">
         <Setter Property="FontSize" Value="13" />

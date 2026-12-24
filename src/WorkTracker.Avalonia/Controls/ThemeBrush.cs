@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Controls;
 
@@ -40,4 +41,11 @@ internal static class ThemeBrush
 
 	public static IBrush? Find(StyledElement element, string key) =>
 		element.TryFindResource(key, element.ActualThemeVariant, out var value) ? value as IBrush : null;
+
+	/// <summary>
+	/// The brush of small text and icons on <paramref name="fill"/>, black or white. Taken when drawing,
+	/// because the fill changes with the variant and the accent.
+	/// </summary>
+	public static IBrush LabelOn(IBrush fill) =>
+		fill is ISolidColorBrush { Color: var color } && AccentPalette.LabelOn(color) == Colors.Black ? Brushes.Black : Brushes.White;
 }
