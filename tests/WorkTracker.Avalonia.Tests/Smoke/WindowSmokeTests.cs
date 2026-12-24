@@ -355,6 +355,57 @@ public class WindowSmokeTests
 		window.Close();
 	});
 
+	/// <summary>
+	/// A window hidden with its owner is gone for good, its ShowDialog ends without Closing or Closed.
+	/// So a click on the tray icon and a close that goes to the tray bring the modal window forward.
+	/// </summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public Task MainWindow_GoingToTheTrayUnderAModalWindow_BringsThatWindowForward(bool byClosing) => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.AppSettings.CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
+		var window = new MainWindow();
+		using var viewModel = harness.CreateViewModel();
+		window.Initialize(viewModel, Mock.Of<ITrayIconService>(), harness.Settings.Object);
+		window.Show();
+		var modal = new Window();
+		var shown = modal.ShowDialog(window);
+		Dispatcher.UIThread.RunJobs();
+		var activated = 0;
+		modal.Activated += (_, _) => activated++;
+
+		try
+		{
+			if (byClosing)
+			{
+				window.Close();
+			}
+			else
+			{
+				window.HideToTray();
+			}
+
+			Dispatcher.UIThread.RunJobs();
+
+			Assert.True(window.IsVisible);
+			Assert.True(modal.IsVisible);
+			Assert.False(shown.IsCompleted);
+			Assert.Equal(1, activated);
+
+			// Once it is closed, the window goes to the tray as always
+			modal.Close();
+			window.HideToTray();
+			Assert.False(window.IsVisible);
+		}
+		finally
+		{
+			harness.AppSettings.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
+			window.Close();
+		}
+	});
+
 	[Theory]
 	// Only a user-initiated close may be turned into a hide.
 	[InlineData(WindowCloseReason.WindowClosing, CloseWindowBehavior.MinimizeToTray, true)]

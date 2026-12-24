@@ -215,14 +215,35 @@ public partial class MainWindow : Window
 	/// Sends the window to the tray. It is hidden rather than minimized, so it leaves no entry in the
 	/// task bar — having one there with no window on screen is exactly what sending the app to the
 	/// tray is meant to avoid. The application keeps running and tracking; only the display timer
-	/// stops, and it resumes when the window is shown again.
+	/// stops, and it resumes when the window is shown again. With a modal window open it stays: hiding
+	/// would take that window along for good, with a running submission or unsaved changes in it.
 	/// </summary>
 	public void HideToTray()
 	{
+		if (ActivateOpenModal())
+		{
+			return;
+		}
+
 		(DataContext as MainViewModel)?.PauseTimer();
 		SuggestionsPopup.Close();
 		Hide();
 		_trayIconService?.Show();
+	}
+
+	/// <summary>
+	/// Brings forward the modal window open over this one (settings, sending worklogs, a question),
+	/// if there is one.
+	/// </summary>
+	internal bool ActivateOpenModal()
+	{
+		if (OwnedWindows.FirstOrDefault(window => window.IsVisible) is not { } modal)
+		{
+			return false;
+		}
+
+		modal.Activate();
+		return true;
 	}
 
 	/// <summary>

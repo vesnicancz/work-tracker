@@ -752,6 +752,8 @@ Na macOS ikona v menu baru žádné menu nemá, všechno je v panelu.
 - Když je hlavní okno viditelné → schová ho do tray.
 - Když je hlavní okno skryté nebo minimalizované → zobrazí ho v normálním stavu a aktivuje.
 
+Dokud je nad hlavním oknem otevřené Nastavení, odeslání worklogů nebo dotaz, klik na Windows ani na Linuxu nic neschová, jen to okno přenese do popředí. Stejně se zachová zavření hlavního okna, které by ho jinak schovalo do tray.
+
 **Kontextové menu** (pravé tlačítko, na Windows a Linuxu) obsahuje:
 
 1. **Zastavit DEMO-151 · 1:25** (jen když práce běží) — ukončí aktivní záznam, nebo probíhající schůzku teď, třeba když skončila dřív. Text říká ticket a dosavadní čas (bez ticketu „Zastavit práci · 1:25“) a čas se mění i v otevřeném menu. Když nic neběží, položka v menu není.
