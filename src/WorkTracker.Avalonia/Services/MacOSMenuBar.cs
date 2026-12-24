@@ -15,6 +15,10 @@ namespace WorkTracker.Avalonia.Services;
 /// </summary>
 public static class MacOSMenuBar
 {
+	/// <summary>
+	/// To be called from <c>Application.Initialize</c>: Avalonia exports the menu right after it and
+	/// never looks at one set later.
+	/// </summary>
 	public static void AttachApplicationMenu(global::Avalonia.Application application, ILocalizationService localization, Action about, Action settings)
 	{
 		NativeMenu.SetMenu(application, CreateApplicationMenu(localization, about, settings));

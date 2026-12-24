@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Avalonia;
+using Avalonia.Controls;
 using Microsoft.Extensions.Logging.Abstractions;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.Services.MacOS;
@@ -9,7 +11,8 @@ namespace WorkTracker.Avalonia.MacOSProbe;
 
 /// <summary>
 /// Puts the app's item in the menu bar and checks every native call it makes, on the main thread
-/// AppKit requires. Prints each step, then PASS with exit code 0, or what failed with exit code 1.
+/// AppKit requires. Started with "menu", it checks the menu of the application instead; Avalonia has
+/// to be the first to create the NSApplication, so not in the same process. Prints each step, then PASS with exit code 0, or what failed with exit code 1.
 /// Exit code 2 means it was started off macOS.
 /// </summary>
 internal static class Program
@@ -20,7 +23,7 @@ internal static class Program
 	[return: MarshalAs(UnmanagedType.I1)]
 	private static extern bool SendBool(IntPtr receiver, IntPtr selector);
 
-	private static int Main()
+	private static int Main(string[] args)
 	{
 		if (!OperatingSystem.IsMacOS())
 		{
@@ -31,7 +34,15 @@ internal static class Program
 		var pool = ObjC.objc_autoreleasePoolPush();
 		try
 		{
-			Run();
+			if (args is ["menu"])
+			{
+				RunApplicationMenu();
+			}
+			else
+			{
+				Run();
+			}
+
 			Console.WriteLine("PASS");
 			return 0;
 		}
@@ -49,6 +60,23 @@ internal static class Program
 		{
 			ObjC.objc_autoreleasePoolPop(pool);
 		}
+	}
+
+	/// <summary>
+	/// Sets the application up on the real macOS platform of Avalonia, without starting it: no window,
+	/// settings or database. Avalonia adds Quit to the menu it exports, so Quit under our items means
+	/// ours is the one in the menu bar.
+	/// </summary>
+	private static void RunApplicationMenu()
+	{
+		AppBuilder.Configure<App>().UsePlatformDetect().SetupWithoutStarting();
+
+		var menu = NativeMenu.GetMenu(global::Avalonia.Application.Current!);
+		var headers = menu?.Items.OfType<NativeMenuItem>().Where(item => item is not NativeMenuItemSeparator).Select(item => item.Header).ToList() ?? [];
+		Console.WriteLine($"application menu: {string.Join(" | ", headers)}");
+		Check("the menu starts with About WorkTracker", headers.FirstOrDefault() == LocalizationService.Instance["MenuAbout"]);
+		Check("Settings follow", headers.ElementAtOrDefault(1) == LocalizationService.Instance["MenuSettings"]);
+		Check("Avalonia exported this menu and added Quit", headers.LastOrDefault() == "Quit");
 	}
 
 	[SupportedOSPlatform("macos")]

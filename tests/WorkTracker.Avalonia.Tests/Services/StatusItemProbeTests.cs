@@ -13,9 +13,17 @@ public class StatusItemProbeTests
 	private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
 	[Fact]
-	public async Task StatusItem_OnTheMainThread_ShowsItsImageTooltipFrameAndClick()
+	public Task StatusItem_OnTheMainThread_ShowsItsImageTooltipFrameAndClick() => RunProbe();
+
+	/// <summary>
+	/// The menu of the application through the real exporter of Avalonia, which has the same needs.
+	/// </summary>
+	[Fact]
+	public Task ApplicationMenu_IsTheOneAvaloniaExports() => RunProbe("menu");
+
+	private static async Task RunProbe(params string[] arguments)
 	{
-		Assert.SkipUnless(OperatingSystem.IsMacOS(), "The menu bar item exists on macOS only.");
+		Assert.SkipUnless(OperatingSystem.IsMacOS(), "The menu bar exists on macOS only.");
 
 		var probe = Path.Combine(AppContext.BaseDirectory, "WorkTracker.Avalonia.MacOSProbe.dll");
 		File.Exists(probe).Should().BeTrue($"the probe is built next to the tests, at {probe}");
@@ -27,6 +35,10 @@ public class StatusItemProbeTests
 			UseShellExecute = false,
 		};
 		startInfo.ArgumentList.Add(probe);
+		foreach (var argument in arguments)
+		{
+			startInfo.ArgumentList.Add(argument);
+		}
 
 		using var process = Process.Start(startInfo)!;
 		var output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);

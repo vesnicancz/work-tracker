@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -30,6 +31,7 @@ public partial class App : global::Avalonia.Application
 	private IHotkeyService? _hotkeyService;
 	private Task _pluginStartup = Task.CompletedTask;
 	private IAppearanceService? _appearance;
+	private LocalizationService? _localization;
 
 	/// <summary>
 	/// Set by <see cref="Program"/>. Tests and the designer run without one.
@@ -44,18 +46,51 @@ public partial class App : global::Avalonia.Application
 		// the application, the tests and the designer included, gets a complete look.
 		PlatformDesign.Load(this);
 		_appearance = new AppearanceService(this);
-	}
 
-	public override void OnFrameworkInitializationCompleted()
-	{
 		// Initialize localization early — XAML markup extensions need it before any window is created
 		// Resolved before anything can overwrite CultureInfo.CurrentUICulture - the localization
 		// service's CurrentCulture setter does exactly that.
 		var systemCulture = LanguageCatalog.ResolveSystemCulture(
 			PlatformSettings?.PreferredApplicationLanguage,
 			CultureInfo.CurrentUICulture);
-		var localization = new LocalizationService(systemCulture);
-		LocalizationService.SetInstance(localization);
+		_localization = new LocalizationService(systemCulture);
+		LocalizationService.SetInstance(_localization);
+
+		if (OperatingSystem.IsMacOS())
+		{
+			AttachApplicationMenu(_localization);
+		}
+	}
+
+	/// <summary>
+	/// Avalonia exports the menu of the application once, right after <see cref="Initialize"/>. It puts
+	/// its own "About Avalonia" there when it finds none, and doesn't notice one set later. So the menu
+	/// is there before the main window and the services are, and its items look for them when clicked.
+	/// </summary>
+	private void AttachApplicationMenu(LocalizationService localization)
+	{
+		MacOSMenuBar.AttachApplicationMenu(
+			this,
+			localization,
+			about: () => RunFromApplicationMenu(new MainWindowAccessor().MainWindow, viewModel => viewModel.OpenAboutCommand),
+			settings: () => RunFromApplicationMenu(new MainWindowAccessor().MainWindow, viewModel => viewModel.OpenSettingsCommand));
+	}
+
+	/// <summary>
+	/// Does nothing until the main window has its view model: while the application starts, and when
+	/// the start failed.
+	/// </summary>
+	internal static void RunFromApplicationMenu(Window? mainWindow, Func<MainViewModel, ICommand> command)
+	{
+		if (mainWindow?.DataContext is MainViewModel viewModel)
+		{
+			command(viewModel).Execute(null);
+		}
+	}
+
+	public override void OnFrameworkInitializationCompleted()
+	{
+		var localization = _localization!;
 
 		if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 		{
@@ -211,15 +246,6 @@ public partial class App : global::Avalonia.Application
 		}
 
 		mainWindow.Initialize(viewModel, trayIconService, settingsService);
-
-		if (OperatingSystem.IsMacOS())
-		{
-			MacOSMenuBar.AttachApplicationMenu(
-				this,
-				LocalizationService.Instance,
-				about: () => viewModel.OpenAboutCommand.Execute(null),
-				settings: () => viewModel.OpenSettingsCommand.Execute(null));
-		}
 
 		// Initialize the global hotkeys: a new entry (Ctrl+Shift+W unless changed) and the main window
 		_hotkeyService = _host.Services.GetRequiredService<IHotkeyService>();
