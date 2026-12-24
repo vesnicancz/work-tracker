@@ -229,7 +229,7 @@ Samostatná knihovna (`WorkTracker.Plugin.Abstractions.dll`) obsahující pouze 
 
 Každá plugin assembly se načítá do vlastního `PluginLoadContext` (dědí `AssemblyLoadContext(isCollectible: true)`):
 
-- **Sdílené assembly** — pro každou assembly, která už je načtená v Default contextu (typicky `WorkTracker.Plugin.Abstractions`, `Microsoft.Extensions.*`, runtime), vrátí override `Load` → `null` a použije se hostitelova kopie. Porovnává se jen jméno (`AssemblyName.ReferenceMatchesDefinition`), ne verze. Pevný seznam neexistuje — sdílí se cokoli, co hostitel v tu chvíli načetl.
+- **Sdílené assembly** — pro každou assembly, která už je načtená v Default contextu (typicky `WorkTracker.Plugin.Abstractions`, `Microsoft.Extensions.*`, runtime), vrátí override `Load` → `null` a použije se hostitelova kopie. Porovnává se jen jméno (`AssemblyName.ReferenceMatchesDefinition`), ne verze; major verzi kontraktu hlídá už [Discovery](#discovery). Pevný seznam neexistuje — sdílí se cokoli, co hostitel v tu chvíli načetl.
 - **Ostatní závislosti** plugin nese vedle sebe ve své výstupní složce a `AssemblyDependencyResolver` je řeší lokálně.
 - Kontext je **collectible** → lze ho unloadnout přes `PluginManager.UnloadPluginAsync`. Aplikace to dnes dělá jen při ukončení (`UnloadAllPluginsAsync`); vypnutí pluginu v Nastavení ho jen odfiltruje a výměna DLL vyžaduje restart.
 
@@ -249,12 +249,15 @@ Jeden `ServiceProvider` (`BuildServiceProvider()`) sdílejí všechny pluginy. P
 
 `PluginLoader.DiscoverPluginFiles` rekurzivně (`SearchOption.AllDirectories`) skenuje adresáře a hledá soubory vyhovující `WorkTracker.Plugin.*.dll`; `WorkTracker.Plugin.Abstractions.dll` vyřazuje přímo tato metoda. Adresáře se berou z `Plugins:Directories`, výchozí je `WorkTrackerPaths.DefaultPluginsPath` (`{WritableBaseDirectory}/plugins`).
 
+Před načtením každého souboru `PluginLoader.ReadContractVersion` přečte z metadat (`PEReader`, bez spuštění kódu pluginu) referenci na `WorkTracker.Plugin.Abstractions`. MinVer dává `AssemblyVersion` ve tvaru `{major}.0.0.0`, takže se porovnává jen major verze. **Nekompatibilní změna kontraktu proto patří jen do nové major verze aplikace.** Plugin s jinou major verzí se nenačte a skončí v `PluginManager.IncompatiblePlugins`; `PluginStartup` ho vrátí volajícímu, GUI ho oznámí a CLI vypíše. Id takového pluginu není známé, takže se pojmenuje podle souboru a hlásí se i vypnutý. Jeho uložené nastavení zůstává beze změny.
+
 Všechny pluginy jsou načítané dynamickým discovery z adresáře.
 
 ### Lifecycle
 
 ```
-Discover → Load assembly do PluginLoadContext
+Discover → Kontrola major verze kontraktu
+        → Load assembly do PluginLoadContext
         → Instantiate(DI)               (neinicializovaná instance, jen jako IPluginDescriptor)
         → Register in _plugins
 

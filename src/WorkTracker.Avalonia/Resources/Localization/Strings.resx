@@ -261,6 +261,12 @@
   <data name="PluginInitializationFailed" xml:space="preserve">
     <value>Could not start plugin: {0}. Details are in the log.</value>
   </data>
+  <data name="PluginsOutdated" xml:space="preserve">
+    <value>Update these plugins: {0}. They are for an older version of the application.</value>
+  </data>
+  <data name="PluginsNeedNewerApplication" xml:space="preserve">
+    <value>Update WorkTracker. These plugins need a newer version: {0}.</value>
+  </data>
   <data name="FailedToLoadWorkEntries" xml:space="preserve">
     <value>Failed to load work entries</value>
   </data>

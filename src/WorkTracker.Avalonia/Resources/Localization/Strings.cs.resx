@@ -261,6 +261,12 @@
   <data name="PluginInitializationFailed" xml:space="preserve">
     <value>Plugin se nepodařilo spustit: {0}. Podrobnosti jsou v logu.</value>
   </data>
+  <data name="PluginsOutdated" xml:space="preserve">
+    <value>Aktualizuj pluginy: {0}. Jsou pro starší verzi aplikace.</value>
+  </data>
+  <data name="PluginsNeedNewerApplication" xml:space="preserve">
+    <value>Aktualizuj WorkTracker. Novější verzi potřebují pluginy: {0}.</value>
+  </data>
   <data name="FailedToLoadWorkEntries" xml:space="preserve">
     <value>Nepodařilo se načíst záznamy práce</value>
   </data>
