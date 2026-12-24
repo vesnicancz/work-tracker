@@ -248,13 +248,14 @@ public partial class App : global::Avalonia.Application
 		{
 			try
 			{
-				var failedPlugins = await PluginStartup.StartAsync(
+				var plugins = await PluginStartup.StartAsync(
 					_host.Services,
 					settingsService.Settings.EnabledPlugins,
 					settingsService.Settings.PluginConfigurations,
 					_ => true,
 					CancellationToken.None);
-				await actionFeedback.ReportPluginFailuresAsync(localization, failedPlugins, CancellationToken.None);
+				await actionFeedback.ReportIncompatiblePluginsAsync(localization, plugins.Incompatible, CancellationToken.None);
+				await actionFeedback.ReportPluginFailuresAsync(localization, plugins.Failed, CancellationToken.None);
 
 				await _host.Services.GetRequiredService<IRemoteControlCoordinator>().SyncAsync(CancellationToken.None);
 

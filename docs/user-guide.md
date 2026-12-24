@@ -787,6 +787,7 @@ Oznámení dávají vědět o tom, co se nestalo přímo před tebou. Po akci v 
 | Pomodoro spustí nebo zastaví sledování práce | ano, lze vypnout tamtéž; je součástí oznámení o fázi | vždy |
 | Přechod Pomodoro fáze | ano, lze vypnout v **Nastavení → Pomodoro → Oznámení** | – |
 | Plugin, který se nepodařilo spustit, třeba kvůli obsazenému portu | – | vždy |
+| Pluginy pro jinou hlavní verzi aplikace, viz [Automatické aktualizace](#automatické-aktualizace) | – | vždy, při každém spuštění |
 | Menu ikony: **Nový záznam** a šablony | ne, otevře se dialog | vždy |
 | Globální zkratka a dialog nového záznamu ze Stream Decku | ne, otevře se dialog | jen v logu |
 | Hlavní okno a rychlý panel (flyout na Windows, panel z menu baru na macOS) | ne, změna je vidět | dialogem |
@@ -849,6 +850,13 @@ Aplikace při každém spuštění zkontroluje GitHub Releases API, jestli není
 
 Kontrolu lze vypnout v **Nastavení → Obecné → Kontrolovat aktualizace při spuštění** (výchozí zapnuto).
 
+**Pluginy aktualizuj společně s aplikací.** Mají vlastní balíčky (`WorkTracker-Plugin-{Name}-{verze}.zip`), takže nová aplikace dál používá ty staré. Stáhni je ze stejného release, ukonči WorkTracker, ve složce s pluginy nahraď podsložku každého pluginu novou a aplikaci spusť:
+
+- **Windows a Linux:** `plugins/` vedle spustitelného souboru. Když novou verzi aplikace rozbalíš do jiné složky, pluginy v ní nebudou.
+- **macOS:** `~/Library/Application Support/WorkTracker/plugins/`. Pluginy tam zůstávají i po přetažení nové aplikace do Applications.
+
+Plugin pro jinou hlavní verzi (první číslo, např. 1.x v aplikaci 2.x) aplikace nenačte a v Nastavení není vidět. GUI při každém spuštění oznámí, které pluginy aktualizovat, CLI to vypíše u příkazů `send` a `providers`. Pluginy pojmenuje podle balíčku ke stažení (např. `GoranG3`). Když je naopak plugin novější, řekne si o aktualizaci WorkTrackeru. Nastavení, tokeny i zapnutí takového pluginu zůstanou uložené a po aktualizaci platí dál.
+
 ---
 
 ## Řešení problémů
@@ -875,7 +883,7 @@ Příčina: `Database:Path` míří na disk/mount point, který v tuto chvíli n
 
 1. Zkontroluj `logs/worktracker-YYYYMMDD.log` — najdeš tam chyby načtení pluginu i úspěšně načtené pluginy (`Loaded plugin: …`). Jednotlivé pokusy o načtení souborů se logují jen na úrovni Debug.
 2. Ujisti se, že DLL pluginu je v podsložce `plugins/` vedle spustitelného souboru (na macOS v `~/Library/Application Support/WorkTracker/plugins/`) a jmenuje se `WorkTracker.Plugin.*.dll`.
-3. Pokud plugin cílí na jinou major verzi `WorkTracker.Plugin.Abstractions`, může selhat při načtení (verze se nekontroluje, chybu hledej v logu) — aktualizuj plugin.
+3. Plugin pro jinou hlavní verzi aplikace se nenačte. GUI to oznámí při spuštění, v logu je `Plugin … was built for version …` — aktualizuj plugin, nebo aplikaci, když je starší než plugin (viz [Automatické aktualizace](#automatické-aktualizace)).
 
 ### Ctrl+Shift+W na Linuxu nic nedělá
 

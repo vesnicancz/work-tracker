@@ -706,6 +706,8 @@ Výstup `dotnet publish` pluginu patří do vlastní podsložky v plugin adresá
 
 Každý plugin **ve vlastní podsložce**. `PluginLoader` projde plugin adresáře rekurzivně a hledá soubory `WorkTracker.Plugin.*.dll` (kromě `WorkTracker.Plugin.Abstractions.dll`) — jakmile narazí na soubor, který se *jmenuje* tímto vzorem, zkusí ho načíst.
 
+Ještě před načtením ověří, že plugin byl sestavený proti stejné **major** verzi `WorkTracker.Plugin.Abstractions`, jakou má aplikace. Jiný nenačte a uživateli oznámí, že má aktualizovat plugin (nebo aplikaci, když je plugin novější). S novou major verzí aplikace je proto potřeba plugin znovu sestavit a vydat. Build bez git tagů má verzi 0.0.0, takže k němu patří plugin sestavený také bez tagů.
+
 ### Jmenné konvence
 
 - DLL **musí** začínat `WorkTracker.Plugin.` — jinak ji loader přeskočí.
@@ -716,7 +718,7 @@ Každý plugin **ve vlastní podsložce**. `PluginLoader` projde plugin adresá�
 
 Plugin nese **všechny své závislosti** vedle sebe (`CopyLocalLockFileAssemblies`). Při načítání se ale `PluginLoadContext` pro každou závislost nejdřív podívá do Default `AssemblyLoadContext`u: je‑li tam už načtená assembly **stejného jména**, plugin dostane tu hostitelovu. Sdílí se tak `WorkTracker.Plugin.Abstractions` a `Microsoft.Extensions.*`. Lokální kopie se použije jen pro assembly, které hostitel nenačetl. Co je „načtené v hostiteli“, závisí na tom, co aplikace stihla načíst do okamžiku načtení pluginu — pevný seznam neexistuje.
 
-Verze se při tom neporovnává, takže plugin **nemůže přebít** verzi závislosti, kterou má načtenou i hostitel — dostane hostitelovu. Vlastní verzi si plugin může přinést jen u závislostí, které hostitel nemá (HID knihovna, MCP klient, …).
+Kromě major verze `WorkTracker.Plugin.Abstractions` (viz [Adresářová struktura](#adresářová-struktura)) se verze neporovnávají, takže plugin **nemůže přebít** verzi závislosti, kterou má načtenou i hostitel — dostane hostitelovu. Vlastní verzi si plugin může přinést jen u závislostí, které hostitel nemá (HID knihovna, MCP klient, …).
 
 ---
 

@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -8,6 +10,34 @@ namespace WorkTracker.Infrastructure.Plugins;
 
 internal sealed class PluginLoader(IServiceProvider pluginServiceProvider, ILogger<PluginLoader> logger)
 {
+	public const string AssemblyPrefix = "WorkTracker.Plugin.";
+
+	/// <summary>
+	/// The plugin contract the application runs on. Every plugin gets this one, whatever it was built against.
+	/// </summary>
+	public static AssemblyName Contract { get; } = typeof(IPlugin).Assembly.GetName();
+
+	/// <summary>
+	/// Reads which version of the plugin contract an assembly was built against, or null when it doesn't
+	/// refer to it. Only the metadata is read: nothing gets loaded, so no code of the plugin can run.
+	/// </summary>
+	public static Version? ReadContractVersion(string assemblyPath)
+	{
+		using var assembly = new PEReader(File.OpenRead(assemblyPath));
+		var metadata = assembly.GetMetadataReader();
+
+		foreach (var handle in metadata.AssemblyReferences)
+		{
+			var reference = metadata.GetAssemblyReference(handle);
+			if (metadata.StringComparer.Equals(reference.Name, Contract.Name!))
+			{
+				return reference.Version;
+			}
+		}
+
+		return null;
+	}
+
 	public IReadOnlyList<(IPlugin Plugin, AssemblyLoadContext Context)> LoadFromFile(string assemblyPath)
 	{
 		var results = new List<(IPlugin Plugin, AssemblyLoadContext Context)>();
@@ -71,7 +101,7 @@ internal sealed class PluginLoader(IServiceProvider pluginServiceProvider, ILogg
 
 		foreach (var directory in directories)
 		{
-			var pluginFiles = Directory.GetFiles(directory, "WorkTracker.Plugin.*.dll", SearchOption.AllDirectories)
+			var pluginFiles = Directory.GetFiles(directory, AssemblyPrefix + "*.dll", SearchOption.AllDirectories)
 				.Where(f => !Path.GetFileName(f).Equals("WorkTracker.Plugin.Abstractions.dll", StringComparison.OrdinalIgnoreCase));
 			results.AddRange(pluginFiles);
 		}

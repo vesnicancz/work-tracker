@@ -861,6 +861,52 @@ public class SettingsOrchestratorTests
 		}
 	}
 
+	/// <summary>
+	/// A plugin for another version of the application isn't loaded, and has to work again once it is updated.
+	/// </summary>
+	[Fact]
+	public async Task ApplyPluginAsync_StoredPluginThatIsNotLoaded_KeepsItsConfigurationSecretsAndEnabledState()
+	{
+		var directory = Directory.CreateTempSubdirectory("WorkTracker_Test_").FullName;
+		try
+		{
+			await File.WriteAllTextAsync(
+				Path.Combine(directory, "settings.json"),
+				"""{"EnabledPlugins": {"outdated": true}, "PluginConfigurations": {"outdated": {"Url": "https://example.com", "ApiToken": "CS:outdated:ApiToken"}}}""",
+				TestContext.Current.CancellationToken);
+			var secureStorage = new Mock<ISecureStorage>();
+			secureStorage.Setup(s => s.Protect(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).Returns((string _, string pluginId, string key) => $"CS:{pluginId}:{key}");
+			secureStorage.Setup(s => s.Unprotect(It.IsAny<string>())).Returns((string value) => value == "CS:outdated:ApiToken" ? "secret" : value);
+			using var settingsService = new SettingsService(new Mock<ILogger<SettingsService>>().Object, secureStorage.Object, directory);
+			var orchestrator = new SettingsOrchestrator(
+				settingsService,
+				_mockPluginManager.Object,
+				secureStorage.Object,
+				_mockConfigurationSource.Object,
+				_mockAutostartManager.Object,
+				_mockTrayIconService.Object,
+				_mockRemoteControlCoordinator.Object,
+				_mockSuggestionCache.Object,
+				_mockActionFeedback.Object,
+				_mockLocalization.Object,
+				new Mock<ILogger<SettingsOrchestrator>>().Object);
+			var loaded = CreateMockPluginWithPasswordField("loaded", "Loaded", "ApiToken");
+
+			await orchestrator.ApplyPluginAsync(Entry(loaded.Object, isEnabled: true, ("ApiToken", "other-secret")), TestContext.Current.CancellationToken);
+
+			using var reloaded = new SettingsService(new Mock<ILogger<SettingsService>>().Object, secureStorage.Object, directory);
+			Assert.True(reloaded.Settings.EnabledPlugins["outdated"]);
+			Assert.Equal("https://example.com", reloaded.Settings.PluginConfigurations["outdated"]["Url"]);
+			Assert.Equal("secret", reloaded.Settings.PluginConfigurations["outdated"]["ApiToken"]);
+			Assert.DoesNotContain("\"secret\"", await File.ReadAllTextAsync(Path.Combine(directory, "settings.json"), TestContext.Current.CancellationToken));
+			secureStorage.Verify(s => s.Remove("outdated", It.IsAny<string>()), Times.Never);
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
 	#endregion With the real SettingsService
 
 

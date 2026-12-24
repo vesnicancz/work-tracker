@@ -28,6 +28,9 @@ public sealed class PluginManager : IPluginManager
 	private readonly List<string> _pluginDirectories = new();
 	private readonly HashSet<string> _enabledPluginIds = new();
 
+	// By the name of the assembly
+	private readonly Dictionary<string, IncompatiblePlugin> _incompatiblePlugins = new();
+
 	public PluginManager(ILoggerFactory loggerFactory, IHttpClientFactory httpClientFactory)
 	{
 		_logger = loggerFactory.CreateLogger<PluginManager>();
@@ -57,6 +60,26 @@ public sealed class PluginManager : IPluginManager
 			lock (_lock)
 			{
 				return new ReadOnlyDictionary<string, IPluginDescriptor>(_plugins.ToDictionary(p => p.Key, p => (IPluginDescriptor)p.Value.Descriptor));
+			}
+		}
+	}
+
+	/// <summary>
+	/// Gets the plugins that weren't loaded, because they were built for another major version of the plugin
+	/// contract. An old copy left beside the updated plugin isn't among them, as the plugin works.
+	/// </summary>
+	public IReadOnlyList<IncompatiblePlugin> IncompatiblePlugins
+	{
+		get
+		{
+			lock (_lock)
+			{
+				var loaded = _plugins.Values.Select(p => p.Descriptor.GetType().Assembly.GetName().Name).ToHashSet();
+				return _incompatiblePlugins
+					.Where(p => !loaded.Contains(p.Key))
+					.Select(p => p.Value)
+					.OrderBy(p => p.Name)
+					.ToList();
 			}
 		}
 	}
@@ -181,6 +204,11 @@ public sealed class PluginManager : IPluginManager
 		{
 			_logger.LogDebug("Loading plugin from {Path}", assemblyPath);
 
+			if (!IsCompatible(assemblyPath))
+			{
+				return false;
+			}
+
 			var results = _loader.LoadFromFile(assemblyPath);
 
 			if (results.Count == 0)
@@ -230,6 +258,31 @@ public sealed class PluginManager : IPluginManager
 			_logger.LogError(ex, "Failed to load plugin assembly from {Path}", assemblyPath);
 			return false;
 		}
+	}
+
+	/// <summary>
+	/// The major version changes with the plugin contract. A plugin built for another one could fail to
+	/// start, or start and fail later on a call that no longer exists.
+	/// </summary>
+	private bool IsCompatible(string assemblyPath)
+	{
+		var required = PluginLoader.ReadContractVersion(assemblyPath)?.Major;
+		var current = PluginLoader.Contract.Version!.Major;
+		if (required == null || required == current)
+		{
+			return true;
+		}
+
+		var assemblyName = Path.GetFileNameWithoutExtension(assemblyPath);
+		var plugin = new IncompatiblePlugin(assemblyName.Replace(PluginLoader.AssemblyPrefix, string.Empty), required > current);
+		lock (_lock)
+		{
+			_incompatiblePlugins[assemblyName] = plugin;
+		}
+
+		// Not a warning: whoever started the plugins tells the user, and the CLI prints logged warnings as well
+		_logger.LogInformation("Plugin {Name} was built for version {Required} of WorkTracker and this is version {Current}, skipping {Path}", plugin.Name, required, current, assemblyPath);
+		return false;
 	}
 
 	/// <summary>

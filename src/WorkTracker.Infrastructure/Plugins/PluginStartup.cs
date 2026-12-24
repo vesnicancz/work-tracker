@@ -14,8 +14,8 @@ public static class PluginStartup
 	/// <param name="userPluginConfigurations">The plugin configurations from user settings.</param>
 	/// <param name="pluginsToStart">Which of the enabled plugins to start. It runs once the plugins are loaded and enabled, so it can ask the plugin manager.</param>
 	/// <param name="cancellationToken">Cancellation token.</param>
-	/// <returns>The plugins that failed to start.</returns>
-	public static async Task<IReadOnlyList<PluginMetadata>> StartAsync(
+	/// <returns>The plugins the user has to be told about.</returns>
+	public static async Task<PluginStartupResult> StartAsync(
 		IServiceProvider serviceProvider,
 		IReadOnlyDictionary<string, bool> enabledPlugins,
 		IReadOnlyDictionary<string, Dictionary<string, string>> userPluginConfigurations,
@@ -32,6 +32,8 @@ public static class PluginStartup
 			.GetRequiredService<IPluginConfigurationSource>()
 			.Resolve(userPluginConfigurations);
 
-		return await pluginManager.InitializePluginsAsync(configurations, pluginsToStart, cancellationToken);
+		var failed = await pluginManager.InitializePluginsAsync(configurations, pluginsToStart, cancellationToken);
+
+		return new PluginStartupResult(failed, pluginManager.IncompatiblePlugins);
 	}
 }
