@@ -4,8 +4,10 @@ using Microsoft.Extensions.Logging;
 using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Domain.Entities;
+using WorkTracker.Domain.Services;
 using WorkTracker.Avalonia;
-using WorkTracker.Avalonia.Orchestrators;
+using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Services;
@@ -16,15 +18,18 @@ public sealed class DialogService : IDialogService
 	private readonly IMainWindowAccessor _mainWindowAccessor;
 	private readonly ILogger<DialogService> _logger;
 
-	// At most one new/edit work entry dialog at a time. Only touched on the UI thread.
-	private WorkEntryEditDialog? _openWorkEntryDialog;
+	// At most one new/edit work entry form at a time. Only touched on the UI thread.
+	private WorkEntryEditForm? _openWorkEntryForm;
 
-	internal WorkEntryEditDialog? OpenWorkEntryDialog => _openWorkEntryDialog;
+	internal WorkEntryEditForm? OpenWorkEntryForm => _openWorkEntryForm;
 
-	// The message box most recently opened. Only touched on the UI thread.
-	private MessageBoxWindow? _openMessageBox;
+	// The message in a window of its own most recently opened. Only touched on the UI thread.
+	private AlertWindow? _openAlertWindow;
 
-	internal MessageBoxWindow? OpenMessageBox => _openMessageBox;
+	internal AlertWindow? OpenAlertWindow => _openAlertWindow;
+
+	// The settings while they are a window of their own beside the main one (macOS)
+	private SettingsWindow? _openSettings;
 
 	public DialogService(IServiceScopeFactory scopeFactory, IMainWindowAccessor mainWindowAccessor, ILogger<DialogService> logger)
 	{
@@ -43,15 +48,32 @@ public sealed class DialogService : IDialogService
 		return ShowWorkEntryDialogCoreAsync(null, ticketId, description, date, startTime, endTime);
 	}
 
+	/// <summary>
+	/// The form is shown inside the main window, so a window hidden in the tray comes up first.
+	/// </summary>
 	private async Task<bool> ShowWorkEntryDialogCoreAsync(WorkEntry? workEntry, string? templateTicketId = null, string? templateDescription = null, DateTime? date = null, DateTime? startTime = null, DateTime? endTime = null)
 	{
-		// The global hotkey and the tray menu are not blocked by a modal dialog, so pressing the
-		// hotkey twice would otherwise stack a second dialog on top of the first. Bring the open
-		// one forward instead; whatever it was opened with stays, nothing new has been saved.
-		if (_openWorkEntryDialog is { } openDialog)
+		if (_mainWindowAccessor.MainWindow is not MainWindow mainWindow)
 		{
-			_logger.LogDebug("Work entry dialog already open, activating it");
-			openDialog.Activate();
+			_logger.LogWarning("Work entry dialog requested before the main window exists");
+			return false;
+		}
+
+		var host = mainWindow.DialogHost;
+
+		// The global hotkey and the tray menu still work while the form is open. A second request
+		// brings the open one forward; whatever it was opened with stays, nothing new has been saved.
+		if (host.IsOpen)
+		{
+			_logger.LogDebug("A dialog is already open in the main window, bringing it forward");
+			_mainWindowAccessor.BringForward();
+			host.FocusContent();
+			return false;
+		}
+
+		// A form opened under a modal window could be neither seen nor used
+		if (ActivateOpenModal())
+		{
 			return false;
 		}
 
@@ -67,132 +89,320 @@ public sealed class DialogService : IDialogService
 			viewModel.InitializeForNew(templateTicketId, templateDescription, date, startTime, endTime);
 		}
 
-		var dialog = new WorkEntryEditDialog { DataContext = viewModel };
-		_openWorkEntryDialog = dialog;
-		dialog.Closed += (_, _) => _openWorkEntryDialog = null;
-
-		var mainWindow = GetVisibleMainWindow();
-		if (mainWindow != null)
+		var form = new WorkEntryEditForm { DataContext = viewModel };
+		// A save still running after the form was cancelled must not close the form opened after it
+		viewModel.CloseAction = () =>
 		{
-			var result = await dialog.ShowDialog<bool?>(mainWindow);
-			return result == true;
+			if (ReferenceEquals(host.Content, form))
+			{
+				host.Close();
+			}
+		};
+		_openWorkEntryForm = form;
+		try
+		{
+			mainWindow.CloseSuggestions();
+			_mainWindowAccessor.BringForward();
+			await host.ShowAsync(form);
+		}
+		finally
+		{
+			if (ReferenceEquals(_openWorkEntryForm, form))
+			{
+				_openWorkEntryForm = null;
+			}
 		}
 
-		// Main window hidden (e.g. minimized to tray) — show as standalone window
-		var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-		dialog.Closed += (_, _) => tcs.TrySetResult(viewModel.DialogResult);
-		dialog.Show();
-		dialog.Activate();
-		return await tcs.Task;
+		return viewModel.DialogResult;
 	}
 
+	/// <summary>
+	/// Brings forward a dialog already open over the main window or inside it, if there is one.
+	/// </summary>
+	private bool ActivateOpenDialog(Controls.DialogHost host)
+	{
+		if (host.IsOpen)
+		{
+			_logger.LogDebug("A dialog is already open in the main window, bringing it forward");
+			_mainWindowAccessor.BringForward();
+			host.FocusContent();
+			return true;
+		}
+
+		return ActivateOpenModal();
+	}
+
+	/// <summary>
+	/// A modal window over the main one (settings, a question) keeps the main window
+	/// disabled, and whoever asks for another dialog from outside it (the tray, a hotkey, a remote
+	/// control) gets the open one instead.
+	/// </summary>
+	private bool ActivateOpenModal()
+	{
+		if (_mainWindowAccessor.MainWindow is not MainWindow mainWindow || !mainWindow.ActivateOpenModal())
+		{
+			return false;
+		}
+
+		_logger.LogDebug("A dialog was requested while another window is open, activated that one");
+		return true;
+	}
+
+	/// <summary>
+	/// On macOS the form is a sheet in the main window, elsewhere it has a modal window of its own over
+	/// the main one. Either way the main window comes up first.
+	/// </summary>
 	public async Task ShowSubmitWorklogDialogAsync(DateTime? date = null, bool isWeek = false)
 	{
+		if (_mainWindowAccessor.MainWindow is not MainWindow mainWindow)
+		{
+			_logger.LogWarning("Submit worklog dialog requested before the main window exists");
+			return;
+		}
+
+		var host = mainWindow.DialogHost;
+		if (ActivateOpenSettings() || ActivateOpenDialog(host))
+		{
+			return;
+		}
+
 		using var scope = _scopeFactory.CreateScope();
 		var viewModel = scope.ServiceProvider.GetRequiredService<SubmitWorklogViewModel>();
 		await viewModel.InitializeAsync(date, isWeek);
 
-		var dialog = new SubmitWorklogDialog { DataContext = viewModel };
-		var mainWindow = _mainWindowAccessor.MainWindow;
-		if (mainWindow != null)
+		// Another dialog may have opened while the preview loaded: it wins, the loaded one is dropped
+		if (ActivateOpenSettings() || ActivateOpenDialog(host))
 		{
-			await dialog.ShowDialog(mainWindow);
+			return;
+		}
+
+		mainWindow.CloseSuggestions();
+		_mainWindowAccessor.BringForward();
+		if (PlatformDesign.Current == DesignPlatform.MacOS)
+		{
+			var form = new SubmitWorklogForm { DataContext = viewModel };
+			viewModel.CloseAction = () =>
+			{
+				if (ReferenceEquals(host.Content, form))
+				{
+					host.Close();
+				}
+			};
+			// A sheet nearly as wide as the window dims less of it
+			host.Classes.Add("wide");
+			try
+			{
+				await host.ShowAsync(form);
+			}
+			finally
+			{
+				host.Classes.Remove("wide");
+			}
+		}
+		else
+		{
+			var window = new SubmitWorklogWindow { DataContext = viewModel };
+			viewModel.CloseAction = window.Close;
+			await window.ShowDialog(mainWindow);
 		}
 	}
 
-	public Task<bool> ShowConfirmationAsync(string message, string title = "Confirm")
+	public async Task<bool> ShowOverlapResolutionAsync(OverlapNewEntry entry, OverlapResolutionPlan plan, DayOverview day, DateTime now)
 	{
-		return ShowMessageBoxAsync(title, message, MessageBoxButtons.YesNo);
-	}
+		if (_mainWindowAccessor.MainWindow is not MainWindow mainWindow)
+		{
+			_logger.LogWarning("Overlap dialog requested before the main window exists");
+			return false;
+		}
 
-	public Task ShowErrorAsync(string message, string title = "Error")
-	{
-		return ShowMessageBoxAsync(title, message, MessageBoxButtons.Ok);
-	}
+		// Over the form the entry is saved from, which comes back on Cancel. Without one it has the
+		// window to itself, unless a modal window would hide it.
+		var host = mainWindow.DialogHost;
+		if (!host.IsOpen && ActivateOpenModal())
+		{
+			return false;
+		}
 
-	public Task ShowInformationAsync(string message, string title = "Information")
-	{
-		return ShowMessageBoxAsync(title, message, MessageBoxButtons.Ok);
+		using var scope = _scopeFactory.CreateScope();
+		var localization = scope.ServiceProvider.GetRequiredService<ILocalizationService>();
+		var viewModel = new OverlapResolutionViewModel(entry, plan, day.CategoryIndexOf, now, localization);
+		var view = new OverlapResolutionView { DataContext = viewModel };
+		viewModel.CloseAction = () =>
+		{
+			if (ReferenceEquals(host.Content, view))
+			{
+				host.Close();
+			}
+		};
+
+		mainWindow.CloseSuggestions();
+		_mainWindowAccessor.BringForward();
+		await host.ShowOverAsync(view);
+		return viewModel.DialogResult;
 	}
 
 	/// <summary>
-	/// Shows a message on top of whatever asked for it. A window can't own a dialog while it is hidden,
-	/// and the application in the tray has a hidden main window: the hotkey or a remote controller opens
-	/// the work entry dialog on its own there, and that dialog can still need an answer about an overlap.
+	/// Over the main window in its dialog host, over whatever dialog it has open. A window can't own
+	/// a dialog while it is hidden, so with the application in the tray the message stands on its
+	/// own; with a modal window open, which keeps the main window disabled, over that window.
 	/// </summary>
-	private async Task<bool> ShowMessageBoxAsync(string title, string message, MessageBoxButtons buttons)
+	public async Task<bool> ShowAlertAsync(Alert alert)
 	{
-		var dialog = new MessageBoxWindow(title, message, buttons);
-		_openMessageBox = dialog;
-		dialog.Closed += (_, _) => _openMessageBox = null;
-
-		var owner = _openWorkEntryDialog is { IsVisible: true } workEntryDialog ? workEntryDialog : GetVisibleMainWindow();
-		if (owner != null)
+		var viewModel = new AlertViewModel(alert);
+		var modal = _mainWindowAccessor.MainWindow?.OwnedWindows.FirstOrDefault(window => window.IsVisible);
+		if (GetVisibleMainWindow() is MainWindow mainWindow && modal == null)
 		{
-			await dialog.ShowDialog(owner);
-			return dialog.Result;
+			var host = mainWindow.DialogHost;
+			var view = new AlertView { DataContext = viewModel };
+			viewModel.CloseAction = () =>
+			{
+				if (ReferenceEquals(host.Content, view))
+				{
+					host.Close();
+				}
+			};
+
+			mainWindow.CloseSuggestions();
+			_mainWindowAccessor.BringForward();
+			await host.ShowOverAsync(view);
+			return viewModel.DialogResult;
 		}
 
-		// Without an owner the dialog defaults would hide it off-centre and off the taskbar
-		dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-		dialog.ShowInTaskbar = true;
+		var window = new AlertWindow(viewModel);
+		_openAlertWindow = window;
+		window.Closed += (_, _) => _openAlertWindow = null;
 
+		if (modal != null)
+		{
+			await window.ShowDialog(modal);
+			return viewModel.DialogResult;
+		}
+
+		window.ShowInTaskbar = true;
 		var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-		dialog.Closed += (_, _) => closed.TrySetResult();
-		dialog.Show();
-		dialog.Activate();
+		window.Closed += (_, _) => closed.TrySetResult();
+		window.Show();
+		window.Activate();
 		await closed.Task;
-
-		return dialog.Result;
+		return viewModel.DialogResult;
 	}
 
-	public async Task<bool> ShowSettingsDialogAsync()
+	/// <summary>
+	/// On macOS the settings stay open beside the main window. They can replace a plugin, so sending
+	/// worklogs waits until they are closed, as the settings wait for the submit sheet.
+	/// </summary>
+	private bool ActivateOpenSettings()
 	{
+		if (_openSettings is not { } settings)
+		{
+			return false;
+		}
+
+		_logger.LogDebug("The settings are open, activating them");
+		settings.Activate();
+		return true;
+	}
+
+	public Task ShowSettingsDialogAsync() => ShowSettingsAsync(about: false);
+
+	public Task ShowAboutAsync()
+	{
+		(_openSettings ?? _mainWindowAccessor.MainWindow?.OwnedWindows.OfType<SettingsWindow>().FirstOrDefault())?.ShowAboutPage();
+		return ShowSettingsAsync(about: true);
+	}
+
+	private async Task ShowSettingsAsync(bool about)
+	{
+		if (ActivateOpenSettings() || ActivateOpenModal())
+		{
+			return;
+		}
+
+		// Settings can replace a plugin, so they wait while the submit sheet (macOS) is open, as they
+		// do while the submit window is
+		if (_mainWindowAccessor.MainWindow is MainWindow { DialogHost: { IsOpen: true, Content: SubmitWorklogForm } host })
+		{
+			_mainWindowAccessor.BringForward();
+			host.FocusContent();
+			return;
+		}
+
 		using var scope = _scopeFactory.CreateScope();
 		var viewModel = scope.ServiceProvider.GetRequiredService<SettingsViewModel>();
 
 		var dialog = new SettingsWindow { DataContext = viewModel };
-		var mainWindow = _mainWindowAccessor.MainWindow;
-		if (mainWindow != null)
+		if (about)
 		{
-			var result = await dialog.ShowDialog<bool?>(mainWindow);
-			return result == true;
+			dialog.ShowAboutPage();
 		}
-		return false;
-	}
-
-	public async Task<WorkSuggestionViewModel?> ShowSuggestionsDialogAsync(DateTime selectedDate)
-	{
-		using var scope = _scopeFactory.CreateScope();
-		var orchestrator = scope.ServiceProvider.GetRequiredService<IWorkSuggestionOrchestrator>();
-		var cache = scope.ServiceProvider.GetRequiredService<IWorkSuggestionCache>();
-		var viewState = scope.ServiceProvider.GetRequiredService<ISuggestionsViewState>();
-		var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
-		using var viewModel = new SuggestionsViewModel(orchestrator, cache, viewState, timeProvider);
-
-		var dialog = new SuggestionsWindow();
-		dialog.BindViewModel(viewModel);
-
-		// Show dialog immediately with loading indicator, load data in background.
-		_ = viewModel.InitializeAsync(selectedDate)
-			.SafeFireAndForgetAsync(ex => _logger.LogWarning(ex, "Suggestions initialization failed"));
-
-		var mainWindow = GetVisibleMainWindow();
-		if (mainWindow != null)
+		var mainWindow = _mainWindowAccessor.MainWindow;
+		if (mainWindow == null)
 		{
-			await dialog.ShowDialog(mainWindow);
+			return;
+		}
+
+		if (PlatformDesign.Current == DesignPlatform.MacOS)
+		{
+			await ShowBesideTheMainWindowAsync(dialog);
 		}
 		else
 		{
-			// Main window hidden (e.g. minimized to tray) — show as standalone window
-			var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-			dialog.Closed += (_, _) => tcs.TrySetResult(true);
-			dialog.Show();
-			dialog.Activate();
-			await tcs.Task;
+			(mainWindow as MainWindow)?.CloseSuggestions();
+			await dialog.ShowDialog(mainWindow);
 		}
 
-		return dialog.SelectedSuggestion;
+		// A plugin switched on just before closing may still be starting, and the caller looks
+		// at the running plugins next.
+		await viewModel.Plugins.WhenAppliedAsync();
+	}
+
+	/// <summary>
+	/// A settings window on macOS is a window of its own: it blocks nothing, and a window owned by
+	/// the main one would be dragged along with it. Completes when it is closed.
+	/// </summary>
+	private async Task ShowBesideTheMainWindowAsync(SettingsWindow settings)
+	{
+		settings.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+		var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		settings.Closed += (_, _) =>
+		{
+			_openSettings = null;
+			closed.TrySetResult();
+		};
+
+		_openSettings = settings;
+		settings.Show();
+		settings.Activate();
+		await closed.Task;
+	}
+
+	/// <summary>
+	/// The suggestions drop down from the toolbar of the main window, so they open only while it is
+	/// shown and nothing is open over it; a dialog that opens later closes them. Each time they load
+	/// afresh, through the short-lived cache of the suggestions.
+	/// </summary>
+	public async Task<WorkSuggestionViewModel?> ShowSuggestionsAsync(DateTime selectedDate, IReadOnlyList<DayOverviewCategory> projects)
+	{
+		if (GetVisibleMainWindow() is not MainWindow mainWindow)
+		{
+			_logger.LogWarning("Suggestions requested while the main window is not shown");
+			return null;
+		}
+
+		if (mainWindow.IsSuggestionsOpen || ActivateOpenDialog(mainWindow.DialogHost))
+		{
+			return null;
+		}
+
+		using var scope = _scopeFactory.CreateScope();
+		using var viewModel = scope.ServiceProvider.GetRequiredService<SuggestionsViewModel>();
+
+		// Open at once with the loading state, the suggestions follow
+		_ = viewModel.InitializeAsync(selectedDate, projects)
+			.SafeFireAndForgetAsync(ex => _logger.LogWarning(ex, "Suggestions initialization failed"));
+
+		return await mainWindow.ShowSuggestionsAsync(viewModel);
 	}
 
 	private Window? GetVisibleMainWindow()

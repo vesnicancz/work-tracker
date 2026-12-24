@@ -17,7 +17,7 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 	private readonly ITrayIconService _trayIconService;
 	private readonly IRemoteControlCoordinator _remoteControlCoordinator;
 	private readonly IWorkSuggestionCache _suggestionCache;
-	private readonly INotificationService _notificationService;
+	private readonly IActionFeedbackService _actionFeedback;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger<SettingsOrchestrator> _logger;
 
@@ -30,13 +30,13 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		ITrayIconService trayIconService,
 		IRemoteControlCoordinator remoteControlCoordinator,
 		IWorkSuggestionCache suggestionCache,
-		INotificationService notificationService,
+		IActionFeedbackService actionFeedback,
 		ILocalizationService localization,
 		ILogger<SettingsOrchestrator> logger)
 	{
 		_remoteControlCoordinator = remoteControlCoordinator;
 		_suggestionCache = suggestionCache;
-		_notificationService = notificationService;
+		_actionFeedback = actionFeedback;
 		_localization = localization;
 		_settingsService = settingsService;
 		_pluginManager = pluginManager;
@@ -62,89 +62,94 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 			.ToList();
 	}
 
-	public async Task<IReadOnlyList<string>> ValidatePluginConfigurationsAsync(IEnumerable<PluginSettingsEntry> plugins, CancellationToken cancellationToken)
+	public async Task UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken)
 	{
-		// Only enabled plugins: a disabled one is never initialized, so a half-filled configuration
-		// left on it must not block saving everything else.
-		var errors = new List<string>();
-		foreach (var plugin in plugins.Where(p => p.IsEnabled))
-		{
-			var result = await plugin.Plugin.ValidateConfigurationAsync(new Dictionary<string, string>(plugin.Configuration), cancellationToken);
-			if (!result.IsValid)
+		var favoritesReplaced = false;
+
+		await _settingsService.UpdateSettingsAsync(
+			stored =>
 			{
-				errors.AddRange(result.Errors.Select(error => $"{plugin.Plugin.Metadata.Name}: {error}"));
+				var favorites = stored.FavoriteWorkItems;
+				change(stored);
+				favoritesReplaced = !ReferenceEquals(favorites, stored.FavoriteWorkItems);
+				stored.Appearance = AppearanceMode.Normalize(stored.Appearance);
+				stored.AccentColor = AccentColorCatalog.Normalize(stored.AccentColor);
+				// Normalize on the way in so only a valid code is ever written back to disk.
+				stored.Language = LanguageCatalog.Normalize(stored.Language);
+			},
+			cancellationToken);
+
+		if (favoritesReplaced)
+		{
+			_trayIconService.RefreshFavoritesMenu();
+		}
+	}
+
+	public async Task SetAutostartAsync(bool enabled, CancellationToken cancellationToken)
+	{
+		await UpdateSettingsAsync(settings => settings.StartWithWindows = enabled, cancellationToken);
+		_autostartManager.SetAutostart(enabled);
+	}
+
+	public async Task<IReadOnlyList<string>> ApplyPluginAsync(PluginSettingsEntry plugin, CancellationToken cancellationToken)
+	{
+		var pluginId = plugin.Plugin.Metadata.Id;
+
+		// Only an enabled plugin: a disabled one is never initialized, so a half-filled
+		// configuration can be kept on it.
+		if (plugin.IsEnabled)
+		{
+			var validation = await plugin.Plugin.ValidateConfigurationAsync(new Dictionary<string, string>(plugin.Configuration), cancellationToken);
+			if (!validation.IsValid)
+			{
+				return validation.Errors.ToList();
 			}
 		}
 
-		return errors;
-	}
-
-	public async Task SaveSettingsAsync(SettingsSaveRequest request, CancellationToken cancellationToken)
-	{
-		// Start from a copy of what is stored rather than from a blank ApplicationSettings: the
-		// dialog does not own every setting (LastSubmissionMode is written by the Submit dialog),
-		// and anything it does not send back has to survive the save instead of resetting.
-		var settings = _settingsService.Settings.Clone();
-
-		settings.CloseWindowBehavior = request.CloseWindowBehavior;
-		settings.StartWithWindows = request.StartWithWindows;
-		settings.StartMinimized = request.StartMinimized;
-		settings.CheckForUpdates = request.CheckForUpdates;
-		settings.ShowRemoteControlNotifications = request.ShowRemoteControlNotifications;
-		settings.Theme = request.Theme ?? settings.Theme;
-		settings.FollowSystemTheme = request.FollowSystemTheme;
-		settings.LightTheme = request.LightTheme ?? settings.LightTheme;
-		settings.DarkTheme = request.DarkTheme ?? settings.DarkTheme;
-		// Normalize on the way in so only a valid code is ever written back to disk.
-		settings.Language = LanguageCatalog.Normalize(request.Language ?? settings.Language);
-		// Rebuilt from the request rather than merged into the clone, because the values there are
-		// the decrypted ones and would go back to disk in the clear. That only covers the plugins
-		// this instance loaded; SettingsService restores the entries of the ones it did not, still
-		// protected, so a run that found no plugins cannot wipe their configuration.
-		settings.PluginConfigurations = new Dictionary<string, Dictionary<string, string>>();
-		settings.EnabledPlugins = new Dictionary<string, bool>();
-		settings.FavoriteWorkItems = request.FavoriteWorkItems;
-		settings.Pomodoro = request.Pomodoro;
-
-		// Save plugin configurations and enabled state, encrypting sensitive values
-		foreach (var plugin in request.Plugins)
+		// The other plugins come along from the stored settings, decrypted; SettingsService puts the
+		// protected form back for every value that did not change.
+		try
 		{
-			var config = new Dictionary<string, string>(plugin.Configuration);
-			ProtectSensitiveFields(plugin.Plugin, config);
-			settings.PluginConfigurations[plugin.Plugin.Metadata.Id] = config;
-			settings.EnabledPlugins[plugin.Plugin.Metadata.Id] = plugin.IsEnabled;
+			await _settingsService.UpdateSettingsAsync(
+				stored =>
+				{
+					var configuration = new Dictionary<string, string>(plugin.Configuration);
+					ProtectSensitiveFields(plugin.Plugin, configuration);
+					stored.PluginConfigurations[pluginId] = configuration;
+					stored.EnabledPlugins[pluginId] = plugin.IsEnabled;
+				},
+				cancellationToken);
+		}
+		catch
+		{
+			RestoreStoredSecrets(plugin.Plugin);
+			throw;
 		}
 
-		await _settingsService.SaveSettingsAsync(settings, cancellationToken);
+		// The settings as they are now, not as this call saved them: when two plugins are applied at
+		// once, whichever gets here last must not start the plugins from the older of the two saves.
+		var settings = _settingsService.Settings;
+		_pluginManager.SetEnabledPlugins(settings.EnabledPlugins.Where(pair => pair.Value).Select(pair => pair.Key));
 
-		// Update enabled plugins in PluginManager
-		var enabledPluginIds = request.Plugins.Where(p => p.IsEnabled).Select(p => p.Plugin.Metadata.Id);
-		_pluginManager.SetEnabledPlugins(enabledPluginIds);
+		// Starts or restarts this plugin; the others keep their configuration and are left alone
+		var failedPlugins = await _pluginManager.InitializePluginsAsync(_configurationSource.Resolve(settings.PluginConfigurations), cancellationToken);
+		await _actionFeedback.ReportPluginFailuresAsync(_localization, failedPlugins, cancellationToken);
 
-		// Re-initialize plugins whose configuration changed
-		var failedPlugins = await _pluginManager.InitializePluginsAsync(settings.PluginConfigurations, cancellationToken);
-		_notificationService.ReportPluginFailures(_localization, failedPlugins);
-
-		// What is cached came from the plugins as they were before this save
+		// What is cached came from the plugins as they were before
 		_suggestionCache.Invalidate();
 
-		// Connect remote control plugins that were just enabled, disconnect those just disabled
+		// Connect a remote control plugin that was just enabled, disconnect one just disabled
 		await _remoteControlCoordinator.SyncAsync(cancellationToken);
 
-		// Apply autostart setting
-		_autostartManager.SetAutostart(request.StartWithWindows);
-
-		// Refresh tray menu favorites
-		_trayIconService.RefreshFavoritesMenu();
-
-		_logger.LogInformation("Settings saved successfully");
+		_logger.LogInformation("Settings of plugin {PluginId} applied", pluginId);
+		return [];
 	}
 
-	public async Task<string> TestConnectionAsync(PluginSettingsEntry plugin, IProgress<string>? progress, CancellationToken cancellationToken)
+	public async Task<ConnectionTestResult> TestConnectionAsync(PluginSettingsEntry plugin, IProgress<string>? progress, CancellationToken cancellationToken)
 	{
 		if (plugin.Plugin is not ITestablePlugin)
 		{
-			return "✗ Test connection not available for this plugin type";
+			return ConnectionTestResult.Failure("Test connection not available for this plugin type");
 		}
 
 		_logger.LogInformation("Testing connection for plugin {PluginId}", plugin.Plugin.Metadata.Id);
@@ -154,7 +159,7 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		var validation = await plugin.Plugin.ValidateConfigurationAsync(new Dictionary<string, string>(plugin.Configuration), cancellationToken);
 		if (!validation.IsValid)
 		{
-			return $"✗ {string.Join(Environment.NewLine, validation.Errors)}";
+			return ConnectionTestResult.Failure(string.Join(Environment.NewLine, validation.Errors));
 		}
 
 		var tempConfig = new Dictionary<string, string>(plugin.Configuration);
@@ -175,7 +180,7 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Could not create an instance of plugin {PluginId} for a connection test", plugin.Plugin.Metadata.Id);
-			return $"✗ Connection failed: {ex.Message}";
+			return ConnectionTestResult.Failure(ex.Message);
 		}
 
 		try
@@ -188,7 +193,7 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		}
 	}
 
-	private async Task<string> InitializeAndTestAsync(IPlugin instance, Dictionary<string, string> configuration, IProgress<string>? progress, CancellationToken cancellationToken)
+	private async Task<ConnectionTestResult> InitializeAndTestAsync(IPlugin instance, Dictionary<string, string> configuration, IProgress<string>? progress, CancellationToken cancellationToken)
 	{
 		bool initialized;
 		try
@@ -198,13 +203,13 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Initialization failed for plugin {PluginId} during connection test", instance.Metadata.Id);
-			return $"✗ Connection failed: {ex.Message}";
+			return ConnectionTestResult.Failure(ex.Message);
 		}
 
 		if (!initialized)
 		{
 			_logger.LogWarning("Initialization failed for plugin {PluginId} during connection test", instance.Metadata.Id);
-			return "✗ Connection failed: Unable to initialize plugin with current configuration";
+			return ConnectionTestResult.Failure(_localization["PluginTestInitializationFailed"]);
 		}
 
 		var result = await ((ITestablePlugin)instance).TestConnectionAsync(progress, cancellationToken);
@@ -216,11 +221,11 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 			// The test can be what signed the user in, and a cached "not signed in" would outlive it
 			_suggestionCache.Invalidate();
 
-			return "✓ Connection successful";
+			return ConnectionTestResult.Success;
 		}
 
 		_logger.LogWarning("Connection test failed for {PluginId}: {Error}", instance.Metadata.Id, result.Error);
-		return $"✗ Connection failed: {result.Error}";
+		return ConnectionTestResult.Failure(result.Error ?? string.Empty);
 	}
 
 	/// <summary>
@@ -235,6 +240,24 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Failed to shut down the instance of plugin {PluginId} used for a connection test", plugin.Metadata.Id);
+		}
+	}
+
+	/// <summary>
+	/// The secrets go to the credential store before the settings file is written, and the file only
+	/// names them. When the file can't be written, the store gets back the secrets of the settings
+	/// still in use, so a restart doesn't run the plugin with values that were never saved.
+	/// </summary>
+	private void RestoreStoredSecrets(IPluginDescriptor plugin)
+	{
+		try
+		{
+			var stored = _settingsService.Settings.PluginConfigurations.GetValueOrDefault(plugin.Metadata.Id) ?? [];
+			ProtectSensitiveFields(plugin, new Dictionary<string, string>(stored));
+		}
+		catch (Exception ex)
+		{
+			_logger.LogError(ex, "Could not restore the stored secrets of plugin {PluginId}", plugin.Metadata.Id);
 		}
 	}
 

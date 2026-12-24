@@ -19,6 +19,7 @@ public class PluginBasedWorklogSubmissionServiceTests
 	private readonly Mock<IDateRangeService> _mockDateRangeService = new();
 	private readonly Mock<IWorklogValidator> _mockValidator = new();
 	private readonly Mock<IPluginManager> _mockPluginManager = new();
+	private readonly Mock<ILogger<PluginBasedWorklogSubmissionService>> _mockLogger = new();
 	private readonly PluginBasedWorklogSubmissionService _sut;
 
 	public PluginBasedWorklogSubmissionServiceTests()
@@ -28,7 +29,7 @@ public class PluginBasedWorklogSubmissionServiceTests
 			_mockDateRangeService.Object,
 			_mockValidator.Object,
 			_mockPluginManager.Object,
-			new Mock<ILogger<PluginBasedWorklogSubmissionService>>().Object);
+			_mockLogger.Object);
 
 		SetupValidatorValid();
 	}
@@ -42,11 +43,13 @@ public class PluginBasedWorklogSubmissionServiceTests
 	private Mock<IWorklogUploadPlugin> CreateMockPlugin(
 		string id = TestPluginId,
 		string name = "Test Plugin",
-		WorklogSubmissionMode supportedModes = WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated)
+		WorklogSubmissionMode supportedModes = WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated,
+		WorklogFields requiredFields = WorklogFields.None)
 	{
 		var plugin = new Mock<IWorklogUploadPlugin>();
 		plugin.Setup(p => p.Metadata).Returns(new PluginMetadata { Id = id, Name = name, Version = new Version(1, 0), Author = "Test" });
 		plugin.Setup(p => p.SupportedModes).Returns(supportedModes);
+		plugin.Setup(p => p.RequiredFields).Returns(requiredFields);
 		return plugin;
 	}
 
@@ -253,6 +256,31 @@ public class PluginBasedWorklogSubmissionServiceTests
 	}
 
 	[Fact]
+	public async Task SubmitCustomWorklogsAsync_PluginRefusesAWorklog_LogsItsTicketAndTheReason()
+	{
+		var plugin = CreateMockPlugin();
+		_mockPluginManager.Setup(p => p.GetPlugin<IWorklogUploadPlugin>(TestPluginId)).Returns(plugin.Object);
+		plugin.Setup(p => p.UploadWorklogsAsync(It.IsAny<IEnumerable<PluginWorklogEntry>>(), WorklogSubmissionMode.Timed, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<WorklogSubmissionResult>.Success(new WorklogSubmissionResult
+			{
+				TotalEntries = 1,
+				FailedEntries = 1,
+				Errors = [new WorklogSubmissionError { WorklogIndex = 0, ErrorMessage = "Upload failed: Unauthorized - " }]
+			}));
+		var start = new DateTime(2025, 1, 15, 9, 0, 0);
+		WorklogDto[] worklogs = [new() { TicketId = "PROJ-1", StartTime = start, EndTime = start.AddHours(1), DurationMinutes = 60 }];
+
+		await _sut.SubmitCustomWorklogsAsync(worklogs, TestPluginId, WorklogSubmissionMode.Timed, TestContext.Current.CancellationToken);
+
+		_mockLogger.Verify(l => l.Log(
+			LogLevel.Warning,
+			It.IsAny<EventId>(),
+			It.Is<It.IsAnyType>((state, _) => $"{state}".Contains("PROJ-1") && $"{state}".Contains("2025-01-15") && $"{state}".Contains("Unauthorized")),
+			It.IsAny<Exception?>(),
+			It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
+	}
+
+	[Fact]
 	public async Task SubmitCustomWorklogsAsync_PluginReportsAPositionOutsideTheList_HasNoPosition()
 	{
 		var plugin = CreateMockPlugin();
@@ -300,6 +328,69 @@ public class PluginBasedWorklogSubmissionServiceTests
 		result.Value!.SuccessfulEntries.Should().Be(1);
 		result.Value.FailedEntries.Should().Be(1);
 		result.Value.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Contain("greater than 0");
+	}
+
+	[Fact]
+	public async Task SubmitCustomWorklogsAsync_TicketRequired_UploadsTheOthersAndReportsTheOneWithoutATicket()
+	{
+		var plugin = CreateMockPlugin(requiredFields: WorklogFields.Ticket);
+		_mockPluginManager.Setup(p => p.GetPlugin<IWorklogUploadPlugin>(TestPluginId)).Returns(plugin.Object);
+		List<PluginWorklogEntry>? uploaded = null;
+		plugin.Setup(p => p.UploadWorklogsAsync(It.IsAny<IEnumerable<PluginWorklogEntry>>(), WorklogSubmissionMode.Timed, It.IsAny<CancellationToken>()))
+			.Callback<IEnumerable<PluginWorklogEntry>, WorklogSubmissionMode, CancellationToken>((worklogs, _, _) => uploaded = worklogs.ToList())
+			.ReturnsAsync(PluginResult<WorklogSubmissionResult>.Success(new WorklogSubmissionResult { TotalEntries = 2, SuccessfulEntries = 2 }));
+		var start = new DateTime(2025, 1, 15, 9, 0, 0);
+		WorklogDto[] worklogs =
+		[
+			new() { TicketId = "OK-1", StartTime = start, EndTime = start.AddHours(1), DurationMinutes = 60 },
+			new() { TicketId = "  ", Description = "Meeting", StartTime = start.AddHours(1), EndTime = start.AddHours(2), DurationMinutes = 60 },
+			new() { TicketId = "OK-2", StartTime = start.AddHours(2), EndTime = start.AddHours(3), DurationMinutes = 60 }
+		];
+
+		var result = await _sut.SubmitCustomWorklogsAsync(worklogs, TestPluginId, WorklogSubmissionMode.Timed, TestContext.Current.CancellationToken);
+
+		uploaded!.Select(w => w.TicketId).Should().Equal("OK-1", "OK-2");
+		result.Value!.TotalEntries.Should().Be(3);
+		result.Value.SuccessfulEntries.Should().Be(2);
+		result.Value.FailedEntries.Should().Be(1);
+		var error = result.Value.Errors.Should().ContainSingle().Subject;
+		error.WorklogIndex.Should().Be(1);
+		error.Date.Should().Be(start.Date);
+		error.ErrorDetail.Should().Be(WorklogErrors.MissingTicket);
+		error.ErrorMessage.Should().Be(WorklogErrors.MissingTicket.Message);
+	}
+
+	[Fact]
+	public async Task SubmitCustomWorklogsAsync_NothingRequired_UploadsAWorklogWithoutATicket()
+	{
+		var plugin = CreateMockPlugin();
+		_mockPluginManager.Setup(p => p.GetPlugin<IWorklogUploadPlugin>(TestPluginId)).Returns(plugin.Object);
+		plugin.Setup(p => p.UploadWorklogsAsync(It.IsAny<IEnumerable<PluginWorklogEntry>>(), WorklogSubmissionMode.Timed, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<WorklogSubmissionResult>.Success(new WorklogSubmissionResult { TotalEntries = 1, SuccessfulEntries = 1 }));
+		var start = new DateTime(2025, 1, 15, 9, 0, 0);
+		WorklogDto[] worklogs = [new() { Description = "Meeting", StartTime = start, EndTime = start.AddHours(1), DurationMinutes = 60 }];
+
+		var result = await _sut.SubmitCustomWorklogsAsync(worklogs, TestPluginId, WorklogSubmissionMode.Timed, TestContext.Current.CancellationToken);
+
+		result.Value!.SuccessfulEntries.Should().Be(1);
+		result.Value.Errors.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task SubmitDay_TicketRequiredAndNoEntryHasOne_ReportsThemWithoutCallingThePlugin()
+	{
+		var date = new DateTime(2025, 1, 15);
+		var plugin = CreateMockPlugin(requiredFields: WorklogFields.Ticket);
+		_mockPluginManager.Setup(p => p.GetPlugin<IWorklogUploadPlugin>(TestPluginId)).Returns(plugin.Object);
+		_mockWorkEntryService
+			.Setup(s => s.GetWorkEntriesByDateRangeAsync(date, date, It.IsAny<CancellationToken>()))
+			.ReturnsAsync([WorkEntry.Reconstitute(1, null, date.AddHours(9), date.AddHours(10), "Meeting", false, date.AddHours(9))]);
+
+		var result = await _sut.SubmitAsync(SubmissionPeriod.Day(date), TestPluginId, TestContext.Current.CancellationToken);
+
+		result.Value!.FailedEntries.Should().Be(1);
+		result.Value.Errors.Should().ContainSingle().Which.ErrorDetail.Should().Be(WorklogErrors.MissingTicket);
+		plugin.Verify(p => p.UploadWorklogsAsync(It.IsAny<IEnumerable<PluginWorklogEntry>>(), It.IsAny<WorklogSubmissionMode>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
@@ -448,6 +539,24 @@ public class PluginBasedWorklogSubmissionServiceTests
 	}
 
 	[Fact]
+	public async Task PreviewDay_LeavesOutEntriesThatEndWhereTheyStart()
+	{
+		var date = new DateTime(2025, 1, 15);
+		var entries = new[]
+		{
+			CreateCompletedEntry(1, "PROJ-1", date.AddHours(9), date.AddHours(10)),
+			CreateCompletedEntry(2, "PROJ-2", date.AddHours(17).AddMinutes(35), date.AddHours(17).AddMinutes(35))
+		};
+		_mockWorkEntryService
+			.Setup(s => s.GetWorkEntriesByDateRangeAsync(date, date, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(entries);
+
+		var result = (await _sut.PreviewAsync(SubmissionPeriod.Day(date), WorklogSubmissionMode.Aggregated, TestContext.Current.CancellationToken)).Single();
+
+		result.Worklogs.Should().ContainSingle().Which.TicketId.Should().Be("PROJ-1");
+	}
+
+	[Fact]
 	public async Task PreviewDay_EmptyDay_ReturnsEmptyList()
 	{
 		_mockWorkEntryService
@@ -570,6 +679,34 @@ public class PluginBasedWorklogSubmissionServiceTests
 	}
 
 	[Fact]
+	public async Task PreviewAggregated_CountsTheEntriesOfEachRow()
+	{
+		var date = new DateTime(2025, 1, 15);
+		SetupDay(date,
+			Entry(1, "PROJ-1", "Work", date.AddHours(9), 60),
+			Entry(2, "PROJ-2", "Other", date.AddHours(12), 15),
+			Entry(3, "PROJ-1", "Work", date.AddHours(14), 30),
+			Entry(4, "PROJ-1", "Work", date.AddHours(16), 30));
+
+		var day = (await _sut.PreviewAsync(SubmissionPeriod.Day(date), WorklogSubmissionMode.Aggregated, TestContext.Current.CancellationToken)).Single();
+
+		day.Worklogs.Select(w => (w.TicketId, w.EntryCount)).Should().Equal(("PROJ-1", 3), ("PROJ-2", 1));
+	}
+
+	[Fact]
+	public async Task PreviewTimed_EveryRowIsOneEntry()
+	{
+		var date = new DateTime(2025, 1, 15);
+		SetupDay(date,
+			Entry(1, "PROJ-1", "Work", date.AddHours(9), 60),
+			Entry(2, "PROJ-1", "Work", date.AddHours(14), 30));
+
+		var day = (await _sut.PreviewAsync(SubmissionPeriod.Day(date), WorklogSubmissionMode.Timed, TestContext.Current.CancellationToken)).Single();
+
+		day.Worklogs.Select(w => w.EntryCount).Should().Equal(1, 1);
+	}
+
+	[Fact]
 	public async Task PreviewAggregated_NoTicket_GroupsIntoOneRowWithoutATicket()
 	{
 		var date = new DateTime(2025, 1, 15);
@@ -655,6 +792,19 @@ public class PluginBasedWorklogSubmissionServiceTests
 		providers.Should().HaveCount(2);
 		providers.Single(p => p.Id == "gorang3").SupportedModes.Should().Be(WorklogSubmissionMode.Timed);
 		providers.Single(p => p.Id == "tempo").SupportedModes.Should().Be(WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated);
+	}
+
+	[Fact]
+	public void GetAvailableProviders_ExposesPluginRequiredFields()
+	{
+		var goran = CreateMockPlugin("gorang3", "GoranG3");
+		var tempo = CreateMockPlugin("tempo", "Tempo", requiredFields: WorklogFields.Ticket);
+		_mockPluginManager.Setup(p => p.EnabledWorklogUploadPlugins).Returns([goran.Object, tempo.Object]);
+
+		var providers = _sut.GetAvailableProviders().ToList();
+
+		providers.Single(p => p.Id == "gorang3").RequiredFields.Should().Be(WorklogFields.None);
+		providers.Single(p => p.Id == "tempo").RequiredFields.Should().Be(WorklogFields.Ticket);
 	}
 
 	#endregion

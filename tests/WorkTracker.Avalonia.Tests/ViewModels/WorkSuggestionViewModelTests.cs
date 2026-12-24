@@ -45,7 +45,7 @@ public class WorkSuggestionViewModelTests
 			startTime: new DateTime(2026, 4, 6, 9, 0, 0),
 			endTime: new DateTime(2026, 4, 6, 10, 30, 0));
 
-		vm.TimeDisplay.Should().Be("09:00 – 10:30");
+		vm.TimeDisplay.Should().Be("09:00–10:30");
 	}
 
 	[Fact]
@@ -74,7 +74,7 @@ public class WorkSuggestionViewModelTests
 			startTime: new DateTime(2026, 4, 6, 9, 0, 0),
 			endTime: new DateTime(2026, 4, 6, 10, 0, 0));
 
-		vm.BadgeText.Should().Be("09:00 – 10:00");
+		vm.BadgeText.Should().Be("09:00–10:00");
 	}
 
 	[Fact]

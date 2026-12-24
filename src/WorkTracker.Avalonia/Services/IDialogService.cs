@@ -1,4 +1,7 @@
 using WorkTracker.Domain.Entities;
+using WorkTracker.Domain.Services;
+using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Services;
@@ -32,37 +35,34 @@ public interface IDialogService
 	Task ShowSubmitWorklogDialogAsync(DateTime? date = null, bool isWeek = false);
 
 	/// <summary>
-	/// Shows a confirmation dialog
+	/// Shows a message over the main window, or in a window of its own when the main window is
+	/// hidden. True when the user chose the main button.
 	/// </summary>
-	/// <param name="message">Message to display</param>
-	/// <param name="title">Dialog title</param>
-	/// <returns>True if user confirmed, false otherwise</returns>
-	Task<bool> ShowConfirmationAsync(string message, string title = "Confirm");
+	Task<bool> ShowAlertAsync(Alert alert);
 
 	/// <summary>
-	/// Shows an error message dialog
+	/// Asks whether to save an entry that overlaps others, over the form it is saved from if that is
+	/// open. True when the user chose to adjust them and save.
 	/// </summary>
-	/// <param name="message">Error message to display</param>
-	/// <param name="title">Dialog title</param>
-	Task ShowErrorAsync(string message, string title = "Error");
+	/// <param name="day">The overview of the entry's day, for the colours of the projects.</param>
+	/// <param name="now">The end of an entry still running.</param>
+	Task<bool> ShowOverlapResolutionAsync(OverlapNewEntry entry, OverlapResolutionPlan plan, DayOverview day, DateTime now);
 
 	/// <summary>
-	/// Shows an information message dialog
+	/// Shows the settings dialog and completes when it is closed. Its changes are stored as they are made.
 	/// </summary>
-	/// <param name="message">Message to display</param>
-	/// <param name="title">Dialog title</param>
-	Task ShowInformationAsync(string message, string title = "Information");
+	Task ShowSettingsDialogAsync();
 
 	/// <summary>
-	/// Shows the settings dialog
+	/// Shows the settings dialog on its About page; open settings turn to that page.
 	/// </summary>
-	/// <returns>True if settings were saved, false if cancelled</returns>
-	Task<bool> ShowSettingsDialogAsync();
+	Task ShowAboutAsync();
 
 	/// <summary>
-	/// Shows the suggestions dialog with work suggestions grouped by plugin
+	/// Drops the work suggestions down from the toolbar of the main window, a tab per plugin
 	/// </summary>
 	/// <param name="selectedDate">Date to load suggestions for</param>
-	/// <returns>The selected suggestion, or null if cancelled</returns>
-	Task<WorkSuggestionViewModel?> ShowSuggestionsDialogAsync(DateTime selectedDate);
+	/// <param name="projects">The projects of that day, which color the tickets as the entries list does</param>
+	/// <returns>The picked suggestion, or null if they closed without one</returns>
+	Task<WorkSuggestionViewModel?> ShowSuggestionsAsync(DateTime selectedDate, IReadOnlyList<DayOverviewCategory> projects);
 }

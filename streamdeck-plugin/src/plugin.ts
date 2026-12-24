@@ -18,11 +18,11 @@ streamDeck.actions.registerAction(new WorkDial(client));
 streamDeck.actions.registerAction(new WorkedTimeDial(client));
 streamDeck.actions.registerAction(new OpenSuggestionsKey());
 streamDeck.actions.registerAction(new SuggestionKey(client, suggestionBoard));
-streamDeck.actions.registerAction(new NextSuggestionsKey(suggestionBoard));
+streamDeck.actions.registerAction(new NextSuggestionsKey(client, suggestionBoard));
 streamDeck.actions.registerAction(new CloseSuggestionsKey());
 streamDeck.actions.registerAction(new OpenFavoritesKey());
 streamDeck.actions.registerAction(new FavoriteKey(client, favoriteBoard));
-streamDeck.actions.registerAction(new NextFavoritesKey(favoriteBoard));
+streamDeck.actions.registerAction(new NextFavoritesKey(client, favoriteBoard));
 streamDeck.actions.registerAction(new CloseFavoritesKey());
 
 client.start();

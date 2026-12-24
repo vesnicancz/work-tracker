@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { PALETTE } from "../src/palette.ts";
 import { formatElapsed, getLatestStartShiftMinutes, getWorkDialView } from "../src/work-dial-view.ts";
 
 const pomodoro = { phase: "idle", remainingSeconds: 0, completedPomodoros: 0, pomodorosBeforeLongBreak: 4 } as const;
@@ -33,8 +34,12 @@ describe("getLatestStartShiftMinutes", () => {
 });
 
 describe("getWorkDialView", () => {
-	it("shows offline without a connection", () => {
-		assert.equal(getWorkDialView(null, now).value, "Offline");
+	it("shows offline, dimmed, without a connection", () => {
+		assert.deepEqual(getWorkDialView("offline", now), { title: "WorkTracker", value: "Offline", color: PALETTE.muted });
+	});
+
+	it("asks for an update when WorkTracker speaks another version", () => {
+		assert.deepEqual(getWorkDialView("incompatible", now), { title: "WorkTracker", value: "Update", color: PALETTE.error });
 	});
 
 	it("shows the ticket and running time of active work", () => {
@@ -57,6 +62,19 @@ describe("getWorkDialView", () => {
 
 		assert.equal(getWorkDialView(state, now, -5).value, "00:35:00");
 		assert.equal(getWorkDialView(state, now, 5).value, "00:25:00");
+	});
+
+	it("shows where active work starts, with an unconfirmed correction, while the start is being corrected", () => {
+		// A local time, so that the expected text doesn't depend on the time zone of the machine
+		const state = {
+			activeWork: { ticketId: "PROJ-1", description: null, startedAt: new Date(2026, 10, 4, 11, 30).toISOString() },
+			lastWork: null,
+			pomodoro
+		};
+
+		assert.deepEqual(getWorkDialView(state, now, 0, true), { title: "PROJ-1", value: "from 11:30", color: PALETTE.running });
+		assert.equal(getWorkDialView(state, now, -5, true).value, "from 11:25");
+		assert.equal(getWorkDialView(state, now, 45, true).value, "from 12:15");
 	});
 
 	it("falls back to the description for work without a ticket", () => {

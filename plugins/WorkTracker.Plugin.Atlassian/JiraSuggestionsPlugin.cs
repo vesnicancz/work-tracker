@@ -33,7 +33,8 @@ public sealed class JiraSuggestionsPlugin(IHttpClientFactory httpClientFactory, 
 		Author = "WorkTracker Team",
 		Description = "Suggests work items based on Jira issues matching a JQL filter",
 		Website = "https://www.atlassian.com/software/jira",
-		IconName = "Jira",
+		IconName = "ticket",
+		IconColor = "#2684FF",
 		Tags = ["jira", "suggestions", "issues"]
 	};
 

@@ -65,7 +65,8 @@ public interface IWorklogStateService
 	/// progress now. Does nothing when no work is going on.
 	/// Automatically notifies about state changes.
 	/// </summary>
-	Task<Result> StopCurrentWorkAsync(CancellationToken cancellationToken);
+	/// <returns>The entry that ended, <c>null</c> when there was none.</returns>
+	Task<Result<WorkEntry?>> StopCurrentWorkAsync(CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Creates a new work entry with custom start/end times.
@@ -79,10 +80,10 @@ public interface IWorklogStateService
 		CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Updates an existing work entry.
+	/// Updates an existing work entry and returns it as saved.
 	/// Automatically notifies about state changes.
 	/// </summary>
-	Task<Result> UpdateWorkEntryAsync(
+	Task<Result<WorkEntry>> UpdateWorkEntryAsync(
 		int id,
 		string? ticketId,
 		DateTime startTime,
@@ -130,6 +131,12 @@ public interface IWorklogStateService
 	Task NotifyWorkEntriesModifiedAsync(CancellationToken cancellationToken);
 
 	/// <summary>
+	/// Reads the state again if an entry has begun or ended since it was last read. A timer does so on
+	/// time, but it stands still while the computer sleeps; calling this regularly catches up after waking.
+	/// </summary>
+	Task RefreshIfDueAsync();
+
+	/// <summary>
 	/// Computes an overlap resolution plan for a new or updated work entry.
 	/// </summary>
 	Task<OverlapResolutionPlan> ComputeOverlapResolutionAsync(
@@ -143,9 +150,9 @@ public interface IWorklogStateService
 		OverlapResolutionPlan plan, CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Updates an existing work entry with automatic overlap resolution.
+	/// Updates an existing work entry with automatic overlap resolution and returns it as saved.
 	/// </summary>
-	Task<Result> UpdateWorkEntryWithResolutionAsync(
+	Task<Result<WorkEntry>> UpdateWorkEntryWithResolutionAsync(
 		int id, string? ticketId, DateTime startTime, DateTime? endTime, string? description,
 		OverlapResolutionPlan plan, CancellationToken cancellationToken);
 }

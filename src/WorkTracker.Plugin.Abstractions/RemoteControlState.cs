@@ -9,28 +9,23 @@ namespace WorkTracker.Plugin.Abstractions;
 /// while work is being tracked and when there is no such entry.
 /// </param>
 /// <param name="LastWork">
-/// The most recent work, offered for resuming. <c>null</c> while work is being tracked and when there
+/// The most recently finished work, offered for resuming. <c>null</c> while work is being tracked and when there
 /// is none within the age limit the plugin asked for.
 /// </param>
 /// <param name="WorkedTime">The time worked today and this week.</param>
 /// <param name="Pomodoro">The Pomodoro timer.</param>
 public sealed record RemoteControlState(
-	RemoteWorkItem? ActiveWork,
+	RemoteWorkEntry? ActiveWork,
 	RemoteScheduledWork? ScheduledWork,
-	RemoteWorkItem? LastWork,
+	RemoteWorkEntry? LastWork,
 	RemoteWorkedTime WorkedTime,
 	RemotePomodoroState Pomodoro);
 
 /// <summary>
-/// A work entry. At least one of <paramref name="TicketId"/> and <paramref name="Description"/> is set.
-/// </summary>
-/// <param name="EndedAt">When the work stopped, <c>null</c> while it is being tracked.</param>
-public sealed record RemoteWorkItem(string? TicketId, string? Description, DateTimeOffset StartedAt, DateTimeOffset? EndedAt);
-
-/// <summary>
 /// A work entry with a fixed time. At least one of <paramref name="TicketId"/> and <paramref name="Description"/> is set.
 /// </summary>
-public sealed record RemoteScheduledWork(string? TicketId, string? Description, DateTimeOffset StartTime, DateTimeOffset EndTime);
+/// <param name="Id">Identifies the entry for as long as it exists.</param>
+public sealed record RemoteScheduledWork(int Id, string? TicketId, string? Description, DateTimeOffset StartTime, DateTimeOffset EndTime);
 
 /// <summary>
 /// The time worked today and this week, which starts on Monday, up to the moment the state was read.
@@ -39,7 +34,9 @@ public sealed record RemoteScheduledWork(string? TicketId, string? Description, 
 /// <param name="Today">The time worked since midnight.</param>
 /// <param name="Week">The time worked since Monday midnight.</param>
 /// <param name="IsRunning">Whether the time keeps growing: work is being tracked, or scheduled work is in progress.</param>
-public sealed record RemoteWorkedTime(TimeSpan Today, TimeSpan Week, bool IsRunning);
+/// <param name="DailyTarget">How much work a day the user aims for.</param>
+/// <param name="WeeklyTarget">How much work a week the user aims for.</param>
+public sealed record RemoteWorkedTime(TimeSpan Today, TimeSpan Week, bool IsRunning, TimeSpan DailyTarget, TimeSpan WeeklyTarget);
 
 public enum RemoteWorkedTimePeriod
 {
@@ -53,11 +50,16 @@ public enum RemoteWorkedTimePeriod
 /// The time worked from the start of <paramref name="FirstDay"/> to the end of <paramref name="LastDay"/>,
 /// or to this moment when that is sooner.
 /// </summary>
-public sealed record RemoteWorkedTimeSummary(DateOnly FirstDay, DateOnly LastDay, TimeSpan Worked);
+/// <param name="Target">How much work the user aims for in the day or the week.</param>
+public sealed record RemoteWorkedTimeSummary(DateOnly FirstDay, DateOnly LastDay, TimeSpan Worked, TimeSpan Target);
 
 /// <param name="Items">The suggestions of all plugins that answered.</param>
-/// <param name="FailedSources">The names of the plugins that could not provide their suggestions.</param>
-public sealed record RemoteSuggestions(IReadOnlyList<RemoteSuggestion> Items, IReadOnlyList<string> FailedSources);
+/// <param name="FailedSources">The plugins that could not provide their suggestions.</param>
+public sealed record RemoteSuggestions(IReadOnlyList<RemoteSuggestion> Items, IReadOnlyList<RemoteFailedSource> FailedSources);
+
+/// <param name="Name">The name of the plugin.</param>
+/// <param name="Error">Why it failed, in the language of the application.</param>
+public sealed record RemoteFailedSource(string Name, string Error);
 
 /// <summary>
 /// A suggested work item. Times are set for sources with a time slot, such as a calendar.

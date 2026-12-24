@@ -14,7 +14,10 @@
 
 ---
 
-![WorkTracker — main window](docs/images/main-window.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-window-dark.png">
+  <img alt="WorkTracker — main window on macOS" src="docs/images/main-window.png">
+</picture>
 
 ## About
 
@@ -34,7 +37,7 @@ The core of the application is extended through plugins, loaded into isolated `A
 - Detection and resolution of overlapping time intervals (Unit of Work transactions)
 - Pomodoro timer with OS notifications and an optional indication on a Luxafor LED
 - Favorites as templates for a quick start
-- System tray icon with click-to-toggle window and a quick menu
+- System tray icon: a click opens a panel with the running work, quick start, favorites and recent work (on Windows by the taskbar, on macOS below the menu bar icon) and toggles the window on Linux; Windows and Linux add a quick menu on the right click
 - Automatic update check
 - Localization (Czech, English)
 
@@ -137,7 +140,7 @@ Folder contents:
 ```
 WorkTracker/
 ├── worktracker.db          # SQLite database (migrated automatically)
-├── settings.json           # User settings (plugins, theme, Pomodoro…)
+├── settings.json           # User settings (plugins, appearance, Pomodoro…)
 ├── settings.json.bak       # Previous version of the settings
 ├── plugins/                # Plugins (only for the GUI on macOS in `.app`, elsewhere next to the executable)
 ├── logs/                   # Serilog (rolling daily, 14 files)
@@ -262,6 +265,7 @@ work-tracker/
 │   └── WorkTracker.Plugin.Abstractions/  # Plugin API
 ├── plugins/
 │   ├── WorkTracker.Plugin.Atlassian/         # Tempo + Jira Suggestions
+│   ├── WorkTracker.Plugin.FileDump/          # Worklog upload into a file, for development
 │   ├── WorkTracker.Plugin.Office365Calendar/ # O365 Calendar suggestions
 │   ├── WorkTracker.Plugin.GoranG3/           # Goran G3 worklog upload
 │   ├── WorkTracker.Plugin.Luxafor/           # Luxafor LED status

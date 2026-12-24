@@ -231,6 +231,12 @@ public class TempoWorklogPluginTests : IAsyncDisposable
     }
 
     [Fact]
+    public void RequiredFields_RequiresTheTicket()
+    {
+        _plugin.RequiredFields.Should().Be(WorklogFields.Ticket);
+    }
+
+    [Fact]
     public async Task UploadWorklogsAsync_Aggregated_PostsPayloadWithoutStartTime()
     {
         _httpHandler.SetupGet("/rest/api/3/issue/PROJ-1?fields=id", JiraIssueJson("PROJ-1", 10001));
@@ -278,6 +284,70 @@ public class TempoWorklogPluginTests : IAsyncDisposable
 
         result.Value!.SuccessfulEntries.Should().Be(2);
         result.Value.Errors.Should().ContainSingle().Which.WorklogIndex.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task UploadWorklogsAsync_TokenRefused_FailsTheRestWithoutSendingThem()
+    {
+        _httpHandler.SetupGet("/rest/api/3/issue/PROJ-1?fields=id", JiraIssueJson("PROJ-1", 10001));
+        _httpHandler.SetupPost("/4/worklogs", HttpStatusCode.Unauthorized, "");
+        await InitializePluginAsync();
+
+        var worklogs = new[] { CreateWorklog("PROJ-1"), CreateWorklog("PROJ-1"), CreateWorklog("PROJ-1") };
+
+        var result = await _plugin.UploadWorklogsAsync(worklogs, WorklogSubmissionMode.Timed, CancellationToken.None);
+
+        _httpHandler.GetPostCallCount("/4/worklogs").Should().Be(1);
+        result.Value!.FailedEntries.Should().Be(3);
+        result.Value.Errors.Select(e => e.WorklogIndex).Should().Equal(0, 1, 2);
+        result.Value.Errors.Should().OnlyContain(e => e.ErrorMessage.Contains("401 Unauthorized") && e.ErrorMessage.Contains("API token") && !e.ErrorMessage.EndsWith(" -"));
+    }
+
+    [Fact]
+    public async Task UploadWorklogsAsync_OneForbidden_StillSendsTheRest()
+    {
+        _httpHandler.SetupGet("/rest/api/3/issue/PROJ-1?fields=id", JiraIssueJson("PROJ-1", 10001));
+        _httpHandler.SetupPostSequence("/4/worklogs",
+            (HttpStatusCode.OK, """{"tempoWorklogId": 1}"""),
+            (HttpStatusCode.Forbidden, "No permission"),
+            (HttpStatusCode.OK, """{"tempoWorklogId": 2}"""));
+        await InitializePluginAsync();
+
+        var worklogs = new[] { CreateWorklog("PROJ-1"), CreateWorklog("PROJ-1"), CreateWorklog("PROJ-1") };
+
+        var result = await _plugin.UploadWorklogsAsync(worklogs, WorklogSubmissionMode.Timed, CancellationToken.None);
+
+        Assert.Equal(3, _httpHandler.GetPostCallCount("/4/worklogs"));
+        Assert.Equal(2, result.Value!.SuccessfulEntries);
+        Assert.Equal(1, result.Value.FailedEntries);
+        var error = Assert.Single(result.Value.Errors);
+        Assert.Equal(1, error.WorklogIndex);
+        Assert.Contains("403 Forbidden", error.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task UploadWorklogAsync_Forbidden_IsAnAuthenticationFailure()
+    {
+        _httpHandler.SetupGet("/rest/api/3/issue/PROJ-123?fields=id", JiraIssueJson("PROJ-123", 10001));
+        _httpHandler.SetupPost("/4/worklogs", HttpStatusCode.Forbidden, "No permission");
+        await InitializePluginAsync();
+
+        var result = await _plugin.UploadWorklogAsync(CreateWorklog(), CancellationToken.None);
+
+        result.ErrorCategory.Should().Be(PluginErrorCategory.Authentication);
+        result.Error.Should().Contain("403 Forbidden").And.EndWith(" - No permission");
+    }
+
+    [Fact]
+    public async Task UploadWorklogAsync_ClientError_TellsTheStatusAndTheBody()
+    {
+        _httpHandler.SetupGet("/rest/api/3/issue/PROJ-123?fields=id", JiraIssueJson("PROJ-123", 10001));
+        _httpHandler.SetupPost("/4/worklogs", HttpStatusCode.BadRequest, "Bad request");
+        await InitializePluginAsync();
+
+        var result = await _plugin.UploadWorklogAsync(CreateWorklog(), CancellationToken.None);
+
+        result.Error.Should().Be("Upload failed: 400 BadRequest - Bad request");
     }
 
     [Fact]

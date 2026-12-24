@@ -12,11 +12,9 @@ namespace WorkTracker.Avalonia.Tests.Services;
 public class PomodoroServiceTests : IAsyncLifetime
 {
 	private readonly Mock<ISettingsService> _settingsService = new();
-	private readonly Mock<INotificationService> _notificationService = new();
 	private readonly Mock<IWorklogStateService> _worklogStateService = new();
 	private readonly Mock<IPluginManager> _pluginManager = new();
 	private readonly Mock<IStatusIndicatorPlugin> _statusIndicatorPlugin = new();
-	private readonly Mock<ISystemNotificationService> _systemNotification = new();
 	private readonly Mock<ILocalizationService> _localization = new();
 	private readonly Mock<IActionFeedbackService> _actionFeedback = new();
 	private readonly PomodoroService _sut;
@@ -41,13 +39,14 @@ public class PomodoroServiceTests : IAsyncLifetime
 			.Setup(s => s.StartTrackingAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(Result.Success(WorkTracker.Domain.Entities.WorkEntry.Create("PROJ-1", DateTime.Now, null, "Test", DateTime.Now)));
 		_localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
+		_localization
+			.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
+			.Returns((string key, object[] args) => $"{key}: {string.Join(", ", args)}");
 		_pluginManager.Setup(p => p.StatusIndicatorPlugins).Returns(new List<IStatusIndicatorPlugin> { _statusIndicatorPlugin.Object });
 		_statusIndicatorPlugin.Setup(p => p.SetStateAsync(It.IsAny<StatusIndicatorState>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
 		_sut = new PomodoroService(
 			_settingsService.Object,
-			_notificationService.Object,
-			_systemNotification.Object,
 			_worklogStateService.Object,
 			_pluginManager.Object,
 			_localization.Object,
@@ -213,24 +212,41 @@ public class PomodoroServiceTests : IAsyncLifetime
 	}
 
 	[Fact]
-	public void Skip_FromWork_ShowsCompletionNotification()
+	public void Skip_FromWork_ReportsTheCompletionOnce()
 	{
 		_sut.Start();
 
 		_sut.Skip();
 
-		_notificationService.Verify(n => n.ShowSuccess("PomodoroCompleted"), Times.Once);
+		_actionFeedback.Verify(f => f.ReportInformationAsync("PomodoroCompleted", It.IsAny<CancellationToken>()), Times.Once);
+		_actionFeedback.VerifyNoOtherCalls();
 	}
 
 	[Fact]
-	public void Skip_FromBreakToWork_ShowsBreakOverNotification()
+	public void Skip_FromBreakToWork_ReportsTheEndOfTheBreak()
 	{
 		_sut.Start();
 		_sut.Skip(); // Work -> ShortBreak
 
 		_sut.Skip(); // ShortBreak -> Work
 
-		_notificationService.Verify(n => n.ShowInformation("PomodoroBreakOver"), Times.Once);
+		_actionFeedback.Verify(f => f.ReportInformationAsync("PomodoroBreakOver", It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public void Start_StartingTheTrackingToo_ReportsNothing()
+	{
+		_settingsService.Object.Settings.Pomodoro.AutoStartWorkTracking = true;
+		_worklogStateService.Setup(s => s.ActiveWork).Returns(WorkTracker.Domain.Entities.WorkEntry.Create("PROJ-1", DateTime.Now, null, "Test", DateTime.Now));
+		_sut.Start();
+		_sut.Skip(); // Work -> ShortBreak
+		_sut.Stop();
+		_actionFeedback.Invocations.Clear();
+
+		_sut.Start(); // The user started it, and with it the tracking
+
+		_worklogStateService.Verify(s => s.StartTrackingAsync("PROJ-1", "Test", It.IsAny<CancellationToken>()), Times.AtLeastOnce);
+		_actionFeedback.VerifyNoOtherCalls();
 	}
 
 	[Fact]
@@ -298,46 +314,18 @@ public class PomodoroServiceTests : IAsyncLifetime
 	}
 
 	[Fact]
-	public void Skip_FromWork_ShowsSystemNotification()
+	public void Skip_WithPhaseNotificationsTurnedOff_ReportsNothing()
 	{
+		_settingsService.Object.Settings.Pomodoro.ShowPhaseNotifications = false;
 		_sut.Start();
 
 		_sut.Skip(); // Work -> ShortBreak
 
-		_systemNotification.Verify(
-			n => n.ShowNotificationAsync("Pomodoro", "PomodoroBreakStarted"),
-			Times.Once);
+		_actionFeedback.VerifyNoOtherCalls();
 	}
 
 	[Fact]
-	public void Skip_WithSystemNotificationsTurnedOff_KeepsOnlyTheToast()
-	{
-		_settingsService.Object.Settings.Pomodoro.ShowSystemNotifications = false;
-		_sut.Start();
-
-		_sut.Skip(); // Work -> ShortBreak
-
-		_systemNotification.Verify(
-			n => n.ShowNotificationAsync(It.IsAny<string>(), It.IsAny<string>()),
-			Times.Never);
-		_notificationService.Verify(n => n.ShowSuccess("PomodoroCompleted"), Times.Once);
-	}
-
-	[Fact]
-	public void Skip_FromBreakToWork_ShowsSystemNotification()
-	{
-		_sut.Start();
-		_sut.Skip(); // Work -> ShortBreak
-
-		_sut.Skip(); // ShortBreak -> Work
-
-		_systemNotification.Verify(
-			n => n.ShowNotificationAsync("Pomodoro", "PomodoroWorkPhaseStarted"),
-			Times.Once);
-	}
-
-	[Fact]
-	public void Skip_ToLongBreak_ShowsSystemNotification()
+	public void Skip_ToLongBreak_ReportsTheLongBreak()
 	{
 		_sut.Start();
 		_sut.Skip(); // Work -> ShortBreak (completed: 1)
@@ -345,9 +333,67 @@ public class PomodoroServiceTests : IAsyncLifetime
 
 		_sut.Skip(); // Work -> LongBreak (completed: 2)
 
-		_systemNotification.Verify(
-			n => n.ShowNotificationAsync("Pomodoro", "PomodoroLongBreakStarted"),
-			Times.Once);
+		_actionFeedback.Verify(f => f.ReportInformationAsync("PomodoroLongBreakStarted", It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public void Skip_StoppingTheTracking_ReportsItWithThePhaseInOneMessage()
+	{
+		StopsTrackingOnBreak();
+		_sut.Start();
+
+		_sut.Skip(); // Work -> ShortBreak
+
+		_actionFeedback.Verify(f => f.ReportInformationAsync("PomodoroCompleted WorkStopped: PROJ-1 – Test", It.IsAny<CancellationToken>()), Times.Once);
+		_actionFeedback.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public void Skip_StoppingTheTracking_WithReportsOfAutomaticChangesTurnedOff_ReportsOnlyThePhase()
+	{
+		StopsTrackingOnBreak();
+		_settingsService.Object.Settings.NotifyAutomaticChanges = false;
+		_sut.Start();
+
+		_sut.Skip(); // Work -> ShortBreak
+
+		_actionFeedback.Verify(f => f.ReportInformationAsync("PomodoroCompleted", It.IsAny<CancellationToken>()), Times.Once);
+		_actionFeedback.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public void Skip_StoppingTheTracking_WithPhaseNotificationsTurnedOff_ReportsOnlyTheTracking()
+	{
+		StopsTrackingOnBreak();
+		_settingsService.Object.Settings.Pomodoro.ShowPhaseNotifications = false;
+		_sut.Start();
+
+		_sut.Skip(); // Work -> ShortBreak
+
+		_actionFeedback.Verify(f => f.ReportInformationAsync("WorkStopped: PROJ-1 – Test", It.IsAny<CancellationToken>()), Times.Once);
+		_actionFeedback.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public void Skip_StartingTheTracking_ReportsItWithThePhaseInOneMessage()
+	{
+		_settingsService.Object.Settings.Pomodoro.AutoStartWorkTracking = true;
+		_worklogStateService.Setup(s => s.IsTracking).Returns(true);
+		_worklogStateService.Setup(s => s.ActiveWork).Returns(WorkTracker.Domain.Entities.WorkEntry.Create("PROJ-1", DateTime.Now, null, "Test", DateTime.Now));
+		_sut.Start();
+		_sut.Skip(); // Work -> ShortBreak
+		_worklogStateService.Setup(s => s.IsTracking).Returns(false);
+
+		_sut.Skip(); // ShortBreak -> Work
+
+		_actionFeedback.Verify(f => f.ReportInformationAsync("PomodoroBreakOver WorkStarted: PROJ-1 – Test", It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	private void StopsTrackingOnBreak()
+	{
+		_settingsService.Object.Settings.Pomodoro.AutoStopWorkTracking = true;
+		_worklogStateService.Setup(s => s.IsTracking).Returns(true);
+		_worklogStateService.Setup(s => s.ActiveWork).Returns(WorkTracker.Domain.Entities.WorkEntry.Create("PROJ-1", DateTime.Now, null, "Test", DateTime.Now));
 	}
 
 	[Fact]

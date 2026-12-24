@@ -3,7 +3,10 @@ using WorkTracker.Application.Common;
 using WorkTracker.Application.DTOs;
 using WorkTracker.Application.Services;
 using WorkTracker.Domain.Entities;
+using WorkTracker.Domain.Services;
 using WorkTracker.Plugin.Abstractions;
+using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
 
 namespace WorkTracker.Avalonia.Services;
@@ -14,6 +17,11 @@ namespace WorkTracker.Avalonia.Services;
 /// </summary>
 public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 {
+	/// <summary>
+	/// The same as the longest worklog that can be submitted.
+	/// </summary>
+	private static readonly TimeSpan MaxEntryLength = TimeSpan.FromHours(24);
+
 	private readonly IWorklogStateService _worklogStateService;
 	private readonly IPomodoroService _pomodoroService;
 	private readonly ISettingsService _settingsService;
@@ -29,6 +37,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	private readonly ILogger<RemoteControlHost> _logger;
 	private readonly Lock _stateChangeTimerLock = new();
 	private ITimer? _stateChangeTimer;
+	private double _dailyTargetHours;
 
 	public RemoteControlHost(
 		IWorklogStateService worklogStateService,
@@ -62,6 +71,8 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		_worklogStateService.CurrentWorkChanged += (_, _) => RaiseStateChanged();
 		_worklogStateService.WorkEntriesModified += (_, _) => RaiseStateChanged();
 		_pomodoroService.PhaseChanged += (_, _) => RaiseStateChanged();
+		_dailyTargetHours = _settingsService.Settings.DailyTargetHours;
+		_settingsService.SettingsChanged += (_, _) => OnSettingsChanged();
 	}
 
 	public event EventHandler? StateChanged;
@@ -80,9 +91,9 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		ScheduleStateChange(now);
 
 		return new RemoteControlState(
-			ToRemoteWorkItem(activeWork),
+			activeWork == null ? null : ToRemoteWorkEntry(activeWork),
 			ToRemoteScheduledWork(scheduledWork),
-			ToRemoteWorkItem(lastWork),
+			lastWork == null ? null : ToRemoteWorkEntry(lastWork),
 			GetWorkedTime(entries, weekStart, now),
 			new RemotePomodoroState(
 				ToIndicatorState(pomodoro.CurrentPhase),
@@ -91,15 +102,24 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 				pomodoro.PomodorosBeforeLongBreak));
 	}
 
-	public Task<PluginResult> StartWorkAsync(string? ticketId, string? description, CancellationToken cancellationToken)
+	public Task<PluginResult<RemoteWrittenEntry>> StartWorkAsync(string? ticketId, string? description, CancellationToken cancellationToken)
 	{
 		return RunAsync(
-			async () => ToPluginResult(await _worklogStateService.StartTrackingAsync(ticketId, description, cancellationToken)),
-			() => _localization.GetFormattedString("RemoteWorkStarted", DescribeWork(ticketId, description)),
+			async () =>
+			{
+				WorkEntry?[] couldEnd = [_worklogStateService.ActiveWork, _worklogStateService.ScheduledWork];
+				var result = await _worklogStateService.StartTrackingAsync(ticketId, description, cancellationToken);
+
+				// The caller gave no times, so the general advice to check them would not help
+				return result.ErrorDetail?.Code == WorkEntryErrors.Overlap.Code
+					? PluginResult<RemoteWrittenEntry>.Failure(_localization["RemoteStartOverlap"], PluginErrorCategory.Validation)
+					: await ToWrittenResultAsync(result, couldEnd.OfType<WorkEntry>().Select(e => (e.Id, e.EndTime)), cancellationToken);
+			},
+			() => _localization.GetFormattedString("WorkStarted", DescribeWork(ticketId, description)),
 			cancellationToken);
 	}
 
-	public Task<PluginResult> StopWorkAsync(CancellationToken cancellationToken)
+	public Task<PluginResult<RemoteWorkEntry?>> StopWorkAsync(CancellationToken cancellationToken)
 	{
 		var stoppedWork = string.Empty;
 
@@ -108,24 +128,27 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			{
 				var currentWork = _worklogStateService.CurrentWork;
 				stoppedWork = DescribeWork(currentWork?.TicketId, currentWork?.Description);
-				return ToPluginResult(await _worklogStateService.StopCurrentWorkAsync(cancellationToken));
+				var result = await _worklogStateService.StopCurrentWorkAsync(cancellationToken);
+				return result.IsSuccess
+					? PluginResult<RemoteWorkEntry?>.Success(result.Value == null ? null : ToRemoteWorkEntry(result.Value))
+					: PluginResult<RemoteWorkEntry?>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
 			},
-			() => _localization.GetFormattedString("RemoteWorkStopped", stoppedWork),
+			() => _localization.GetFormattedString("WorkStopped", stoppedWork),
 			cancellationToken);
 	}
 
-	public async Task<PluginResult> ResumeLastWorkAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken)
+	public async Task<PluginResult<RemoteWrittenEntry>> ResumeLastWorkAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken)
 	{
 		// The most recent work would be the one being tracked, and resuming it would only split it in two
 		if (_worklogStateService.ActiveWork != null)
 		{
-			return await FailAsync(_localization["RemoteWorkAlreadyTracked"], PluginErrorCategory.Validation, cancellationToken);
+			return await FailEntryAsync(_localization["RemoteWorkAlreadyTracked"], PluginErrorCategory.Validation, cancellationToken);
 		}
 
 		var lastWork = await FindLastWorkAsync(lastWorkMaxAge, cancellationToken);
 		if (lastWork == null)
 		{
-			return await FailAsync(_localization["RemoteNoRecentWork"], PluginErrorCategory.NotFound, cancellationToken);
+			return await FailEntryAsync(_localization["RemoteNoRecentWork"], PluginErrorCategory.NotFound, cancellationToken);
 		}
 
 		return await StartWorkAsync(lastWork.TicketId, lastWork.Description, cancellationToken);
@@ -157,23 +180,28 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			cancellationToken);
 	}
 
-	public Task<PluginResult> AddWorkEntryAsync(string? ticketId, string? description, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken)
+	public Task<PluginResult<RemoteWrittenEntry>> AddWorkEntryAsync(string? ticketId, string? description, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken)
 	{
 		return RunAsync(
 			async () =>
 			{
 				var start = ToLocalTime(startTime);
 				DateTime? end = endTime == null ? null : ToLocalTime(endTime.Value);
+				if (CheckTimes(start, end) is { } error)
+				{
+					return PluginResult<RemoteWrittenEntry>.Failure(error, PluginErrorCategory.Validation);
+				}
 
 				var plan = await _worklogStateService.ComputeOverlapResolutionAsync(null, start, end, cancellationToken);
 				if (plan.HasAdjustments && !plan.IsOnlyClosingActiveEntry)
 				{
-					return PluginResult.Failure(_localization["RemoteEntryWouldChangeOthers"], PluginErrorCategory.Validation);
+					return PluginResult<RemoteWrittenEntry>.Failure(_localization["RemoteEntryWouldChangeOthers"], PluginErrorCategory.Validation);
 				}
 
-				return plan.HasAdjustments
-					? ToPluginResult(await _worklogStateService.CreateWorkEntryWithResolutionAsync(ticketId, start, description, end, plan, cancellationToken))
-					: ToPluginResult(await _worklogStateService.CreateWorkEntryAsync(ticketId, start, description, end, cancellationToken));
+				var result = plan.HasAdjustments
+					? await _worklogStateService.CreateWorkEntryWithResolutionAsync(ticketId, start, description, end, plan, cancellationToken)
+					: await _worklogStateService.CreateWorkEntryAsync(ticketId, start, description, end, cancellationToken);
+				return await ToWrittenResultAsync(result, CouldEnd(plan), cancellationToken);
 			},
 			() => _localization.GetFormattedString("RemoteEntryAdded", DescribeWork(ticketId, description), DescribeTimeRange(startTime, endTime)),
 			cancellationToken);
@@ -186,9 +214,9 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 
 		return new RemoteSuggestions(
 			groups.SelectMany(g => g.Items)
-				.Select(s => new RemoteSuggestion(s.Title, s.TicketId, ToLocalOffset(s.StartTime), ToLocalOffset(s.EndTime), s.Source))
+				.Select(ToRemoteSuggestion)
 				.ToList(),
-			groups.Where(g => g.Error != null).Select(g => g.PluginName).ToList());
+			groups.Where(g => g.Error != null).Select(g => new RemoteFailedSource(g.PluginName, g.Error!)).ToList());
 	}
 
 	public async Task<RemoteWorkedTimeSummary> GetWorkedTimeAsync(DateOnly date, RemoteWorkedTimePeriod period, CancellationToken cancellationToken)
@@ -201,7 +229,10 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		// From the day before: an entry from that evening can reach past midnight into the first day
 		var entries = await _workEntryService.GetWorkEntriesByDateRangeAsync(firstDay.AddDays(-1), lastDay, cancellationToken);
 
-		return new RemoteWorkedTimeSummary(DateOnly.FromDateTime(firstDay), DateOnly.FromDateTime(lastDay), SumWorkedTime(entries, firstDay, end));
+		var dailyTargetHours = _settingsService.Settings.DailyTargetHours;
+		var target = period == RemoteWorkedTimePeriod.Week ? WorkTarget.Weekly(dailyTargetHours) : WorkTarget.Daily(dailyTargetHours);
+
+		return new RemoteWorkedTimeSummary(DateOnly.FromDateTime(firstDay), DateOnly.FromDateTime(lastDay), SumWorkedTime(entries, firstDay, end), target);
 	}
 
 	public async Task<IReadOnlyList<RemoteWorkEntry>> GetWorkEntriesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
@@ -217,10 +248,64 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			.ToList();
 	}
 
-	public Task<PluginResult<RemoteWorkEntry>> UpdateWorkEntryTextAsync(int id, string? ticketId, string? description, CancellationToken cancellationToken)
+	public Task<PluginResult<RemoteWrittenEntry>> UpdateWorkEntryAsync(int id, RemoteWorkEntryChanges changes, CancellationToken cancellationToken)
 	{
-		var newTicketId = NullIfBlank(ticketId);
-		var newDescription = NullIfBlank(description);
+		Func<string?> successMessage = () => null;
+
+		return RunAsync(
+			async () =>
+			{
+				var entry = await _workEntryService.GetWorkEntryByIdAsync(id, cancellationToken);
+				if (entry == null)
+				{
+					return PluginResult<RemoteWrittenEntry>.Failure(_localization.GetFormattedString("RemoteEntryNotFound", id), PluginErrorCategory.NotFound);
+				}
+
+				var ticketId = changes.TicketId ?? entry.TicketId;
+				var description = changes.Description ?? entry.Description;
+				var start = changes.StartTime is { } startTime ? ToLocalTime(startTime) : entry.StartTime;
+				var end = changes.EndTime is { } endTime ? ToLocalTime(endTime) : entry.EndTime;
+
+				Result<WorkEntry> result;
+				IEnumerable<(int Id, DateTime? EndTime)> couldEnd = [];
+				if (start == entry.StartTime && end == entry.EndTime)
+				{
+					result = await _worklogStateService.UpdateWorkEntryAsync(id, ticketId, start, end, description, cancellationToken);
+					successMessage = () => _localization.GetFormattedString("RemoteEntryUpdated", DescribeWork(result.Value!.TicketId, result.Value.Description));
+				}
+				else
+				{
+					if (CheckTimes(start, end) is { } error)
+					{
+						return PluginResult<RemoteWrittenEntry>.Failure(error, PluginErrorCategory.Validation);
+					}
+
+					var plan = await _worklogStateService.ComputeOverlapResolutionAsync(id, start, end, cancellationToken);
+					if (plan.HasAdjustments && !plan.IsOnlyClosingActiveEntry)
+					{
+						return PluginResult<RemoteWrittenEntry>.Failure(_localization["RemoteTimesWouldChangeOthers"], PluginErrorCategory.Validation);
+					}
+
+					couldEnd = CouldEnd(plan);
+
+					result = plan.HasAdjustments
+						? await _worklogStateService.UpdateWorkEntryWithResolutionAsync(id, ticketId, start, end, description, plan, cancellationToken)
+						: await _worklogStateService.UpdateWorkEntryAsync(id, ticketId, start, end, description, cancellationToken);
+					successMessage = () => _localization.GetFormattedString(
+						"RemoteEntryTimesChanged",
+						DescribeWork(result.Value!.TicketId, result.Value.Description),
+						DescribeTimeRange(ToLocalOffset(result.Value.StartTime), ToLocalOffset(result.Value.EndTime)));
+				}
+
+				return await ToWrittenResultAsync(result, couldEnd, cancellationToken);
+			},
+			() => successMessage(),
+			cancellationToken);
+	}
+
+	public Task<PluginResult<RemoteWorkEntry>> DeleteWorkEntryAsync(int id, CancellationToken cancellationToken)
+	{
+		var deletedWork = string.Empty;
 
 		return RunAsync(
 			async () =>
@@ -231,19 +316,20 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 					return PluginResult<RemoteWorkEntry>.Failure(_localization.GetFormattedString("RemoteEntryNotFound", id), PluginErrorCategory.NotFound);
 				}
 
-				var result = await _worklogStateService.UpdateWorkEntryAsync(id, newTicketId, entry.StartTime, entry.EndTime, newDescription, cancellationToken);
+				deletedWork = DescribeWork(entry.TicketId, entry.Description);
+				var result = await _worklogStateService.DeleteWorkEntryAsync(id, cancellationToken);
 				return result.IsSuccess
-					? PluginResult<RemoteWorkEntry>.Success(ToRemoteWorkEntry(entry) with { TicketId = newTicketId, Description = newDescription })
+					? PluginResult<RemoteWorkEntry>.Success(ToRemoteWorkEntry(entry))
 					: PluginResult<RemoteWorkEntry>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
 			},
-			() => _localization.GetFormattedString("RemoteEntryUpdated", DescribeWork(newTicketId, newDescription)),
+			() => _localization.GetFormattedString("RemoteEntryDeleted", deletedWork),
 			cancellationToken);
 	}
 
 	public IReadOnlyList<RemoteWorklogProvider> GetWorklogProviders()
 	{
 		return _submissionService.GetAvailableProviders()
-			.Select(p => new RemoteWorklogProvider(p.Id, p.Name, p.SupportedModes))
+			.Select(p => new RemoteWorklogProvider(p.Id, p.Name, p.SupportedModes, p.RequiredFields))
 			.ToList();
 	}
 
@@ -302,7 +388,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 				submission.TotalEntries,
 				submission.SuccessfulEntries,
 				submission.FailedEntries,
-				submission.Errors.Select(e => new RemoteSubmissionError(e.WorklogIndex, e.ErrorMessage)).ToList()));
+				submission.Errors.Select(e => new RemoteSubmissionError(e.WorklogIndex, _localization.LocalizeError(e))).ToList()));
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
@@ -314,7 +400,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	public IReadOnlyList<RemoteFavorite> GetFavorites()
 	{
 		return _settingsService.Settings.FavoriteWorkItems
-			.Select(f => new RemoteFavorite(f.Name, f.TicketId, f.Description, f.ShowAsTemplate))
+			.Select(ToRemoteFavorite)
 			.ToList();
 	}
 
@@ -361,6 +447,32 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 
 	private DateTime Now => _timeProvider.GetLocalNow().DateTime;
 
+	/// <summary>
+	/// The end can't be before the start. A remote entry may start later today, such as a meeting, but only
+	/// with an end: one without would be tracked work that hasn't begun. Days after today are not for remote control.
+	/// </summary>
+	private string? CheckTimes(DateTime start, DateTime? end)
+	{
+		var now = Now;
+		if (start.Date > now.Date)
+		{
+			return _localization["RemoteEntryAfterToday"];
+		}
+
+		if (end < start)
+		{
+			return _localization["ErrorInvalidEndTime"];
+		}
+
+		// Catches a wrong day in the end, which nobody sees here the way they would in the window
+		if (end - start > MaxEntryLength)
+		{
+			return _localization["RemoteEntryTooLong"];
+		}
+
+		return end == null && start > now ? _localization["RemoteStartInFuture"] : null;
+	}
+
 	private void RaiseStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
 
 	/// <summary>
@@ -379,12 +491,28 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		}
 	}
 
-	private static RemoteWorkedTime GetWorkedTime(IReadOnlyList<WorkEntry> entries, DateTime weekStart, DateTime now)
+	/// <summary>
+	/// Of all the settings, the state holds only the targets.
+	/// </summary>
+	private void OnSettingsChanged()
 	{
+		var dailyTargetHours = _settingsService.Settings.DailyTargetHours;
+		if (Interlocked.Exchange(ref _dailyTargetHours, dailyTargetHours) != dailyTargetHours)
+		{
+			RaiseStateChanged();
+		}
+	}
+
+	private RemoteWorkedTime GetWorkedTime(IReadOnlyList<WorkEntry> entries, DateTime weekStart, DateTime now)
+	{
+		var dailyTargetHours = _settingsService.Settings.DailyTargetHours;
+
 		return new RemoteWorkedTime(
 			SumWorkedTime(entries, now.Date, now),
 			SumWorkedTime(entries, weekStart, now),
-			entries.Any(e => e.StartTime <= now && (e.EndTime == null || e.EndTime > now)));
+			entries.Any(e => e.StartTime <= now && (e.EndTime == null || e.EndTime > now)),
+			WorkTarget.Daily(dailyTargetHours),
+			WorkTarget.Weekly(dailyTargetHours));
 	}
 
 	/// <summary>
@@ -432,7 +560,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		{
 			await _actionFeedback.ReportFailureAsync(result.Error!, cancellationToken);
 		}
-		else if (_settingsService.Settings.ShowRemoteControlNotifications && successMessage() is { } message)
+		else if (_settingsService.Settings.NotifyActionsOutsideWindow && successMessage() is { } message)
 		{
 			await _actionFeedback.ReportSuccessAsync(message, cancellationToken);
 		}
@@ -444,6 +572,12 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	{
 		await _actionFeedback.ReportFailureAsync(error, cancellationToken);
 		return PluginResult.Failure(error, category);
+	}
+
+	private async Task<PluginResult<RemoteWrittenEntry>> FailEntryAsync(string error, PluginErrorCategory category, CancellationToken cancellationToken)
+	{
+		await _actionFeedback.ReportFailureAsync(error, cancellationToken);
+		return PluginResult<RemoteWrittenEntry>.Failure(error, category);
 	}
 
 	private async Task<PluginResult<RemoteSubmissionResult>> FailSubmissionAsync(string error, PluginErrorCategory category, CancellationToken cancellationToken)
@@ -460,7 +594,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			return _actionFeedback.ReportFailureAsync(message, cancellationToken);
 		}
 
-		return _settingsService.Settings.ShowRemoteControlNotifications
+		return _settingsService.Settings.NotifyActionsOutsideWindow
 			? _actionFeedback.ReportSuccessAsync(message, cancellationToken)
 			: Task.CompletedTask;
 	}
@@ -487,7 +621,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 
 	private static string DescribeWork(string? ticketId, string? description)
 	{
-		return string.Join(" – ", new[] { ticketId, description }.Where(part => !string.IsNullOrWhiteSpace(part)));
+		return WorkDescription.Describe(ticketId, description);
 	}
 
 	private string DescribeTimeRange(DateTimeOffset startTime, DateTimeOffset? endTime)
@@ -533,13 +667,16 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		return [.. await _workEntryService.GetWorkEntriesByDateRangeAsync(oldest, now, cancellationToken)];
 	}
 
+	/// <summary>
+	/// The work the window offers to continue, so that resuming does the same everywhere: the most recently
+	/// finished, never the scheduled work in progress. During a meeting that is the work before it.
+	/// </summary>
 	/// <remarks>
-	/// The range of the query covers whole days, so it can return entries from earlier on the oldest
-	/// day. Entries planned for later are not work to resume.
+	/// The range of the query covers whole days, so it can return entries from earlier on the oldest day.
 	/// </remarks>
-	private static WorkEntry? FindLastWork(IEnumerable<WorkEntry> entries, DateTime oldest, DateTime now)
+	private WorkEntry? FindLastWork(IEnumerable<WorkEntry> entries, DateTime oldest, DateTime now)
 	{
-		return entries.Where(e => e.StartTime >= oldest && e.StartTime <= now).MaxBy(e => e.StartTime);
+		return RecentWorkFilter.Select(entries.Where(e => e.StartTime >= oldest), _worklogStateService.CurrentWork, now).FirstOrDefault();
 	}
 
 	private RemoteScheduledWork? ToRemoteScheduledWork(WorkEntry? entry)
@@ -549,29 +686,38 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			return null;
 		}
 
-		return new RemoteScheduledWork(entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime.Value));
-	}
-
-	private RemoteWorkItem? ToRemoteWorkItem(WorkEntry? entry)
-	{
-		if (entry == null)
-		{
-			return null;
-		}
-
-		return new RemoteWorkItem(entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime));
+		return new RemoteScheduledWork(entry.Id, entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime.Value));
 	}
 
 	private RemoteWorkEntry ToRemoteWorkEntry(WorkEntry entry) =>
 		new(entry.Id, entry.TicketId, entry.Description, ToLocalOffset(entry.StartTime), ToLocalOffset(entry.EndTime));
+
+	/// <summary>
+	/// With the texts an entry started from it gets, because Stream Deck compares them to tell whether it is running.
+	/// </summary>
+	private RemoteSuggestion ToRemoteSuggestion(WorkSuggestion suggestion)
+	{
+		var (ticketId, title) = WorkEntry.NormalizeTexts(suggestion.TicketId, suggestion.Title);
+		return new RemoteSuggestion(title ?? string.Empty, ticketId, ToLocalOffset(suggestion.StartTime), ToLocalOffset(suggestion.EndTime), suggestion.Source);
+	}
+
+	/// <summary>
+	/// With the texts an entry started from it gets, as in <see cref="ToRemoteSuggestion"/>. A template only
+	/// fills in the dialog, where a space at the end, such as in "Call with ", is there to type after.
+	/// </summary>
+	private static RemoteFavorite ToRemoteFavorite(FavoriteWorkItem favorite)
+	{
+		var (ticketId, description) = favorite.ShowAsTemplate
+			? (favorite.TicketId, favorite.Description)
+			: WorkEntry.NormalizeTexts(favorite.TicketId, favorite.Description);
+		return new RemoteFavorite(favorite.Name, ticketId, description, favorite.ShowAsTemplate);
+	}
 
 	private static SubmissionPeriod ToSubmissionPeriod(DateOnly date, RemoteWorkedTimePeriod period)
 	{
 		var day = date.ToDateTime(TimeOnly.MinValue);
 		return period == RemoteWorkedTimePeriod.Week ? SubmissionPeriod.WeekOf(day) : SubmissionPeriod.Day(day);
 	}
-
-	private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
 	private DateTime ToLocalTime(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, _timeProvider.LocalTimeZone).DateTime;
 
@@ -590,6 +736,40 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		PomodoroPhase.LongBreak => StatusIndicatorState.LongBreak,
 		_ => StatusIndicatorState.Idle
 	};
+
+	private async Task<PluginResult<RemoteWrittenEntry>> ToWrittenResultAsync(Result<WorkEntry> result, IEnumerable<(int Id, DateTime? EndTime)> couldEnd, CancellationToken cancellationToken)
+	{
+		return result.IsSuccess
+			? PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(ToRemoteWorkEntry(result.Value!), await FindEndedAsync(couldEnd, result.Value!.Id, cancellationToken)))
+			: PluginResult<RemoteWrittenEntry>.Failure(_localization.LocalizeError(result), PluginErrorCategory.Validation);
+	}
+
+	/// <summary>
+	/// The entries the plan would end, as they were before.
+	/// </summary>
+	private static IEnumerable<(int Id, DateTime? EndTime)> CouldEnd(OverlapResolutionPlan plan)
+	{
+		return plan.Adjustments.Select(a => (a.WorkEntryId, a.OriginalEnd));
+	}
+
+	/// <summary>
+	/// Reads the entries a write could have ended again, as the write may have left them as they were:
+	/// those whose end changed did end.
+	/// </summary>
+	private async Task<IReadOnlyList<RemoteWorkEntry>> FindEndedAsync(IEnumerable<(int Id, DateTime? EndTime)> couldEnd, int writtenId, CancellationToken cancellationToken)
+	{
+		List<RemoteWorkEntry> ended = [];
+		foreach (var (id, endTime) in couldEnd.Where(e => e.Id != writtenId).Distinct())
+		{
+			var entry = await _workEntryService.GetWorkEntryByIdAsync(id, cancellationToken);
+			if (entry != null && entry.EndTime != endTime)
+			{
+				ended.Add(ToRemoteWorkEntry(entry));
+			}
+		}
+
+		return ended;
+	}
 
 	private PluginResult ToPluginResult(Result result)
 	{

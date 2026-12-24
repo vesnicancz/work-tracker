@@ -408,4 +408,50 @@ public class WorkEntryTests
 		workEntry.IsActive.Should().BeFalse();
 		workEntry.EndTime.Should().NotBeNull();
 	}
+	[Theory]
+	[InlineData("ito-55", "ITO-55")]
+	[InlineData("Ito-55-fix", "ITO-55-fix")]
+	[InlineData("ITO-55", "ITO-55")]
+	[InlineData("standup", "standup")]
+	[InlineData("-55", "-55")]
+	[InlineData(null, null)]
+	public void NormalizeTicketId_WritesTheProjectCodeInUpperCase(string? ticketId, string? expected)
+	{
+		WorkEntry.NormalizeTicketId(ticketId).Should().Be(expected);
+	}
+
+	[Fact]
+	public void Create_WritesTheProjectCodeInUpperCase()
+	{
+		var workEntry = WorkEntry.Create("ito-55", DateTime.Now, null, null, DateTime.Now);
+
+		workEntry.TicketId.Should().Be("ITO-55");
+	}
+
+	[Theory]
+	[InlineData("  ito-55 ", " Review\n", "ITO-55", "Review")]
+	[InlineData(" ", "Review", null, "Review")]
+	[InlineData("ITO-55", "", "ITO-55", null)]
+	public void CreateAndUpdateFields_TrimTheTexts(string ticketId, string description, string? expectedTicketId, string? expectedDescription)
+	{
+		var created = WorkEntry.Create(ticketId, DateTime.Now, null, description, DateTime.Now);
+		var updated = WorkEntry.Create("ITO-1", DateTime.Now, null, "Coding", DateTime.Now);
+
+		updated.UpdateFields(ticketId, null, null, description, DateTime.Now);
+
+		created.TicketId.Should().Be(expectedTicketId);
+		created.Description.Should().Be(expectedDescription);
+		updated.TicketId.Should().Be(expectedTicketId);
+		updated.Description.Should().Be(expectedDescription);
+	}
+
+	[Fact]
+	public void UpdateFields_WritesTheProjectCodeInUpperCase()
+	{
+		var workEntry = WorkEntry.Create("ITO-1", DateTime.Now, null, null, DateTime.Now);
+
+		workEntry.UpdateFields("ito-55", null, null, null, DateTime.Now);
+
+		workEntry.TicketId.Should().Be("ITO-55");
+	}
 }

@@ -8,8 +8,8 @@ namespace WorkTracker.Avalonia.Converters;
 /// Converts <see cref="TimeSpan"/> values in two modes:
 /// <list type="bullet">
 ///   <item>
-///     Display mode (no parameter): formats as human-readable "2h 30m" summary used in the
-///     DataGrid duration column. ConvertBack is not supported in this mode.
+///     Display mode (no parameter): formats as a human-readable "2h 30m" summary.
+///     ConvertBack is not supported in this mode.
 ///   </item>
 ///   <item>
 ///     Edit mode (parameter = "HH:mm"): formats and parses a 24-hour "HH:mm" string for use in

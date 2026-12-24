@@ -38,7 +38,9 @@ export class FavoriteKey extends BoardItemKey<Favorite> {
 }
 
 @action({ UUID: "com.vesnicancz.worktracker.favorites-next" })
-export class NextFavoritesKey extends NextBoardKey {}
+export class NextFavoritesKey extends NextBoardKey {
+	protected readonly emptySymbol = "star";
+}
 
 @action({ UUID: "com.vesnicancz.worktracker.favorites-back" })
 export class CloseFavoritesKey extends CloseBoardKey {}

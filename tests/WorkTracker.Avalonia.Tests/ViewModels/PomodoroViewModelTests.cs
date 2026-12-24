@@ -11,6 +11,7 @@ public class PomodoroViewModelTests
 	private readonly Mock<IPomodoroService> _pomodoroService = new();
 	private readonly Mock<ISettingsService> _settingsService = new();
 	private readonly ApplicationSettings _settings = new();
+	private static readonly DateTime Now = new(2026, 1, 15, 12, 0, 0);
 
 	private PomodoroViewModel CreateViewModel()
 	{
@@ -18,8 +19,14 @@ public class PomodoroViewModelTests
 
 		var localization = new Mock<ILocalizationService>();
 		localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
+		localization.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
+			.Returns((string key, object[] args) => $"{key} {args[0]}");
 
-		return new PomodoroViewModel(_pomodoroService.Object, _settingsService.Object, localization.Object);
+		var timeProvider = new Mock<TimeProvider> { CallBase = true };
+		timeProvider.Setup(t => t.GetUtcNow()).Returns(new DateTimeOffset(Now, TimeSpan.Zero));
+		timeProvider.SetupGet(t => t.LocalTimeZone).Returns(TimeZoneInfo.Utc);
+
+		return new PomodoroViewModel(_pomodoroService.Object, _settingsService.Object, localization.Object, timeProvider.Object);
 	}
 
 	private void SetupSnapshot(
@@ -27,10 +34,11 @@ public class PomodoroViewModelTests
 		int completed = 0,
 		int beforeLongBreak = 4,
 		bool isRunning = false,
-		int remainingSeconds = 1500)
+		int remainingSeconds = 1500,
+		int phaseSeconds = 1500)
 	{
 		_pomodoroService.Setup(p => p.GetSnapshot()).Returns(new PomodoroSnapshot(
-			phase, TimeSpan.FromSeconds(remainingSeconds), completed, beforeLongBreak, isRunning));
+			phase, TimeSpan.FromSeconds(remainingSeconds), TimeSpan.FromSeconds(phaseSeconds), completed, beforeLongBreak, isRunning));
 	}
 
 	[Fact]
@@ -69,12 +77,53 @@ public class PomodoroViewModelTests
 	[Fact]
 	public void UpdateTimeDisplay_FormatsMinutesAndSeconds()
 	{
-		_pomodoroService.SetupGet(p => p.TimeRemaining).Returns(new TimeSpan(0, 4, 7));
+		SetupSnapshot(isRunning: true, remainingSeconds: 4 * 60 + 7, phaseSeconds: 25 * 60);
 		var vm = CreateViewModel();
 
 		vm.UpdateTimeDisplay();
 
 		vm.TimeRemaining.Should().Be("04:07");
+	}
+
+	[Fact]
+	public void UpdatePhase_Running_SetsProgressAndEndTime()
+	{
+		SetupSnapshot(isRunning: true, remainingSeconds: 15 * 60, phaseSeconds: 25 * 60);
+		var vm = CreateViewModel();
+
+		vm.UpdatePhase(PomodoroPhase.Work);
+
+		vm.Progress.Should().BeApproximately(0.4, 1e-9);
+		vm.EndsAtDisplay.Should().Be("PomodoroUntil 12:15");
+	}
+
+	[Fact]
+	public void UpdatePhase_NotRunning_ResetsProgressAndEndTime()
+	{
+		SetupSnapshot(isRunning: true, remainingSeconds: 15 * 60, phaseSeconds: 25 * 60);
+		var vm = CreateViewModel();
+		vm.UpdatePhase(PomodoroPhase.Work);
+
+		SetupSnapshot(phase: PomodoroPhase.Idle, isRunning: false, remainingSeconds: 0, phaseSeconds: 0);
+		vm.UpdatePhase(PomodoroPhase.Idle);
+
+		vm.Progress.Should().Be(0);
+		vm.EndsAtDisplay.Should().BeNull();
+	}
+
+	[Fact]
+	public void UpdateTimeDisplay_Running_AdvancesProgress()
+	{
+		SetupSnapshot(isRunning: true, remainingSeconds: 25 * 60, phaseSeconds: 25 * 60);
+		var vm = CreateViewModel();
+		vm.UpdatePhase(PomodoroPhase.Work);
+		vm.Progress.Should().Be(0);
+
+		SetupSnapshot(isRunning: true, remainingSeconds: 5 * 60, phaseSeconds: 25 * 60);
+		vm.UpdateTimeDisplay();
+
+		vm.Progress.Should().BeApproximately(0.8, 1e-9);
+		vm.EndsAtDisplay.Should().Be("PomodoroUntil 12:05");
 	}
 
 	[Fact]

@@ -18,10 +18,11 @@ Praktický průvodce pro vývojáře, kteří chtějí pracovat na samotném Wor
 10. [Práce se secure storage](#práce-se-secure-storage)
 11. [MSAL a interaktivní přihlášení](#msal-a-interaktivní-přihlášení)
 12. [Lokalizace](#lokalizace)
-13. [Logging](#logging)
-14. [CI/CD](#cicd)
-15. [Release process](#release-process)
-16. [Časté problémy při vývoji](#časté-problémy-při-vývoji)
+13. [Vzhled podle platformy](#vzhled-podle-platformy)
+14. [Logging](#logging)
+15. [CI/CD](#cicd)
+16. [Release process](#release-process)
+17. [Časté problémy při vývoji](#časté-problémy-při-vývoji)
 
 ---
 
@@ -65,6 +66,7 @@ work-tracker/
 │   └── WorkTracker.Plugin.Abstractions/  # Plugin API
 ├── plugins/
 │   ├── WorkTracker.Plugin.Atlassian/
+│   ├── WorkTracker.Plugin.FileDump/
 │   ├── WorkTracker.Plugin.Office365Calendar/
 │   ├── WorkTracker.Plugin.GoranG3/
 │   ├── WorkTracker.Plugin.Luxafor/
@@ -77,8 +79,10 @@ work-tracker/
 │   ├── WorkTracker.Application.Tests/
 │   ├── WorkTracker.Infrastructure.Tests/
 │   ├── WorkTracker.Avalonia.Tests/
+│   ├── WorkTracker.Avalonia.MacOSProbe/   # Sonda nativní položky v menu baru a nabídky aplikace, pouští ji test na macOS
 │   ├── WorkTracker.CLI.Tests/
 │   ├── WorkTracker.Plugin.Atlassian.Tests/
+│   ├── WorkTracker.Plugin.FileDump.Tests/
 │   ├── WorkTracker.Plugin.GoranG3.Tests/
 │   ├── WorkTracker.Plugin.Luxafor.Tests/
 │   ├── WorkTracker.Plugin.Mcp.Tests/
@@ -143,13 +147,13 @@ Pluginy samy nejsou spustitelné. Build:
 dotnet build plugins/WorkTracker.Plugin.Atlassian
 ```
 
-Pro lokální testování v Avalonia nic dalšího není potřeba: Development konfigurace (`appsettings.Development.json`, `Plugins:Directories`) načítá všech šest pluginů (CLI čtyři, bez Stream Decku a MCP) přímo z jejich `plugins/*/bin/Debug/net10.0`. Nový plugin tam stačí přidat do seznamu. `dotnet publish` pluginu do `bin/Debug/net10.0/plugins/` má smysl, jen když chceš vyzkoušet rozložení jako po instalaci.
+Pro lokální testování v Avalonia nic dalšího není potřeba: Development konfigurace (`appsettings.Development.json`, `Plugins:Directories`) načítá všech sedm pluginů včetně vývojového FileDumpu (CLI pět, bez Stream Decku a MCP) přímo z jejich `plugins/*/bin/Debug/net10.0`. Debug build aplikace (i CLI) sestaví tyhle pluginy s sebou, takže stačí spustit startup projekt z IDE a není potřeba sestavovat celé řešení. Nový plugin přidej do seznamu v `appsettings.Development.json` a mezi Debug reference v `.csproj` aplikace (`ReferenceOutputAssembly="false"`; určují jen pořadí buildu, do výstupu aplikace se z pluginu nic nekopíruje). `dotnet publish` pluginu do `bin/Debug/net10.0/plugins/` má smysl, jen když chceš vyzkoušet rozložení jako po instalaci.
 
 ---
 
 ## Testy
 
-Projekt má přes 1 100 testů v xUnit v3 + Moq + FluentAssertions.
+Projekt má přes 2 700 testů v xUnit v3 + Moq + FluentAssertions.
 
 ### Spuštění
 
@@ -338,7 +342,7 @@ await using var uow = await _unitOfWorkFactory.CreateAsync(ct);
 var overlapping = await uow.WorkEntries.GetOverlappingEntriesAsync(null, workEntry.StartTime, null, ct);
 
 // 1) Rozhodne doména, uplatní se stejně jako potvrzený plán překryvů
-var adjustments = OverlapResolver.ResolveOpenEndedStart(overlapping, workEntry.StartTime);
+var adjustments = OverlapResolver.ResolveOpenEndedStart(overlapping, workEntry.StartTime, roundedNow);
 if (adjustments == null)
 {
     return Result.Failure<WorkEntry>(WorkEntryErrors.Overlap);
@@ -512,11 +516,53 @@ Mechanismus má dvě poloviny a obě jsou nutné:
   Hlídá to `LocalizeExtensionTests` a `LocalizationServiceTests.CurrentCulture_Changed_RaisesPropertyChangedForIndexer`.
 - **C#** — cokoliv, co si přeložený text uloží do pole, se samo neobnoví. Taková místa se musí
   přihlásit k `ILocalizationService.PropertyChanged` a reagovat na **prázdné** jméno (to je signál
-  „změnil se jazyk" pro běžné konzumenty). Dnes to dělá `TrayIconService` (nativní položky menu)
+  „změnil se jazyk" pro běžné konzumenty). Dnes to dělá `TrayIconServiceBase` (tooltip ikony, v `TrayIconService` i nativní položky menu)
   a `MainViewModel` (počítané texty + cache fáze v `PomodoroViewModel`).
 
 Jazyk se načte v `EarlySettings.Read()` a hned aplikuje přes `localization.ApplyLanguage(...)`,
 tedy před konstrukcí prvního okna — jinak by při startu probliklo předchozí nastavení.
+
+## Vzhled podle platformy
+
+Views v `WorkTracker.Avalonia` jsou společné pro všechny systémy a odkazují jen na design tokeny (`{DynamicResource …}`) a na třídy stylů. Jak aplikace na kterém systému vypadá, určuje složka v `src/WorkTracker.Avalonia/Resources/Platforms/`:
+
+| Složka | Obsah |
+|---|---|
+| `Windows/` | `Tokens.axaml` a `Styles.axaml` — vzhled Windows 11 |
+| `MacOS/` | `Tokens.axaml` a `Styles.axaml` — vzhled macOS |
+| `Linux/` | jen `Styles.axaml` — přepíše rámeček okna a to, co na něm závisí |
+
+`PlatformDesign.Load` (volá ho `App` při startu) podle `PlatformDesign.Current` přidá tokeny platformy do zdrojů aplikace a její styly za sdílené `Resources/Styles/Styles.axaml`. Linux bere tokeny i styly Windows a za ně přidá své. Ze dvou stylů se stejnou vlastností vyhraje ten pozdější, takže sdílené styly jsou výchozí hodnota a styly platformy ji přepisují.
+
+### Tokeny
+
+- Barvy jsou jen v `ThemeDictionaries` (`Light` a `Dark`); světlou a tmavou variantu přepíná Avalonia sama přes `RequestedThemeVariant`. Rozměry, písma a zaoblení leží mimo ně.
+- Oba soubory tokenů definují stejné klíče a obě varianty v nich také. Hlídá to `DesignTokensSmokeTests`, který navíc ověří, že každý klíč použitý ve views a v kódu existuje v obou variantách. Nový token tedy patří do obou souborů a do obou variant.
+- `AppearanceService` nastaví variantu podle zvoleného režimu a z barvy zvýraznění (systémové nebo pevné z `AccentColorCatalog`) dopočítá `Accent`, `AccentForeground`, `AccentText`, `AccentTint` (průsvitný `Accent`, krytí podle platformy a varianty) a odstíny `SystemAccentColor*`, ze kterých kreslí své prvky Fluent téma. `AccentText` má kontrast aspoň 4,5:1 na `AppBackground`, na střídavém řádku, na kartě a na `AccentTint` přes každé z nich.
+
+### Rozdíly platforem ve views
+
+- **Jiná hodnota** (rozměr, barva, zaoblení, umístění): třída na prvku, výchozí hodnota ve sdíleném stylu a přepsání ve stylu platformy. Lokální hodnota na prvku přebije každý setter stylu, takže vlastnost, která se mezi platformami liší, nesmí být ve view zapsaná přímo.
+- **Jiný prvek:** ve view jsou oba, s třídou `winOnly` nebo `macOnly`. Styly Windows (a tedy i Linuxu) skryjí `macOnly`, styly macOS `winOnly`. Prvek s vlastní vazbou na `IsVisible` musí ležet v obalu s třídou platformy, jinak jeho lokální vazba styl přebije.
+- **Jiný text:** klíč s příponou `_MacOS` vedle běžného klíče v `Strings.resx` a `Strings.cs.resx`. `LocalizationService` na macOS hledá nejdřív `Klíč_MacOS` a pak `Klíč`, takže view i kód používají jen `Klíč`.
+- **Jiné chování:** kód se ptá `PlatformDesign.Current` (např. `DialogService`, `TrayIconService`).
+
+### Ikony
+
+Ikony kreslí `wt:Icon` (`Controls/Icon.cs`) jako čáry z ikon Lucide. Registr v `Icon` převádí logický název (`Symbol="refresh"`) na název ikony Lucide a cesty jsou v `Controls/LucideIcons.cs` (`PathData`, licence v `Lucide-LICENSE.txt`). Nová ikona je cesta v `LucideIcons.PathData` a logický název v registru. `IconSmokeTests` hlídá, že každý název zapsaný ve views a v kódu v registru je a jeho cesta leží v mřížce 24×24. Názvy, které přicházejí zvenku (z pluginu), jistí `FallbackSymbol`: dlaždice pluginu (`Controls/PluginTile`) kreslí `PluginMetadata.IconName` a bez známého názvu skládačku, z `IconColor` bere jen neprůhledné `#RRGGBB`/`#RGB`, jinak šedou. Ikony dodávaných pluginů hlídá `IconSmokeTests` ve zdrojích `plugins/`.
+
+### Dialogy
+
+`DialogHost` (`Controls/DialogHost.cs`) je v hlavním okně a ukáže jeden dialog nad ztmavenou vrstvou; dokud je otevřený, drží v něm fokus. `ShowAsync` skončí, když se zavolá `Close`. Jestli je dialog karta uprostřed okna (Windows), nebo list u horního okraje (macOS), určují styly platformy. Kde se který dialog ukáže, rozhoduje `DialogService`:
+
+- nový a upravovaný záznam (`WorkEntryEditForm`) — v `DialogHost` na všech platformách,
+- odeslání worklogů (`SubmitWorklogForm`) — na macOS v `DialogHost` s třídou `wide`, jinde v samostatném okně `SubmitWorklogWindow`,
+- Nastavení — samostatné okno, na Windows a Linuxu modální; na macOS jde vedle něj dál pracovat v hlavním okně,
+- hlášky (`ShowAlertAsync` s `Alert`: titulek, text, druh *info / varování / chyba / destruktivní potvrzení*, tlačítka, volitelně cesta a sbalené podrobnosti) — `AlertView` v `DialogHost` hlavního okna; když je hlavní okno skryté, v samostatném `AlertWindow`, a když je otevřené modální okno, v `AlertWindow` nad ním. `AlertWindow` ukazuje i chyby při startu, kdy hlavní okno ještě není. Texty hlášek skládá `Helpers/Alerts`: neúspěch operace (`Result`) má přeložený důvod jako text, neočekávaná výjimka obecný text a typ a zprávu výjimky v podrobnostech.
+
+`DialogHost` umí ukázat dialog nad otevřeným (`ShowOverAsync`): ten pod ním počká a po zavření horního se vrátí i s fokusem. Tak se hláška nebo překryv časů ukáže nad formulářem záznamu a Zrušit vrátí do formuláře.
+
+Návrhy práce dialog nejsou: `SuggestionsPopover` je v `Popup` hlavního okna (`ShouldUseOverlayLayer`, takže zůstane uvnitř okna a vykreslí se i v headless testech) pod tlačítkem se žárovkou. `MainWindow.ShowSuggestionsAsync` ho otevře a vrátí vybraný návrh, nebo `null`, když se zavřel bez výběru. Popup ořezává obsah na své hranice, proto má `Panel.popoverRoot` dole a po stranách okraj pro stín. Do okna se popup posouvá jen do stran (`PlacementConstraintAdjustment="SlideX"`); výšku karty popover sám omezí na místo pod tlačítkem a seznam se posouvá ve zbytku. Šipku na macOS kreslí popover sám (`Path` přes horní hranu) a posouvá ji nad střed tlačítka po každém layoutu i posunu hostitele popupu. Polohu bere z `Bounds` předků, ne z `TranslatePoint`, který hned po posunu hostitele vracel starou. `DialogService` popover zavře, než otevře jakýkoli dialog, a neotevře ho, dokud nějaký dialog je otevřený.
 
 ---
 
@@ -573,7 +619,7 @@ Push + PR na `master`:
 
 Samostatný job `streamdeck-plugin` otestuje, zvaliduje a sestaví TypeScriptový plugin v `streamdeck-plugin/` (`actions/setup-node@v7`, Node 24).
 
-Běží na `ubuntu-latest` — všechny projekty cílí na cross‑platform `net10.0`, takže build i testy projdou na Linuxu bez speciálního nastavení.
+Build a testy běží na Linuxu, Windows i macOS (`ubuntu-latest`, `windows-latest`, `macos-latest`).
 
 ### `.github/workflows/release.yml`
 
@@ -613,7 +659,7 @@ WorkTracker.app/
     ├── MacOS/                  # jen apphost a nativní knihovny (.dylib/.so)
     └── Resources/
         ├── appsettings.json    # zbytek publish outputu
-        └── WorkTracker.icns    # vygenerováno z resources/app-ico.png
+        └── WorkTracker.icns    # vygenerováno z resources/app-ico-macos.png
 ```
 
 **Do `Contents/MacOS/` patří výhradně kód.** `codesign` každý soubor v tomto adresáři pečetí jako vnořený code object, takže obyčejný datový soubor shodí `codesign --verify --strict` hláškou `code object is not signed at all / In subcomponent: …`. Skript proto publish output rozděluje: spustitelná binárka a nativní knihovny do `MacOS/`, všechno ostatní do `Resources/`.

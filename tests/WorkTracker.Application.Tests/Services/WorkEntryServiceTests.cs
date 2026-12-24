@@ -22,6 +22,9 @@ public class WorkEntryServiceTests
 	public WorkEntryServiceTests()
 	{
 		_mockRepository = new Mock<IWorkEntryRepository>();
+		_mockRepository
+			.Setup(r => r.GetOverlappingEntriesAsync(It.IsAny<int?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync([]);
 		// UoW mock exposes the SAME repository mock so existing setups/verifications
 		// continue to work regardless of whether the service uses _repository or uow.WorkEntries.
 		_mockUnitOfWork = new Mock<IUnitOfWork>();
@@ -202,8 +205,8 @@ public class WorkEntryServiceTests
 		// Arrange
 		var start = CurrentMinute().AddHours(-2);
 		_mockRepository
-			.Setup(r => r.HasOverlappingEntriesAsync(null, start, start.AddHours(1), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(true);
+			.Setup(r => r.GetOverlappingEntriesAsync(null, start, start.AddHours(1), It.IsAny<CancellationToken>()))
+			.ReturnsAsync([WorkEntry.Reconstitute(2, "PROJ-9", start.AddMinutes(30), start.AddMinutes(45), "Other", false, start)]);
 
 		// Act
 		var result = await _service.StartWorkAsync("PROJ-123", start, "Test", start.AddHours(1), TestContext.Current.CancellationToken);
@@ -381,8 +384,8 @@ public class WorkEntryServiceTests
 			.Setup(r => r.GetActiveWorkEntryAsync(It.IsAny<CancellationToken>()))
 			.ReturnsAsync(active);
 		_mockRepository
-			.Setup(r => r.HasOverlappingEntriesAsync(It.IsAny<WorkEntry>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(true);
+			.Setup(r => r.GetOverlappingEntriesAsync(1, It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync([WorkEntry.Reconstitute(2, "PROJ-9", new DateTime(2026, 3, 2, 8, 50, 0), new DateTime(2026, 3, 2, 8, 58, 0), "Other", false, DateTime.MinValue)]);
 
 		// Act
 		var result = await _service.ShiftActiveWorkStartAsync(TimeSpan.FromMinutes(-5), TestContext.Current.CancellationToken);

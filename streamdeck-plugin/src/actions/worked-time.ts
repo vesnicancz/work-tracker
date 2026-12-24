@@ -1,11 +1,13 @@
 import { action, type DialDownEvent, type DialRotateEvent, SingletonAction, type TouchTapEvent, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 
 import type { WorkTrackerClient } from "../client";
+import { PALETTE } from "../palette";
 import type { CommandResult } from "../protocol";
 import {
 	getHistoryKey,
 	getWorkedTimeView,
 	moveSelection,
+	renderProgressBar,
 	togglePeriod,
 	type WorkedTimeHistory,
 	type WorkedTimePeriod,
@@ -27,7 +29,7 @@ type DialState = {
 };
 
 /**
- * Shows the time worked today against the daily target from the plugin's configuration in WorkTracker.
+ * Shows the time worked today against the daily target from the settings of WorkTracker.
  * Pressing the dial or tapping the strip switches between the day and the week; the period is kept in
  * the settings of the dial. Rotating it goes back in time, a day or a week per tick, up to two weeks,
  * and the dial comes back to today on its own after a while.
@@ -149,12 +151,12 @@ export class WorkedTimeDial extends SingletonAction<Settings> {
 
 	async #render(action: Dial): Promise<void> {
 		const selection = this.#getDial(action).selection;
-		const view = getWorkedTimeView(this.#client.state, selection, new Date(), this.#loadHistory(selection));
+		const view = getWorkedTimeView(this.#client.state ?? this.#client.disconnection, selection, new Date(), this.#loadHistory(selection));
 
 		await action.setFeedback({
-			title: { value: view.title, color: view.color },
+			label: { value: view.title, color: PALETTE.secondaryText },
 			value: { value: view.value, color: view.color },
-			progress: { value: view.progress, bar_fill_c: view.progressColor }
+			progress: renderProgressBar(view.progress)
 		});
 	}
 }

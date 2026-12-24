@@ -12,6 +12,13 @@ public interface IWorklogUploadPluginDescriptor : IPluginDescriptor
 	/// in addition.
 	/// </summary>
 	WorklogSubmissionMode SupportedModes { get; }
+
+	/// <summary>
+	/// Fields every worklog must have for this plugin to accept it. Defaults to
+	/// <see cref="WorklogFields.None"/>. The application doesn't send a worklog that lacks one of them
+	/// and reports it as failed instead.
+	/// </summary>
+	WorklogFields RequiredFields { get; }
 }
 
 /// <summary>

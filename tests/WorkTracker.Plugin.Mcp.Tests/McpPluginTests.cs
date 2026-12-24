@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Client;
@@ -41,11 +43,12 @@ public sealed class McpPluginTests : IAsyncLifetime
 		return ((IPEndPoint)listener.LocalEndpoint).Port;
 	}
 
-	private Dictionary<string, string> Configuration(bool allowSubmission = false) => new()
+	private Dictionary<string, string> Configuration(bool allowSubmission = false, bool allowDestructive = false) => new()
 	{
 		["port"] = _port.ToString(),
 		["access_token"] = Token,
-		["allow_worklog_submission"] = allowSubmission.ToString()
+		["allow_worklog_submission"] = allowSubmission.ToString(),
+		["allow_destructive_changes"] = allowDestructive.ToString()
 	};
 
 	[Fact]
@@ -77,9 +80,9 @@ public sealed class McpPluginTests : IAsyncLifetime
 			.Which.Value.Should().Be("http://localhost:47821/mcp");
 	}
 
-	private async Task AttachAsync(bool allowSubmission = false)
+	private async Task AttachAsync(bool allowSubmission = false, bool allowDestructive = false)
 	{
-		(await _plugin.InitializeAsync(Configuration(allowSubmission), TestToken)).Should().BeTrue();
+		(await _plugin.InitializeAsync(Configuration(allowSubmission, allowDestructive), TestToken)).Should().BeTrue();
 		await _plugin.AttachAsync(_host.Object, TestToken);
 	}
 
@@ -111,6 +114,27 @@ public sealed class McpPluginTests : IAsyncLifetime
 	{
 		await using var client = await ConnectAsync();
 		return await client.CallToolAsync(tool, arguments, cancellationToken: TestToken);
+	}
+
+	[Fact]
+	public async Task Request_OverANetworkAddress_IsForbiddenDespiteTheToken()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere the listener is bound to the loopback address only");
+		var address = NetworkInterface.GetAllNetworkInterfaces()
+			.Where(n => n.OperationalStatus == OperationalStatus.Up)
+			.SelectMany(n => n.GetIPProperties().UnicastAddresses)
+			.Select(a => a.Address)
+			.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a));
+		Assert.SkipWhen(address == null, "The computer has no network address");
+		await AttachAsync();
+
+		var status = await SendAsync(r =>
+		{
+			r.RequestUri = new UriBuilder(Endpoint) { Host = address!.ToString() }.Uri;
+			r.Headers.Host = Endpoint.Authority;
+		});
+
+		status.Should().Be(HttpStatusCode.Forbidden);
 	}
 
 	[Fact]
@@ -207,6 +231,97 @@ public sealed class McpPluginTests : IAsyncLifetime
 		client.ServerInstructions.Should().NotBeNullOrEmpty();
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Tools_IncludeDeletingAndChangingTimesOnlyWhenAllowed(bool allowed)
+	{
+		await AttachAsync(allowDestructive: allowed);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Should().HaveCount(allowed ? 13 : 12);
+		tools.Any(t => t.Name == "delete_work_entry").Should().Be(allowed);
+		var update = tools.Single(t => t.Name == "update_work_entry").JsonSchema.GetProperty("properties");
+		update.TryGetProperty("start", out _).Should().Be(allowed);
+		update.TryGetProperty("end", out _).Should().Be(allowed);
+	}
+
+	[Fact]
+	public async Task UpdateWorkEntry_WithDestructiveChanges_PassesTheTimes()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(null, null, start, null), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(7, "PROJ-1", null, start, null), [])));
+		await AttachAsync(allowDestructive: true);
+
+		var result = await CallAsync("update_work_entry", new() { ["id"] = 7, ["start"] = "2026-11-04T09:00:00+01:00" });
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("PROJ-1").And.Contain("\"id\":7");
+	}
+
+	[Fact]
+	public async Task DeleteWorkEntry_PassesTheIdAndReturnsTheEntry()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, "PROJ-1", "Coding", start, start.AddHours(1))));
+		await AttachAsync(allowDestructive: true);
+
+		var result = await CallAsync("delete_work_entry", new() { ["id"] = 7 });
+
+		var deleted = JsonDocument.Parse(TextOf(result)).RootElement;
+		deleted.GetProperty("ticketId").GetString().Should().Be("PROJ-1");
+		deleted.GetProperty("startTime").GetDateTimeOffset().Should().Be(start);
+		_host.Verify(h => h.DeleteWorkEntryAsync(7, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task WorklogTools_ListTheModes()
+	{
+		await AttachAsync(true);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		foreach (var name in new[] { "preview_worklogs", "submit_worklogs" })
+		{
+			var mode = tools.Single(t => t.Name == name).JsonSchema.GetProperty("properties").GetProperty("mode");
+			mode.GetProperty("enum").EnumerateArray().Select(v => v.GetString()).Should().Equal("Timed", "Aggregated");
+		}
+	}
+
+	[Theory]
+	[InlineData(false, "Only the user can submit them")]
+	[InlineData(true, "submit_worklogs submits them")]
+	public async Task WorklogTools_SayHowWorklogsAreSubmitted(bool allowed, string expected)
+	{
+		await AttachAsync(allowed);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Single(t => t.Name == "list_worklog_providers").Description.Should().Contain(expected);
+		tools.Single(t => t.Name == "preview_worklogs").Description.Should().Contain(expected);
+	}
+
+	[Theory]
+	[InlineData(false, "Only the user can change the times or delete entries")]
+	[InlineData(true, "Changes the ticket, the description or the times")]
+	public async Task UpdateWorkEntry_SaysHowTimesChange(bool allowed, string expected)
+	{
+		await AttachAsync(allowDestructive: allowed);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Single(t => t.Name == "update_work_entry").Description.Should().Contain(expected);
+	}
+
 	[Fact]
 	public async Task Tools_RequireOnlyWhatHasNoDefault()
 	{
@@ -228,6 +343,66 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task GetStatus_HasTheTimesInWholeMinutesRoundedDown()
+	{
+		_host
+			.Setup(h => h.GetStateAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(new RemoteControlState(
+				null,
+				null,
+				null,
+				new RemoteWorkedTime(new TimeSpan(2, 5, 59), TimeSpan.FromHours(10), false, TimeSpan.FromHours(7.5), TimeSpan.FromHours(37.5)),
+				new RemotePomodoroState(StatusIndicatorState.Idle, TimeSpan.Zero, 0, 4)));
+		await AttachAsync();
+
+		var text = TextOf(await CallAsync("get_status", []));
+
+		text.Should().Contain("\"workedTodayMinutes\":125")
+			.And.Contain("\"workedThisWeekMinutes\":600")
+			.And.Contain("\"dailyTargetMinutes\":450")
+			.And.Contain("\"weeklyTargetMinutes\":2250");
+	}
+
+	[Fact]
+	public async Task GetWorkedTime_HasTheTimesInWholeMinutesRoundedDown()
+	{
+		var day = new DateOnly(2026, 11, 4);
+		_host
+			.Setup(h => h.GetWorkedTimeAsync(day, RemoteWorkedTimePeriod.Day, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(new RemoteWorkedTimeSummary(day, day, new TimeSpan(3, 20, 45), TimeSpan.FromHours(8)));
+		await AttachAsync();
+
+		var text = TextOf(await CallAsync("get_worked_time", new() { ["date"] = "2026-11-04", ["period"] = "Day" }));
+
+		text.Should().Contain("\"workedMinutes\":200").And.Contain("\"targetMinutes\":480");
+	}
+
+	[Theory]
+	[InlineData("2026-11-04", "2026-11-02", "The last day is before the first")]
+	[InlineData("2026-01-01", "2026-03-04", "62 days")]
+	public async Task ListWorkEntries_RefusesAReversedOrTooLongRange(string from, string to, string expected)
+	{
+		await AttachAsync();
+
+		var result = await CallAsync("list_work_entries", new() { ["from"] = from, ["to"] = to });
+
+		result.IsError.Should().BeTrue();
+		TextOf(result).Should().Contain(expected);
+		_host.Verify(h => h.GetWorkEntriesAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task ListWorkEntries_TakesSixtyTwoDays()
+	{
+		_host.Setup(h => h.GetWorkEntriesAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+		await AttachAsync();
+
+		var result = await CallAsync("list_work_entries", new() { ["from"] = "2026-01-01", ["to"] = "2026-03-03" });
+
+		result.IsError.Should().NotBe(true);
+	}
+
+	[Fact]
 	public async Task ListWorkEntries_PassesTheDaysAndReturnsTheEntries()
 	{
 		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
@@ -243,25 +418,26 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
-	public async Task AddWorkEntry_PassesTheTimes()
+	public async Task AddWorkEntry_PassesTheTimesAndReturnsTheEntry()
 	{
 		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
 		_host
 			.Setup(h => h.AddWorkEntryAsync("PROJ-1", null, start, start.AddHours(1), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult.Success());
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(7, "PROJ-1", null, start, start.AddHours(1)), [])));
 		await AttachAsync();
 
 		var result = await CallAsync("add_work_entry", new() { ["ticketId"] = "PROJ-1", ["start"] = "2026-11-04T09:00:00+01:00", ["end"] = "2026-11-04T10:00:00+01:00" });
 
 		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("\"id\":7");
 	}
 
 	[Fact]
-	public async Task UpdateWorkEntry_ClearsWhatIsLeftOut()
+	public async Task UpdateWorkEntry_PassesOnlyWhatIsGiven()
 	{
 		_host
-			.Setup(h => h.UpdateWorkEntryTextAsync(7, null, "Review", It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult<RemoteWorkEntry>.Success(new RemoteWorkEntry(7, null, "Review", DateTimeOffset.UnixEpoch, null)));
+			.Setup(h => h.UpdateWorkEntryAsync(7, new RemoteWorkEntryChanges(null, "Review", null, null), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(7, null, "Review", DateTimeOffset.UnixEpoch, null), [])));
 		await AttachAsync();
 
 		var result = await CallAsync("update_work_entry", new() { ["id"] = 7, ["description"] = "Review" });
@@ -271,11 +447,120 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task StartWork_ReturnsTheNewEntry()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.StartWorkAsync("PROJ-1", null, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(7, "PROJ-1", null, start, null), [])));
+		await AttachAsync();
+
+		var result = await CallAsync("start_work", new() { ["ticketId"] = "PROJ-1" });
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("\"id\":7");
+	}
+
+	[Fact]
+	public async Task StartWork_ReturnsTheWorkItEnded()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.StartWorkAsync("PROJ-2", null, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(
+				new RemoteWorkEntry(8, "PROJ-2", null, start, null),
+				[new RemoteWorkEntry(7, "PROJ-1", null, start.AddHours(-1), start)])));
+		await AttachAsync();
+
+		var result = await CallAsync("start_work", new() { ["ticketId"] = "PROJ-2" });
+
+		using var json = JsonDocument.Parse(TextOf(result));
+		json.RootElement.GetProperty("entry").GetProperty("id").GetInt32().Should().Be(8);
+		json.RootElement.GetProperty("endedWork")[0].GetProperty("id").GetInt32().Should().Be(7);
+	}
+
+	[Fact]
+	public async Task ResumeLastWork_ReturnsTheNewEntry()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.ResumeLastWorkAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(8, "PROJ-1", null, start, null), [])));
+		await AttachAsync();
+
+		var result = await CallAsync("resume_last_work", []);
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("\"id\":8");
+	}
+
+	public static TheoryData<string, string, string> WrongArguments => new()
+	{
+		{ "list_work_entries", """{"from":"yesterday","to":"2026-11-04"}""", "'from' must be a date, yyyy-MM-dd." },
+		{ "get_worked_time", """{"date":"2026-11-04","period":"Month"}""", "'period' must be one of Day, Week." },
+		{ "get_worked_time", """{"date":"2026-11-04"}""", "Missing argument 'period'." },
+		{ "get_suggestions", """{"date":"2026-11-04"}""", "Unknown argument 'date'. This tool takes no arguments." },
+		{ "update_work_entry", """{"id":7,"start":"2026-11-04T09:00:00+01:00"}""", "Unknown argument 'start'. This tool takes id, ticketId, description." },
+		{ "update_work_entry", """{"id":"seven"}""", "'id' must be a whole number." },
+		{ "add_work_entry", """{"start":"9am"}""", "'start' must be a date and time, ISO 8601 with an offset." },
+		{ "add_work_entry", """{"start":"2026-11-04"}""", "'start' must be a date and time, not only a date." },
+		{ "add_work_entry", """{"start":null}""", "Missing argument 'start'." },
+	};
+
+	[Theory]
+	[MemberData(nameof(WrongArguments))]
+	public async Task WrongArgument_IsRefusedWithWhatTheToolTakes(string tool, string arguments, string expected)
+	{
+		await AttachAsync();
+
+		var result = await CallAsync(tool, JsonSerializer.Deserialize<Dictionary<string, object?>>(arguments)!);
+
+		result.IsError.Should().BeTrue();
+		TextOf(result).Should().Be(expected);
+		_host.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public async Task EnumArgument_IsReadRegardlessOfCase()
+	{
+		_host
+			.Setup(h => h.GetWorkedTimeAsync(new DateOnly(2026, 11, 4), RemoteWorkedTimePeriod.Week, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 8), TimeSpan.FromHours(10), TimeSpan.FromHours(40)));
+		await AttachAsync();
+
+		var result = await CallAsync("get_worked_time", new() { ["date"] = "2026-11-04", ["period"] = "week" });
+
+		result.IsError.Should().NotBe(true);
+	}
+
+	[Fact]
+	public async Task Tools_RefuseArgumentsTheirSchemaDoesNotList()
+	{
+		await AttachAsync();
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Should().OnlyContain(t => t.ProtocolTool.InputSchema.GetProperty("additionalProperties").GetBoolean() == false);
+	}
+
+	[Fact]
+	public async Task Results_KeepDiacritics()
+	{
+		_host.Setup(h => h.GetFavorites()).Returns([new RemoteFavorite("Získání dat", "PROJ-1", null, false)]);
+		await AttachAsync();
+
+		var result = await CallAsync("get_favorites", []);
+
+		TextOf(result).Should().Contain("Získání dat");
+	}
+
+	[Fact]
 	public async Task Failure_ComesBackAsAnErrorWithTheReason()
 	{
 		_host
 			.Setup(h => h.StartWorkAsync(null, null, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(PluginResult.Failure("Needs a ticket", PluginErrorCategory.Validation));
+			.ReturnsAsync(PluginResult<RemoteWrittenEntry>.Failure("Needs a ticket", PluginErrorCategory.Validation));
 		await AttachAsync();
 
 		var result = await CallAsync("start_work", []);
@@ -284,34 +569,49 @@ public sealed class McpPluginTests : IAsyncLifetime
 		TextOf(result).Should().Be("Needs a ticket");
 	}
 
-	[Theory]
-	[InlineData(false, false, "There was no work to stop.")]
-	[InlineData(true, false, "Work stopped.")]
-	[InlineData(false, true, "Work stopped.")]
-	public async Task StopWork_SaysWhetherThereWasAny(bool active, bool scheduled, string expected)
+	[Fact]
+	public async Task StopWork_WithNothingToStop_SaysSo()
 	{
-		var now = DateTimeOffset.Now;
-		_host
-			.Setup(h => h.GetStateAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new RemoteControlState(
-				active ? new RemoteWorkItem("PROJ-1", null, now, null) : null,
-				scheduled ? new RemoteScheduledWork(null, "Meeting", now, now.AddHours(1)) : null,
-				null,
-				new RemoteWorkedTime(TimeSpan.Zero, TimeSpan.Zero, false),
-				new RemotePomodoroState(StatusIndicatorState.Idle, TimeSpan.Zero, 0, 4)));
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(null));
 		await AttachAsync();
 
-		TextOf(await CallAsync("stop_work", [])).Should().Be(expected);
+		var result = await CallAsync("stop_work", []);
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Be("There was no work to stop.");
+	}
+
+	[Fact]
+	public async Task StopWork_ReturnsTheEntryWithItsEnd()
+	{
+		var start = new DateTimeOffset(2026, 11, 4, 9, 0, 0, TimeSpan.FromHours(1));
+		_host
+			.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(new RemoteWorkEntry(7, "PROJ-1", null, start, start.AddHours(1))));
+		await AttachAsync();
+
+		var result = await CallAsync("stop_work", []);
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("\"id\":7").And.Contain("\"endTime\":\"2026-11-04T10:00:00+01:00\"");
 	}
 
 	[Fact]
 	public async Task ListWorklogProviders_NamesTheModes()
 	{
-		_host.Setup(h => h.GetWorklogProviders()).Returns([new RemoteWorklogProvider("goran", "Goran", WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated)]);
+		_host.Setup(h => h.GetWorklogProviders()).Returns([new RemoteWorklogProvider("goran", "Goran", WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated, WorklogFields.None)]);
 		await AttachAsync();
 
-		TextOf(await CallAsync("list_worklog_providers", [])).Should().Contain("Timed, Aggregated");
+		TextOf(await CallAsync("list_worklog_providers", [])).Should().Contain("\"supportedModes\":[\"Timed\",\"Aggregated\"]").And.Contain("\"requiredFields\":[]");
+	}
+
+	[Fact]
+	public async Task ListWorklogProviders_NamesTheRequiredFields()
+	{
+		_host.Setup(h => h.GetWorklogProviders()).Returns([new RemoteWorklogProvider("tempo", "Tempo", WorklogSubmissionMode.Timed, WorklogFields.Ticket)]);
+		await AttachAsync();
+
+		TextOf(await CallAsync("list_worklog_providers", [])).Should().Contain("\"supportedModes\":[\"Timed\"]").And.Contain("\"requiredFields\":[\"Ticket\"]");
 	}
 
 	[Fact]

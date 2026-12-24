@@ -11,7 +11,7 @@ namespace WorkTracker.Plugin.StreamDeck;
 /// Serves one client at a time on a named pipe restricted to the current user. The client is expected
 /// to reconnect: it comes and goes with the Stream Deck app, and this server with the GUI.
 /// </summary>
-internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHost host, Func<StreamDeckOptions> options, ILogger logger) : IAsyncDisposable
+internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHost host, Func<TimeSpan> resumeWindow, ILogger logger) : IAsyncDisposable
 {
 	/// <summary>
 	/// Wait before opening the pipe again after a failure, typically a second running instance of the
@@ -168,9 +168,8 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 			{
 				try
 				{
-					var currentOptions = options();
-					var state = await host.GetStateAsync(currentOptions.ResumeWindow, cancellationToken);
-					await WriteAsync(pipe, writeLock, RemoteStateMessage.From(state, currentOptions), cancellationToken);
+					var state = await host.GetStateAsync(resumeWindow(), cancellationToken);
+					await WriteAsync(pipe, writeLock, RemoteStateMessage.From(state), cancellationToken);
 				}
 				catch (Exception ex) when (ex is not (OperationCanceledException or IOException))
 				{
@@ -214,7 +213,7 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 		{
 			if (request.Command == Commands.GetSuggestions)
 			{
-				return new RemoteResponse(request.Id, true, null, await GetSuggestionsAsync(cancellationToken));
+				return new RemoteResponse(request.Id, true, null, RemoteSuggestionsMessage.From(await GetSuggestionsAsync(cancellationToken)));
 			}
 
 			if (request.Command == Commands.GetFavorites)
@@ -249,7 +248,7 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 		}
 
 		var summary = await host.GetWorkedTimeAsync(date, period, cancellationToken);
-		return new RemoteResponse(request.Id, true, null, WorkedTime: RemoteWorkedTimeSummaryMessage.From(summary, period, options()));
+		return new RemoteResponse(request.Id, true, null, WorkedTime: RemoteWorkedTimeSummaryMessage.From(summary));
 	}
 
 	private async Task<RemoteSuggestions> GetSuggestionsAsync(CancellationToken cancellationToken)
@@ -263,11 +262,11 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 	private Task<PluginResult> ExecuteAsync(RemoteRequest request, CancellationToken cancellationToken) => request.Command switch
 	{
 		Commands.ToggleWork => ToggleWorkAsync(cancellationToken),
-		Commands.StartWork => host.StartWorkAsync(request.TicketId, request.Description, cancellationToken),
-		Commands.StopWork => host.StopWorkAsync(cancellationToken),
-		Commands.ResumeWork => host.ResumeLastWorkAsync(options().ResumeWindow, cancellationToken),
+		Commands.StartWork => WithoutValueAsync(host.StartWorkAsync(request.TicketId, request.Description, cancellationToken)),
+		Commands.StopWork => WithoutValueAsync(host.StopWorkAsync(cancellationToken)),
+		Commands.ResumeWork => WithoutValueAsync(host.ResumeLastWorkAsync(resumeWindow(), cancellationToken)),
 		Commands.ShiftStart => host.ShiftActiveWorkStartAsync(TimeSpan.FromMinutes(request.Minutes ?? 0), cancellationToken),
-		Commands.AddWork when request.StartTime is { } startTime => host.AddWorkEntryAsync(request.TicketId, request.Description, startTime, request.EndTime, cancellationToken),
+		Commands.AddWork when request.StartTime is { } startTime => WithoutValueAsync(host.AddWorkEntryAsync(request.TicketId, request.Description, startTime, request.EndTime, cancellationToken)),
 		Commands.AddWork => Task.FromResult(PluginResult.Failure("The start time is missing.", PluginErrorCategory.Validation)),
 		Commands.ShowNewWorkDialog => host.ShowNewWorkEntryDialogAsync(request.TicketId, request.Description, cancellationToken),
 		Commands.StartPomodoro => host.StartPomodoroAsync(cancellationToken),
@@ -277,17 +276,28 @@ internal sealed class RemoteControlPipeServer(string pipeName, IRemoteControlHos
 	};
 
 	/// <summary>
+	/// The client learns of the entry from the state that follows, so only the outcome goes back.
+	/// </summary>
+	private static async Task<PluginResult> WithoutValueAsync<T>(Task<PluginResult<T>> command)
+	{
+		return await command;
+	}
+
+	/// <summary>
 	/// Decided here rather than in the client, whose view of the state can be a moment behind: a press
 	/// must not restart work that was stopped elsewhere a moment ago.
 	/// </summary>
 	private async Task<PluginResult> ToggleWorkAsync(CancellationToken cancellationToken)
 	{
-		var maxAge = options().ResumeWindow;
+		var maxAge = resumeWindow();
 		var state = await host.GetStateAsync(maxAge, cancellationToken);
 
-		return state.ActiveWork != null || state.ScheduledWork != null
-			? await host.StopWorkAsync(cancellationToken)
-			: await host.ResumeLastWorkAsync(maxAge, cancellationToken);
+		if (state.ActiveWork != null || state.ScheduledWork != null)
+		{
+			return await host.StopWorkAsync(cancellationToken);
+		}
+
+		return await host.ResumeLastWorkAsync(maxAge, cancellationToken);
 	}
 
 	private static async Task WriteAsync<T>(Stream pipe, SemaphoreSlim writeLock, T message, CancellationToken cancellationToken)

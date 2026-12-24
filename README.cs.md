@@ -14,7 +14,10 @@
 
 ---
 
-![WorkTracker — hlavní okno](docs/images/main-window.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-window-dark.png">
+  <img alt="WorkTracker — hlavní okno na macOS" src="docs/images/main-window.png">
+</picture>
 
 ## O projektu
 
@@ -34,7 +37,7 @@ Jádro aplikace je rozšiřitelné pomocí pluginů, které jsou načítané z i
 - Detekce a řešení překrývajících se časových intervalů (Unit of Work transakce)
 - Pomodoro timer s OS notifikacemi a volitelnou indikací na Luxafor LED
 - Oblíbené položky jako šablony pro rychlé spuštění
-- System tray ikona s toggle okna klikem a rychlým menu
+- System tray ikona: klik otevře panel s běžící prací, rychlým startem, oblíbenými a nedávnou prací (na Windows u hlavního panelu, na macOS pod ikonou v menu baru), na Linuxu ukáže nebo schová okno; na Windows a Linuxu má pravým tlačítkem rychlé menu
 - Automatická kontrola aktualizací
 - Lokalizace (čeština, angličtina)
 
@@ -137,7 +140,7 @@ Obsah složky:
 ```
 WorkTracker/
 ├── worktracker.db          # SQLite databáze (automaticky migrováno)
-├── settings.json           # Uživatelské nastavení (pluginy, téma, Pomodoro…)
+├── settings.json           # Uživatelské nastavení (pluginy, vzhled, Pomodoro…)
 ├── settings.json.bak       # Předchozí verze nastavení
 ├── plugins/                # Pluginy (jen GUI na macOS v `.app`, jinde vedle spustitelného souboru)
 ├── logs/                   # Serilog (rolling denně, 14 souborů)
@@ -262,6 +265,7 @@ work-tracker/
 │   └── WorkTracker.Plugin.Abstractions/  # Plugin API
 ├── plugins/
 │   ├── WorkTracker.Plugin.Atlassian/         # Tempo + Jira Suggestions
+│   ├── WorkTracker.Plugin.FileDump/          # Worklog upload into a file, for development
 │   ├── WorkTracker.Plugin.Office365Calendar/ # O365 Calendar suggestions
 │   ├── WorkTracker.Plugin.GoranG3/           # Goran G3 worklog upload
 │   ├── WorkTracker.Plugin.Luxafor/           # Luxafor LED status
@@ -292,6 +296,10 @@ work-tracker/
 4. Commit + push, otevři Pull Request proti `master`
 
 Při hlášení bugu uveď verzi aplikace (`WorkTracker.CLI version`), OS, .NET verzi, kroky k reprodukci a přiložené logy z `%LocalAppData%\WorkTracker\logs\`.
+
+## Licence
+
+[MIT](LICENSE)
 
 ## Kontakt
 

@@ -10,15 +10,15 @@ namespace WorkTracker.Plugin.StreamDeck.Tests;
 
 public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 {
-	private static readonly RemoteWorkItem Work = new("PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), null);
+	private static readonly RemoteWorkEntry Work = new(1, "PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), null);
+
+	private static readonly RemoteWorkEntry StartedEntry = new(2, "PROJ-1", "Coding", new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.FromHours(1)), null);
 
 	private static readonly RemotePomodoroState Pomodoro = new(StatusIndicatorState.ShortBreak, TimeSpan.FromSeconds(90), 2, 4);
 
-	private static readonly RemoteWorkedTime WorkedTime = new(TimeSpan.FromHours(2), TimeSpan.FromHours(10), true);
+	private static readonly RemoteWorkedTime WorkedTime = new(TimeSpan.FromHours(2), TimeSpan.FromHours(10), true, TimeSpan.FromHours(7.5), TimeSpan.FromHours(37.5));
 
 	private static readonly TimeSpan MaxAge = TimeSpan.FromDays(3);
-
-	private static readonly StreamDeckOptions Options = new(MaxAge, TimeSpan.FromHours(7.5));
 
 	// Short: on macOS the path of the socket behind the pipe can have at most 104 characters
 	private readonly string _pipeName = $"wt-{Guid.NewGuid():N}"[..11];
@@ -33,7 +33,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 		_timeout.CancelAfter(TimeSpan.FromSeconds(30));
 		SetState(new RemoteControlState(Work, null, null, WorkedTime, Pomodoro));
 
-		_server = new RemoteControlPipeServer(_pipeName, _host.Object, () => Options, NullLogger.Instance);
+		_server = new RemoteControlPipeServer(_pipeName, _host.Object, () => MaxAge, NullLogger.Instance);
 		_server.Start();
 		(_client, _reader) = await ConnectAsync();
 	}
@@ -56,7 +56,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 		var activeWork = state.GetProperty("activeWork");
 		activeWork.GetProperty("ticketId").GetString().Should().Be("PROJ-1");
 		activeWork.GetProperty("description").GetString().Should().Be("Coding");
-		activeWork.GetProperty("startedAt").GetDateTimeOffset().Should().Be(Work.StartedAt);
+		activeWork.GetProperty("startedAt").GetDateTimeOffset().Should().Be(Work.StartTime);
 		state.GetProperty("lastWork").ValueKind.Should().Be(JsonValueKind.Null);
 
 		var workedTime = state.GetProperty("workedTime");
@@ -89,7 +89,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	[Fact]
 	public async Task ToggleWork_WhileTracking_StopsWork()
 	{
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(null));
 
 		var response = await SendAsync("""{"id":7,"command":"toggleWork"}""");
 
@@ -102,9 +102,9 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	[Fact]
 	public async Task ToggleWork_DuringScheduledWork_StopsIt()
 	{
-		var meeting = new RemoteScheduledWork(null, "Standup", Work.StartedAt, Work.StartedAt.AddMinutes(30));
+		var meeting = new RemoteScheduledWork(2, null, "Standup", Work.StartTime, Work.StartTime.AddMinutes(30));
 		SetState(new RemoteControlState(null, meeting, Work, WorkedTime, Pomodoro));
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(null));
 
 		var response = await SendAsync("""{"id":1,"command":"toggleWork"}""");
 
@@ -117,7 +117,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	public async Task ToggleWork_WhileIdle_ResumesLastWork()
 	{
 		SetState(new RemoteControlState(null, null, Work, WorkedTime, Pomodoro));
-		_host.Setup(h => h.ResumeLastWorkAsync(MaxAge, It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.ResumeLastWorkAsync(MaxAge, It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(StartedEntry, [])));
 
 		var response = await SendAsync("""{"id":1,"command":"toggleWork"}""");
 
@@ -131,7 +131,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	{
 		_host
 			.Setup(h => h.GetWorkedTimeAsync(new DateOnly(2026, 11, 4), RemoteWorkedTimePeriod.Week, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 8), TimeSpan.FromHours(20)));
+			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 8), TimeSpan.FromHours(20), TimeSpan.FromHours(37.5)));
 
 		var response = await SendAsync("""{"id":1,"command":"getWorkedTime","date":"2026-11-04","period":"week"}""");
 
@@ -148,7 +148,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	{
 		_host
 			.Setup(h => h.GetWorkedTimeAsync(It.IsAny<DateOnly>(), RemoteWorkedTimePeriod.Day, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 4), new DateOnly(2026, 11, 4), TimeSpan.FromHours(6)));
+			.ReturnsAsync(new RemoteWorkedTimeSummary(new DateOnly(2026, 11, 4), new DateOnly(2026, 11, 4), TimeSpan.FromHours(6), TimeSpan.FromHours(7.5)));
 
 		var response = await SendAsync("""{"id":1,"command":"getWorkedTime","date":"2026-11-04","period":"day"}""");
 
@@ -167,7 +167,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	[Fact]
 	public async Task HostFailure_IsReportedToClient()
 	{
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Failure("Nope."));
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Failure("Nope."));
 
 		var response = await SendAsync("""{"id":1,"command":"stopWork"}""");
 
@@ -201,7 +201,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	[Fact]
 	public async Task StartWork_PassesTicketAndDescriptionToHost()
 	{
-		_host.Setup(h => h.StartWorkAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StartWorkAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(StartedEntry, [])));
 
 		await SendAsync("""{"id":1,"command":"startWork","ticketId":"PROJ-2","description":"Review"}""");
 
@@ -212,7 +212,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	public async Task AddWork_PassesTimesToHost()
 	{
 		var start = new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1));
-		_host.Setup(h => h.AddWorkEntryAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.AddWorkEntryAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset?>(), It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWrittenEntry>.Success(new RemoteWrittenEntry(new RemoteWorkEntry(1, null, "Standup", start, start.AddMinutes(30)), [])));
 
 		var response = await SendAsync("""{"id":1,"command":"addWork","description":"Standup","startTime":"2026-11-04T10:00:00+01:00","endTime":"2026-11-04T10:30:00+01:00"}""");
 
@@ -235,7 +235,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 		var start = new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.FromHours(1));
 		_host.Setup(h => h.GetSuggestionsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new RemoteSuggestions(
 			[new RemoteSuggestion("Standup", null, start, start.AddMinutes(15), "O365 Calendar"), new RemoteSuggestion("Fix login", "PROJ-1", null, null, "Jira")],
-			["GitHub"]));
+			[new RemoteFailedSource("GitHub", "Not signed in.")]));
 
 		var response = await SendAsync("""{"id":3,"command":"getSuggestions"}""");
 
@@ -259,7 +259,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	{
 		var suggestions = new TaskCompletionSource<RemoteSuggestions>();
 		_host.Setup(h => h.GetSuggestionsAsync(It.IsAny<CancellationToken>())).Returns(suggestions.Task);
-		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult.Success());
+		_host.Setup(h => h.StopWorkAsync(It.IsAny<CancellationToken>())).ReturnsAsync(PluginResult<RemoteWorkEntry?>.Success(null));
 		await ReadMessageAsync();
 
 		await _client.WriteAsync("""{"id":1,"command":"getSuggestions"}"""u8.ToArray().Concat("\n"u8.ToArray()).ToArray(), _timeout.Token);
@@ -364,7 +364,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 		await ReadMessageAsync();
 
 		await _server.DisposeAsync();
-		_server = new RemoteControlPipeServer(_pipeName + "-unused", _host.Object, () => Options, NullLogger.Instance);
+		_server = new RemoteControlPipeServer(_pipeName + "-unused", _host.Object, () => MaxAge, NullLogger.Instance);
 
 		var line = await _reader.ReadLineAsync(_timeout.Token);
 		line.Should().BeNull();

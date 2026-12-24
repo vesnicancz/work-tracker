@@ -1,10 +1,16 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using FluentAssertions;
 using Moq;
 using WorkTracker.Avalonia.Controls;
+using Avalonia.Threading;
 using WorkTracker.Avalonia.Tests.ViewModels;
+using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Tests.Common.Builders;
 using WorkTracker.Avalonia.Models;
@@ -23,29 +29,24 @@ public class WindowSmokeTests
 		window.Close();
 	});
 
-	[Theory]
-	[InlineData(PomodoroPhase.Work, "PomodoroWorkCardBackground", "PomodoroWorkCardBorder", "PomodoroWorkForeground")]
-	[InlineData(PomodoroPhase.ShortBreak, "PomodoroBreakCardBackground", "PomodoroBreakCardBorder", "PomodoroBreakForeground")]
-	[InlineData(PomodoroPhase.LongBreak, "PomodoroLongBreakCardBackground", "PomodoroLongBreakCardBorder", "PomodoroLongBreakForeground")]
-	[InlineData(PomodoroPhase.Idle, "CardBackground", "CardBorder", "TextBright")]
-	public Task PomodoroCard_ShowsTheColorsOfThePhase(PomodoroPhase phase, string background, string border, string foreground) => UiThread.Dispatch(() =>
+	/// <summary>
+	/// The tint behind the sidebar is as wide as the design says. A sidebar grown with a text in it
+	/// would show strips without the tint on both sides.
+	/// </summary>
+	[Fact]
+	public Task MainWindow_LongTextInTheSidebar_KeepsItsWidth() => UiThread.Dispatch(() =>
 	{
-		ThemeManager.SwitchTheme("Dark");
 		var harness = new MainViewModelHarness();
 		var window = new MainWindow();
 		using var viewModel = harness.CreateViewModel();
-		window.Initialize(viewModel, new Mock<ITrayIconService>().Object, harness.Settings.Object);
+		window.Initialize(viewModel, Mock.Of<ITrayIconService>(), harness.Settings.Object);
+		viewModel.WorkInput = "PROJ-123 " + new string('x', 150);
 		window.Show();
 
 		try
 		{
-			viewModel.Pomodoro.UpdatePhase(phase);
-
-			var card = window.FindControl<Border>("PomodoroCard")!;
-			card.Background.Should().BeSameAs(FindBrush(window, background));
-			card.BorderBrush.Should().BeSameAs(FindBrush(window, border));
-			window.FindControl<TextBlock>("PomodoroTimeText")!.Foreground.Should().BeSameAs(FindBrush(window, foreground));
-			window.FindControl<Icon>("PomodoroIcon")!.Foreground.Should().BeSameAs(FindBrush(window, foreground));
+			Assert.True(window.TryFindResource("SidebarWidth", out var width));
+			Assert.Equal(((GridLength)width!).Value, window.FindControl<Border>("ContentLayer")!.Bounds.X);
 		}
 		finally
 		{
@@ -53,9 +54,150 @@ public class WindowSmokeTests
 		}
 	});
 
+	/// <summary>
+	/// The ring of a focused field reaches 3 beyond it, and the scrolling part of the sidebar clips
+	/// to its bounds.
+	/// </summary>
 	[Fact]
-	public Task PomodoroCard_ThemeSwitch_FollowsTheNewTheme() => UiThread.Dispatch(() =>
+	public Task MainWindow_NewWorkField_HasRoomForItsFocusRing() => UiThread.Dispatch(() =>
 	{
+		var harness = new MainViewModelHarness();
+		var window = new MainWindow();
+		using var viewModel = harness.CreateViewModel();
+		window.Initialize(viewModel, Mock.Of<ITrayIconService>(), harness.Settings.Object);
+		window.Show();
+
+		try
+		{
+			var field = window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Classes.Contains("workInput"));
+			var scroller = field.FindAncestorOfType<ScrollViewer>()!;
+			var left = field.TranslatePoint(default, scroller)!.Value.X;
+
+			Assert.True(left >= 3, $"Only {left} on the left");
+			var right = scroller.Bounds.Width - left - field.Bounds.Width;
+			Assert.True(right >= 3, $"Only {right} on the right");
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	/// <summary>
+	/// The window has a fixed size; on a small screen at a large scaling it would reach under the
+	/// taskbar, so once open it is capped at the working area of its screen.
+	/// </summary>
+	[Fact]
+	public Task MainWindow_OnceOpen_IsCappedAtTheWorkingAreaOfItsScreen() => UiThread.Dispatch(() =>
+	{
+		var window = new MainWindow();
+
+		window.Show();
+		try
+		{
+			var screen = window.Screens.ScreenFromWindow(window)!;
+			window.MaxHeight.Should().BeLessThanOrEqualTo(screen.WorkingArea.Height / screen.Scaling);
+			window.MaxWidth.Should().BeLessThanOrEqualTo(screen.WorkingArea.Width / screen.Scaling);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	/// <summary>
+	/// The menu of the notification area is the content of a frameless window of its own and draws
+	/// its shadow into its margin; a context menu, the one of a text field, is not and keeps the
+	/// Fluent look.
+	/// </summary>
+	[Fact]
+	public Task TrayMenuStyle_TakesOnlyAMenuThatIsTheContentOfItsWindow() => UiThread.Dispatch(() =>
+	{
+		Assert.SkipWhen(PlatformDesign.Current == DesignPlatform.MacOS, "macOS draws the menu natively");
+		var trayMenu = new MenuFlyoutPresenter();
+		var otherMenu = new MenuFlyoutPresenter();
+		var trayWindow = new Window { Content = trayMenu };
+		var otherWindow = new Window { Content = new Panel { Children = { otherMenu } } };
+
+		trayWindow.Show();
+		otherWindow.Show();
+		try
+		{
+			trayMenu.CornerRadius.Should().Be(new global::Avalonia.CornerRadius(8));
+			trayMenu.Margin.Should().Be(new global::Avalonia.Thickness(8));
+			otherMenu.Margin.Should().Be(default(global::Avalonia.Thickness));
+		}
+		finally
+		{
+			trayWindow.Close();
+			otherWindow.Close();
+		}
+	});
+
+	/// <summary>
+	/// Runs <paramref name="body"/> once per theme variant and puts the application back on the
+	/// variant it had, so one test cannot leak its variant into the next.
+	/// </summary>
+	private static void InEveryVariant(Action<ThemeVariant> body)
+	{
+		var app = global::Avalonia.Application.Current!;
+		var original = app.RequestedThemeVariant;
+		try
+		{
+			foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+			{
+				app.RequestedThemeVariant = variant;
+				body(variant);
+			}
+		}
+		finally
+		{
+			app.RequestedThemeVariant = original;
+		}
+	}
+
+	[Theory]
+	[InlineData(PomodoroPhase.Work, "PomodoroWorkForeground", "PomodoroWorkFill")]
+	[InlineData(PomodoroPhase.ShortBreak, "PomodoroBreakForeground", "SuccessFill")]
+	[InlineData(PomodoroPhase.LongBreak, "PomodoroLongBreakForeground", "Accent")]
+	[InlineData(PomodoroPhase.Idle, "TextPrimary", null)]
+	public Task PomodoroCard_ShowsThePhaseAndTheRingInTheColorOfThePhase(PomodoroPhase phase, string foreground, string? ring) => UiThread.Dispatch(() =>
+	{
+		InEveryVariant(variant =>
+		{
+			var harness = new MainViewModelHarness();
+			var window = new MainWindow();
+			using var viewModel = harness.CreateViewModel();
+			window.Initialize(viewModel, new Mock<ITrayIconService>().Object, harness.Settings.Object);
+			window.Show();
+
+			try
+			{
+				viewModel.Pomodoro.UpdatePhase(phase);
+
+				window.FindControl<TextBlock>("PomodoroPhaseText")!.Foreground.Should().BeSameAs(FindBrush(window, foreground), $"in the {variant} variant");
+				var stroke = window.FindControl<ProgressRing>("PomodoroRing")!.Stroke;
+				if (ring == null)
+				{
+					stroke.Should().BeNull($"in the {variant} variant");
+				}
+				else
+				{
+					stroke.Should().BeSameAs(FindBrush(window, ring), $"in the {variant} variant");
+				}
+			}
+			finally
+			{
+				window.Close();
+			}
+		});
+	});
+
+	[Fact]
+	public Task PomodoroCard_VariantSwitch_FollowsTheNewVariant() => UiThread.Dispatch(() =>
+	{
+		var app = global::Avalonia.Application.Current!;
+		var original = app.RequestedThemeVariant;
 		var harness = new MainViewModelHarness();
 		var window = new MainWindow();
 		using var viewModel = harness.CreateViewModel();
@@ -65,14 +207,74 @@ public class WindowSmokeTests
 		try
 		{
 			viewModel.Pomodoro.UpdatePhase(PomodoroPhase.Work);
-			ThemeManager.SwitchTheme("Abyss");
-			var abyss = window.FindControl<Border>("PomodoroCard")!.Background;
+			app.RequestedThemeVariant = ThemeVariant.Light;
+			var phaseText = window.FindControl<TextBlock>("PomodoroPhaseText")!;
+			var light = phaseText.Foreground;
 
-			ThemeManager.SwitchTheme("Dark");
+			app.RequestedThemeVariant = ThemeVariant.Dark;
 
-			var card = window.FindControl<Border>("PomodoroCard")!;
-			card.Background.Should().NotBeSameAs(abyss);
-			card.Background.Should().BeSameAs(FindBrush(window, "PomodoroWorkCardBackground"));
+			phaseText.Foreground.Should().NotBeSameAs(light);
+			phaseText.Foreground.Should().BeSameAs(FindBrush(window, "PomodoroWorkForeground"));
+		}
+		finally
+		{
+			window.Close();
+			app.RequestedThemeVariant = original;
+		}
+	});
+
+	private static MainWindow ShowWithEntries(params WorkTracker.Domain.Entities.WorkEntry[] entries)
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.AddRange(entries);
+		var window = new MainWindow();
+		window.Initialize(harness.CreateViewModel(), new Mock<ITrayIconService>().Object, harness.Settings.Object);
+		window.Show();
+		return window;
+	}
+
+	private static T Single<T>(MainWindow window, string className) where T : Control =>
+		window.GetVisualDescendants().OfType<T>().Single(control => control.Classes.Contains(className));
+
+	[Fact]
+	public Task DayOverview_TargetReached_ShowsTheBadgeAndTheOvertimeInTheirColors() => UiThread.Dispatch(() =>
+	{
+		InEveryVariant(variant =>
+		{
+			var day = MainViewModelHarness.LocalNow.Date;
+			var window = ShowWithEntries(new WorkEntryBuilder().WithId(1).WithTimes(day.AddHours(3), day.AddHours(11).AddMinutes(30)).Build());
+
+			try
+			{
+				var badge = Single<Border>(window, "goalBadge");
+				badge.IsEffectivelyVisible.Should().BeTrue();
+				badge.Background.Should().BeSameAs(FindBrush(window, "AccentTint"), $"in the {variant} variant");
+				var overtime = Single<TextBlock>(window, "overtime");
+				overtime.IsEffectivelyVisible.Should().BeTrue();
+				overtime.Foreground.Should().BeSameAs(FindBrush(window, "OvertimeText"), $"in the {variant} variant");
+				Single<ProgressBar>(window, "dailyGoal").IsVisible.Should().BeFalse();
+				window.FindControl<DayTimeline>("Timeline")!.GoalLabel.Should().NotBeNullOrEmpty();
+			}
+			finally
+			{
+				window.Close();
+			}
+		});
+	});
+
+	[Fact]
+	public Task DayOverview_TargetNotReached_ShowsTheProgress() => UiThread.Dispatch(() =>
+	{
+		var day = MainViewModelHarness.LocalNow.Date;
+		var window = ShowWithEntries(new WorkEntryBuilder().WithId(1).WithTimes(day.AddHours(8), day.AddHours(11)).Build());
+
+		try
+		{
+			var progress = Single<ProgressBar>(window, "dailyGoal");
+			progress.IsEffectivelyVisible.Should().BeTrue();
+			progress.Value.Should().BeApproximately(3.0 / 8, 1e-9);
+			Single<Border>(window, "goalBadge").IsVisible.Should().BeFalse();
+			window.FindControl<DayTimeline>("Timeline")!.GoalLabel.Should().BeNull("nothing runs, so there is no moment to mark");
 		}
 		finally
 		{
@@ -95,7 +297,7 @@ public class WindowSmokeTests
 	public Task MainWindow_Initialize_SucceedsOnAWindowThatWasNeverShown() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
-		harness.Settings.SetupGet(s => s.Settings).Returns(new ApplicationSettings { StartMinimized = true });
+		harness.AppSettings.StartMinimized = true;
 		var tray = new Mock<ITrayIconService>();
 
 		var window = new MainWindow();
@@ -103,13 +305,22 @@ public class WindowSmokeTests
 
 		window.Initialize(viewModel, tray.Object, harness.Settings.Object);
 
-		window.IsVisible.Should().BeFalse();
-		window.FindControl<StackPanel>("LoadingPanel")!.IsVisible.Should().BeFalse();
-		window.FindControl<Grid>("MainContent")!.IsVisible.Should().BeTrue();
-		window.FindControl<StackPanel>("NotificationHost").Should().NotBeNull();
-		window.DataContext.Should().BeSameAs(viewModel);
-		tray.Verify(t => t.Initialize(), Times.Once);
-		tray.Verify(t => t.Show(), Times.Once);
+		try
+		{
+			window.IsVisible.Should().BeFalse();
+			window.FindControl<Grid>("StartupSidebar")!.IsVisible.Should().BeFalse();
+			window.FindControl<Border>("StartupContent")!.IsVisible.Should().BeFalse();
+			window.FindControl<Grid>("Sidebar")!.IsVisible.Should().BeTrue();
+			window.FindControl<Border>("ContentLayer")!.IsVisible.Should().BeTrue();
+			window.FindControl<StackPanel>("NotificationHost").Should().NotBeNull();
+			window.DataContext.Should().BeSameAs(viewModel);
+			tray.Verify(t => t.Initialize(), Times.Once);
+			tray.Verify(t => t.Show(), Times.Once);
+		}
+		finally
+		{
+			window.Close();
+		}
 	});
 
 	/// <summary>
@@ -120,7 +331,7 @@ public class WindowSmokeTests
 	public Task MainWindow_FirstShowAfterInitialize_ResumesTimer() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
-		harness.Settings.SetupGet(s => s.Settings).Returns(new ApplicationSettings { StartMinimized = true });
+		harness.AppSettings.StartMinimized = true;
 		harness.WorklogState.SetupGet(w => w.IsWorking).Returns(true);
 		harness.WorklogState.SetupGet(w => w.CurrentWork)
 			.Returns(new WorkEntryBuilder().WithId(1).WithStartTime(MainViewModelHarness.LocalNow.AddHours(-1)).Build());
@@ -129,13 +340,13 @@ public class WindowSmokeTests
 		using var viewModel = harness.CreateViewModel();
 		window.Initialize(viewModel, new Mock<ITrayIconService>().Object, harness.Settings.Object);
 
-		viewModel.ElapsedTime.Should().Be("00:00:00", "starting minimized pauses the timer");
+		viewModel.ElapsedTime.Should().Be("0:00:00", "starting minimized pauses the timer");
 
 		window.Show();
 
 		try
 		{
-			viewModel.ElapsedTime.Should().Be("01:00:00");
+			viewModel.ElapsedTime.Should().Be("1:00:00");
 		}
 		finally
 		{
@@ -147,8 +358,7 @@ public class WindowSmokeTests
 	public Task MainWindow_ClosingWithMinimizeToTray_CancelsTheCloseAndHides() => UiThread.Dispatch(() =>
 	{
 		var harness = new MainViewModelHarness();
-		harness.Settings.SetupGet(s => s.Settings)
-			.Returns(new ApplicationSettings { CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray });
+		harness.AppSettings.CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
 		var tray = new Mock<ITrayIconService>();
 
 		var window = new MainWindow();
@@ -164,7 +374,9 @@ public class WindowSmokeTests
 		// The window was hidden, not closed — it can be shown again.
 		window.Show();
 		window.IsVisible.Should().BeTrue();
-		window.Hide();
+
+		harness.AppSettings.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
+		window.Close();
 	});
 
 	/// <summary>
@@ -184,7 +396,7 @@ public class WindowSmokeTests
 		using var viewModel = harness.CreateViewModel();
 		window.Initialize(viewModel, tray.Object, harness.Settings.Object);
 		window.Show();
-		viewModel.ElapsedTime.Should().Be("01:00:00");
+		viewModel.ElapsedTime.Should().Be("1:00:00");
 
 		window.HideToTray();
 
@@ -194,8 +406,59 @@ public class WindowSmokeTests
 
 		// Showing it again resumes the display timer.
 		window.Show();
-		viewModel.ElapsedTime.Should().Be("01:00:00");
-		window.Hide();
+		viewModel.ElapsedTime.Should().Be("1:00:00");
+		window.Close();
+	});
+
+	/// <summary>
+	/// A window hidden with its owner is gone for good, its ShowDialog ends without Closing or Closed.
+	/// So a click on the tray icon and a close that goes to the tray bring the modal window forward.
+	/// </summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public Task MainWindow_GoingToTheTrayUnderAModalWindow_BringsThatWindowForward(bool byClosing) => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.AppSettings.CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
+		var window = new MainWindow();
+		using var viewModel = harness.CreateViewModel();
+		window.Initialize(viewModel, Mock.Of<ITrayIconService>(), harness.Settings.Object);
+		window.Show();
+		var modal = new Window();
+		var shown = modal.ShowDialog(window);
+		Dispatcher.UIThread.RunJobs();
+		var activated = 0;
+		modal.Activated += (_, _) => activated++;
+
+		try
+		{
+			if (byClosing)
+			{
+				window.Close();
+			}
+			else
+			{
+				window.HideToTray();
+			}
+
+			Dispatcher.UIThread.RunJobs();
+
+			Assert.True(window.IsVisible);
+			Assert.True(modal.IsVisible);
+			Assert.False(shown.IsCompleted);
+			Assert.Equal(1, activated);
+
+			// Once it is closed, the window goes to the tray as always
+			modal.Close();
+			window.HideToTray();
+			Assert.False(window.IsVisible);
+		}
+		finally
+		{
+			harness.AppSettings.CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
+			window.Close();
+		}
 	});
 
 	[Theory]
@@ -213,108 +476,67 @@ public class WindowSmokeTests
 	}
 
 	[Fact]
-	public Task MessageBoxWindow_CanBeConstructedAndShown() => UiThread.Dispatch(() =>
+	public Task AlertWindow_CanBeConstructedAndShown() => UiThread.Dispatch(() =>
 	{
-		var window = new MessageBoxWindow("Title", "Message");
+		var window = new AlertWindow(new AlertViewModel(new Alert("Title", "Message", AlertKind.Error, "OK", Details: "Details")));
 
 		window.Show();
 		window.Close();
 	});
 
 	[Theory]
-	[InlineData(MessageBoxButtons.Ok, "OkPanel")]
-	[InlineData(MessageBoxButtons.YesNo, "YesNoPanel")]
-	[InlineData(MessageBoxButtons.RetryClose, "RetryPanel")]
-	public Task MessageBoxWindow_ShowsOnlyThePanelForTheRequestedButtons(MessageBoxButtons buttons, string expectedPanel)
+	[InlineData(AlertKind.Error, null, Key.Enter, true)]
+	[InlineData(AlertKind.Error, null, Key.Escape, false)]
+	[InlineData(AlertKind.Warning, "Quit", Key.Enter, true)]
+	[InlineData(AlertKind.Warning, "Quit", Key.Escape, false)]
+	[InlineData(AlertKind.Destructive, "Cancel", Key.Enter, false)]
+	[InlineData(AlertKind.Destructive, "Cancel", Key.Escape, false)]
+	public Task AlertWindow_EnterAndEscape_AnswerIt(AlertKind kind, string? cancel, Key key, bool expected)
 		=> UiThread.Dispatch(() =>
 		{
-			var window = new MessageBoxWindow("Title", "Message", buttons);
+			var viewModel = new AlertViewModel(new Alert("Title", "Message", kind, "OK", cancel));
+			var window = new AlertWindow(viewModel);
+			var closed = false;
+			window.Closed += (_, _) => closed = true;
 			window.Show();
+			Dispatcher.UIThread.RunJobs();
 
-			try
-			{
-				foreach (var panelName in new[] { "OkPanel", "YesNoPanel", "RetryPanel" })
-				{
-					var panel = window.FindControl<StackPanel>(panelName);
-					panel.Should().NotBeNull();
-					panel!.IsVisible.Should().Be(panelName == expectedPanel, $"'{panelName}' visibility for {buttons}");
-				}
-			}
-			finally
-			{
-				window.Close();
-			}
+			window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null);
+
+			closed.Should().BeTrue();
+			viewModel.DialogResult.Should().Be(expected);
 		});
 
-	[Fact]
-	public Task MessageBoxWindow_RetryButton_ReportsAffirmativeResult() => UiThread.Dispatch(() =>
+	[Theory]
+	[InlineData(Key.Back, KeyModifiers.None, DesignPlatform.MacOS, true)]
+	[InlineData(Key.Back, KeyModifiers.Meta, DesignPlatform.MacOS, true)]
+	[InlineData(Key.Back, KeyModifiers.Shift, DesignPlatform.MacOS, false)]
+	[InlineData(Key.Back, KeyModifiers.None, DesignPlatform.Windows, false)]
+	[InlineData(Key.Back, KeyModifiers.None, DesignPlatform.Linux, false)]
+	[InlineData(Key.A, KeyModifiers.None, DesignPlatform.MacOS, false)]
+	public void BackspaceDeletesARow_OnlyOnMacOS(Key key, KeyModifiers modifiers, DesignPlatform platform, bool expected)
 	{
-		var window = new MessageBoxWindow("Title", "Message", MessageBoxButtons.RetryClose);
-		window.Show();
-
-		var retryButton = window.FindControl<Button>("RetryButton");
-		retryButton.Should().NotBeNull();
-		retryButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-		window.Result.Should().BeTrue();
-	});
+		MainWindow.IsMacDeleteKey(key, modifiers, platform).Should().Be(expected);
+	}
 
 	[Fact]
-	public Task MessageBoxWindow_CloseApplicationButton_ReportsNegativeResult() => UiThread.Dispatch(() =>
+	public Task Dialogs_OpenInEveryVariant() => UiThread.Dispatch(() =>
 	{
-		var window = new MessageBoxWindow("Title", "Message", MessageBoxButtons.RetryClose);
-		window.Show();
-
-		var closeAppButton = window.FindControl<Button>("CloseAppButton");
-		closeAppButton.Should().NotBeNull();
-		closeAppButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-		window.Result.Should().BeFalse();
-	});
-
-	/// <summary>
-	/// The suggestions window has no footer, so its title bar holds the only Close and Refresh buttons
-	/// and the only drag handle. A theme that hides dialog title bars must not take those away.
-	/// </summary>
-	[Fact]
-	public Task SuggestionsWindow_TitleBarIsVisibleInEveryTheme() => UiThread.Dispatch(() =>
-	{
-		try
+		InEveryVariant(variant =>
 		{
-			foreach (var themeName in ThemeCatalog.AllThemes)
+			foreach (var window in new Window[] { new AlertWindow(new AlertViewModel(new Alert("Title", "Message", AlertKind.Error, "OK", Details: "Details"))) })
 			{
-				ThemeManager.SwitchTheme(themeName);
-
-				var window = new SuggestionsWindow();
 				window.Show();
-
 				try
 				{
-					window.FindControl<Border>("DialogTitleBar")!.IsEffectivelyVisible
-						.Should().BeTrue($"theme '{themeName}' must leave the window closable");
+					window.IsVisible.Should().BeTrue($"{window.GetType().Name} in the {variant} variant");
+					window.ActualThemeVariant.Should().Be(variant);
 				}
 				finally
 				{
 					window.Close();
 				}
 			}
-		}
-		finally
-		{
-			ThemeManager.SwitchTheme(ApplicationSettings.DefaultTheme);
-		}
-	});
-
-	[Fact]
-	public Task SwitchTheme_AllCatalogThemes_LoadAndSetMatchingVariant() => UiThread.Dispatch(() =>
-	{
-		foreach (var themeName in ThemeCatalog.AllThemes)
-		{
-			ThemeManager.SwitchTheme(themeName);
-
-			var app = global::Avalonia.Application.Current!;
-			var expected = ThemeCatalog.IsLight(themeName) ? ThemeVariant.Light : ThemeVariant.Dark;
-			app.RequestedThemeVariant.Should().Be(expected, $"theme '{themeName}' should apply its variant");
-		}
+		});
 	});
 }

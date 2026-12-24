@@ -70,10 +70,10 @@
     <value>Nastavení</value>
   </data>
   <data name="Save" xml:space="preserve">
-    <value>ULOŽIT</value>
+    <value>Uložit</value>
   </data>
   <data name="Cancel" xml:space="preserve">
-    <value>ZRUŠIT</value>
+    <value>Zrušit</value>
   </data>
   <data name="Edit" xml:space="preserve">
     <value>Upravit</value>
@@ -93,19 +93,22 @@
   <data name="NextDay" xml:space="preserve">
     <value>Následující den</value>
   </data>
+  <data name="PreviousWeek" xml:space="preserve">
+    <value>Předchozí týden</value>
+  </data>
+  <data name="NextWeek" xml:space="preserve">
+    <value>Následující týden</value>
+  </data>
   <data name="GoToToday" xml:space="preserve">
     <value>Přejít na dnešek</value>
   </data>
 
   <!-- Hlavní okno -->
   <data name="WorkTracker" xml:space="preserve">
-    <value>Work Tracker</value>
+    <value>WorkTracker</value>
   </data>
   <data name="ScheduledWorkUntil" xml:space="preserve">
     <value>do {0}</value>
-  </data>
-  <data name="ActiveWork" xml:space="preserve">
-    <value>Aktivní práce</value>
   </data>
   <data name="Ticket" xml:space="preserve">
     <value>Ticket</value>
@@ -114,25 +117,16 @@
     <value>Popis</value>
   </data>
   <data name="StopWork" xml:space="preserve">
-    <value>ZASTAVIT PRÁCI</value>
+    <value>Zastavit práci</value>
   </data>
   <data name="StartWork" xml:space="preserve">
-    <value>Zahájit práci</value>
+    <value>Spustit práci</value>
   </data>
   <data name="WorkInputHint" xml:space="preserve">
-    <value>PROJ-123 Práce na funkci</value>
-  </data>
-  <data name="Detected" xml:space="preserve">
-    <value>Detekováno: </value>
-  </data>
-  <data name="StartWorkButton" xml:space="preserve">
-    <value>ZAHÁJIT PRÁCI</value>
-  </data>
-  <data name="QuickActions" xml:space="preserve">
-    <value>Rychlé akce</value>
+    <value>PROJ-123 Na čem pracuješ?</value>
   </data>
   <data name="SubmitWorklogs" xml:space="preserve">
-    <value>Odeslat záznamy práce</value>
+    <value>Odeslat worklogy</value>
   </data>
   <data name="WorkEntries" xml:space="preserve">
     <value>Záznamy práce</value>
@@ -141,7 +135,7 @@
     <value>Přidat nový záznam</value>
   </data>
   <data name="SelectDate" xml:space="preserve">
-    <value>Vyberte datum</value>
+    <value>Vyber datum</value>
   </data>
   <data name="Start" xml:space="preserve">
     <value>Začátek</value>
@@ -151,18 +145,6 @@
   </data>
   <data name="Duration" xml:space="preserve">
     <value>Trvání</value>
-  </data>
-  <data name="Status" xml:space="preserve">
-    <value>Stav</value>
-  </data>
-  <data name="Actions" xml:space="preserve">
-    <value>Akce</value>
-  </data>
-  <data name="Done" xml:space="preserve">
-    <value>Hotovo</value>
-  </data>
-  <data name="Active" xml:space="preserve">
-    <value>Aktivní</value>
   </data>
   <data name="NoTicket" xml:space="preserve">
     <value>Bez ticketu</value>
@@ -175,23 +157,11 @@
   <data name="General" xml:space="preserve">
     <value>Obecné</value>
   </data>
-  <data name="WindowBehavior" xml:space="preserve">
-    <value>Chování okna</value>
-  </data>
-  <data name="WhenClosingMainWindow" xml:space="preserve">
-    <value>Při zavření hlavního okna:</value>
-  </data>
   <data name="MinimizeToTray" xml:space="preserve">
-    <value>Minimalizovat do systémové lišty</value>
-  </data>
-  <data name="MinimizeToTrayDesc" xml:space="preserve">
-    <value>Aplikace bude pokračovat v běhu na pozadí</value>
+    <value>Schovat do oznamovací oblasti</value>
   </data>
   <data name="ExitApplication" xml:space="preserve">
     <value>Ukončit aplikaci</value>
-  </data>
-  <data name="ExitApplicationDesc" xml:space="preserve">
-    <value>Aplikace bude zcela ukončena</value>
   </data>
   <data name="Startup" xml:space="preserve">
     <value>Spouštění</value>
@@ -200,30 +170,24 @@
     <value>Spustit po přihlášení</value>
   </data>
   <data name="StartWithWindowsDesc" xml:space="preserve">
-    <value>Automaticky spustit WorkTracker po přihlášení do systému</value>
+    <value>WorkTracker se spustí se systémem</value>
   </data>
   <data name="StartMinimized" xml:space="preserve">
-    <value>Spustit minimalizovanou</value>
+    <value>Spustit minimalizovaný</value>
   </data>
   <data name="StartMinimizedDesc" xml:space="preserve">
-    <value>Aplikace se spustí minimalizovaná v systémové liště</value>
+    <value>Jen ikona v oznamovací oblasti, bez okna</value>
   </data>
 
   <!-- Aktualizace -->
-  <data name="Updates" xml:space="preserve">
-    <value>Aktualizace</value>
-  </data>
-  <data name="CheckForUpdates" xml:space="preserve">
-    <value>Kontrolovat aktualizace</value>
-  </data>
   <data name="CheckForUpdatesDesc" xml:space="preserve">
-    <value>Při spuštění automaticky zkontrolovat novou verzi na GitHubu</value>
+    <value>Při spuštění se podívá na novou verzi na GitHubu</value>
   </data>
   <data name="UpdateAvailableTitle" xml:space="preserve">
     <value>Dostupná aktualizace</value>
   </data>
   <data name="UpdateAvailableMessage" xml:space="preserve">
-    <value>Je dostupná nová verze {0} (aktuální: {1}). Klikněte pro stažení.</value>
+    <value>Je dostupná nová verze {0} (aktuální: {1}). Kliknutím ji stáhneš.</value>
   </data>
 
   <!-- Dialog úpravy záznamu práce -->
@@ -232,15 +196,6 @@
   </data>
   <data name="EditWorkEntry" xml:space="preserve">
     <value>Upravit záznam práce</value>
-  </data>
-  <data name="TicketIdOptional" xml:space="preserve">
-    <value>ID ticketu (volitelné)</value>
-  </data>
-  <data name="DescriptionOptional" xml:space="preserve">
-    <value>Popis (volitelné)</value>
-  </data>
-  <data name="StartTime" xml:space="preserve">
-    <value>Čas zahájení</value>
   </data>
   <data name="Date" xml:space="preserve">
     <value>Datum</value>
@@ -251,25 +206,13 @@
   <data name="SetEndTime" xml:space="preserve">
     <value>Nastavit čas ukončení</value>
   </data>
-  <data name="EndTime" xml:space="preserve">
-    <value>Čas ukončení</value>
-  </data>
 
   <!-- Dialog odeslání záznamů -->
-  <data name="SubmitDailyWorklogs" xml:space="preserve">
-    <value>Odeslat denní záznamy</value>
-  </data>
-  <data name="SubmitWeeklyWorklogs" xml:space="preserve">
-    <value>Odeslat týdenní záznamy</value>
-  </data>
   <data name="SubmitEntireWeek" xml:space="preserve">
-    <value>Odeslat celý týden</value>
+    <value>Celý týden</value>
   </data>
   <data name="SubmitTo" xml:space="preserve">
     <value>Odeslat do</value>
-  </data>
-  <data name="SubmissionMode" xml:space="preserve">
-    <value>Mód</value>
   </data>
   <data name="SubmissionModeTimed" xml:space="preserve">
     <value>Časový</value>
@@ -278,37 +221,31 @@
     <value>Agregovaný</value>
   </data>
   <data name="LoadingPreview" xml:space="preserve">
-    <value>Načítání náhledu...</value>
-  </data>
-  <data name="TotalTime" xml:space="preserve">
-    <value>Celkový čas:</value>
+    <value>Načítání náhledu…</value>
   </data>
   <data name="Reset" xml:space="preserve">
-    <value>OBNOVIT</value>
+    <value>Obnovit</value>
   </data>
   <data name="RestoreOriginalValues" xml:space="preserve">
     <value>Obnovit původní hodnoty</value>
   </data>
-  <data name="Submit" xml:space="preserve">
-    <value>ODESLAT</value>
-  </data>
   <data name="Submitting" xml:space="preserve">
-    <value>Odesílání...</value>
+    <value>Odesílání…</value>
   </data>
   <data name="RetryFailed" xml:space="preserve">
-    <value>ODESLAT JEN NEÚSPĚŠNÉ</value>
+    <value>Odeslat jen neúspěšné</value>
   </data>
   <data name="RetryFailedToolTip" xml:space="preserve">
-    <value>Odešle jen červeně označené záznamy, které jsou pořád zaškrtnuté. Ostatní se znovu neodešlou.</value>
+    <value>Odešle jen záznamy s výstražnou ikonou, které jsou pořád zaškrtnuté. Ostatní se znovu neodešlou.</value>
   </data>
   <data name="ResubmitAll" xml:space="preserve">
-    <value>ODESLAT VŠE ZNOVU</value>
+    <value>Odeslat vše znovu</value>
   </data>
   <data name="ResubmitAllToolTip" xml:space="preserve">
     <value>Odešle znovu všechny zaškrtnuté záznamy, včetně těch, které už se odeslaly. V cílovém systému tak mohou vzniknout duplicity.</value>
   </data>
   <data name="RetryingFailed" xml:space="preserve">
-    <value>Odesílání neúspěšných záznamů...</value>
+    <value>Odesílání neúspěšných záznamů…</value>
   </data>
 
   <!-- Zprávy a validace -->
@@ -316,55 +253,70 @@
     <value>Je vyžadováno ID ticketu nebo popis</value>
   </data>
   <data name="EndTimeMustBeAfterStartTime" xml:space="preserve">
-    <value>Čas ukončení nesmí být před časem zahájení</value>
-  </data>
-  <data name="WorkTrackingStarted" xml:space="preserve">
-    <value>Sledování práce zahájeno</value>
-  </data>
-  <data name="WorkTrackingStopped" xml:space="preserve">
-    <value>Sledování práce zastaveno</value>
-  </data>
-  <data name="WorkEntryCreated" xml:space="preserve">
-    <value>Záznam práce vytvořen</value>
-  </data>
-  <data name="WorkEntryUpdated" xml:space="preserve">
-    <value>Záznam práce aktualizován</value>
-  </data>
-  <data name="WorkEntryDeleted" xml:space="preserve">
-    <value>Záznam práce smazán</value>
-  </data>
-  <data name="WorkRestartedSuccessfully" xml:space="preserve">
-    <value>Práce úspěšně restartována</value>
+    <value>Konec nesmí být před začátkem</value>
   </data>
   <data name="PluginInitializationFailed" xml:space="preserve">
     <value>Plugin se nepodařilo spustit: {0}. Podrobnosti jsou v logu.</value>
   </data>
+  <data name="PluginsOutdated" xml:space="preserve">
+    <value>Aktualizuj pluginy: {0}. Jsou pro starší verzi aplikace.</value>
+  </data>
+  <data name="PluginsNeedNewerApplication" xml:space="preserve">
+    <value>Aktualizuj WorkTracker. Novější verzi potřebují pluginy: {0}.</value>
+  </data>
   <data name="FailedToLoadWorkEntries" xml:space="preserve">
     <value>Nepodařilo se načíst záznamy práce</value>
   </data>
+  <data name="AlertUnexpected" xml:space="preserve">
+    <value>Nastala neočekávaná chyba. Podrobnosti jsou i v logu aplikace.</value>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>Podrobnosti</value>
+  </data>
+  <data name="CopyDetails" xml:space="preserve">
+    <value>Kopírovat podrobnosti</value>
+  </data>
+  <data name="DeleteEntryTitle" xml:space="preserve">
+    <value>Smazat záznam {0}?</value>
+  </data>
+  <data name="DeleteEntryTitleDescription" xml:space="preserve">
+    <value>Smazat záznam „{0}“?</value>
+  </data>
+  <data name="DeleteEntryNoUndo" xml:space="preserve">
+    <value>Smazání nejde vrátit zpět.</value>
+  </data>
+  <data name="TimeNow" xml:space="preserve">
+    <value>teď</value>
+  </data>
+  <data name="ButtonQuit" xml:space="preserve">
+    <value>Ukončit</value>
+  </data>
+  <data name="DatabaseUnavailableFile" xml:space="preserve">
+    <value>Soubor není dostupný:</value>
+  </data>
   <data name="FailedToStartWork" xml:space="preserve">
-    <value>Nepodařilo se zahájit sledování práce: {0}</value>
+    <value>Práci se nepodařilo spustit</value>
   </data>
   <data name="FailedToStopWork" xml:space="preserve">
-    <value>Nepodařilo se zastavit sledování práce: {0}</value>
+    <value>Práci se nepodařilo zastavit</value>
   </data>
   <data name="FailedToCreateWorkEntry" xml:space="preserve">
-    <value>Nepodařilo se vytvořit záznam práce: {0}</value>
+    <value>Záznam se nepodařilo vytvořit</value>
   </data>
   <data name="FailedToEditWorkEntry" xml:space="preserve">
-    <value>Nepodařilo se upravit záznam práce: {0}</value>
+    <value>Záznam se nepodařilo upravit</value>
   </data>
   <data name="FailedToDeleteWorkEntry" xml:space="preserve">
-    <value>Nepodařilo se smazat záznam práce: {0}</value>
+    <value>Záznam se nepodařilo smazat</value>
   </data>
   <data name="FailedToRestartWork" xml:space="preserve">
-    <value>Nepodařilo se restartovat práci: {0}</value>
+    <value>Práci se nepodařilo znovu spustit</value>
   </data>
   <data name="FailedToSubmitWorklogs" xml:space="preserve">
-    <value>Nepodařilo se odeslat záznamy práce: {0}</value>
+    <value>Odeslání worklogů se nepodařilo otevřít</value>
   </data>
   <data name="FailedToOpenSettings" xml:space="preserve">
-    <value>Nepodařilo se otevřít nastavení: {0}</value>
+    <value>Nastavení se nepodařilo otevřít</value>
   </data>
   <data name="PluginConfigurationInvalid" xml:space="preserve">
     <value>Konfigurace pluginu není platná:
@@ -373,30 +325,26 @@
   <data name="SettingsSaveFailed" xml:space="preserve">
     <value>Nastavení se nepodařilo uložit: {0}</value>
   </data>
-  <data name="ConfirmDelete" xml:space="preserve">
-    <value>Potvrdit smazání</value>
-  </data>
-  <data name="ConfirmDeleteMessage" xml:space="preserve">
-    <value>Opravdu chcete smazat tento záznam práce?
-
-Ticket: {0}
-Popis: {1}
-Čas: {2}</value>
-  </data>
   <data name="FailedToSave" xml:space="preserve">
     <value>Nepodařilo se uložit: {0}</value>
   </data>
   <data name="PleaseSelectProvider" xml:space="preserve">
-    <value>Prosím vyberte poskytovatele</value>
+    <value>Vyber poskytovatele</value>
   </data>
   <data name="SubmittingTo" xml:space="preserve">
-    <value>Odesílání záznamů do {0}...</value>
+    <value>Odesílání worklogů do {0}…</value>
   </data>
-  <data name="SubmissionSuccess" xml:space="preserve">
+  <data name="SubmissionSuccessOne" xml:space="preserve">
+    <value>Úspěch! Odeslán {0} záznam do {1}.</value>
+  </data>
+  <data name="SubmissionSuccessFew" xml:space="preserve">
+    <value>Úspěch! Odeslány {0} záznamy do {1}.</value>
+  </data>
+  <data name="SubmissionSuccessMany" xml:space="preserve">
     <value>Úspěch! Odesláno {0} záznamů do {1}.</value>
   </data>
   <data name="SubmissionPartial" xml:space="preserve">
-    <value>Odesláno {0} záznamů do {1}, ale {2} selhalo.</value>
+    <value>Odesláno do {1}: {0}, selhalo: {2}.</value>
   </data>
   <data name="SubmissionAllFailed" xml:space="preserve">
     <value>Všech {0} záznamů se nepodařilo odeslat do {1}.</value>
@@ -407,32 +355,14 @@ Popis: {1}
   <data name="WorklogsResetToOriginal" xml:space="preserve">
     <value>Záznamy obnoveny na původní hodnoty</value>
   </data>
-  <data name="ReadyToSubmit" xml:space="preserve">
-    <value>Připraveno k odeslání {0} záznamů</value>
-  </data>
   <data name="ErrorLoadingPreview" xml:space="preserve">
     <value>Chyba při načítání náhledu: {0}</value>
   </data>
   <data name="Plugins" xml:space="preserve">
     <value>Pluginy</value>
   </data>
-  <data name="PluginConfiguration" xml:space="preserve">
-    <value>Konfigurace pluginů</value>
-  </data>
-  <data name="SelectPlugin" xml:space="preserve">
-    <value>Vyberte plugin pro nastavení jeho konfigurace</value>
-  </data>
   <data name="PluginName" xml:space="preserve">
     <value>Název</value>
-  </data>
-  <data name="PluginVersion" xml:space="preserve">
-    <value>Verze</value>
-  </data>
-  <data name="PluginAuthor" xml:space="preserve">
-    <value>Autor</value>
-  </data>
-  <data name="PluginDescription" xml:space="preserve">
-    <value>Popis</value>
   </data>
   <data name="PluginConnection" xml:space="preserve">
     <value>Údaje pro připojení</value>
@@ -443,40 +373,76 @@ Popis: {1}
   <data name="TestConnection" xml:space="preserve">
     <value>Otestovat připojení</value>
   </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Použít</value>
+  </data>
+  <data name="UnappliedChanges" xml:space="preserve">
+    <value>Neuložené změny</value>
+  </data>
   <data name="EnablePlugin" xml:space="preserve">
     <value>Povolit plugin</value>
-  </data>
-  <data name="EnablePluginDesc" xml:space="preserve">
-    <value>Povolí nebo zakáže tento plugin. Zakázané pluginy nebudou načteny ani použity aplikací</value>
   </data>
   <data name="NoPluginsAvailable" xml:space="preserve">
     <value>Nejsou k dispozici žádné pluginy</value>
   </data>
-  <data name="Configuration" xml:space="preserve">
-    <value>Konfigurace</value>
+  <data name="PluginKindWorklogUpload" xml:space="preserve">
+    <value>Odesílání worklogů</value>
+  </data>
+  <data name="PluginKindWorkSuggestion" xml:space="preserve">
+    <value>Návrhy práce</value>
+  </data>
+  <data name="PluginKindControlAndIndication" xml:space="preserve">
+    <value>Ovládání a indikace</value>
+  </data>
+  <data name="PluginVersionLine" xml:space="preserve">
+    <value>Verze {0} · {1}</value>
+  </data>
+  <data name="ConnectionTestSucceeded" xml:space="preserve">
+    <value>Připojení funguje</value>
+  </data>
+  <data name="ConnectionTestFailed" xml:space="preserve">
+    <value>Připojení selhalo</value>
+  </data>
+  <data name="PluginTestInitializationFailed" xml:space="preserve">
+    <value>Plugin se s touto konfigurací nepodařilo spustit.</value>
+  </data>
+  <data name="RevealSecret" xml:space="preserve">
+    <value>Zobrazit napsanou hodnotu</value>
+  </data>
+  <data name="StoredSecretHidden" xml:space="preserve">
+    <value>Uložená hodnota se nikdy nezobrazuje. Novou napiš místo ní.</value>
+  </data>
+  <data name="ConnectionSecretHint" xml:space="preserve">
+    <value>Tajný údaj se nikdy nezobrazuje, jen kopíruje.</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Nepodařilo se zkopírovat</value>
   </data>
 
   <!-- Tray Menu -->
   <data name="TrayTooltip" xml:space="preserve">
     <value>WorkTracker</value>
   </data>
-  <data name="TrayTooltipActive" xml:space="preserve">
-    <value>WorkTracker - Sledování aktivní</value>
-  </data>
   <data name="TrayTooltipScheduled" xml:space="preserve">
     <value>WorkTracker - Probíhá do {0}</value>
   </data>
-  <data name="TrayShow" xml:space="preserve">
-    <value>Zobrazit</value>
+  <data name="TrayOpenPanel" xml:space="preserve">
+    <value>Otevřít rychlý panel</value>
   </data>
-  <data name="TrayNewWorkEntry" xml:space="preserve">
-    <value>Nový záznam práce</value>
+  <data name="TrayStopTicket" xml:space="preserve">
+    <value>Zastavit {0} · {1}</value>
   </data>
-  <data name="TrayStopWork" xml:space="preserve">
-    <value>Zastavit práci</value>
+  <data name="TrayStopWorkRunning" xml:space="preserve">
+    <value>Zastavit práci · {0}</value>
   </data>
-  <data name="TrayExit" xml:space="preserve">
-    <value>Ukončit</value>
+  <data name="TrayNewEntry" xml:space="preserve">
+    <value>Nový záznam…</value>
+  </data>
+  <data name="TrayMoreFavorites" xml:space="preserve">
+    <value>Další oblíbené</value>
+  </data>
+  <data name="TrayFavoriteTemplate" xml:space="preserve">
+    <value>{0}…</value>
   </data>
   <data name="TrayOpenDialogError" xml:space="preserve">
     <value>Nepodařilo se otevřít dialog záznamu práce: {0}</value>
@@ -493,7 +459,7 @@ Popis: {1}
     <value>Název</value>
   </data>
   <data name="FavoriteTicket" xml:space="preserve">
-    <value>Tiket</value>
+    <value>Ticket</value>
   </data>
   <data name="FavoriteDescription" xml:space="preserve">
     <value>Popis</value>
@@ -501,20 +467,8 @@ Popis: {1}
   <data name="AddFavorite" xml:space="preserve">
     <value>Přidat</value>
   </data>
-  <data name="EditFavorite" xml:space="preserve">
-    <value>Upravit</value>
-  </data>
   <data name="RemoveFavorite" xml:space="preserve">
     <value>Odebrat</value>
-  </data>
-  <data name="TrayFavorites" xml:space="preserve">
-    <value>Oblíbené</value>
-  </data>
-  <data name="NoFavorites" xml:space="preserve">
-    <value>(Žádné oblíbené položky)</value>
-  </data>
-  <data name="FavoriteNameRequired" xml:space="preserve">
-    <value>Název je povinný</value>
   </data>
   <data name="MoveUp" xml:space="preserve">
     <value>Posunout nahoru</value>
@@ -522,29 +476,14 @@ Popis: {1}
   <data name="MoveDown" xml:space="preserve">
     <value>Posunout dolů</value>
   </data>
-  <data name="FavoritesDescription" xml:space="preserve">
-    <value>Definujte oblíbené položky pro rychlý přístup z kontextové nabídky v systémové liště</value>
-  </data>
   <data name="NewFavorite" xml:space="preserve">
     <value>Nová oblíbená položka</value>
-  </data>
-  <data name="SelectFavoriteToEdit" xml:space="preserve">
-    <value>Vyberte oblíbenou položku k úpravě nebo klikněte na Přidat</value>
   </data>
   <data name="FavoriteShowAsTemplate" xml:space="preserve">
     <value>Zobrazit jako šablonu</value>
   </data>
   <data name="FavoriteShowAsTemplateDesc" xml:space="preserve">
-    <value>Otevře dialog pro zadání záznamu s předvyplněnými hodnotami místo okamžitého spuštění</value>
-  </data>
-  <data name="FavoriteStarted" xml:space="preserve">
-    <value>Zahájeno sledování: {0}</value>
-  </data>
-  <data name="ButtonYes" xml:space="preserve">
-    <value>Ano</value>
-  </data>
-  <data name="ButtonNo" xml:space="preserve">
-    <value>Ne</value>
+    <value>Před spuštěním otevře dialog s předvyplněnými hodnotami</value>
   </data>
   <data name="ButtonOK" xml:space="preserve">
     <value>OK</value>
@@ -552,14 +491,8 @@ Popis: {1}
   <data name="ButtonRetry" xml:space="preserve">
     <value>Zkusit znovu</value>
   </data>
-  <data name="ButtonCloseApplication" xml:space="preserve">
-    <value>Zavřít aplikaci</value>
-  </data>
 
   <!-- Ovládací prvky oken -->
-  <data name="Minimize" xml:space="preserve">
-    <value>Minimalizovat</value>
-  </data>
   <data name="Today" xml:space="preserve">
     <value>Dnes</value>
   </data>
@@ -568,94 +501,129 @@ Popis: {1}
   <data name="Appearance" xml:space="preserve">
     <value>Vzhled</value>
   </data>
-  <data name="Theme" xml:space="preserve">
-    <value>Motiv</value>
-  </data>
-  <data name="FollowSystemTheme" xml:space="preserve">
-    <value>Sledovat systémové nastavení</value>
-  </data>
-  <data name="FollowSystemThemeDesc" xml:space="preserve">
-    <value>Automaticky přepíná mezi denním a nočním motivem podle systému.</value>
-  </data>
-  <data name="DayTheme" xml:space="preserve">
-    <value>Den</value>
-  </data>
-  <data name="NightTheme" xml:space="preserve">
-    <value>Noc</value>
-  </data>
 
   <!-- Nastavení: Jazyk -->
   <data name="Language" xml:space="preserve">
     <value>Jazyk</value>
   </data>
+  <data name="AppearanceMode" xml:space="preserve">
+    <value>Režim aplikace</value>
+  </data>
+  <data name="AppearanceModeSystem" xml:space="preserve">
+    <value>Použít nastavení systému</value>
+  </data>
+  <data name="AppearanceModeLight" xml:space="preserve">
+    <value>Světlý</value>
+  </data>
+  <data name="AppearanceModeDark" xml:space="preserve">
+    <value>Tmavý</value>
+  </data>
+  <data name="AccentColor" xml:space="preserve">
+    <value>Barva zvýraznění</value>
+  </data>
+  <data name="AccentColorSystem" xml:space="preserve">
+    <value>Použít nastavení systému</value>
+  </data>
+  <data name="AccentColorBlue" xml:space="preserve">
+    <value>Modrá</value>
+  </data>
+  <data name="AccentColorPurple" xml:space="preserve">
+    <value>Fialová</value>
+  </data>
+  <data name="AccentColorPink" xml:space="preserve">
+    <value>Růžová</value>
+  </data>
+  <data name="AccentColorRed" xml:space="preserve">
+    <value>Červená</value>
+  </data>
+  <data name="AccentColorOrange" xml:space="preserve">
+    <value>Oranžová</value>
+  </data>
+  <data name="AccentColorGreen" xml:space="preserve">
+    <value>Zelená</value>
+  </data>
+  <data name="AccentColorGraphite" xml:space="preserve">
+    <value>Grafitová</value>
+  </data>
   <data name="LanguageSystem" xml:space="preserve">
     <value>Systém</value>
   </data>
   <data name="LanguageDesc" xml:space="preserve">
-    <value>Změna se projeví okamžitě — restart není potřeba.</value>
+    <value>Projeví se hned, bez restartu</value>
   </data>
 
   <!-- Nastavení: O aplikaci -->
   <data name="About" xml:space="preserve">
     <value>O aplikaci</value>
   </data>
-  <data name="KeyboardShortcuts" xml:space="preserve">
-    <value>Klávesové zkratky</value>
-  </data>
-  <data name="AboutGlobalHotkeyDesc" xml:space="preserve">
-    <value>Nový záznam práce (globální zkratka)</value>
-  </data>
-  <data name="AboutEnterKeyDesc" xml:space="preserve">
-    <value>Spustit sledování z vstupního pole</value>
-  </data>
-  <data name="QuickReference" xml:space="preserve">
-    <value>Stručný přehled</value>
-  </data>
-  <data name="AboutStartTracking" xml:space="preserve">
-    <value>Zahájit sledování</value>
-  </data>
-  <data name="AboutStartTrackingDesc" xml:space="preserve">
-    <value>Zadejte ID ticketu + popis, stiskněte Enter</value>
-  </data>
-  <data name="AboutJiraFormat" xml:space="preserve">
-    <value>Formát Jira ticketu</value>
-  </data>
-  <data name="AboutJiraFormatDesc" xml:space="preserve">
-    <value>PROJ-123 je automaticky rozpoznáno ze vstupu</value>
-  </data>
-  <data name="AboutFavoritesDesc" xml:space="preserve">
-    <value>Rychlé spuštění častých úkolů z nabídky v systémové liště</value>
-  </data>
-  <data name="AboutSubmitWorklogs" xml:space="preserve">
-    <value>Odeslání záznamů</value>
-  </data>
-  <data name="AboutSubmitWorklogsDesc" xml:space="preserve">
-    <value>Odešlete jeden den nebo celý týden do Jira Tempo</value>
-  </data>
-  <data name="AboutSystemTray" xml:space="preserve">
-    <value>Systémová lišta</value>
-  </data>
-  <data name="AboutSystemTrayDesc" xml:space="preserve">
-    <value>Běží na pozadí, spuštění/zastavení z ikony v liště</value>
-  </data>
-  <data name="SystemInfo" xml:space="preserve">
-    <value>Systém</value>
-  </data>
-  <data name="Runtime" xml:space="preserve">
-    <value>Běhové prostředí</value>
-  </data>
-  <data name="PlatformLabel" xml:space="preserve">
-    <value>Platforma</value>
-  </data>
-  <data name="UIFramework" xml:space="preserve">
-    <value>UI Framework</value>
-  </data>
   <data name="VersionFormat" xml:space="preserve">
     <value>Verze {0}</value>
   </data>
-  <data name="AboutQuote" xml:space="preserve">
-    <value>„Vesmír nemá žádnou povinnost dávat vám smysl." — Neil deGrasse Tyson
-Váš výkaz práce také ne.</value>
+  <data name="CopyVersionInfo" xml:space="preserve">
+    <value>Kopírovat informace o verzi</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Zkopírováno</value>
+  </data>
+  <data name="UserGuide" xml:space="preserve">
+    <value>Uživatelská příručka</value>
+  </data>
+  <data name="DataSection" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="DataFolder" xml:space="preserve">
+    <value>Datová složka</value>
+  </data>
+  <data name="DatabaseFile" xml:space="preserve">
+    <value>Databáze</value>
+  </data>
+  <data name="Logs" xml:space="preserve">
+    <value>Logy</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Otevřít</value>
+  </data>
+  <data name="ShowInFileManager" xml:space="preserve">
+    <value>Zobrazit ve správci souborů</value>
+  </data>
+  <data name="ShowInFinder" xml:space="preserve">
+    <value>Zobrazit ve Finderu</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>Odkazy</value>
+  </data>
+  <data name="WhatsNew" xml:space="preserve">
+    <value>Co je nového</value>
+  </data>
+  <data name="ReleaseNotesDescription" xml:space="preserve">
+    <value>Seznam změn verze {0}</value>
+  </data>
+  <data name="ReportBug" xml:space="preserve">
+    <value>Nahlásit chybu</value>
+  </data>
+  <data name="ReportBugDescription" xml:space="preserve">
+    <value>Otevře GitHub s vyplněnou verzí a systémem</value>
+  </data>
+  <data name="SourceCode" xml:space="preserve">
+    <value>Zdrojový kód</value>
+  </data>
+  <data name="ThirdPartyLicenses" xml:space="preserve">
+    <value>Licence komponent třetích stran</value>
+  </data>
+  <data name="ThirdPartyLicensesDescription" xml:space="preserve">
+    <value>Avalonia, Lucide, SQLite a další</value>
+  </data>
+  <data name="MitLicense" xml:space="preserve">
+    <value>Licence MIT</value>
+  </data>
+  <data name="AppLicense" xml:space="preserve">
+    <value>Licence aplikace WorkTracker</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Hotovo</value>
+  </data>
+  <data name="LicensePackages" xml:space="preserve">
+    <value>Balíčky: {0}</value>
   </data>
 
   <!-- Suggestions -->
@@ -666,7 +634,28 @@ Váš výkaz práce také ne.</value>
     <value>Žádné návrhy</value>
   </data>
   <data name="SearchSuggestions" xml:space="preserve">
-    <value>Hledat...</value>
+    <value>Hledat…</value>
+  </data>
+  <data name="SuggestionsDate" xml:space="preserve">
+    <value>{0:d. M. yyyy}</value>
+  </data>
+  <data name="LoadingSuggestions" xml:space="preserve">
+    <value>Načítání návrhů…</value>
+  </data>
+  <data name="NoSearchResults" xml:space="preserve">
+    <value>Nic nenalezeno</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Vymazat hledání</value>
+  </data>
+  <data name="SuggestionsHint" xml:space="preserve">
+    <value>Klik nebo Enter otevře nový záznam s předvyplněnými údaji.</value>
+  </data>
+  <data name="FailedToLoadSuggestions" xml:space="preserve">
+    <value>Návrhy se nepodařilo načíst. Podrobnosti jsou v logu.</value>
+  </data>
+  <data name="SuggestionSources" xml:space="preserve">
+    <value>Zdroje návrhů</value>
   </data>
 
   <!-- Pomodoro -->
@@ -704,91 +693,124 @@ Váš výkaz práce také ne.</value>
     <value>Pauza skončila! Čas na práci.</value>
   </data>
   <data name="PomodoroWorkMinutes" xml:space="preserve">
-    <value>Délka práce (min)</value>
+    <value>Délka práce</value>
   </data>
   <data name="PomodoroShortBreakMinutes" xml:space="preserve">
-    <value>Krátká pauza (min)</value>
+    <value>Krátká pauza</value>
   </data>
   <data name="PomodoroLongBreakMinutes" xml:space="preserve">
-    <value>Dlouhá pauza (min)</value>
+    <value>Dlouhá pauza</value>
   </data>
   <data name="PomodorosBeforeLongBreak" xml:space="preserve">
     <value>Pomodor před dlouhou pauzou</value>
   </data>
   <data name="PomodoroAutoStartTracking" xml:space="preserve">
-    <value>Auto-start sledování práce</value>
+    <value>Spustit sledování práce s pracovní fází</value>
   </data>
   <data name="PomodoroAutoStartTrackingDesc" xml:space="preserve">
-    <value>Automaticky obnoví sledování práce při zahájení pracovní fáze</value>
+    <value>Když nic neběží, obnoví naposledy sledovanou práci</value>
   </data>
   <data name="PomodoroAutoStopTracking" xml:space="preserve">
-    <value>Auto-stop sledování při pauze</value>
+    <value>Zastavit sledování při pauze</value>
   </data>
   <data name="PomodoroAutoStopTrackingDesc" xml:space="preserve">
-    <value>Automaticky zastaví sledování práce při zahájení pauzy</value>
-  </data>
-  <data name="PomodoroWorkPhaseStarted" xml:space="preserve">
-    <value>Zpět do práce!</value>
-  </data>
-  <data name="PomodoroBreakStarted" xml:space="preserve">
-    <value>Čas na pauzu!</value>
+    <value>Pauza se nezapočítá do odpracovaného času</value>
   </data>
   <data name="PomodoroLongBreakStarted" xml:space="preserve">
-    <value>Čas na dlouhou pauzu!</value>
+    <value>Pomodoro dokončeno! Čas na dlouhou pauzu.</value>
   </data>
   <data name="OverlapResolutionTitle" xml:space="preserve">
-    <value>Detekován překryv časů</value>
+    <value>Záznam se překrývá s jinými</value>
   </data>
-  <data name="OverlapResolutionMessage" xml:space="preserve">
-    <value>Tento záznam koliduje s existujícími. Budou provedeny následující úpravy:</value>
+  <data name="OverlapIntroOne" xml:space="preserve">
+    <value>{0} zasahuje do 1 záznamu. Po uložení se upraví takto:</value>
+  </data>
+  <data name="OverlapIntroMany" xml:space="preserve">
+    <value>{0} zasahuje do {1} záznamů. Po uložení se upraví takto:</value>
+  </data>
+  <data name="OverlapNow" xml:space="preserve">
+    <value>Teď</value>
+  </data>
+  <data name="OverlapAfter" xml:space="preserve">
+    <value>Po uložení</value>
+  </data>
+  <data name="OverlapNewEntry" xml:space="preserve">
+    <value>nový záznam {0}</value>
   </data>
   <data name="OverlapTrimEnd" xml:space="preserve">
-    <value>{0}: Konec bude zkrácen z {1} na {2}</value>
+    <value>konec {0} → </value>
   </data>
   <data name="OverlapTrimStart" xml:space="preserve">
-    <value>{0}: Začátek bude posunut z {1} na {2}</value>
+    <value>začátek {0} → </value>
   </data>
   <data name="OverlapDelete" xml:space="preserve">
-    <value>{0}: Bude smazán (kompletně překryt)</value>
+    <value>{0}, celý pod novým záznamem</value>
   </data>
   <data name="OverlapSplit" xml:space="preserve">
-    <value>{0}: Bude rozdělen na dva záznamy</value>
+    <value>rozdělí se na {0} a {1}</value>
+  </data>
+  <data name="OverlapVerbTrimEnd" xml:space="preserve">
+    <value>Zkrátí se</value>
+  </data>
+  <data name="OverlapVerbTrimStart" xml:space="preserve">
+    <value>Posune se</value>
+  </data>
+  <data name="OverlapVerbDelete" xml:space="preserve">
+    <value>Smaže se</value>
+  </data>
+  <data name="OverlapVerbSplit" xml:space="preserve">
+    <value>Rozdělí se</value>
+  </data>
+  <data name="OverlapNoUndo" xml:space="preserve">
+    <value>Úpravy nejde vrátit zpět.</value>
+  </data>
+  <data name="OverlapConfirm" xml:space="preserve">
+    <value>Upravit a uložit</value>
   </data>
 
   <!-- Chyby při spuštění -->
   <data name="StartupErrorTitle" xml:space="preserve">
-    <value>Chyba při spuštění</value>
-  </data>
-  <data name="StartupErrorMessage" xml:space="preserve">
-    <value>Aplikaci se nepodařilo spustit:&#xA;&#xA;{0}</value>
+    <value>Aplikaci se nepodařilo spustit</value>
   </data>
   <data name="DatabaseUnavailableTitle" xml:space="preserve">
-    <value>Databáze není dostupná</value>
+    <value>Databázi se nepodařilo otevřít</value>
   </data>
   <data name="DatabaseUnavailableMessage" xml:space="preserve">
-    <value>Databázi se nepodařilo otevřít:&#xA;&#xA;{0}&#xA;&#xA;Pokud je uložená na výměnném disku, připojte ho a zvolte Zkusit znovu.</value>
+    <value>Je-li na externím nebo síťovém disku, připoj ho a zkus to znovu.</value>
   </data>
 
   <!-- Notifications -->
-  <data name="Notifications" xml:space="preserve">
+  <data name="SettingsNotificationsGroup" xml:space="preserve">
     <value>Oznámení</value>
   </data>
-  <data name="ShowRemoteControlNotifications" xml:space="preserve">
-    <value>Akce z externích ovladačů</value>
+  <data name="NotifyActionsOutsideWindow" xml:space="preserve">
+    <value>Akce mimo okno</value>
   </data>
-  <data name="ShowRemoteControlNotificationsDesc" xml:space="preserve">
-    <value>Potvrzovat akce spuštěné ze zařízení, jako je Stream Deck. Chyby se zobrazují vždy.</value>
+  <data name="NotifyActionsOutsideWindowDesc" xml:space="preserve">
+    <value>Potvrdí akce z ikony v oznamovací oblasti, ze Stream Decku nebo od AI asistenta přes MCP. Chyby se zobrazují vždy.</value>
   </data>
-  <data name="PomodoroShowSystemNotifications" xml:space="preserve">
-    <value>Systémová oznámení o změně fáze</value>
+  <data name="NotifyActionsOutsideWindowDesc_MacOS" xml:space="preserve">
+    <value>Potvrdí akce z ikony v menu baru, ze Stream Decku nebo od AI asistenta přes MCP. Chyby se zobrazují vždy.</value>
   </data>
-  <data name="PomodoroShowSystemNotificationsDesc" xml:space="preserve">
-    <value>Upozorní na začátek práce nebo pauzy, i když je okno aplikace skryté.</value>
+  <data name="NotifyAutomaticChanges" xml:space="preserve">
+    <value>Automatické změny</value>
   </data>
-  <data name="RemoteWorkStarted" xml:space="preserve">
+  <data name="NotifyAutomaticChangesDesc" xml:space="preserve">
+    <value>Ohlásí, když aplikace sama ukončí práci na začátku schůzky nebo ji Pomodoro spustí či zastaví. Chyby se zobrazují vždy.</value>
+  </data>
+  <data name="PomodoroShowPhaseNotifications" xml:space="preserve">
+    <value>Oznámení</value>
+  </data>
+  <data name="PomodoroShowPhaseNotificationsDesc" xml:space="preserve">
+    <value>Ohlásí začátek práce a pauzy</value>
+  </data>
+  <data name="WorkStarted" xml:space="preserve">
     <value>Práce spuštěna: {0}</value>
   </data>
-  <data name="RemoteWorkStopped" xml:space="preserve">
+  <data name="WorkEndedWhenEntryBegan" xml:space="preserve">
+    <value>Práce na {0} skončila v {1}, kdy začal záznam {2}.</value>
+  </data>
+  <data name="WorkStopped" xml:space="preserve">
     <value>Práce zastavena: {0}</value>
   </data>
   <data name="RemoteEntryAdded" xml:space="preserve">
@@ -796,6 +818,15 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="RemoteEntryUpdated" xml:space="preserve">
     <value>Záznam upraven: {0}</value>
+  </data>
+  <data name="RemoteEntryTimesChanged" xml:space="preserve">
+    <value>Časy záznamu změněny: {0} ({1})</value>
+  </data>
+  <data name="RemoteEntryDeleted" xml:space="preserve">
+    <value>Záznam smazán: {0}</value>
+  </data>
+  <data name="RemoteTimesWouldChangeOthers" xml:space="preserve">
+    <value>Nové časy by změnily jiné záznamy. Změň je přímo v aplikaci.</value>
   </data>
   <data name="RemoteEntryNotFound" xml:space="preserve">
     <value>Záznam {0} neexistuje.</value>
@@ -827,14 +858,23 @@ Váš výkaz práce také ne.</value>
   <data name="RemoteWorkAlreadyTracked" xml:space="preserve">
     <value>Nějaká práce už se sleduje.</value>
   </data>
+  <data name="RemoteStartOverlap" xml:space="preserve">
+    <value>Práci teď nejde začít: v této minutě začíná jiný záznam nebo ještě probíhá.</value>
+  </data>
   <data name="RemoteNoActiveWork" xml:space="preserve">
     <value>Žádná práce se právě nesleduje.</value>
   </data>
   <data name="RemoteStartInFuture" xml:space="preserve">
     <value>Práce nemůže začít v budoucnosti.</value>
   </data>
+  <data name="RemoteEntryAfterToday" xml:space="preserve">
+    <value>Přidat jde jen záznam na dnešek nebo dřívější den.</value>
+  </data>
+  <data name="RemoteEntryTooLong" xml:space="preserve">
+    <value>Záznam může trvat nejvýš 24 hodin. Zkontroluj den, kdy končí.</value>
+  </data>
   <data name="RemoteEntryWouldChangeOthers" xml:space="preserve">
-    <value>Záznam by změnil jiné záznamy. Přidejte ho přímo v aplikaci.</value>
+    <value>Záznam by změnil jiné záznamy. Přidej ho přímo v aplikaci.</value>
   </data>
   <data name="RemotePomodoroDisabled" xml:space="preserve">
     <value>Pomodoro je v nastavení vypnuté.</value>
@@ -871,5 +911,449 @@ Váš výkaz práce také ne.</value>
   </data>
   <data name="ErrorNotFound" xml:space="preserve">
     <value>Záznam už neexistuje.</value>
+  </data>
+  <data name="ErrorMissingTicket" xml:space="preserve">
+    <value>Bez ticketu, cílový systém ho vyžaduje.</value>
+  </data>
+  <!-- Main window -->
+  <data name="DurationMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="DurationHoursMinutes" xml:space="preserve">
+    <value>{0} h {1:00} min</value>
+  </data>
+  <data name="RunningSince" xml:space="preserve">
+    <value>Běží od {0}</value>
+  </data>
+  <data name="EmptyToday" xml:space="preserve">
+    <value>Na dnešek zatím nic</value>
+  </data>
+  <data name="EmptyTodayText" xml:space="preserve">
+    <value>Napiš ticket nebo popis do pole Nová práce a stiskni Enter, spusť oblíbenou položku, nebo přidej záznam zpětně.</value>
+  </data>
+  <data name="EmptyPastDay" xml:space="preserve">
+    <value>Na tento den nejsou žádné záznamy</value>
+  </data>
+  <data name="EmptyFutureDay" xml:space="preserve">
+    <value>Tento den ještě nenastal</value>
+  </data>
+  <data name="NoEntries" xml:space="preserve">
+    <value>Žádné záznamy</value>
+  </data>
+  <data name="AddEntryEllipsis" xml:space="preserve">
+    <value>Přidat záznam…</value>
+  </data>
+  <data name="LoadingEntries" xml:space="preserve">
+    <value>Načítání…</value>
+  </data>
+  <data name="EntryCountOne" xml:space="preserve">
+    <value>{0} záznam</value>
+  </data>
+  <data name="EntryCountFew" xml:space="preserve">
+    <value>{0} záznamy</value>
+  </data>
+  <data name="EntryCountMany" xml:space="preserve">
+    <value>{0} záznamů</value>
+  </data>
+  <data name="RunningCount" xml:space="preserve">
+    <value>{0} běží</value>
+  </data>
+  <data name="PomodoroUntil" xml:space="preserve">
+    <value>do {0}</value>
+  </data>
+  <data name="NewWork" xml:space="preserve">
+    <value>Nová práce</value>
+  </data>
+  <data name="NewEntry" xml:space="preserve">
+    <value>Nový záznam</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Celkem</value>
+  </data>
+  <data name="RunningNow" xml:space="preserve">
+    <value>běží</value>
+  </data>
+  <data name="DayOverviewToday" xml:space="preserve">
+    <value>dnes</value>
+  </data>
+  <data name="DurationHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="DailyGoalOf" xml:space="preserve">
+    <value>z {0}</value>
+  </data>
+  <data name="DailyGoalWorkedOf" xml:space="preserve">
+    <value>{0} z {1}</value>
+  </data>
+  <data name="DailyGoalRemaining" xml:space="preserve">
+    <value>zbývá {0}</value>
+  </data>
+  <data name="DailyGoalMissed" xml:space="preserve">
+    <value>chybělo {0}</value>
+  </data>
+  <data name="DailyGoalEstimate" xml:space="preserve">
+    <value>cíl kolem {0}</value>
+  </data>
+  <data name="DailyGoalReachedAt" xml:space="preserve">
+    <value>Splněno v {0}</value>
+  </data>
+  <data name="DailyGoalOvertime" xml:space="preserve">
+    <value>+{0} přesčas</value>
+  </data>
+  <data name="DailyGoalMarker" xml:space="preserve">
+    <value>cíl {0}</value>
+  </data>
+
+  <data name="WorkEntryDialogNote" xml:space="preserve">
+    <value>Změna se uloží do databáze, worklog se neodešle.</value>
+  </data>
+  <data name="SwitchOn" xml:space="preserve">
+    <value>Zapnuto</value>
+  </data>
+  <data name="SwitchOff" xml:space="preserve">
+    <value>Vypnuto</value>
+  </data>
+  <data name="SettingsWindowGroup" xml:space="preserve">
+    <value>Okno</value>
+  </data>
+  <data name="SettingsLanguageAndUpdates" xml:space="preserve">
+    <value>Jazyk a aktualizace</value>
+  </data>
+  <data name="CloseWindowAction" xml:space="preserve">
+    <value>Při zavření okna</value>
+  </data>
+  <data name="CloseWindowActionDesc" xml:space="preserve">
+    <value>Co se stane po kliknutí na ×</value>
+  </data>
+  <data name="TrayIconClick" xml:space="preserve">
+    <value>Klik na ikonu</value>
+  </data>
+  <data name="TrayIconClickDesc" xml:space="preserve">
+    <value>Co otevře kliknutí na ikonu v oznamovací oblasti</value>
+  </data>
+  <data name="TrayIconClickPanel" xml:space="preserve">
+    <value>Rychlý panel</value>
+  </data>
+  <data name="TrayIconClickWindow" xml:space="preserve">
+    <value>Okno aplikace</value>
+  </data>
+  <data name="TimelineRange" xml:space="preserve">
+    <value>Časová osa dne</value>
+  </data>
+  <data name="TimelineRangeDesc" xml:space="preserve">
+    <value>Hodiny, které osa ukazuje vždy; záznamy mimo ně ji roztáhnou</value>
+  </data>
+  <data name="SettingsWorkGroup" xml:space="preserve">
+    <value>Práce</value>
+  </data>
+  <data name="SettingsShortcutsGroup" xml:space="preserve">
+    <value>Klávesové zkratky</value>
+  </data>
+  <data name="DailyTarget" xml:space="preserve">
+    <value>Denní cíl</value>
+  </data>
+  <data name="DailyTargetDesc" xml:space="preserve">
+    <value>Kolik hodin chceš za den odpracovat; týden počítá s pěti dny</value>
+  </data>
+  <data name="ShowDailyTarget" xml:space="preserve">
+    <value>Zobrazovat denní cíl</value>
+  </data>
+  <data name="ShowDailyTargetDesc" xml:space="preserve">
+    <value>Průběh a splnění cíle v přehledu dne</value>
+  </data>
+  <data name="TimelineRangeFrom" xml:space="preserve">
+    <value>Od</value>
+  </data>
+  <data name="TimelineRangeTo" xml:space="preserve">
+    <value>Do</value>
+  </data>
+  <data name="CheckForUpdatesOnStartup" xml:space="preserve">
+    <value>Kontrolovat aktualizace při spuštění</value>
+  </data>
+  <data name="AppearanceModeDesc" xml:space="preserve">
+    <value>Světlý, tmavý, nebo podle systému</value>
+  </data>
+  <data name="AccentColorDesc" xml:space="preserve">
+    <value>Barva tlačítek, přepínačů a výběru</value>
+  </data>
+  <data name="FavoritesItems" xml:space="preserve">
+    <value>Položky</value>
+  </data>
+  <data name="FavoritesEmpty" xml:space="preserve">
+    <value>Zatím žádné oblíbené položky.</value>
+  </data>
+  <data name="PomodoroIntervals" xml:space="preserve">
+    <value>Intervaly</value>
+  </data>
+  <data name="PomodoroPhaseChange" xml:space="preserve">
+    <value>Při změně fáze</value>
+  </data>
+  <data name="NothingRunning" xml:space="preserve">
+    <value>Nic neběží</value>
+  </data>
+  <data name="LastWorkToday" xml:space="preserve">
+    <value>Naposledy dnes {0}</value>
+  </data>
+  <data name="LastWorkYesterday" xml:space="preserve">
+    <value>Naposledy včera {0}</value>
+  </data>
+  <data name="LastWorkOn" xml:space="preserve">
+    <value>Naposledy {0} {1}</value>
+  </data>
+  <data name="NothingRunningHint" xml:space="preserve">
+    <value>Začni psát do pole Nová práce.</value>
+  </data>
+  <data name="TodayTotal" xml:space="preserve">
+    <value>Dnes celkem</value>
+  </data>
+  <data name="ContinueWork" xml:space="preserve">
+    <value>Pokračovat</value>
+  </data>
+  <data name="OpenWorkTracker" xml:space="preserve">
+    <value>Otevřít WorkTracker</value>
+  </data>
+  <data name="QuitWorkTracker" xml:space="preserve">
+    <value>Ukončit WorkTracker</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Zastavit</value>
+  </data>
+  <data name="MenuAbout" xml:space="preserve">
+    <value>O aplikaci WorkTracker</value>
+  </data>
+  <data name="MenuSettings" xml:space="preserve">
+    <value>Nastavení…</value>
+  </data>
+  <data name="MenuFile" xml:space="preserve">
+    <value>Soubor</value>
+  </data>
+  <data name="MenuView" xml:space="preserve">
+    <value>Zobrazení</value>
+  </data>
+  <data name="MenuNewEntry" xml:space="preserve">
+    <value>Nový záznam…</value>
+  </data>
+  <data name="MenuSubmitWorklogs" xml:space="preserve">
+    <value>Odeslat worklogy…</value>
+  </data>
+  <data name="MenuEdit" xml:space="preserve">
+    <value>Úpravy</value>
+  </data>
+  <data name="MenuUndo" xml:space="preserve">
+    <value>Zpět</value>
+  </data>
+  <data name="MenuRedo" xml:space="preserve">
+    <value>Znovu</value>
+  </data>
+  <data name="MenuCut" xml:space="preserve">
+    <value>Vyjmout</value>
+  </data>
+  <data name="MenuCopy" xml:space="preserve">
+    <value>Kopírovat</value>
+  </data>
+  <data name="MenuPaste" xml:space="preserve">
+    <value>Vložit</value>
+  </data>
+  <data name="MenuSelectAll" xml:space="preserve">
+    <value>Vybrat vše</value>
+  </data>
+  <data name="MenuWindow" xml:space="preserve">
+    <value>Okno</value>
+  </data>
+  <data name="MenuMinimize" xml:space="preserve">
+    <value>Minimalizovat</value>
+  </data>
+  <data name="MenuZoom" xml:space="preserve">
+    <value>Zvětšit</value>
+  </data>
+  <data name="MenuClose" xml:space="preserve">
+    <value>Zavřít okno</value>
+  </data>
+  <data name="PomodoroRemaining" xml:space="preserve">
+    <value>zbývá {0}</value>
+  </data>
+  <data name="SubmitDayHeader" xml:space="preserve">
+    <value>{0:dddd d. MMMM}</value>
+  </data>
+  <data name="SubmitDayCaption" xml:space="preserve">
+    <value>{0:d. M. yyyy}</value>
+  </data>
+  <data name="SubmitWeekCaption" xml:space="preserve">
+    <value>{0:d.}–{1:d. M. yyyy}</value>
+  </data>
+  <data name="SubmitWeekCaptionAcrossMonths" xml:space="preserve">
+    <value>{0:d. M.}–{1:d. M. yyyy}</value>
+  </data>
+  <data name="SubmitNoteTimed" xml:space="preserve">
+    <value>Úpravy tady jdou jen do cílového systému, záznamy v aplikaci se nezmění.</value>
+  </data>
+  <data name="SubmitNoteAggregated" xml:space="preserve">
+    <value>Stejný ticket a popis se za každý den sečte do jednoho worklogu. Úpravy jdou jen do cílového systému.</value>
+  </data>
+  <data name="SubmitAggregationNote" xml:space="preserve">
+    <value>Stejný ticket a popis se za každý den sečte do jednoho worklogu.</value>
+  </data>
+  <data name="MissingTicketCountOne" xml:space="preserve">
+    <value>{0} záznam nemá ticket.</value>
+  </data>
+  <data name="MissingTicketCountFew" xml:space="preserve">
+    <value>{0} záznamy nemají ticket.</value>
+  </data>
+  <data name="MissingTicketCountMany" xml:space="preserve">
+    <value>{0} záznamů nemá ticket.</value>
+  </data>
+  <data name="MissingTicketReasonOne" xml:space="preserve">
+    <value>{1} ho nepřijme, proto není vybraný.</value>
+  </data>
+  <data name="MissingTicketReasonFew" xml:space="preserve">
+    <value>{1} je nepřijme, proto nejsou vybrané.</value>
+  </data>
+  <data name="MissingTicketReasonMany" xml:space="preserve">
+    <value>{1} je nepřijme, proto nejsou vybrané.</value>
+  </data>
+  <data name="AddTicketInTable" xml:space="preserve">
+    <value>Ticket můžeš doplnit přímo v tabulce.</value>
+  </data>
+  <data name="SubmitEntryCountOne" xml:space="preserve">
+    <value>Odeslat {0} záznam</value>
+  </data>
+  <data name="SubmitEntryCountFew" xml:space="preserve">
+    <value>Odeslat {0} záznamy</value>
+  </data>
+  <data name="SubmitEntryCountMany" xml:space="preserve">
+    <value>Odeslat {0} záznamů</value>
+  </data>
+  <data name="SubmitWorklogCountOne" xml:space="preserve">
+    <value>Odeslat {0} worklog</value>
+  </data>
+  <data name="SubmitWorklogCountFew" xml:space="preserve">
+    <value>Odeslat {0} worklogy</value>
+  </data>
+  <data name="SubmitWorklogCountMany" xml:space="preserve">
+    <value>Odeslat {0} worklogů</value>
+  </data>
+  <data name="SelectedOfTotal" xml:space="preserve">
+    <value>{0} z {1} vybráno</value>
+  </data>
+  <data name="SelectedOfTotalZe" xml:space="preserve">
+    <value>{0} ze {1} vybráno</value>
+  </data>
+  <data name="WithoutTicketCount" xml:space="preserve">
+    <value>{0} bez ticketu</value>
+  </data>
+  <data name="NoEntriesForDay" xml:space="preserve">
+    <value>Na tento den nejsou žádné záznamy</value>
+  </data>
+  <data name="NoEntriesForWeek" xml:space="preserve">
+    <value>V tomto týdnu nejsou žádné záznamy</value>
+  </data>
+  <data name="SelectedTotal" xml:space="preserve">
+    <value>vybráno</value>
+  </data>
+  <data name="AddTicket" xml:space="preserve">
+    <value>Doplň ticket</value>
+  </data>
+  <data name="EditFavoriteTitle" xml:space="preserve">
+    <value>Upravit · {0}</value>
+  </data>
+  <data name="FavoritesReorderHint" xml:space="preserve">
+    <value>Pořadí změníš přetažením · stejné pořadí mají hlavní okno i panel v menu baru</value>
+  </data>
+  <data name="PomodoroCycleLength" xml:space="preserve">
+    <value>Jeden cyklus {0}</value>
+  </data>
+  <data name="MinutesUnit" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <!-- Wording for macOS: a key ending in _MacOS replaces the plain one there -->
+  <data name="AppearanceMode_MacOS" xml:space="preserve">
+    <value>Vzhled</value>
+  </data>
+  <data name="AppearanceModeSystem_MacOS" xml:space="preserve">
+    <value>Automaticky</value>
+  </data>
+  <data name="MinimizeToTray_MacOS" xml:space="preserve">
+    <value>Schovat do menu baru</value>
+  </data>
+  <data name="QuitWorkTracker_MacOS" xml:space="preserve">
+    <value>Ukončit WorkTracker</value>
+  </data>
+  <data name="ExitApplication_MacOS" xml:space="preserve">
+    <value>Ukončit WorkTracker</value>
+  </data>
+  <data name="StartMinimized_MacOS" xml:space="preserve">
+    <value>Spustit jen v menu baru</value>
+  </data>
+  <data name="StartMinimizedDesc_MacOS" xml:space="preserve">
+    <value>Jen ikona v menu baru, bez okna</value>
+  </data>
+  <data name="EntryCountColumn" xml:space="preserve">
+    <value>Záznamů</value>
+  </data>
+  <data name="SubmitDayCaption_MacOS" xml:space="preserve">
+    <value>{0:ddd d. M. yyyy}</value>
+  </data>
+  <data name="SubmitWeekCaption_MacOS" xml:space="preserve">
+    <value>Týden {0:d.}–{1:d. M.}</value>
+  </data>
+  <data name="SubmitWeekCaptionAcrossMonths_MacOS" xml:space="preserve">
+    <value>Týden {0:d. M.}–{1:d. M.}</value>
+  </data>
+  <data name="Reset_MacOS" xml:space="preserve">
+    <value>Obnovit původní</value>
+  </data>
+  <data name="SuggestionsDate_MacOS" xml:space="preserve">
+    <value>{0:ddd d. M.}</value>
+  </data>
+  <data name="EditFavoriteTitle_MacOS" xml:space="preserve">
+    <value>Upravit „{0}“</value>
+  </data>
+  <data name="CloseWindowActionDesc_MacOS" xml:space="preserve">
+    <value>Co se stane po kliknutí na zavírací tlačítko okna</value>
+  </data>
+  <data name="TrayIconClickDesc_MacOS" xml:space="preserve">
+    <value>Co otevře kliknutí na ikonu v menu baru</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>Změnit</value>
+  </data>
+  <data name="NewEntryShortcut" xml:space="preserve">
+    <value>Nový záznam odkudkoli</value>
+  </data>
+  <data name="PressShortcut" xml:space="preserve">
+    <value>Stiskni zkratku…</value>
+  </data>
+  <data name="NoShortcut" xml:space="preserve">
+    <value>Žádná</value>
+  </data>
+  <data name="NewEntryShortcutDesc" xml:space="preserve">
+    <value>Otevře nový záznam, i když je WorkTracker na pozadí.</value>
+  </data>
+  <data name="NewEntryShortcutDescLinux" xml:space="preserve">
+    <value>Otevře nový záznam, i když je WorkTracker na pozadí. Klávesy přiřazuje desktop, změníš je v jeho nastavení zkratek.</value>
+  </data>
+  <data name="GlobalShortcutTaken" xml:space="preserve">
+    <value>Zkratku používá jiná aplikace, zvol jinou.</value>
+  </data>
+  <data name="GlobalShortcutNotAllowed" xml:space="preserve">
+    <value>Použij aspoň dvě modifikační klávesy s písmenem, číslicí nebo F1–F12.</value>
+  </data>
+  <data name="GlobalShortcutInUse" xml:space="preserve">
+    <value>Tyhle klávesy už má jiná zkratka WorkTrackeru, zvol jiné.</value>
+  </data>
+  <data name="ShowWindowShortcut" xml:space="preserve">
+    <value>Zobrazit okno odkudkoli</value>
+  </data>
+  <data name="ShowWindowShortcutDesc" xml:space="preserve">
+    <value>Ukáže hlavní okno, i když je WorkTracker skrytý na pozadí.</value>
+  </data>
+  <data name="ShowWindowShortcutDescLinux" xml:space="preserve">
+    <value>Ukáže hlavní okno, i když je WorkTracker skrytý na pozadí. Klávesy přiřazuje desktop, změníš je v jeho nastavení zkratek.</value>
+  </data>
+  <data name="RecordShortcutHint" xml:space="preserve">
+    <value>Esc zkratku ponechá, Backspace ji odebere.</value>
+  </data>
+  <data name="RecordShortcutHint_MacOS" xml:space="preserve">
+    <value>Esc zkratku ponechá, ⌫ ji odebere.</value>
   </data>
 </root>

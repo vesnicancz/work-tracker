@@ -4,15 +4,13 @@ namespace WorkTracker.Avalonia.Models;
 
 /// <summary>
 /// What has to be known before the first window and before the DI container exists, so that the
-/// window shows up correctly themed and in the right language. Read directly from settings.json.
+/// window shows up in the right appearance and in the right language. Read directly from settings.json.
 /// </summary>
-public sealed record EarlySettings(string Theme, bool FollowSystemTheme, string LightTheme, string DarkTheme, bool StartMinimized, string Language)
+public sealed record EarlySettings(string Appearance, string AccentColor, bool StartMinimized, string Language)
 {
 	private static readonly EarlySettings Defaults = new(
-		ApplicationSettings.DefaultTheme,
-		false,
-		ThemeCatalog.DefaultLightTheme,
-		ThemeCatalog.DefaultDarkTheme,
+		AppearanceMode.System,
+		AccentColorCatalog.System,
 		false,
 		LanguageCatalog.SystemLanguage);
 
@@ -32,18 +30,18 @@ public sealed record EarlySettings(string Theme, bool FollowSystemTheme, string 
 			using var doc = JsonDocument.Parse(stream);
 			var root = doc.RootElement;
 
-			var theme = root.TryGetProperty("Theme", out var t) ? t.GetString() ?? Defaults.Theme : Defaults.Theme;
-			var followSystem = root.TryGetProperty("FollowSystemTheme", out var f) && f.GetBoolean();
-			var lightTheme = root.TryGetProperty("LightTheme", out var lt) ? lt.GetString() ?? Defaults.LightTheme : Defaults.LightTheme;
-			var darkTheme = root.TryGetProperty("DarkTheme", out var dt) ? dt.GetString() ?? Defaults.DarkTheme : Defaults.DarkTheme;
+			var appearance = AppearanceMode.Read(root);
+			var accentColor = root.TryGetProperty("AccentColor", out var accent) && accent.ValueKind == JsonValueKind.String
+				? AccentColorCatalog.Normalize(accent.GetString())
+				: Defaults.AccentColor;
 			var startMinimized = root.TryGetProperty("StartMinimized", out var s) && s.GetBoolean();
 			// ValueKind guard: a non-string Language (hand-edited, or written by another tool) would
-			// throw from GetString and drop this whole method into its catch, losing the theme too.
+			// throw from GetString and drop this whole method into its catch, losing the appearance too.
 			var language = root.TryGetProperty("Language", out var lang) && lang.ValueKind == JsonValueKind.String
 				? lang.GetString() ?? Defaults.Language
 				: Defaults.Language;
 
-			return new EarlySettings(theme, followSystem, lightTheme, darkTheme, startMinimized, language);
+			return new EarlySettings(appearance, accentColor, startMinimized, language);
 		}
 		catch
 		{

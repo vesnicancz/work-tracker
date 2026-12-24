@@ -1,23 +1,22 @@
 using Microsoft.Extensions.Logging;
-using WorkTracker.Avalonia.Models;
 
 namespace WorkTracker.Avalonia.Services;
 
 /// <summary>
-/// Remembers which plugin group the user last had expanded in the Suggestions dialog, so the
-/// next open restores that choice — within the session and across restarts.
+/// Remembers which source (plugin) of suggestions the user last had open, so the suggestions open
+/// on it the next time — within the session and across restarts.
 /// </summary>
 public interface ISuggestionsViewState
 {
-	string? LastExpandedPluginId { get; set; }
+	string? LastSelectedPluginId { get; set; }
 }
 
 /// <summary>
-/// Backs the expanded group by the settings file, so the choice survives a restart.
+/// Backs the open source by the settings file, so the choice survives a restart.
 /// <para>
 /// Reads go straight to the in-memory settings; a write is only persisted when the value actually
 /// changes, and is fired off asynchronously because it happens on the UI thread while the user is
-/// clicking through groups. A failed write costs nothing but the restored state.
+/// clicking through the sources. A failed write costs nothing but the restored state.
 /// </para>
 /// </summary>
 internal sealed class SuggestionsViewState : ISuggestionsViewState
@@ -31,31 +30,29 @@ internal sealed class SuggestionsViewState : ISuggestionsViewState
 		_logger = logger;
 	}
 
-	public string? LastExpandedPluginId
+	public string? LastSelectedPluginId
 	{
 		get => _settingsService.Settings.LastExpandedSuggestionPluginId;
 		set
 		{
-			var settings = _settingsService.Settings;
-			if (settings.LastExpandedSuggestionPluginId == value)
+			if (_settingsService.Settings.LastExpandedSuggestionPluginId == value)
 			{
 				return;
 			}
 
-			settings.LastExpandedSuggestionPluginId = value;
-			_ = PersistAsync(settings);
+			_ = PersistAsync(value);
 		}
 	}
 
-	private async Task PersistAsync(ApplicationSettings settings)
+	private async Task PersistAsync(string? pluginId)
 	{
 		try
 		{
-			await _settingsService.SaveSettingsAsync(settings);
+			await _settingsService.UpdateSettingsAsync(settings => settings.LastExpandedSuggestionPluginId = pluginId, CancellationToken.None);
 		}
 		catch (Exception ex)
 		{
-			_logger.LogError(ex, "Failed to persist the expanded suggestions group");
+			_logger.LogError(ex, "Failed to persist the open suggestions source");
 		}
 	}
 }

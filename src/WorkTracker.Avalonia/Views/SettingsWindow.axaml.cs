@@ -1,14 +1,9 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
-using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
-using Material.Icons;
-using Material.Icons.Avalonia;
+using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
-using WorkTracker.Plugin.Abstractions;
 
 namespace WorkTracker.Avalonia.Views;
 
@@ -18,76 +13,164 @@ public partial class SettingsWindow : Window
 	{
 		InitializeComponent();
 
-		CloseButton.Click += (_, _) => Close(false);
-		DialogTitleBar.PointerPressed += OnDragPointerPressed;
-		DialogBorder.PointerPressed += (_, e) =>
+		Nav.SelectionChanged += (_, _) =>
 		{
-			if (!DialogTitleBar.IsVisible && !IsInteractiveElement(e))
+			if (DataContext is not SettingsViewModel settings)
 			{
-				OnDragPointerPressed(null, e);
+				return;
+			}
+
+			// The page with the shortcut is gone, and waiting on would take the keys typed on the new one
+			settings.RecordingShortcut?.CancelRecording();
+
+			// Another page in the navigation closes the page of a plugin, so coming back shows the list
+			if (!NavPlugins.IsSelected)
+			{
+				settings.Plugins.CloseDetail();
 			}
 		};
 
-		DataContextChanged += (_, _) =>
+		if (OperatingSystem.IsMacOS())
 		{
-			if (DataContext is SettingsViewModel vm)
-			{
-				vm.CloseAction = () => Close(vm.DialogResult);
-			}
-		};
-
-		// The titlebar X calls Close(false) directly, so Cancel() is not the only way out -
-		// undo the live previews (language and theme) here to cover every dismissal path.
-		Closed += (_, _) =>
-		{
-			if (DataContext is SettingsViewModel { DialogResult: false } vm)
-			{
-				vm.RevertPreview();
-			}
-		};
-	}
-
-	private void OnDragPointerPressed(object? sender, PointerPressedEventArgs e)
-	{
-		if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-		{
-			BeginMoveDrag(e);
+			MacOSMenuBar.AttachWindowMenus(this, LocalizationService.Instance);
 		}
+
+		// Before any control, Esc included, while the global shortcut waits for its keys
+		AddHandler(KeyDownEvent, OnRecordShortcutKeyDown, RoutingStrategies.Tunnel);
 	}
 
-	private async void OnCopyConnectionDetailClick(object? sender, RoutedEventArgs e)
+	/// <summary>
+	/// The window has a fixed size, which a small screen at a large scaling can't hold; on Linux
+	/// the system's title bar comes on top of it.
+	/// </summary>
+	protected override void OnOpened(EventArgs e)
 	{
-		if (Clipboard is not { } clipboard
-			|| sender is not Button { DataContext: PluginConnectionDetail detail, Content: MaterialIcon icon })
+		base.OnOpened(e);
+		ScreenFit.KeepWithinWorkingArea(this);
+	}
+
+	protected override void OnClosed(EventArgs e)
+	{
+		base.OnClosed(e);
+		(DataContext as SettingsViewModel)?.OnWindowClosed();
+	}
+
+	private static bool IsModifierKey(Key key) => key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift
+		or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin;
+
+	/// <summary>
+	/// The keys pressed for the global shortcut waiting for them, once one besides the modifiers
+	/// comes; Esc alone keeps the shortcut it was, Backspace or Delete alone takes it away.
+	/// </summary>
+	private void OnRecordShortcutKeyDown(object? sender, KeyEventArgs e)
+	{
+		if ((DataContext as SettingsViewModel)?.RecordingShortcut is not { } shortcut)
 		{
 			return;
 		}
 
-		try
+		e.Handled = true;
+		if (IsModifierKey(e.Key))
 		{
-			await clipboard.SetTextAsync(detail.Value);
-			icon.Kind = MaterialIconKind.Check;
+			return;
 		}
-		catch (Exception)
+
+		var alone = e.KeyModifiers == KeyModifiers.None;
+		if (alone && e.Key == Key.Escape)
 		{
-			// Another program can hold the clipboard, and an exception here would end the application.
-			icon.Kind = MaterialIconKind.AlertCircleOutline;
+			shortcut.CancelRecording();
+		}
+		else if (alone && e.Key is Key.Back or Key.Delete)
+		{
+			shortcut.Record(null);
+		}
+		else
+		{
+			shortcut.Record(GlobalShortcut.ToText(new KeyGesture(e.Key, e.KeyModifiers)));
 		}
 	}
 
-	private static bool IsInteractiveElement(PointerPressedEventArgs e)
+	protected override void OnDataContextChanged(EventArgs e)
 	{
-		var source = e.Source as Visual;
-		while (source != null)
+		base.OnDataContextChanged(e);
+
+		if (DataContext is SettingsViewModel settings)
 		{
-			if (source is Button or TextBox or SelectableTextBlock or ComboBox or CheckBox or RadioButton
-				or ListBox or TabItem or ToggleButton or ScrollBar)
+			settings.About.LicensesRequested += (_, _) => ShowDialog(
+				new ThirdPartyLicensesView { DataContext = new ThirdPartyLicensesViewModel(LocalizationService.Instance) });
+			settings.About.AppLicenseRequested += (_, _) => ShowDialog(new AppLicenseView { DataContext = AboutInfo.LicenseText });
+		}
+	}
+
+	private void ShowDialog(Control content)
+	{
+		if (!DialogHost.IsOpen)
+		{
+			_ = DialogHost.ShowAsync(content);
+		}
+	}
+
+	public void ShowAboutPage()
+	{
+		NavAbout.IsSelected = true;
+	}
+
+	/// <summary>
+	/// Command-W closes a window on macOS, wherever the focus is.
+	/// </summary>
+	internal static bool IsMacCloseKey(Key key, KeyModifiers modifiers, DesignPlatform platform)
+		=> platform == DesignPlatform.MacOS && key == Key.W && modifiers == KeyModifiers.Meta;
+
+	/// <summary>
+	/// Esc closes the window on Windows and Linux; the settings of a macOS application close only with
+	/// Command-W.
+	/// </summary>
+	internal static bool EscapeClosesWindow(DesignPlatform platform) => platform != DesignPlatform.MacOS;
+
+	/// <summary>
+	/// Every change is stored when it is made, so there is nothing to confirm and Esc just closes,
+	/// except on macOS. On the page of a plugin, Esc and Alt+Left go back to the list instead. A control
+	/// that uses Esc itself, an open drop-down for one, handles it first. In a text box Esc does nothing:
+	/// closing there would drop what is being typed into a plugin field or a favorite.
+	/// </summary>
+	protected override void OnKeyDown(KeyEventArgs e)
+	{
+		base.OnKeyDown(e);
+
+		if (e.Handled)
+		{
+			return;
+		}
+
+		// Esc closes the dialog, not the window behind it
+		if (DialogHost.IsOpen)
+		{
+			if (e.Key == Key.Escape)
 			{
-				return true;
+				e.Handled = true;
+				DialogHost.Close();
 			}
 
-			source = source.GetVisualParent() as Visual;
+			return;
 		}
-		return false;
+
+		if (IsMacCloseKey(e.Key, e.KeyModifiers, PlatformDesign.Current))
+		{
+			e.Handled = true;
+			Close();
+			return;
+		}
+
+		var escape = e.Key == Key.Escape && e.Source is not TextBox;
+		var back = e.Key == Key.Left && e.KeyModifiers == KeyModifiers.Alt;
+		if ((escape || back) && DataContext is SettingsViewModel settings && settings.Plugins.CloseDetail())
+		{
+			e.Handled = true;
+		}
+		else if (escape && EscapeClosesWindow(PlatformDesign.Current))
+		{
+			e.Handled = true;
+			Close();
+		}
 	}
 }

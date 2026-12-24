@@ -111,7 +111,7 @@ Pokud je plugin už připojený k MCP serveru, kroky 1 a 2 se přeskočí.
    - Pošle přes `_mcpClient.CallToolAsync("create_my_timesheet_item", arguments, ct)`.
    - Pokud server vrátí success, inkrementuje `SuccessfulEntries`.
    - Pokud fail, přidá do `Errors` s `ErrorMessage` a `WorklogIndex`, pozicí záznamu v předané kolekci.
-3. Záznamy se zpracovávají seskupené po dnech: po uploadu záznamů jednoho dne plugin zavolá `submit_my_timesheet` s argumentem `date` pro daný den. Každý den se posuzuje samostatně. Pokud některé jeho záznamy selhaly, submit se přeskočí a den se uzavře, až po opravě projde tlačítko **ODESLAT JEN NEÚSPĚŠNÉ**; ostatních dnů se to netýká. Selhání submitu se přidá do `Errors` jako `Timesheet submit failed for yyyy-MM-dd: …`. Plugin si do uzavření dne pamatuje už nahrané záznamy, takže opakování po selhaném submitu den jen uzavře a záznam nevytvoří podruhé. Tahle paměť je jen v běžící instanci pluginu a po uzavření dne, změně konfigurace nebo restartu aplikace zaniká.
+3. Záznamy se zpracovávají seskupené po dnech: po uploadu záznamů jednoho dne plugin zavolá `submit_my_timesheet` s argumentem `date` pro daný den. Každý den se posuzuje samostatně. Pokud některé jeho záznamy selhaly, submit se přeskočí a den se uzavře, až po opravě projde tlačítko **Odeslat jen neúspěšné**; ostatních dnů se to netýká. Selhání submitu se přidá do `Errors` jako `Timesheet submit failed for yyyy-MM-dd: …`. Plugin si do uzavření dne pamatuje už nahrané záznamy, takže opakování po selhaném submitu den jen uzavře a záznam nevytvoří podruhé. Tahle paměť je jen v běžící instanci pluginu a po uzavření dne, změně konfigurace nebo restartu aplikace zaniká.
 4. Vrátí `PluginResult<WorklogSubmissionResult>`.
 
 ### Submission módy
@@ -120,7 +120,7 @@ Plugin inzeruje pouze `SupportedModes = Timed` (výchozí z `WorklogUploadPlugin
 
 **Připojení** — když spojení chybí (server byl při startu nedostupný, vypršelo přihlášení nebo se spojení při předchozím volání rozbilo), plugin se před další operací zkusí tiše připojit znovu, takže restart aplikace není potřeba. Interaktivní přihlášení pořád spouští jen **Otestovat připojení**. Změna konfigurace spustí novou instanci pluginu a staré spojení skončí s tou původní, takže plugin nezůstane na starém serveru. Kam se plugin připojuje, ukáže **Otestovat připojení** během připojování a každé navázané spojení zapíše do logu aplikace (`Connected to Goran G3 MCP server at …`).
 
-**Retry** — plugin **neretryne** automaticky. Pokud dojde k síťové chybě, záznam skončí v `Errors` a uživatel může kliknout **ODESLAT JEN NEÚSPĚŠNÉ** v dialogu.
+**Retry** — plugin **neretryne** automaticky. Pokud dojde k síťové chybě, záznam skončí v `Errors` a uživatel může kliknout **Odeslat jen neúspěšné** v dialogu.
 
 Důvod: Goran G3 MCP zatím nemá idempotency token, takže retry by mohl vytvořit duplicitní záznamy. Jakmile bude idempotency, retry logika se doplní.
 

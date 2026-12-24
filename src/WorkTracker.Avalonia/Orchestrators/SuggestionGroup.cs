@@ -14,7 +14,7 @@ public class SuggestionGroup
 	public string? Error { get; init; }
 
 	/// <summary>
-	/// Icon name from plugin metadata (maps to MaterialIcon Kind).
+	/// Logical icon name from plugin metadata, as the icon control of the views knows it.
 	/// </summary>
 	public string? IconHint { get; init; }
 }

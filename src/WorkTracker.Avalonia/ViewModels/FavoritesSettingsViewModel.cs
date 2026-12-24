@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using WorkTracker.Avalonia.Models;
+using WorkTracker.Domain.Entities;
 
 namespace WorkTracker.Avalonia.ViewModels;
 
@@ -11,6 +12,7 @@ namespace WorkTracker.Avalonia.ViewModels;
 public class FavoritesSettingsViewModel : ViewModelBase
 {
 	private FavoriteWorkItem? _selectedItem;
+	private FavoriteWorkItem? _selectedBeforeAdding;
 	private string _editingName = string.Empty;
 	private string _editingTicket = string.Empty;
 	private string _editingDescription = string.Empty;
@@ -37,6 +39,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 		RemoveCommand = new RelayCommand(Remove, () => SelectedItem != null);
 		MoveUpCommand = new RelayCommand(MoveUp, CanMoveUp);
 		MoveDownCommand = new RelayCommand(MoveDown, CanMoveDown);
+		MoveCommand = new RelayCommand<ListMove>(move => Move(move!.From, move.To), CanMove);
 	}
 
 	public ObservableCollection<FavoriteWorkItem> Items { get; } = new();
@@ -51,6 +54,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 				RemoveCommand.NotifyCanExecuteChanged();
 				MoveUpCommand.NotifyCanExecuteChanged();
 				MoveDownCommand.NotifyCanExecuteChanged();
+				MoveCommand.NotifyCanExecuteChanged();
 				OnPropertyChanged(nameof(IsEditFormVisible));
 
 				if (value != null && IsAdding)
@@ -110,12 +114,22 @@ public class FavoritesSettingsViewModel : ViewModelBase
 
 	public bool IsEditFormVisible => SelectedItem != null || IsAdding;
 
+	/// <summary>
+	/// Raised when the list itself changed: an item saved, removed or moved.
+	/// </summary>
+	public event EventHandler? Changed;
+
 	public IRelayCommand AddCommand { get; }
 	public IRelayCommand SaveCommand { get; }
 	public ICommand CancelEditCommand { get; }
 	public IRelayCommand RemoveCommand { get; }
 	public IRelayCommand MoveUpCommand { get; }
 	public IRelayCommand MoveDownCommand { get; }
+
+	/// <summary>
+	/// Moves one item to another place in the list, as dragging it or its keyboard shortcut does.
+	/// </summary>
+	public IRelayCommand<ListMove> MoveCommand { get; }
 
 	private static FavoriteWorkItem CopyOf(FavoriteWorkItem source) => new()
 	{
@@ -126,8 +140,14 @@ public class FavoritesSettingsViewModel : ViewModelBase
 		ShowAsTemplate = source.ShowAsTemplate
 	};
 
+	/// <summary>
+	/// Copies of the items, so that editing one here later does not reach into what was stored.
+	/// </summary>
+	public List<FavoriteWorkItem> ToSettings() => Items.Select(CopyOf).ToList();
+
 	private void Add()
 	{
+		_selectedBeforeAdding = SelectedItem;
 		IsAdding = true;
 		SelectedItem = null;
 		ClearEditingFields();
@@ -143,7 +163,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 		if (SelectedItem != null && !IsAdding)
 		{
 			SelectedItem.Name = EditingName;
-			SelectedItem.TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : EditingTicket;
+			SelectedItem.TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : WorkEntry.NormalizeTicketId(EditingTicket);
 			SelectedItem.Description = string.IsNullOrWhiteSpace(EditingDescription) ? null : EditingDescription;
 			SelectedItem.ShowAsTemplate = EditingShowAsTemplate;
 		}
@@ -152,7 +172,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 			var newFavorite = new FavoriteWorkItem
 			{
 				Name = EditingName,
-				TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : EditingTicket,
+				TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : WorkEntry.NormalizeTicketId(EditingTicket),
 				Description = string.IsNullOrWhiteSpace(EditingDescription) ? null : EditingDescription,
 				ShowAsTemplate = EditingShowAsTemplate
 			};
@@ -161,10 +181,17 @@ public class FavoritesSettingsViewModel : ViewModelBase
 		}
 
 		IsAdding = false;
+		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
 	private void CancelEdit()
 	{
+		if (IsAdding)
+		{
+			// Back to the row that was selected before; nothing else can change the list while adding
+			SelectedItem = _selectedBeforeAdding;
+		}
+
 		IsAdding = false;
 		if (SelectedItem != null)
 		{
@@ -194,6 +221,8 @@ public class FavoritesSettingsViewModel : ViewModelBase
 			SelectedItem = null;
 			ClearEditingFields();
 		}
+
+		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
 	private void LoadEditingFields(FavoriteWorkItem item)
@@ -216,19 +245,10 @@ public class FavoritesSettingsViewModel : ViewModelBase
 
 	private void MoveUp()
 	{
-		if (SelectedItem == null)
+		if (SelectedItem != null)
 		{
-			return;
-		}
-
-		var item = SelectedItem;
-		var index = Items.IndexOf(item);
-		if (index > 0)
-		{
-			Items.Move(index, index - 1);
-			SelectedItem = item;
-			MoveUpCommand.NotifyCanExecuteChanged();
-			MoveDownCommand.NotifyCanExecuteChanged();
+			var index = Items.IndexOf(SelectedItem);
+			Move(index, index - 1);
 		}
 	}
 
@@ -236,19 +256,33 @@ public class FavoritesSettingsViewModel : ViewModelBase
 
 	private void MoveDown()
 	{
-		if (SelectedItem == null)
+		if (SelectedItem != null)
+		{
+			var index = Items.IndexOf(SelectedItem);
+			Move(index, index + 1);
+		}
+	}
+
+	private bool CanMove(ListMove? move) =>
+		move != null && move.From != move.To && IsIndex(move.From) && IsIndex(move.To);
+
+	private bool IsIndex(int index) => index >= 0 && index < Items.Count;
+
+	/// <summary>
+	/// The moved item becomes the selected one, so what the form shows follows the item that moved.
+	/// </summary>
+	private void Move(int from, int to)
+	{
+		if (from == to || !IsIndex(from) || !IsIndex(to))
 		{
 			return;
 		}
 
-		var item = SelectedItem;
-		var index = Items.IndexOf(item);
-		if (index < Items.Count - 1)
-		{
-			Items.Move(index, index + 1);
-			SelectedItem = item;
-			MoveUpCommand.NotifyCanExecuteChanged();
-			MoveDownCommand.NotifyCanExecuteChanged();
-		}
+		var item = Items[from];
+		Items.Move(from, to);
+		SelectedItem = item;
+		MoveUpCommand.NotifyCanExecuteChanged();
+		MoveDownCommand.NotifyCanExecuteChanged();
+		Changed?.Invoke(this, EventArgs.Empty);
 	}
 }

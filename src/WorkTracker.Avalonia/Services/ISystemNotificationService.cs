@@ -3,7 +3,8 @@ namespace WorkTracker.Avalonia.Services;
 /// <summary>
 /// Service for showing OS-level system notifications (toast / notification center).
 /// Used for events that need to be visible even when the application window is minimized or
-/// in the system tray, like Pomodoro phase transitions or the outcome of a remote command.
+/// in the system tray, like an available update, or through <see cref="IActionFeedbackService"/>
+/// when the user isn't looking at the main window.
 /// </summary>
 public interface ISystemNotificationService
 {

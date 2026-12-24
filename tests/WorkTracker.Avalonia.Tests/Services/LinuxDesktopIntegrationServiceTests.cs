@@ -46,6 +46,33 @@ public class LinuxDesktopIntegrationServiceTests : IDisposable
 		File.GetLastWriteTimeUtc(EntryPath).Should().Be(writtenAt);
 	}
 
+	[Fact]
+	public void Install_OverAnIconOfAnOlderVersion_ReplacesIt()
+	{
+		var service = CreateService();
+		service.Install("/home/user/WorkTracker", TestContext.Current.CancellationToken);
+		var icon = Path.Combine(IconsDirectory, "hicolor", "48x48", "apps", $"{DesktopEntry.AppId}.png");
+		var current = File.ReadAllBytes(icon);
+		File.WriteAllBytes(icon, [1, 2, 3]);
+
+		service.Install("/home/user/WorkTracker", TestContext.Current.CancellationToken);
+
+		File.ReadAllBytes(icon).Should().Equal(current);
+	}
+
+	[Fact]
+	public void Install_OnAnOrdinaryLaunch_LeavesTheIconsAlone()
+	{
+		var service = CreateService();
+		service.Install("/home/user/WorkTracker", TestContext.Current.CancellationToken);
+		var icon = Path.Combine(IconsDirectory, "hicolor", "48x48", "apps", $"{DesktopEntry.AppId}.png");
+		var writtenAt = File.GetLastWriteTimeUtc(icon);
+
+		service.Install("/home/user/WorkTracker", TestContext.Current.CancellationToken);
+
+		File.GetLastWriteTimeUtc(icon).Should().Be(writtenAt);
+	}
+
 	/// <summary>The Exec path moves when the user unpacks an update somewhere else.</summary>
 	[Fact]
 	public void Install_AfterTheExecutableMoved_RewritesTheEntry()

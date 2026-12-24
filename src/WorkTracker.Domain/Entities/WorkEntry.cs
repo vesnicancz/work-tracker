@@ -33,6 +33,34 @@ public sealed class WorkEntry
 		!string.IsNullOrWhiteSpace(ticketId) || !string.IsNullOrWhiteSpace(description);
 
 	/// <summary>
+	/// Writes the project code before the first dash in upper case, the way trackers write it
+	/// ("ito-55" becomes "ITO-55"). A ticket without a dash stays as it is.
+	/// </summary>
+	public static string? NormalizeTicketId(string? ticketId)
+	{
+		if (ticketId is null)
+		{
+			return null;
+		}
+
+		var dash = ticketId.IndexOf('-');
+		return dash > 0 ? ticketId[..dash].ToUpperInvariant() + ticketId[dash..] : ticketId;
+	}
+
+	/// <summary>
+	/// The ticket and the description as an entry saves them, so that a text from elsewhere, such as
+	/// a favorite, can be compared with the entry started from it.
+	/// </summary>
+	public static (string? TicketId, string? Description) NormalizeTexts(string? ticketId, string? description) =>
+		(NormalizeTicketId(TrimToNull(ticketId)), TrimToNull(description));
+
+	/// <summary>
+	/// Spaces around a text would make the same work look like two, such as in aggregated worklogs.
+	/// Not a part of <see cref="NormalizeTicketId"/>, which also runs while the ticket is being typed.
+	/// </summary>
+	private static string? TrimToNull(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+	/// <summary>
 	/// The end can be the same as the start: times are rounded to minutes, so that is what work started
 	/// and stopped within one minute looks like.
 	/// </summary>
@@ -51,7 +79,7 @@ public sealed class WorkEntry
 	/// </summary>
 	public void UpdateFields(string? ticketId, DateTime? startTime, DateTime? endTime, string? description, DateTime now)
 	{
-		TicketId = ticketId;
+		(TicketId, Description) = NormalizeTexts(ticketId, description);
 		if (startTime.HasValue)
 		{
 			StartTime = startTime.Value;
@@ -59,7 +87,6 @@ public sealed class WorkEntry
 
 		EndTime = endTime;
 		IsActive = !endTime.HasValue;
-		Description = description;
 		UpdatedAt = now;
 	}
 
@@ -89,12 +116,14 @@ public sealed class WorkEntry
 	/// </summary>
 	public static WorkEntry Create(string? ticketId, DateTime startTime, DateTime? endTime, string? description, DateTime now)
 	{
+		var texts = NormalizeTexts(ticketId, description);
+
 		return new WorkEntry
 		{
-			TicketId = ticketId,
+			TicketId = texts.TicketId,
 			StartTime = startTime,
 			EndTime = endTime,
-			Description = description,
+			Description = texts.Description,
 			IsActive = !endTime.HasValue,
 			CreatedAt = now
 		};

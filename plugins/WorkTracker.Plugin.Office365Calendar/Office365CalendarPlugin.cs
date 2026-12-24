@@ -46,7 +46,8 @@ public sealed class Office365CalendarPlugin(
 		Author = "WorkTracker Team",
 		Description = "Suggests work items based on Office 365 calendar events via Microsoft Graph API",
 		Website = "https://learn.microsoft.com/en-us/graph/api/calendar-list-calendarview",
-		IconName = "CalendarMonth",
+		IconName = "calendar",
+		IconColor = "#E8590C",
 		Tags = ["office365", "calendar", "suggestions", "microsoft", "graph"]
 	};
 

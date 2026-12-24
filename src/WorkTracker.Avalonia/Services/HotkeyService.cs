@@ -1,6 +1,9 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services.Linux;
 using WorkTracker.Avalonia.Services.MacOS;
 using WorkTracker.Avalonia.Services;
@@ -8,7 +11,9 @@ using WorkTracker.Avalonia.Services;
 namespace WorkTracker.Avalonia.Services;
 
 /// <summary>
-/// Global hotkey service for Avalonia.
+/// Global hotkey service for Avalonia. Registers the keys of the settings for each
+/// <see cref="GlobalShortcutAction"/>: Ctrl+Shift+W for a new entry and none for the window, unless
+/// the user chose others.
 /// Windows: Win32 RegisterHotKey via native window handle.
 /// Linux: the org.freedesktop.portal.GlobalShortcuts desktop portal, which covers Wayland (where a
 /// client cannot grab keys itself) and X11 alike, as long as the desktop implements it.
@@ -16,42 +21,123 @@ namespace WorkTracker.Avalonia.Services;
 /// </summary>
 public sealed class HotkeyService : IHotkeyService
 {
-	/// <summary>Id the portal reports back in its Activated signal; must stay stable across releases.</summary>
+	/// <summary>Ids the portal reports back in its Activated signal; must stay stable across releases.</summary>
 	internal const string NewWorkEntryShortcutId = "new-work-entry";
+
+	internal const string ShowMainWindowShortcutId = "show-main-window";
 
 	/// <summary>
 	/// Ctrl+Shift+W in the freedesktop.org shortcuts syntax, matching the Windows binding. The key is
-	/// named after its unshifted keysym, so it is a lowercase 'w' even though Shift is held.
+	/// named after its unshifted keysym, so it is a lowercase 'w' even though Shift is held. Only
+	/// a suggestion: the desktop assigns the keys and lets the user change them in its settings.
 	/// </summary>
 	internal const string NewWorkEntryTrigger = "CTRL+SHIFT+w";
+
+	private static readonly GlobalShortcutAction[] s_actions = Enum.GetValues<GlobalShortcutAction>();
 
 	private readonly ILogger<HotkeyService> _logger;
 	private readonly ILocalizationService _localization;
 	private readonly IDesktopIntegrationService _desktopIntegration;
 	private readonly IMainWindowAccessor _mainWindowAccessor;
-	private bool _isRegistered;
+	private readonly Dictionary<GlobalShortcutAction, KeyGesture?> _gestures = new();
+	private readonly HashSet<GlobalShortcutAction> _registered = new();
 
-	public event EventHandler? HotkeyPressed;
+	public event EventHandler<GlobalShortcutAction>? HotkeyPressed;
+
+	public event EventHandler? ShortcutChanged;
 
 	public HotkeyService(
 		ILogger<HotkeyService> logger,
 		ILocalizationService localization,
 		IDesktopIntegrationService desktopIntegration,
-		IMainWindowAccessor mainWindowAccessor)
+		IMainWindowAccessor mainWindowAccessor,
+		ISettingsService settingsService)
 	{
 		_logger = logger;
 		_localization = localization;
 		_desktopIntegration = desktopIntegration;
 		_mainWindowAccessor = mainWindowAccessor;
+		foreach (var action in s_actions)
+		{
+			_gestures[action] = StoredGesture(settingsService.Settings, action);
+		}
 	}
+
+	/// <summary>
+	/// The keys the settings give <paramref name="action"/>. Only keys that are not allowed give way
+	/// to the default: none at all are the choice of a user who took them away.
+	/// </summary>
+	internal static KeyGesture? StoredGesture(ApplicationSettings settings, GlobalShortcutAction action)
+		=> settings.GlobalShortcutKeys(action) is { } keys
+			? Allowed(keys) ?? Allowed(ApplicationSettings.DefaultGlobalShortcut(action))
+			: null;
+
+	private static KeyGesture? Allowed(string? text)
+		=> GlobalShortcut.TryParse(text) is { } gesture && GlobalShortcut.IsAllowed(gesture) ? gesture : null;
+
+	/// <summary>The id the desktop portal knows the shortcut of <paramref name="action"/> by.</summary>
+	internal static string ShortcutId(GlobalShortcutAction action) => action switch
+	{
+		GlobalShortcutAction.NewWorkEntry => NewWorkEntryShortcutId,
+		GlobalShortcutAction.ShowMainWindow => ShowMainWindowShortcutId,
+		_ => throw new ArgumentOutOfRangeException(nameof(action), action, null)
+	};
+
+	public string? ShortcutText(GlobalShortcutAction action) => OperatingSystem.IsLinux()
+		? _portal?.Triggers.GetValueOrDefault(ShortcutId(action))
+		: _registered.Contains(action) ? AppShortcuts.Format(_gestures[action]!, PlatformDesign.Current) : null;
+
+	public string? Gesture(GlobalShortcutAction action)
+		=> !OperatingSystem.IsLinux() && _registered.Contains(action) ? GlobalShortcut.ToText(_gestures[action]!) : null;
+
+	public bool CanChange => !OperatingSystem.IsLinux();
+
+	public GlobalShortcutChange TryChange(GlobalShortcutAction action, string? gesture)
+	{
+		if (!CanChange)
+		{
+			return GlobalShortcutChange.NotAllowed;
+		}
+
+		KeyGesture? next = null;
+		if (gesture != null)
+		{
+			if (Allowed(gesture) is not { } allowed)
+			{
+				return GlobalShortcutChange.NotAllowed;
+			}
+
+			if (s_actions.Any(other => other != action && allowed.Equals(_gestures[other])))
+			{
+				return GlobalShortcutChange.InUse;
+			}
+
+			next = allowed;
+		}
+
+		var previous = _gestures[action];
+		Unregister();
+		_gestures[action] = next;
+		Register();
+		if (next == null || _registered.Contains(action))
+		{
+			return GlobalShortcutChange.Changed;
+		}
+
+		_gestures[action] = previous;
+		Register();
+		return GlobalShortcutChange.Taken;
+	}
+
+	/// <summary>
+	/// On the UI thread, wherever the registration finished.
+	/// </summary>
+	private void RaiseShortcutChanged() => Dispatcher.UIThread.Post(() => ShortcutChanged?.Invoke(this, EventArgs.Empty));
+
+	private void RaisePressed(GlobalShortcutAction action) => HotkeyPressed?.Invoke(this, action);
 
 	public void Register()
 	{
-		if (_isRegistered)
-		{
-			return;
-		}
-
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 		{
 			RegisterWindows();
@@ -64,6 +150,8 @@ public sealed class HotkeyService : IHotkeyService
 		{
 			RegisterMacOS();
 		}
+
+		RaiseShortcutChanged();
 	}
 
 	public void Unregister()
@@ -74,7 +162,7 @@ public sealed class HotkeyService : IHotkeyService
 			return;
 		}
 
-		if (!_isRegistered)
+		if (_registered.Count == 0)
 		{
 			return;
 		}
@@ -87,11 +175,25 @@ public sealed class HotkeyService : IHotkeyService
 		{
 			UnregisterMacOS();
 		}
+
+		RaiseShortcutChanged();
 	}
 
 	public void Dispose()
 	{
 		Unregister();
+	}
+
+	/// <summary>The actions that have keys and are not registered yet.</summary>
+	private IEnumerable<(GlobalShortcutAction Action, KeyGesture Gesture)> Unregistered()
+	{
+		foreach (var action in s_actions)
+		{
+			if (!_registered.Contains(action) && _gestures[action] is { } gesture)
+			{
+				yield return (action, gesture);
+			}
+		}
 	}
 
 	#region Linux implementation
@@ -110,6 +212,12 @@ public sealed class HotkeyService : IHotkeyService
 
 	private void RegisterLinux()
 	{
+		// One session binds every shortcut; a second one would ask the desktop again
+		if (_portal != null)
+		{
+			return;
+		}
+
 		var portal = new GlobalShortcutsPortal(_logger);
 		portal.Activated += OnPortalActivated;
 		_portal = portal;
@@ -131,15 +239,17 @@ public sealed class HotkeyService : IHotkeyService
 				_logger.LogDebug(ex, "Desktop integration did not finish before binding the shortcut");
 			}
 
-			var shortcut = new PortalShortcut(
-				NewWorkEntryShortcutId,
-				_localization.GetString("AddNewWorkEntry"),
-				NewWorkEntryTrigger);
+			// Showing the window suggests no keys, as elsewhere: the user assigns them in the desktop
+			PortalShortcut[] shortcuts =
+			[
+				new(NewWorkEntryShortcutId, _localization.GetString("AddNewWorkEntry"), NewWorkEntryTrigger),
+				new(ShowMainWindowShortcutId, _localization.GetString("OpenWorkTracker"), null),
+			];
 
-			if (await portal.TryBindAsync([shortcut]).ConfigureAwait(false))
+			if (await portal.TryBindAsync(shortcuts).ConfigureAwait(false))
 			{
-				_isRegistered = true;
-				_logger.LogInformation("Registered global shortcut {Trigger} through the desktop portal", NewWorkEntryTrigger);
+				_logger.LogInformation("Registered the global shortcuts through the desktop portal");
+				RaiseShortcutChanged();
 			}
 		});
 	}
@@ -151,7 +261,6 @@ public sealed class HotkeyService : IHotkeyService
 
 		_portal = null;
 		_linuxRegistration = null;
-		_isRegistered = false;
 
 		if (portal == null)
 		{
@@ -168,25 +277,28 @@ public sealed class HotkeyService : IHotkeyService
 		}
 		catch (Exception ex)
 		{
-			_logger.LogDebug(ex, "Binding the global shortcut did not finish before shutdown");
+			_logger.LogDebug(ex, "Binding the global shortcuts did not finish before shutdown");
 		}
 
 		try
 		{
 			portal.DisposeAsync().AsTask().GetAwaiter().GetResult();
-			_logger.LogInformation("Released the global shortcut");
+			_logger.LogInformation("Released the global shortcuts");
 		}
 		catch (Exception ex)
 		{
-			_logger.LogWarning(ex, "Failed to release the global shortcut");
+			_logger.LogWarning(ex, "Failed to release the global shortcuts");
 		}
 	}
 
 	private void OnPortalActivated(string shortcutId)
 	{
-		if (shortcutId == NewWorkEntryShortcutId)
+		foreach (var action in s_actions)
 		{
-			HotkeyPressed?.Invoke(this, EventArgs.Empty);
+			if (ShortcutId(action) == shortcutId)
+			{
+				RaisePressed(action);
+			}
 		}
 	}
 
@@ -194,58 +306,53 @@ public sealed class HotkeyService : IHotkeyService
 
 	#region macOS implementation
 
-	private CarbonHotKey? _macHotKey;
+	private readonly Dictionary<GlobalShortcutAction, CarbonHotKey> _macHotKeys = new();
 
-	/// <summary>
-	/// Control+Shift+W, the same keys as on Windows and Linux. Command+Shift+W would be the more
-	/// Mac-like choice, but it is "close window" or "close all" in Finder, Safari and most other apps,
-	/// and a global hotkey would take it away from all of them.
-	/// </summary>
 	private void RegisterMacOS()
 	{
-		var hotKey = new CarbonHotKey(_logger, (uint)HotkeyId);
-		if (!hotKey.TryRegister(CarbonHotKey.KeyCodeW, CarbonHotKey.ControlKey | CarbonHotKey.ShiftKey))
+		foreach (var (action, gesture) in Unregistered().ToList())
 		{
-			hotKey.Dispose();
-			return;
-		}
+			if (GlobalShortcut.MacKeyCode(gesture.Key) is not { } keyCode)
+			{
+				continue;
+			}
 
-		hotKey.Pressed += OnMacHotKeyPressed;
-		_macHotKey = hotKey;
-		_isRegistered = true;
-		_logger.LogInformation("Registered global hotkey Control+Shift+W");
+			var hotKey = new CarbonHotKey(_logger, (uint)HotkeyId(action));
+			if (!hotKey.TryRegister(keyCode, GlobalShortcut.MacModifiers(gesture.KeyModifiers)))
+			{
+				hotKey.Dispose();
+				continue;
+			}
+
+			hotKey.Pressed += () => RaisePressed(action);
+			_macHotKeys[action] = hotKey;
+			_registered.Add(action);
+			_logger.LogInformation("Registered global hotkey {Gesture} for {Action}", gesture, action);
+		}
 	}
 
 	private void UnregisterMacOS()
 	{
-		if (_macHotKey != null)
+		foreach (var hotKey in _macHotKeys.Values)
 		{
-			_macHotKey.Pressed -= OnMacHotKeyPressed;
-			_macHotKey.Dispose();
-			_macHotKey = null;
+			hotKey.Dispose();
 		}
 
-		_isRegistered = false;
-		_logger.LogInformation("Unregistered global hotkey");
-	}
-
-	private void OnMacHotKeyPressed()
-	{
-		HotkeyPressed?.Invoke(this, EventArgs.Empty);
+		_macHotKeys.Clear();
+		_registered.Clear();
+		_logger.LogInformation("Unregistered the global hotkeys");
 	}
 
 	#endregion macOS implementation
 
 	#region Windows implementation
 
-	private const int HotkeyId = 9000;
-	private const uint ModAlt = 0x0001;
-	private const uint ModControl = 0x0002;
-	private const uint ModShift = 0x0004;
-	private const uint VkW = 0x57; // 'W'
 	private const int WmHotkey = 0x0312;
 
 	private IntPtr _windowHandle;
+
+	/// <summary>The id of the hotkey of <paramref name="action"/>, on Windows and on macOS.</summary>
+	private static int HotkeyId(GlobalShortcutAction action) => 9000 + (int)action;
 
 	[DllImport("user32.dll", SetLastError = true)]
 	private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
@@ -259,31 +366,46 @@ public sealed class HotkeyService : IHotkeyService
 		var handle = mainWindow?.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
 		if (mainWindow == null || handle == IntPtr.Zero)
 		{
-			_logger.LogWarning("Cannot register hotkey: main window handle not available");
+			_logger.LogWarning("Cannot register hotkeys: main window handle not available");
 			return;
 		}
 
-		_windowHandle = handle;
-
-		if (!RegisterHotKey(_windowHandle, HotkeyId, ModControl | ModShift, VkW))
+		foreach (var (action, gesture) in Unregistered().ToList())
 		{
-			var error = Marshal.GetLastWin32Error();
-			_logger.LogWarning("Failed to register Ctrl+Shift+W hotkey (error {Error})", error);
-			return;
+			if (GlobalShortcut.WindowsVirtualKey(gesture.Key) is not { } virtualKey)
+			{
+				continue;
+			}
+
+			if (!RegisterHotKey(handle, HotkeyId(action), GlobalShortcut.WindowsModifiers(gesture.KeyModifiers), virtualKey))
+			{
+				// ERROR_HOTKEY_ALREADY_REGISTERED (1409) when another application has the keys
+				var error = Marshal.GetLastWin32Error();
+				_logger.LogWarning("Failed to register the {Gesture} hotkey for {Action} (error {Error})", gesture, action, error);
+				continue;
+			}
+
+			_registered.Add(action);
+			_logger.LogInformation("Registered global hotkey {Gesture} for {Action}", gesture, action);
 		}
 
-		// Hook into Avalonia's Win32 message loop
-		Win32Properties.AddWndProcHookCallback(mainWindow, WndProcHook);
+		if (_registered.Count > 0 && _windowHandle == IntPtr.Zero)
+		{
+			_windowHandle = handle;
 
-		_isRegistered = true;
-		_logger.LogInformation("Registered global hotkey Ctrl+Shift+W");
+			// Hook into Avalonia's Win32 message loop
+			Win32Properties.AddWndProcHookCallback(mainWindow, WndProcHook);
+		}
 	}
 
 	private void UnregisterWindows()
 	{
 		if (_windowHandle != IntPtr.Zero)
 		{
-			UnregisterHotKey(_windowHandle, HotkeyId);
+			foreach (var action in _registered)
+			{
+				UnregisterHotKey(_windowHandle, HotkeyId(action));
+			}
 
 			var mainWindow = _mainWindowAccessor.MainWindow;
 			if (mainWindow != null)
@@ -294,16 +416,24 @@ public sealed class HotkeyService : IHotkeyService
 			_windowHandle = IntPtr.Zero;
 		}
 
-		_isRegistered = false;
-		_logger.LogInformation("Unregistered global hotkey");
+		_registered.Clear();
+		_logger.LogInformation("Unregistered the global hotkeys");
 	}
 
 	private IntPtr WndProcHook(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, ref bool handled)
 	{
-		if (msg == WmHotkey && wParam.ToInt32() == HotkeyId)
+		if (msg != WmHotkey)
 		{
-			HotkeyPressed?.Invoke(this, EventArgs.Empty);
-			handled = true;
+			return IntPtr.Zero;
+		}
+
+		foreach (var action in s_actions)
+		{
+			if (wParam.ToInt32() == HotkeyId(action) && _registered.Contains(action))
+			{
+				RaisePressed(action);
+				handled = true;
+			}
 		}
 
 		return IntPtr.Zero;

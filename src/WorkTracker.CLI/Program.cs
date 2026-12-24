@@ -109,14 +109,22 @@ try
 			.ReadAsync();
 
 		var pluginManager = host.Services.GetRequiredService<IPluginManager>();
-		var failedPlugins = await PluginStartup.StartAsync(
+		var plugins = await PluginStartup.StartAsync(
 			host.Services,
 			pluginSettings.EnabledPlugins,
 			pluginSettings.PluginConfigurations,
 			plugin => requirements.Value.ShouldStart(plugin, providerId, pluginManager.EnabledWorklogUploadPlugins.Count()),
 			CancellationToken.None);
 
-		foreach (var failed in failedPlugins)
+		foreach (var incompatible in plugins.Incompatible)
+		{
+			var advice = incompatible.NeedsNewerApplication
+				? "it needs a newer version of WorkTracker, update WorkTracker"
+				: "it is for an older version of WorkTracker, update the plugin";
+			CliConsole.Error.MarkupLine($"[yellow]Warning:[/] Plugin {Markup.Escape(incompatible.Name)} was not loaded: {advice}");
+		}
+
+		foreach (var failed in plugins.Failed)
 		{
 			CliConsole.Error.MarkupLine($"[yellow]Warning:[/] Plugin {Markup.Escape(failed.Name)} could not start, see the log for details");
 		}

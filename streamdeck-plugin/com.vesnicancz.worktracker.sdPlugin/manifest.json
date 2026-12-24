@@ -35,7 +35,9 @@
 			"Controllers": [
 				"Encoder"
 			],
+			"UserTitleEnabled": false,
 			"Encoder": {
+				"Icon": "imgs/work-state",
 				"layout": "layouts/work.json",
 				"TriggerDescription": {
 					"Rotate": "Adjust start time",
@@ -57,7 +59,9 @@
 			"Controllers": [
 				"Encoder"
 			],
+			"UserTitleEnabled": false,
 			"Encoder": {
+				"Icon": "imgs/worked-time-state",
 				"layout": "layouts/worked-time.json",
 				"TriggerDescription": {
 					"Rotate": "Earlier / later",
@@ -80,6 +84,7 @@
 				"Keypad"
 			],
 			"SupportedInMultiActions": false,
+			"SupportedInKeyLogicActions": false,
 			"States": [
 				{
 					"Image": "imgs/suggestions-state"
@@ -108,7 +113,7 @@
 			"Name": "Next suggestions",
 			"Tooltip": "Shows the next page of suggestions.",
 			"VisibleInActionsList": false,
-			"Icon": "imgs/suggestions",
+			"Icon": "imgs/next",
 			"Controllers": [
 				"Keypad"
 			],
@@ -125,14 +130,15 @@
 			"Name": "Close suggestions",
 			"Tooltip": "Goes back to the previous profile.",
 			"VisibleInActionsList": false,
-			"Icon": "imgs/suggestions",
+			"Icon": "imgs/back",
 			"Controllers": [
 				"Keypad"
 			],
 			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
 			"States": [
 				{
-					"Image": "imgs/suggestions-back-state"
+					"Image": "imgs/back-state"
 				}
 			]
 		},
@@ -145,6 +151,7 @@
 				"Keypad"
 			],
 			"SupportedInMultiActions": false,
+			"SupportedInKeyLogicActions": false,
 			"States": [
 				{
 					"Image": "imgs/favorites-state"
@@ -173,7 +180,7 @@
 			"Name": "Next favorites",
 			"Tooltip": "Shows the next page of favorites.",
 			"VisibleInActionsList": false,
-			"Icon": "imgs/favorites",
+			"Icon": "imgs/next",
 			"Controllers": [
 				"Keypad"
 			],
@@ -190,14 +197,15 @@
 			"Name": "Close favorites",
 			"Tooltip": "Goes back to the previous profile.",
 			"VisibleInActionsList": false,
-			"Icon": "imgs/favorites",
+			"Icon": "imgs/back",
 			"Controllers": [
 				"Keypad"
 			],
 			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
 			"States": [
 				{
-					"Image": "imgs/suggestions-back-state"
+					"Image": "imgs/back-state"
 				}
 			]
 		}

@@ -1,44 +1,19 @@
-using System.Collections.Concurrent;
-using System.ComponentModel;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Threading;
-using Material.Icons;
-using Material.Icons.Avalonia;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Avalonia.Models;
-using WorkTracker.Avalonia.Services;
-using WorkTracker.Domain.Entities;
+using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Services;
 
 /// <summary>
-/// Tray icon service using Avalonia's built-in TrayIcon with NativeMenu.
+/// The icon in the notification area on Windows and Linux: Avalonia's TrayIcon with a NativeMenu.
 /// </summary>
-public sealed class TrayIconService : ITrayIconService, IDisposable
+public sealed class TrayIconService : TrayIconServiceBase
 {
-	private readonly IDialogService _dialogService;
-	private readonly IWorklogStateService _worklogStateService;
-	private readonly ISettingsService _settingsService;
-	private readonly ILogger<TrayIconService> _logger;
-	private readonly ILocalizationService _localizationService;
-	private readonly IActionFeedbackService _actionFeedback;
-	private readonly IMainWindowAccessor _mainWindowAccessor;
 	private TrayIcon? _trayIcon;
-	private NativeMenu? _menu;
-	private bool _isInitialized;
-	private bool _disposed;
-	private readonly List<NativeMenuItem> _favoriteMenuItems = new();
-	private readonly CancellationTokenSource _cts = new();
-	private NativeMenuItemSeparator? _favoritesSeparator;
-	private NativeMenuItem? _stopWorkItem;
-	private NativeMenuItem? _showItem;
-	private NativeMenuItem? _newEntryItem;
-	private NativeMenuItem? _exitItem;
-	private int _favoritesInsertIndex;
+	private TrayMenu? _menu;
 
 	public TrayIconService(
 		IDialogService dialogService,
@@ -47,89 +22,15 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		ILocalizationService localizationService,
 		IActionFeedbackService actionFeedback,
 		IMainWindowAccessor mainWindowAccessor,
+		IHotkeyService hotkeys,
+		MainViewModel viewModel,
+		TimeProvider timeProvider,
 		ILogger<TrayIconService> logger)
+		: base(dialogService, worklogStateService, settingsService, localizationService, actionFeedback, mainWindowAccessor, hotkeys, viewModel, timeProvider, logger)
 	{
-		_actionFeedback = actionFeedback;
-		_mainWindowAccessor = mainWindowAccessor;
-		_dialogService = dialogService;
-		_worklogStateService = worklogStateService;
-		_settingsService = settingsService;
-		_localizationService = localizationService;
-		_logger = logger;
 	}
 
-	public void Initialize()
-	{
-		if (_isInitialized)
-		{
-			return;
-		}
-
-		_menu = new NativeMenu();
-
-		// Show window
-		_showItem = new NativeMenuItem(_localizationService["TrayShow"]);
-		_showItem.Icon = RenderMenuIcon(MaterialIconKind.WindowRestore, Brushes.DarkSlateGray);
-		_showItem.Click += (_, _) => _mainWindowAccessor.BringForward();
-		_menu.Items.Add(_showItem);
-
-		// New work entry
-		_newEntryItem = new NativeMenuItem(_localizationService["TrayNewWorkEntry"]);
-		_newEntryItem.Icon = RenderMenuIcon(MaterialIconKind.Plus, Brushes.Green);
-		_newEntryItem.Click += async (_, _) => await OpenNewWorkEntryAsync();
-		_menu.Items.Add(_newEntryItem);
-
-		// Stop work
-		_stopWorkItem = new NativeMenuItem(_localizationService["TrayStopWork"]);
-		_stopWorkItem.Icon = RenderMenuIcon(MaterialIconKind.Stop, Brushes.OrangeRed);
-		_stopWorkItem.IsEnabled = _worklogStateService.IsWorking;
-		_stopWorkItem.Click += async (_, _) => await StopWorkAsync();
-		_menu.Items.Add(_stopWorkItem);
-
-		// Remember position for favorites (they will be inserted here)
-		_favoritesInsertIndex = _menu.Items.Count;
-
-		// Add favorites directly to menu
-		RefreshFavoritesMenu();
-
-		// Separator before exit
-		_menu.Items.Add(new NativeMenuItemSeparator());
-
-		// Exit
-		_exitItem = new NativeMenuItem(_localizationService["TrayExit"]);
-		_exitItem.Icon = RenderMenuIcon(MaterialIconKind.Power, Brushes.Crimson);
-		_exitItem.Click += (_, _) => _mainWindowAccessor.RequestShutdown();
-		_menu.Items.Add(_exitItem);
-
-		_trayIcon = new TrayIcon
-		{
-			ToolTipText = _localizationService["TrayTooltip"],
-			Menu = _menu,
-			IsVisible = true
-		};
-
-		// Load initial icon
-		MacOSProperties.SetIsTemplateIcon(_trayIcon, AppIconProvider.IsTrayIconTemplate);
-		_trayIcon.Icon = AppIconProvider.GetTrayIcon(false);
-
-		// Click to toggle window visibility
-		_trayIcon.Clicked += (_, _) => ToggleMainWindow();
-
-		// A TrayIcon only gets its native icon once it is registered with the application.
-		TrayIcon.SetIcons(
-			global::Avalonia.Application.Current ?? throw new InvalidOperationException("Application not yet initialized."),
-			new TrayIcons { _trayIcon });
-
-		// Subscribe to work state changes
-		_worklogStateService.CurrentWorkChanged += OnCurrentWorkChanged;
-		UpdateWorkState();
-
-		_localizationService.PropertyChanged += OnLocalizationChanged;
-
-		_isInitialized = true;
-	}
-
-	public void Show()
+	public override void Show()
 	{
 		if (_trayIcon != null)
 		{
@@ -137,7 +38,7 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		}
 	}
 
-	public void Hide()
+	public override void Hide()
 	{
 		if (_trayIcon != null)
 		{
@@ -145,69 +46,118 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		}
 	}
 
-	public void RefreshFavoritesMenu()
+	protected override void ShowGlobalShortcut()
 	{
 		if (_menu == null)
 		{
 			return;
 		}
 
-		// Remove existing favorites
-		if (_favoritesSeparator != null)
+		foreach (var action in Enum.GetValues<GlobalShortcutAction>())
 		{
-			_menu.Items.Remove(_favoritesSeparator);
-			_favoritesSeparator = null;
-		}
-		foreach (var item in _favoriteMenuItems)
-		{
-			_menu.Items.Remove(item);
-		}
-		_favoriteMenuItems.Clear();
-
-		var favorites = _settingsService.Settings.FavoriteWorkItems;
-		if (favorites is { Count: > 0 })
-		{
-			var insertIndex = _favoritesInsertIndex;
-			_favoritesSeparator = new NativeMenuItemSeparator();
-			_menu.Items.Insert(insertIndex, _favoritesSeparator);
-			insertIndex++;
-
-			foreach (var favorite in favorites)
-			{
-				var menuItem = new NativeMenuItem(favorite.Name);
-				menuItem.Icon = favorite.ShowAsTemplate
-					? RenderMenuIcon(MaterialIconKind.SquareEditOutline, Brushes.DodgerBlue)
-					: RenderMenuIcon(MaterialIconKind.Star, Brushes.Gold);
-				menuItem.Click += async (_, _) => await StartFavoriteWorkAsync(favorite);
-				_menu.Items.Insert(insertIndex, menuItem);
-				_favoriteMenuItems.Add(menuItem);
-				insertIndex++;
-			}
+			_menu.ShowGlobalShortcut(action, Hotkeys.Gesture(action));
 		}
 	}
 
-	public void Dispose()
+	public override void RefreshFavoritesMenu()
 	{
-		// Called both from MainWindow.OnWindowClosing and from host/container disposal —
-		// the second call must not touch the already-disposed CancellationTokenSource
-		if (_disposed)
+		_menu?.ShowFavorites(SettingsService.Settings.FavoriteWorkItems);
+	}
+
+	protected override void CreateIcon()
+	{
+		_menu = new TrayMenu(LocalizationService, PlatformDesign.Current, new TrayMenuActions(
+			StopWork: () => _ = StopWorkAsync(),
+			NewEntry: () => Perform(TrayPanelAction.NewEntry),
+			OpenPanel: () => Flyout.Open(),
+			OpenWindow: () => Perform(TrayPanelAction.OpenMainWindow),
+			StartFavorite: favorite => _ = StartFavoriteWorkAsync(favorite),
+			OpenSettings: () => Perform(TrayPanelAction.Settings),
+			Quit: () => Perform(TrayPanelAction.Quit)));
+		_menu.RefreshIcons(MenuScaling());
+		ShowGlobalShortcut();
+		RefreshFavoritesMenu();
+
+		// The menu on Windows is drawn in the theme of the application, its icons too
+		if (PlatformDesign.Current == DesignPlatform.Windows && global::Avalonia.Application.Current is { } app)
+		{
+			app.ActualThemeVariantChanged += OnThemeChanged;
+		}
+
+		_trayIcon = new TrayIcon
+		{
+			ToolTipText = LocalizationService["TrayTooltip"],
+			Menu = _menu.Menu,
+			IsVisible = true
+		};
+
+		_trayIcon.Icon = AppIconProvider.GetTrayIcon(false);
+
+		// The left click opens the flyout or shows or hides the window, as set; Linux has no flyout
+		_trayIcon.Clicked += (_, _) => OnTrayIconClicked();
+
+		// A TrayIcon only gets its native icon once it is registered with the application.
+		TrayIcon.SetIcons(
+			global::Avalonia.Application.Current ?? throw new InvalidOperationException("Application not yet initialized."),
+			new TrayIcons { _trayIcon });
+	}
+
+	/// <summary>
+	/// Running work shows its own icon, and the menu offers to stop it with the time so far.
+	/// </summary>
+	protected override void UpdateWorkState()
+	{
+		if (_trayIcon == null)
 		{
 			return;
 		}
-		_disposed = true;
 
-		_worklogStateService.CurrentWorkChanged -= OnCurrentWorkChanged;
-		_localizationService.PropertyChanged -= OnLocalizationChanged;
-		_cts.Cancel();
-		_cts.Dispose();
+		var isWorking = WorklogStateService.IsWorking;
+
+		_trayIcon.ToolTipText = ToolTipText;
+		_trayIcon.Icon = AppIconProvider.GetTrayIcon(isWorking) ?? _trayIcon.Icon;
+
+		_menu?.ShowWork(WorklogStateService.CurrentWork, Elapsed ?? TimeSpan.Zero);
+
+		// The main window, which knows the screens, may have come after the menu
+		_menu?.RefreshIcons(MenuScaling());
+	}
+
+	protected override void RefreshTexts()
+	{
+		_menu?.RefreshTexts();
+
+		// Re-applies the tooltip in the new language.
+		base.RefreshTexts();
+	}
+
+	protected override void DisposeIcon()
+	{
+		if (global::Avalonia.Application.Current is { } app)
+		{
+			app.ActualThemeVariantChanged -= OnThemeChanged;
+		}
+
 		_trayIcon?.Dispose();
 		_trayIcon = null;
-		_isInitialized = false;
+		_menu = null;
+	}
+
+	private void OnTrayIconClicked()
+	{
+		if (ClickOpens(optionHeld: false) == TrayIconClickBehavior.OpenPanel)
+		{
+			Flyout.Toggle();
+		}
+		else
+		{
+			ToggleMainWindow();
+		}
 	}
 
 	private void ToggleMainWindow()
 	{
-		var window = _mainWindowAccessor.MainWindow;
+		var window = MainWindowAccessor.MainWindow;
 		if (window == null)
 		{
 			return;
@@ -226,158 +176,45 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 		}
 		else
 		{
-			_mainWindowAccessor.BringForward();
+			MainWindowAccessor.BringForward();
 		}
-	}
-
-	private async Task OpenNewWorkEntryAsync()
-	{
-		try
-		{
-			await _dialogService.ShowNewWorkEntryDialogAsync();
-		}
-		catch (Exception ex)
-		{
-			_logger.LogWarning(ex, "Failed to open new work entry dialog from tray");
-			await ReportFailureAsync(_localizationService.GetFormattedString("TrayOpenDialogError", ex.Message));
-		}
-	}
-
-	/// <summary>
-	/// A menu click has no other way to show that it failed. The token source is gone once the service
-	/// is disposed, and by then nobody is looking.
-	/// </summary>
-	private Task ReportFailureAsync(string message)
-	{
-		return _disposed ? Task.CompletedTask : _actionFeedback.ReportFailureAsync(message, _cts.Token);
-	}
-
-	/// <summary>
-	/// Scheduled work in progress, such as a meeting, counts as work too: it shows the same icon and
-	/// can be ended early from the menu.
-	/// </summary>
-	private void UpdateWorkState()
-	{
-		if (_trayIcon == null)
-		{
-			return;
-		}
-
-		var isWorking = _worklogStateService.IsWorking;
-
-		_trayIcon.ToolTipText = _worklogStateService.ScheduledWork?.EndTime is { } scheduledEnd
-			? _localizationService.GetFormattedString("TrayTooltipScheduled", scheduledEnd.ToString("HH:mm"))
-			: isWorking
-				? _localizationService["TrayTooltipActive"]
-				: _localizationService["TrayTooltip"];
-
-		_trayIcon.Icon = AppIconProvider.GetTrayIcon(isWorking) ?? _trayIcon.Icon;
-
-		_stopWorkItem!.IsEnabled = isWorking;
-	}
-
-	private void OnCurrentWorkChanged(object? sender, WorkEntry? currentWork)
-	{
-		UpdateWorkState();
-	}
-
-	/// <summary>
-	/// Tray menu headers are native strings captured when the menu was built, so a live language
-	/// switch has to push the new text into them. Reacts only to the "all changed" signal - the
-	/// service also raises the indexer name for XAML bindings, which would double-fire this.
-	/// </summary>
-	private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e)
-	{
-		if (!string.IsNullOrEmpty(e.PropertyName))
-		{
-			return;
-		}
-
-		if (Dispatcher.UIThread.CheckAccess())
-		{
-			RefreshMenuTexts();
-		}
-		else
-		{
-			Dispatcher.UIThread.Post(RefreshMenuTexts);
-		}
-	}
-
-	private void RefreshMenuTexts()
-	{
-		if (_disposed || _menu == null)
-		{
-			return;
-		}
-
-		if (_showItem != null)
-		{
-			_showItem.Header = _localizationService["TrayShow"];
-		}
-
-		if (_newEntryItem != null)
-		{
-			_newEntryItem.Header = _localizationService["TrayNewWorkEntry"];
-		}
-
-		if (_stopWorkItem != null)
-		{
-			_stopWorkItem.Header = _localizationService["TrayStopWork"];
-		}
-
-		if (_exitItem != null)
-		{
-			_exitItem.Header = _localizationService["TrayExit"];
-		}
-
-		// Re-applies the tooltip in the new language.
-		UpdateWorkState();
 	}
 
 	private async Task StopWorkAsync()
 	{
 		try
 		{
-			var result = await _worklogStateService.StopCurrentWorkAsync(_cts.Token);
+			var result = await WorklogStateService.StopCurrentWorkAsync(DisposalToken);
 			if (result.IsFailure)
 			{
-				_logger.LogWarning("Failed to stop work from tray: {Error}", result.Error);
-				await ReportFailureAsync(_localizationService.GetFormattedString("TrayStopWorkFailed", result.Error));
+				Logger.LogWarning("Failed to stop work from tray: {Error}", result.Error);
+				await ReportFailureAsync(LocalizationService.GetFormattedString("TrayStopWorkFailed", result.Error));
+			}
+			else if (result.Value is { } stopped)
+			{
+				await ReportSuccessAsync(LocalizationService.GetFormattedString("WorkStopped", WorkDescription.Describe(stopped.TicketId, stopped.Description)));
 			}
 		}
 		catch (OperationCanceledException) { /* Service is being disposed */ }
 		catch (Exception ex)
 		{
-			_logger.LogWarning(ex, "Failed to stop work from tray");
-			await ReportFailureAsync(_localizationService.GetFormattedString("TrayStopWorkFailed", ex.Message));
+			Logger.LogWarning(ex, "Failed to stop work from tray");
+			await ReportFailureAsync(LocalizationService.GetFormattedString("TrayStopWorkFailed", ex.Message));
 		}
 	}
 
-	// Cache lives for process lifetime; bitmaps are intentionally never disposed
-	// because NativeMenuItems hold references to them.
-	private static readonly ConcurrentDictionary<(MaterialIconKind, uint, int), Bitmap> s_iconCache = new();
-
-	private static Bitmap RenderMenuIcon(MaterialIconKind kind, ISolidColorBrush foreground, int size = 16)
+	private void OnThemeChanged(object? sender, EventArgs e)
 	{
-		var cacheKey = (kind, foreground.Color.ToUInt32(), size);
-		return s_iconCache.GetOrAdd(cacheKey, _ =>
-		{
-			var pathData = MaterialIconDataProvider.GetData(kind);
-			var geometry = Geometry.Parse(pathData);
+		_menu?.RefreshIcons(MenuScaling());
+	}
 
-			var bitmap = new RenderTargetBitmap(new PixelSize(size, size));
-			using (var context = bitmap.CreateDrawingContext())
-			{
-				// Material icons use a 24x24 viewbox
-				var scale = size / 24.0;
-				using (context.PushTransform(Matrix.CreateScale(scale, scale)))
-				{
-					context.DrawGeometry(foreground, null, geometry);
-				}
-			}
-
-			return bitmap;
-		});
+	/// <summary>
+	/// The scaling of the primary screen, whose taskbar has the notification area, so the icons of
+	/// the menu are drawn pixel for pixel.
+	/// </summary>
+	private double MenuScaling()
+	{
+		return MainWindowAccessor.MainWindow?.Screens.Primary?.Scaling ?? 1;
 	}
 
 	private async Task StartFavoriteWorkAsync(FavoriteWorkItem favorite)
@@ -387,22 +224,26 @@ public sealed class TrayIconService : ITrayIconService, IDisposable
 			if (favorite.ShowAsTemplate)
 			{
 				// Open dialog with pre-filled values for user to edit before starting
-				await _dialogService.ShowNewWorkEntryDialogAsync(favorite.TicketId, favorite.Description);
+				await DialogService.ShowNewWorkEntryDialogAsync(favorite.TicketId, favorite.Description);
 				return;
 			}
 
-			var result = await _worklogStateService.StartTrackingAsync(favorite.TicketId, favorite.Description, _cts.Token);
+			var result = await WorklogStateService.StartTrackingAsync(favorite.TicketId, favorite.Description, DisposalToken);
 			if (result.IsFailure)
 			{
-				_logger.LogWarning("Failed to start favorite work from tray: {Error}", result.Error);
-				await ReportFailureAsync(_localizationService.GetFormattedString("TrayStartFavoriteFailed", favorite.Name, result.Error));
+				Logger.LogWarning("Failed to start favorite work from tray: {Error}", result.Error);
+				await ReportFailureAsync(LocalizationService.GetFormattedString("TrayStartFavoriteFailed", favorite.Name, result.Error));
+			}
+			else
+			{
+				await ReportSuccessAsync(LocalizationService.GetFormattedString("WorkStarted", WorkDescription.Describe(favorite.TicketId, favorite.Description)));
 			}
 		}
 		catch (OperationCanceledException) { /* Service is being disposed */ }
 		catch (Exception ex)
 		{
-			_logger.LogWarning(ex, "Failed to start favorite work '{FavoriteName}' from tray", favorite.Name);
-			await ReportFailureAsync(_localizationService.GetFormattedString("TrayStartFavoriteFailed", favorite.Name, ex.Message));
+			Logger.LogWarning(ex, "Failed to start favorite work '{FavoriteName}' from tray", favorite.Name);
+			await ReportFailureAsync(LocalizationService.GetFormattedString("TrayStartFavoriteFailed", favorite.Name, ex.Message));
 		}
 	}
 }

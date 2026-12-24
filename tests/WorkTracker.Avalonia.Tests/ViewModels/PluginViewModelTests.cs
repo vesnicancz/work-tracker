@@ -8,6 +8,47 @@ namespace WorkTracker.Avalonia.Tests.ViewModels;
 
 public class PluginViewModelTests
 {
+	// --- Tile and kind ---
+
+	[Fact]
+	public void Tile_IsWhatTheMetadataAsksFor()
+	{
+		var mock = new Mock<IWorklogUploadPlugin>();
+		mock.Setup(p => p.Metadata).Returns(new PluginMetadata { Id = "t", Name = "T", Version = new Version(1, 0), Author = "A", IconName = "clock-arrow-up", IconColor = "#0B6BD3" });
+		mock.Setup(p => p.GetConfigurationFields()).Returns([]);
+
+		var vm = new PluginViewModel(mock.Object);
+
+		vm.IconName.Should().Be("clock-arrow-up");
+		vm.IconColor.Should().Be("#0B6BD3");
+		vm.Kind.Should().Be(PluginKind.WorklogUpload);
+	}
+
+	[Fact]
+	public void Tile_WithoutMetadata_IsLeftToTheFallback()
+	{
+		var vm = new PluginViewModel(MockPluginFactory.CreatePlugin("p", "P").Object);
+
+		vm.IconName.Should().BeNull();
+		vm.IconColor.Should().BeNull();
+		vm.Kind.Should().Be(PluginKind.ControlAndIndication);
+	}
+
+	[Fact]
+	public void ConnectionDetailRows_MaskASecret_ButCopyItsValue()
+	{
+		var mock = MockPluginFactory.CreatePlugin("p", "P");
+		mock.As<IConnectionDetailsProvider>()
+			.Setup(p => p.GetConnectionDetails(It.IsAny<IReadOnlyDictionary<string, string>>()))
+			.Returns([new PluginConnectionDetail("Address", "http://localhost"), new PluginConnectionDetail("Header", "Bearer x", IsSecret: true)]);
+
+		var vm = new PluginViewModel(mock.Object);
+
+		vm.ConnectionDetailRows.Select(row => row.DisplayValue).Should().Equal("http://localhost", ConfigurationFieldViewModel.SecretMask);
+		vm.ConnectionDetailRows[1].Detail.Value.Should().Be("Bearer x");
+		vm.HasSecretConnectionDetail.Should().BeTrue();
+	}
+
 	// --- Connection details ---
 
 	[Fact]
@@ -181,5 +222,142 @@ public class PluginViewModelTests
 		var vm = new PluginViewModel(plugin);
 
 		vm.Plugin.Should().BeSameAs(plugin);
+	}
+
+	// --- Pending changes ---
+
+	private static PluginViewModel CardOf(params PluginConfigurationField[] fields)
+	{
+		var vm = new PluginViewModel(MockPluginFactory.CreatePlugin("p", "P", fields).Object);
+		vm.MarkApplied(vm.ToEntry());
+		return vm;
+	}
+
+	private static PluginConfigurationField Field(string key, string? defaultValue = null) =>
+		new() { Key = key, Label = key, DefaultValue = defaultValue };
+
+	[Fact]
+	public void HasPendingChanges_BeforeAnythingIsKnownToBeApplied_IsTrue()
+	{
+		var vm = new PluginViewModel(MockPluginFactory.CreatePlugin().Object);
+
+		vm.HasPendingChanges.Should().BeTrue();
+	}
+
+	[Fact]
+	public void HasPendingChanges_AfterMarkApplied_IsFalse()
+	{
+		var vm = CardOf(Field("Url", "https://default"));
+
+		vm.HasPendingChanges.Should().BeFalse();
+	}
+
+	[Fact]
+	public void HasPendingChanges_AfterEditingAField_IsTrueAndRaised()
+	{
+		var vm = CardOf(Field("Url", "https://default"));
+		using var monitor = vm.Monitor();
+
+		vm.ConfigurationFields.Single().Value = "https://edited";
+
+		vm.HasPendingChanges.Should().BeTrue();
+		monitor.Should().RaisePropertyChangeFor(x => x.HasPendingChanges);
+	}
+
+	[Fact]
+	public void HasPendingChanges_FieldEditedBackToTheAppliedValue_IsFalse()
+	{
+		var vm = CardOf(Field("Url", "https://default"));
+
+		vm.ConfigurationFields.Single().Value = "https://edited";
+		vm.ConfigurationFields.Single().Value = "https://default";
+
+		vm.HasPendingChanges.Should().BeFalse();
+	}
+
+	[Fact]
+	public void HasPendingChanges_FieldFilledThatWasEmpty_IsTrue()
+	{
+		var vm = CardOf(Field("Token"));
+
+		vm.ConfigurationFields.Single().Value = "secret";
+
+		vm.HasPendingChanges.Should().BeTrue();
+	}
+
+	[Fact]
+	public void HasPendingChanges_AfterTogglingIsEnabled_IsTrueAndRaised()
+	{
+		var vm = CardOf();
+		using var monitor = vm.Monitor();
+
+		vm.IsEnabled = true;
+
+		vm.HasPendingChanges.Should().BeTrue();
+		monitor.Should().RaisePropertyChangeFor(x => x.HasPendingChanges);
+
+		vm.IsEnabled = false;
+
+		vm.HasPendingChanges.Should().BeFalse();
+	}
+
+	[Fact]
+	public void MarkApplied_RecordsTheEntryAsTheStoredState()
+	{
+		var vm = CardOf(Field("Url"));
+		vm.IsEnabled = true;
+		vm.ConfigurationFields.Single().Value = "https://edited";
+
+		vm.MarkApplied(vm.ToEntry());
+
+		vm.HasPendingChanges.Should().BeFalse();
+	}
+
+	[Fact]
+	public void MarkApplied_WithAnOlderEntry_KeepsWhatWasEditedSinceAsPending()
+	{
+		var vm = CardOf(Field("Url", "https://one"));
+		var sent = vm.ToEntry();
+
+		vm.ConfigurationFields.Single().Value = "https://two";
+		vm.MarkApplied(sent);
+
+		vm.HasPendingChanges.Should().BeTrue();
+	}
+
+	[Fact]
+	public void MarkApplied_ClearsTheApplyError()
+	{
+		var vm = CardOf();
+		vm.ApplyError = "Bad colour";
+
+		vm.MarkApplied(vm.ToEntry());
+
+		vm.ApplyError.Should().BeNull();
+		vm.HasApplyError.Should().BeFalse();
+	}
+
+	[Fact]
+	public void ApplyError_Set_RaisesHasApplyError()
+	{
+		var vm = CardOf();
+		using var monitor = vm.Monitor();
+
+		vm.ApplyError = "Bad colour";
+
+		vm.HasApplyError.Should().BeTrue();
+		monitor.Should().RaisePropertyChangeFor(x => x.HasApplyError);
+	}
+
+	[Fact]
+	public void ApplyConfiguration_KeepsAKeyWithoutAFieldInTheEntry()
+	{
+		var vm = new PluginViewModel(MockPluginFactory.CreatePlugin("p", "P", Field("Url")).Object);
+
+		vm.ApplyConfiguration(new Dictionary<string, string> { ["Url"] = "https://stored", ["Hidden"] = "kept" });
+		vm.MarkApplied(vm.ToEntry());
+
+		vm.HasPendingChanges.Should().BeFalse();
+		vm.ToEntry().Configuration.Should().Contain("Hidden", "kept");
 	}
 }

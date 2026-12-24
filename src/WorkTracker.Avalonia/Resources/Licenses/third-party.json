@@ -1,0 +1,304 @@
+[
+	{
+		"name": "ANGLE",
+		"version": "2.1.27548.20260419",
+		"license": "BSD-3-Clause",
+		"url": "https://chromium.googlesource.com/angle/angle",
+		"text": "ANGLE.txt",
+		"packages": [
+			"Avalonia.Angle.Windows.Natives"
+		]
+	},
+	{
+		"name": "Avalonia",
+		"version": "12.2.2",
+		"license": "MIT",
+		"url": "https://avaloniaui.net",
+		"copyright": "Copyright (c) AvaloniaUI OÜ",
+		"text": "MIT.txt",
+		"packages": [
+			"Avalonia",
+			"Avalonia.Desktop",
+			"Avalonia.Fonts.Inter",
+			"Avalonia.FreeDesktop",
+			"Avalonia.FreeDesktop.AtSpi",
+			"Avalonia.HarfBuzz",
+			"Avalonia.Native",
+			"Avalonia.Remote.Protocol",
+			"Avalonia.Skia",
+			"Avalonia.Themes.Fluent",
+			"Avalonia.Win32",
+			"Avalonia.X11"
+		]
+	},
+	{
+		"name": "Avalonia Labs",
+		"version": "12.2.0",
+		"license": "MIT",
+		"url": "https://github.com/AvaloniaUI/Avalonia.Labs",
+		"copyright": "Copyright (c) 2023 AvaloniaUI",
+		"text": "MIT.txt",
+		"packages": [
+			"Avalonia.Labs.Notifications"
+		]
+	},
+	{
+		"name": "CommunityToolkit.Mvvm",
+		"version": "8.4.2",
+		"license": "MIT",
+		"url": "https://github.com/CommunityToolkit/dotnet",
+		"copyright": "Copyright (c) .NET Foundation and Contributors",
+		"text": "MIT.txt",
+		"packages": [
+			"CommunityToolkit.Mvvm"
+		]
+	},
+	{
+		"name": "Credential Manager",
+		"version": "2.7.0",
+		"license": "MIT",
+		"url": "https://github.com/devlooped/CredentialManager",
+		"copyright": "Copyright (c) Daniel Cazzulino and Contributors",
+		"text": "MIT.txt",
+		"packages": [
+			"Devlooped.CredentialManager"
+		]
+	},
+	{
+		"name": "DotLuxafor",
+		"version": "0.2.2",
+		"license": "MIT",
+		"url": "https://github.com/vesnicancz/dotluxafor",
+		"copyright": "Copyright (c) 2026 Petr Musil",
+		"text": "MIT.txt",
+		"packages": [
+			"DotLuxafor"
+		]
+	},
+	{
+		"name": "dotnet-config",
+		"version": "1.2.0",
+		"license": "MIT",
+		"url": "https://github.com/dotnetconfig/dotnet-config",
+		"copyright": "Copyright (c) Daniel Cazzulino and Contributors",
+		"text": "MIT.txt",
+		"packages": [
+			"DotNetConfig"
+		]
+	},
+	{
+		"name": "Entity Framework Core",
+		"version": "10.0.16",
+		"license": "MIT",
+		"url": "https://github.com/dotnet/efcore",
+		"copyright": "Copyright (c) .NET Foundation and Contributors",
+		"text": "MIT.txt",
+		"packages": [
+			"Microsoft.EntityFrameworkCore",
+			"Microsoft.EntityFrameworkCore.Abstractions",
+			"Microsoft.EntityFrameworkCore.Relational",
+			"Microsoft.EntityFrameworkCore.Sqlite.Core",
+			"Microsoft.Data.Sqlite.Core"
+		]
+	},
+	{
+		"name": "HarfBuzzSharp",
+		"version": "8.3.1.3",
+		"license": "MIT",
+		"url": "https://github.com/mono/SkiaSharp",
+		"copyright": "Copyright (c) 2015-2016 Xamarin, Inc.\nCopyright (c) 2017-2018 Microsoft Corporation.",
+		"text": "MIT.txt",
+		"notices": "SkiaSharp-THIRD-PARTY-NOTICES.txt",
+		"packages": [
+			"HarfBuzzSharp",
+			"HarfBuzzSharp.NativeAssets.Linux",
+			"HarfBuzzSharp.NativeAssets.macOS",
+			"HarfBuzzSharp.NativeAssets.Win32"
+		]
+	},
+	{
+		"name": "HIDSharp",
+		"version": "2.6.4",
+		"license": "Apache-2.0",
+		"url": "https://software.seekye.com/hidsharp",
+		"copyright": "Copyright 2010-2025 James F. Bellinger",
+		"text": "Apache-2.0.txt",
+		"packages": [
+			"HidSharp"
+		]
+	},
+	{
+		"name": "Inter",
+		"license": "OFL-1.1",
+		"url": "https://rsms.me/inter",
+		"text": "Inter-OFL.txt",
+		"packages": []
+	},
+	{
+		"name": "JetBrains Mono",
+		"license": "OFL-1.1",
+		"url": "https://www.jetbrains.com/lp/mono/",
+		"text": "JetBrainsMono-OFL.txt",
+		"packages": []
+	},
+	{
+		"name": "Lucide",
+		"version": "1.89.0",
+		"license": "ISC",
+		"url": "https://lucide.dev",
+		"text": "Lucide-ISC.txt",
+		"packages": []
+	},
+	{
+		"name": "MicroCom",
+		"version": "0.11.7",
+		"license": "MIT",
+		"url": "https://github.com/kekekeks/MicroCom",
+		"copyright": "Copyright (c) 2021 Nikita Tsukanov",
+		"text": "MIT.txt",
+		"packages": [
+			"MicroCom.Runtime"
+		]
+	},
+	{
+		"name": "Microsoft .NET libraries",
+		"version": "10.0.16",
+		"license": "MIT",
+		"url": "https://github.com/dotnet/runtime",
+		"copyright": "Copyright (c) .NET Foundation and Contributors",
+		"text": "MIT.txt",
+		"packages": [
+			"Microsoft.Extensions.Hosting",
+			"Microsoft.Extensions.Caching.Abstractions",
+			"Microsoft.Extensions.Caching.Memory",
+			"Microsoft.Extensions.Configuration",
+			"Microsoft.Extensions.Configuration.Abstractions",
+			"Microsoft.Extensions.Configuration.Binder",
+			"Microsoft.Extensions.Configuration.CommandLine",
+			"Microsoft.Extensions.Configuration.EnvironmentVariables",
+			"Microsoft.Extensions.Configuration.FileExtensions",
+			"Microsoft.Extensions.Configuration.Json",
+			"Microsoft.Extensions.Configuration.UserSecrets",
+			"Microsoft.Extensions.DependencyInjection",
+			"Microsoft.Extensions.DependencyInjection.Abstractions",
+			"Microsoft.Extensions.DependencyModel",
+			"Microsoft.Extensions.Diagnostics",
+			"Microsoft.Extensions.Diagnostics.Abstractions",
+			"Microsoft.Extensions.FileProviders.Abstractions",
+			"Microsoft.Extensions.FileProviders.Physical",
+			"Microsoft.Extensions.FileSystemGlobbing",
+			"Microsoft.Extensions.Hosting.Abstractions",
+			"Microsoft.Extensions.Http",
+			"Microsoft.Extensions.Logging",
+			"Microsoft.Extensions.Logging.Abstractions",
+			"Microsoft.Extensions.Logging.Configuration",
+			"Microsoft.Extensions.Logging.Console",
+			"Microsoft.Extensions.Logging.Debug",
+			"Microsoft.Extensions.Logging.EventLog",
+			"Microsoft.Extensions.Logging.EventSource",
+			"Microsoft.Extensions.Options",
+			"Microsoft.Extensions.Options.ConfigurationExtensions",
+			"Microsoft.Extensions.Primitives",
+			"Microsoft.Bcl.Cryptography",
+			"System.Diagnostics.EventLog",
+			"System.Security.Cryptography.ProtectedData"
+		]
+	},
+	{
+		"name": "Microsoft Authentication Library",
+		"version": "4.94.0",
+		"license": "MIT",
+		"url": "https://github.com/AzureAD/microsoft-authentication-library-for-dotnet",
+		"copyright": "Copyright (c) Microsoft Corporation",
+		"text": "MIT.txt",
+		"packages": [
+			"Microsoft.Identity.Client",
+			"Microsoft.Identity.Client.Extensions.Msal",
+			"Microsoft.IdentityModel.Abstractions"
+		]
+	},
+	{
+		"name": "Microsoft.Extensions.AI",
+		"version": "10.11.0",
+		"license": "MIT",
+		"url": "https://github.com/dotnet/extensions",
+		"copyright": "Copyright (c) .NET Foundation. All rights reserved.",
+		"text": "MIT.txt",
+		"packages": [
+			"Microsoft.Extensions.AI.Abstractions"
+		]
+	},
+	{
+		"name": "Model Context Protocol C# SDK",
+		"version": "2.4.1",
+		"license": "Apache-2.0",
+		"url": "https://github.com/modelcontextprotocol/csharp-sdk",
+		"copyright": "Copyright (c) 2024-2026 Model Context Protocol a Series of LF Projects, LLC.",
+		"text": "Apache-2.0.txt",
+		"packages": [
+			"ModelContextProtocol",
+			"ModelContextProtocol.Core"
+		]
+	},
+	{
+		"name": "Serilog",
+		"version": "4.4.2",
+		"license": "Apache-2.0",
+		"url": "https://serilog.net",
+		"copyright": "Copyright (c) Serilog Contributors",
+		"text": "Apache-2.0.txt",
+		"packages": [
+			"Serilog",
+			"Serilog.Extensions.Hosting",
+			"Serilog.Extensions.Logging",
+			"Serilog.Sinks.File"
+		]
+	},
+	{
+		"name": "SkiaSharp",
+		"version": "3.119.4",
+		"license": "MIT",
+		"url": "https://github.com/mono/SkiaSharp",
+		"copyright": "Copyright (c) 2015-2016 Xamarin, Inc.\nCopyright (c) 2017-2018 Microsoft Corporation.",
+		"text": "MIT.txt",
+		"notices": "SkiaSharp-THIRD-PARTY-NOTICES.txt",
+		"packages": [
+			"SkiaSharp",
+			"SkiaSharp.NativeAssets.Linux",
+			"SkiaSharp.NativeAssets.macOS",
+			"SkiaSharp.NativeAssets.Win32"
+		]
+	},
+	{
+		"name": "SQLite",
+		"license": "Public domain",
+		"url": "https://sqlite.org",
+		"text": "SQLite.txt",
+		"packages": []
+	},
+	{
+		"name": "SQLitePCLRaw",
+		"version": "2.1.14",
+		"license": "Apache-2.0",
+		"url": "https://github.com/ericsink/SQLitePCL.raw",
+		"copyright": "Copyright 2014-2024 SourceGear, LLC",
+		"text": "Apache-2.0.txt",
+		"packages": [
+			"SQLitePCLRaw.bundle_e_sqlite3",
+			"SQLitePCLRaw.core",
+			"SQLitePCLRaw.lib.e_sqlite3",
+			"SQLitePCLRaw.provider.e_sqlite3"
+		]
+	},
+	{
+		"name": "Tmds.DBus",
+		"version": "0.94.1",
+		"license": "MIT",
+		"url": "https://github.com/tmds/Tmds.DBus",
+		"copyright": "Copyright 2006 Alp Toker\nCopyright 2010 Other Contributors\nCopyright 2016 Tom Deseyn",
+		"text": "MIT.txt",
+		"packages": [
+			"Tmds.DBus.Protocol"
+		]
+	}
+]

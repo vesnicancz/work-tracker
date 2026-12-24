@@ -148,7 +148,7 @@ public class WorkEntryEditViewModel : ViewModelBase
 
 	/// <summary>Length of the block between start and end; null while there is no end or it lies before the start.</summary>
 	public string? DurationDisplay => EndDateTime is { } end && end >= StartDateTime
-		? DurationFormatter.Format((int)(end - StartDateTime).TotalSeconds)
+		? DurationFormatter.FormatLong(end - StartDateTime, _localization)
 		: null;
 	public Action? CloseAction { get; set; }
 	public bool DialogResult { get; set; }

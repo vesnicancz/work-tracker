@@ -13,6 +13,11 @@ public sealed class PomodoroCycle
 
 	public TimeSpan TimeRemaining { get; private set; }
 
+	/// <summary>
+	/// The full length of the current phase, zero when idle.
+	/// </summary>
+	public TimeSpan PhaseDuration { get; private set; }
+
 	public int CompletedPomodoros { get; private set; }
 
 	/// <summary>
@@ -106,12 +111,14 @@ public sealed class PomodoroCycle
 	private void EnterPhase(PomodoroPhase phase, int minutes)
 	{
 		Phase = phase;
-		TimeRemaining = TimeSpan.FromMinutes(minutes);
+		PhaseDuration = TimeSpan.FromMinutes(minutes);
+		TimeRemaining = PhaseDuration;
 	}
 
 	private void EnterIdle()
 	{
 		Phase = PomodoroPhase.Idle;
+		PhaseDuration = TimeSpan.Zero;
 		TimeRemaining = TimeSpan.Zero;
 	}
 }

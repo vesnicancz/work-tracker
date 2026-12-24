@@ -21,11 +21,17 @@ public class ApplicationSettingsCloneTests
 			["tempo"] = WorklogSubmissionMode.Timed
 		},
 		LastExpandedSuggestionPluginId = "jira-suggestions",
-		CloseWindowBehavior = CloseWindowBehavior.ExitApplication,
+		// The default depends on the system the tests run on
+		CloseWindowBehavior = new ApplicationSettings().CloseWindowBehavior == CloseWindowBehavior.ExitApplication
+			? CloseWindowBehavior.MinimizeToTray
+			: CloseWindowBehavior.ExitApplication,
+		TrayIconClickBehavior = TrayIconClickBehavior.OpenWindow,
 		StartWithWindows = true,
 		StartMinimized = true,
 		CheckForUpdates = false,
-		ShowRemoteControlNotifications = false,
+		GlobalShortcuts = new Dictionary<string, string?> { [nameof(GlobalShortcutAction.ShowMainWindow)] = "Ctrl+Alt+K" },
+		NotifyActionsOutsideWindow = false,
+		NotifyAutomaticChanges = false,
 		PluginConfigurations = new Dictionary<string, Dictionary<string, string>>
 		{
 			["tempo"] = new() { ["Url"] = "https://example.invalid" }
@@ -35,11 +41,12 @@ public class ApplicationSettingsCloneTests
 		[
 			new FavoriteWorkItem { Name = "Standup", TicketId = "PROJ-1", Description = "Daily", ShowAsTemplate = true }
 		],
-		Theme = "Synthwave",
-		FollowSystemTheme = true,
-		LightTheme = "Sandstone",
-		DarkTheme = "Abyss",
+		Appearance = AppearanceMode.Dark,
+		AccentColor = "Purple",
 		Language = "cs",
+		Timeline = new TimelineRange(6, 15),
+		DailyTargetHours = 7.5,
+		ShowDailyTarget = false,
 		Pomodoro = new PomodoroSettings
 		{
 			Enabled = true,
@@ -49,7 +56,7 @@ public class ApplicationSettingsCloneTests
 			PomodorosBeforeLongBreak = 3,
 			AutoStartWorkTracking = true,
 			AutoStopWorkTracking = true,
-			ShowSystemNotifications = false
+			ShowPhaseNotifications = false
 		}
 	};
 
@@ -94,11 +101,13 @@ public class ApplicationSettingsCloneTests
 		clone.PluginConfigurations["tempo"]["Url"] = "https://changed.invalid";
 		clone.EnabledPlugins["tempo"] = false;
 		clone.SubmissionModeByProvider["tempo"] = WorklogSubmissionMode.Aggregated;
+		clone.GlobalShortcuts[nameof(GlobalShortcutAction.ShowMainWindow)] = null;
 
 		original.Pomodoro.WorkMinutes.Should().Be(50);
 		original.FavoriteWorkItems.Should().ContainSingle().Which.Name.Should().Be("Standup");
 		original.PluginConfigurations["tempo"]["Url"].Should().Be("https://example.invalid");
 		original.EnabledPlugins["tempo"].Should().BeTrue();
 		original.SubmissionModeByProvider["tempo"].Should().Be(WorklogSubmissionMode.Timed);
+		original.GlobalShortcutKeys(GlobalShortcutAction.ShowMainWindow).Should().Be("Ctrl+Alt+K");
 	}
 }

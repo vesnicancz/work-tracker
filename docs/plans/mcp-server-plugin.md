@@ -155,6 +155,7 @@ Zásady:
 | `port` | `Number` | 47821 | 1024–65535 |
 | `access_token` | `Password` | – | povinný, aspoň 16 znaků bez mezer |
 | `allow_worklog_submission` | `Checkbox` | vypnuto | bez něj se `submit_worklogs` nezaregistruje |
+| `allow_destructive_changes` | `Checkbox` | vypnuto | bez něj `update_work_entry` nemá parametry pro časy a `delete_work_entry` se nezaregistruje |
 
 Obsazený port: `HttpListener.Start` vyhodí `HttpListenerException`. Teď ji `AttachAsync` propustí ven. Před dokončením ověř, jak s tím naloží `IRemoteControlCoordinator`, a pokud výjimku jen zaloguje, ohlas ji uživateli jako chybu pluginu, aby nebyl potichu nefunkční.
 
@@ -210,4 +211,4 @@ Načtení přes izolovaný `AssemblyLoadContext` testy v jednom procesu neověř
 ## Otevřené otázky
 
 - Má plugin mít i výchozí providera a režim podle posledního odeslání z dialogu (`PersistSelection` v `SubmitWorklogViewModel`)? Zjednodušilo by to agentovi práci, ale je to proti pravidlu výslovné volby cíle.
-- Mazání záznamů přes MCP: zatím ne. Pokud ano, tak s `destructiveHint` a vlastním přepínačem.
+- ~~Mazání záznamů přes MCP~~: vyřešeno, `delete_work_entry` a časy v `update_work_entry` za přepínačem `allow_destructive_changes`. `update_work_entry` mění jen to, co klient pošle, a prázdný text hodnotu smaže (`IRemoteControlHost.UpdateWorkEntryAsync` s `RemoteWorkEntryChanges`).

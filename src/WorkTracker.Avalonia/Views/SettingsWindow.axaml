@@ -2,704 +2,933 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
         xmlns:markup="using:WorkTracker.Avalonia.Markup"
+        xmlns:converters="using:WorkTracker.Avalonia.Converters"
+        xmlns:models="using:WorkTracker.Avalonia.Models"
         xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
-        xmlns:shared="using:WorkTracker.Avalonia.ViewModels"
-        xmlns:abstractions="using:WorkTracker.Plugin.Abstractions"
+        xmlns:helpers="using:WorkTracker.Avalonia.Helpers"
+        xmlns:services="using:WorkTracker.Avalonia.Services"
+        xmlns:views="using:WorkTracker.Avalonia.Views"
         x:Class="WorkTracker.Avalonia.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         mc:Ignorable="d"
+        Classes="settings"
         Title="{markup:Localize Settings}"
-        Width="650"
-        Height="750"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         ShowInTaskbar="False"
         CanMinimize="False"
-        CanMaximize="False"
-        WindowDecorations="{OnPlatform None, macOS=Full}"
-        ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
-        ExtendClientAreaTitleBarHeightHint="28"
-        TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        CanMaximize="False">
 
-    <Border CornerRadius="{DynamicResource WindowCornerRadius}"
-            Background="{DynamicResource DialogBackground}"
-            BorderBrush="{DynamicResource SeparatorColor}"
-            BorderThickness="{DynamicResource WindowFrameBorderThickness}"
-            BoxShadow="{DynamicResource DialogBoxShadow}"
-            ClipToBounds="True"
-            Margin="{DynamicResource WindowOuterMargin}"
-            x:Name="DialogBorder">
+    <Window.Styles>
+        <!-- Here rather than with the other styles, which load before the texts do -->
+        <Style Selector="ToggleSwitch.setting">
+            <Setter Property="OnContent" Value="{markup:Localize SwitchOn}" />
+            <Setter Property="OffContent" Value="{markup:Localize SwitchOff}" />
+        </Style>
+    </Window.Styles>
 
-        <Grid RowDefinitions="Auto,*">
+    <!-- One view for both looks. On Windows the navigation runs down the left side and the pages lie
+         on the content layer beside it; on macOS the platform's styles move the navigation into a
+         toolbar under the title and the pages across the window. Each setting is a row of a group:
+         a card with an icon and a description on Windows, a line of a grouped form on macOS. -->
+    <Grid RowDefinitions="Auto,Auto,*" ColumnDefinitions="Auto,*">
 
-            <!-- Dialog titlebar -->
-            <Border Grid.Row="0" x:Name="DialogTitleBar"
-                    Background="{DynamicResource TitleBarBackground}"
-                    BorderBrush="{DynamicResource SeparatorColor}"
-                    BorderThickness="{DynamicResource TitleBarBorderThickness}"
-                    CornerRadius="{DynamicResource WindowTopCornerRadius}"
-                    Height="{OnPlatform 36, macOS=28}"
-                    IsVisible="{DynamicResource ShowDialogTitleBar}">
-                <Panel>
-                    <TextBlock Text="{markup:Localize Settings}" FontSize="12"
-                               Foreground="{DynamicResource AppTitleForeground}"
-                               HorizontalAlignment="{DynamicResource TitleBarAlignment}"
-                               VerticalAlignment="Center"
-                               Margin="{OnPlatform '12,0,12,0', macOS='80,1,12,0'}" />
-                    <Button x:Name="CloseButton"
-                            IsVisible="{OnPlatform True, macOS=False}"
-                            Width="36" Height="28" Padding="0"
-                            Background="Transparent" BorderThickness="0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center" Margin="0,0,6,0"
-                            ToolTip.Tip="{markup:Localize Close}">
-                        <material:MaterialIcon Kind="Close"
-                                              Width="{DynamicResource WindowControlIconSize}"
-                                              Height="{DynamicResource WindowControlIconSize}"
-                                              Foreground="{DynamicResource WindowControlForeground}" />
-                    </Button>
+        <!-- macOS: the bar behind the title and the tabs -->
+        <wt:WindowDragArea Classes="settingsBar macOnly" />
+
+        <wt:WindowTitleBar Classes="settings winOnly" Title="{markup:Localize Settings}" ShowIcon="True" />
+        <wt:WindowTitleBar Classes="settings macOnly"
+                           Title="{Binding #Nav.((ListBoxItem)SelectedItem).Tag, FallbackValue={x:Null}}" />
+
+        <ListBox x:Name="Nav" Classes="settingsNav" SelectionMode="Single,AlwaysSelected">
+            <ListBoxItem x:Name="NavGeneral" Tag="{markup:Localize General}">
+                <StackPanel Classes="navItem">
+                    <wt:Icon Symbol="settings" />
+                    <TextBlock Text="{markup:Localize General}" />
+                </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem x:Name="NavFavorites" Tag="{markup:Localize Favorites}">
+                <StackPanel Classes="navItem">
+                    <wt:Icon Symbol="star" />
+                    <TextBlock Text="{markup:Localize Favorites}" />
+                </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem x:Name="NavPomodoro" Tag="{markup:Localize Pomodoro}">
+                <StackPanel Classes="navItem">
+                    <wt:Icon Symbol="timer" />
+                    <TextBlock Text="{markup:Localize Pomodoro}" />
+                </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem x:Name="NavPlugins" Tag="{markup:Localize Plugins}">
+                <StackPanel Classes="navItem">
+                    <wt:Icon Symbol="extension" />
+                    <TextBlock Text="{markup:Localize Plugins}" />
+                </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem x:Name="NavAbout" Tag="{markup:Localize About}">
+                <StackPanel Classes="navItem">
+                    <wt:Icon Symbol="info" />
+                    <TextBlock Text="{markup:Localize About}" />
+                </StackPanel>
+            </ListBoxItem>
+        </ListBox>
+
+        <Border Classes="contentLayer settings">
+            <Grid RowDefinitions="Auto,*,Auto">
+
+                <!-- The title of the page; on the page of a plugin, the way back to the list -->
+                <Panel Grid.Row="0" Classes="winOnly">
+                    <TextBlock Classes="pageTitle settings"
+                               Text="{Binding #Nav.((ListBoxItem)SelectedItem).Tag, FallbackValue={x:Null}}"
+                               IsVisible="{Binding !Plugins.IsDetailOpen}" />
+                    <StackPanel Classes="pageTitle breadcrumb" IsVisible="{Binding Plugins.IsDetailOpen}">
+                        <Button x:Name="BreadcrumbRoot" Classes="flat breadcrumbRoot"
+                                Command="{Binding Plugins.CloseDetailCommand}"
+                                Content="{markup:Localize Plugins}" />
+                        <wt:Icon Symbol="chevron-right" />
+                        <TextBlock Text="{Binding Plugins.SelectedItem.Name, FallbackValue={x:Null}}" />
+                    </StackPanel>
                 </Panel>
-            </Border>
 
-            <!-- Content -->
-            <Grid Grid.Row="1" RowDefinitions="*,Auto">
-
-                <TabControl Grid.Row="0" Margin="0,4,0,0">
+                <Panel Grid.Row="1">
 
                     <!-- ===== General ===== -->
-                    <TabItem Header="{markup:Localize General}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="20,12" Spacing="0">
+                    <ScrollViewer IsVisible="{Binding #NavGeneral.IsSelected}"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Classes="settingsPage">
 
-                                <TextBlock Text="{markup:Localize WindowBehavior}" FontSize="13" Foreground="{DynamicResource TextMuted}"
-                                           Margin="0,0,0,8" />
-
-                                <RadioButton IsChecked="{Binding IsMinimizeToTray}" Margin="0,0,0,6">
-                                    <StackPanel>
-                                        <TextBlock Text="{markup:Localize MinimizeToTray}" FontWeight="Medium" />
-                                        <TextBlock Text="{markup:Localize MinimizeToTrayDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </RadioButton>
-
-                                <RadioButton IsChecked="{Binding IsExitApplication}">
-                                    <StackPanel>
-                                        <TextBlock Text="{markup:Localize ExitApplication}" FontWeight="Medium" />
-                                        <TextBlock Text="{markup:Localize ExitApplicationDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </RadioButton>
-
-                                <Separator Margin="0,16" />
-
-                                <TextBlock Text="{markup:Localize Startup}" FontSize="13" Foreground="{DynamicResource TextMuted}"
-                                           Margin="0,0,0,8" />
-
-                                <CheckBox IsChecked="{Binding StartWithWindows}" Margin="0,0,0,6">
-                                    <StackPanel>
-                                        <TextBlock Text="{markup:Localize StartWithWindows}" FontWeight="Medium" />
-                                        <TextBlock Text="{markup:Localize StartWithWindowsDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </CheckBox>
-
-                                <CheckBox IsChecked="{Binding StartMinimized}">
-                                    <StackPanel>
-                                        <TextBlock Text="{markup:Localize StartMinimized}" FontWeight="Medium" />
-                                        <TextBlock Text="{markup:Localize StartMinimizedDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </CheckBox>
-
-                                <Separator Margin="0,16" />
-
-                                <StackPanel IsVisible="{Binding Plugins.HasEnabledRemoteControlPlugin}">
-                                    <TextBlock Text="{markup:Localize Notifications}" FontSize="13" Foreground="{DynamicResource TextMuted}"
-                                               Margin="0,0,0,8" />
-
-                                    <CheckBox IsChecked="{Binding ShowRemoteControlNotifications}">
-                                        <StackPanel>
-                                            <TextBlock Text="{markup:Localize ShowRemoteControlNotifications}" FontWeight="Medium" />
-                                            <TextBlock Text="{markup:Localize ShowRemoteControlNotificationsDesc}"
-                                                       Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                        </StackPanel>
-                                    </CheckBox>
-
-                                    <Separator Margin="0,16" />
+                            <TextBlock Classes="sectionLabel first" Text="{markup:Localize SettingsWindowGroup}" />
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="window" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize CloseWindowAction}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize CloseWindowActionDesc}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="2" Classes="settingControl"
+                                                      SelectedIndex="{Binding CloseWindowBehavior}"
+                                                      AutomationProperties.Name="{markup:Localize CloseWindowAction}">
+                                                <ComboBoxItem Content="{markup:Localize MinimizeToTray}" />
+                                                <ComboBoxItem Content="{markup:Localize ExitApplication}" />
+                                            </ComboBox>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting trayPanelOnly">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="tray" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize TrayIconClick}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize TrayIconClickDesc}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="2" Classes="settingControl"
+                                                      SelectedIndex="{Binding TrayIconClickBehavior}"
+                                                      AutomationProperties.Name="{markup:Localize TrayIconClick}">
+                                                <ComboBoxItem Content="{markup:Localize TrayIconClickPanel}" />
+                                                <ComboBoxItem Content="{markup:Localize TrayIconClickWindow}" />
+                                            </ComboBox>
+                                        </Grid>
+                                    </Border>
                                 </StackPanel>
+                            </Border>
 
-                                <TextBlock Text="{markup:Localize Updates}" FontSize="13" Foreground="{DynamicResource TextMuted}"
-                                           Margin="0,0,0,8" />
-
-                                <CheckBox IsChecked="{Binding CheckForUpdates}">
-                                    <StackPanel>
-                                        <TextBlock Text="{markup:Localize CheckForUpdates}" FontWeight="Medium" />
-                                        <TextBlock Text="{markup:Localize CheckForUpdatesDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </CheckBox>
-
-                                <Separator Margin="0,16" />
-
-                                <TextBlock Text="{markup:Localize Appearance}" FontSize="13" Foreground="{DynamicResource TextMuted}"
-                                           Margin="0,0,0,8" />
-
-                                <CheckBox IsChecked="{Binding Appearance.FollowSystemTheme}" Margin="0,0,0,6">
-                                    <StackPanel>
-                                        <TextBlock Text="{markup:Localize FollowSystemTheme}" FontWeight="Medium" />
-                                        <TextBlock Text="{markup:Localize FollowSystemThemeDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </CheckBox>
-
-                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
-                                            IsVisible="{Binding Appearance.IsSingleThemeMode}">
-                                    <TextBlock Text="{markup:Localize Theme}" FontWeight="Medium" VerticalAlignment="Center" />
-                                    <ComboBox SelectedItem="{Binding Appearance.SelectedTheme}"
-                                              ItemsSource="{Binding Appearance.AvailableThemes}"
-                                              MinWidth="150" />
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize SettingsWorkGroup}" />
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="success" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize ShowDailyTarget}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize ShowDailyTargetDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding ShowDailyTarget}"
+                                                          AutomationProperties.Name="{markup:Localize ShowDailyTarget}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="target" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize DailyTarget}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize DailyTargetDesc}" />
+                                            </StackPanel>
+                                            <TextBox Grid.Column="2" Classes="settingControl number"
+                                                     Text="{Binding DailyTargetHours, UpdateSourceTrigger=LostFocus, Converter={x:Static converters:HoursConverter.Instance}}"
+                                                     AutomationProperties.Name="{markup:Localize DailyTarget}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="schedule" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize TimelineRange}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize TimelineRangeDesc}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Classes="settingControl hourRange">
+                                                <ComboBox SelectedItem="{Binding Timeline.Start}"
+                                                          ItemsSource="{Binding Timeline.StartHours}"
+                                                          DisplayMemberBinding="{ReflectionBinding DisplayName}"
+                                                          AutomationProperties.Name="{markup:Localize TimelineRangeFrom}" />
+                                                <TextBlock Text="–" />
+                                                <ComboBox SelectedItem="{Binding Timeline.End}"
+                                                          ItemsSource="{Binding Timeline.EndHours}"
+                                                          DisplayMemberBinding="{ReflectionBinding DisplayName}"
+                                                          AutomationProperties.Name="{markup:Localize TimelineRangeTo}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                 </StackPanel>
+                            </Border>
 
-                                <StackPanel Spacing="8" IsVisible="{Binding Appearance.FollowSystemTheme}">
-                                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                        <TextBlock Text="{markup:Localize DayTheme}" FontWeight="Medium" VerticalAlignment="Center"
-                                                   Width="80" />
-                                        <ComboBox SelectedItem="{Binding Appearance.SelectedLightTheme}"
-                                                  ItemsSource="{Binding Appearance.AvailableLightThemes}"
-                                                  MinWidth="150" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                        <TextBlock Text="{markup:Localize NightTheme}" FontWeight="Medium" VerticalAlignment="Center"
-                                                   Width="80" />
-                                        <ComboBox SelectedItem="{Binding Appearance.SelectedDarkTheme}"
-                                                  ItemsSource="{Binding Appearance.AvailableDarkThemes}"
-                                                  MinWidth="150" />
-                                    </StackPanel>
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize Startup}" />
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="power" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize StartWithWindows}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize StartWithWindowsDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding StartWithWindows}"
+                                                          AutomationProperties.Name="{markup:Localize StartWithWindows}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="tray" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize StartMinimized}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize StartMinimizedDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding StartMinimized}"
+                                                          AutomationProperties.Name="{markup:Localize StartMinimized}" />
+                                        </Grid>
+                                    </Border>
                                 </StackPanel>
+                            </Border>
 
-                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
-                                            Margin="0,12,0,0">
-                                    <TextBlock Text="{markup:Localize Language}" FontWeight="Medium" VerticalAlignment="Center" />
-                                    <ComboBox SelectedItem="{Binding Appearance.SelectedLanguage}"
-                                              ItemsSource="{Binding Appearance.AvailableLanguages}"
-                                              DisplayMemberBinding="{ReflectionBinding DisplayName}"
-                                              MinWidth="150" />
-                                    <TextBlock Text="{markup:Localize LanguageDesc}" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextMuted}" FontSize="11" />
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize SettingsNotificationsGroup}" />
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="notifications" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize NotifyActionsOutsideWindow}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize NotifyActionsOutsideWindowDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding NotifyActionsOutsideWindow}"
+                                                          AutomationProperties.Name="{markup:Localize NotifyActionsOutsideWindow}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="calendar-clock" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize NotifyAutomaticChanges}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize NotifyAutomaticChangesDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding NotifyAutomaticChanges}"
+                                                          AutomationProperties.Name="{markup:Localize NotifyAutomaticChanges}" />
+                                        </Grid>
+                                    </Border>
                                 </StackPanel>
+                            </Border>
 
-                            </StackPanel>
-                        </ScrollViewer>
-                    </TabItem>
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize SettingsShortcutsGroup}" />
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting" DataContext="{Binding ShowWindowShortcut}" x:DataType="vm:GlobalShortcutSettingsViewModel">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="keyboard" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize ShowWindowShortcut}" />
+                                                <TextBlock Classes="settingDescription" Text="{Binding Description}" />
+                                                <TextBlock Classes="settingError" Text="{Binding Error}"
+                                                           IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Classes="settingControl" Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Classes="shortcutKeys" Classes.recording="{Binding IsRecording}"
+                                                           Text="{Binding Keys}" VerticalAlignment="Center" />
+                                                <Button Command="{Binding ChangeCommand}" Content="{markup:Localize Change}"
+                                                        AutomationProperties.Name="{markup:Localize ShowWindowShortcut}">
+                                                    <Button.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                            <Binding Path="CanChange" />
+                                                            <Binding Path="!IsRecording" />
+                                                        </MultiBinding>
+                                                    </Button.IsVisible>
+                                                </Button>
+                                                <Button Command="{Binding CancelCommand}" Content="{markup:Localize Cancel}"
+                                                        IsVisible="{Binding IsRecording}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting" DataContext="{Binding NewEntryShortcut}" x:DataType="vm:GlobalShortcutSettingsViewModel">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="keyboard" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize NewEntryShortcut}" />
+                                                <TextBlock Classes="settingDescription" Text="{Binding Description}" />
+                                                <TextBlock Classes="settingError" Text="{Binding Error}"
+                                                           IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Classes="settingControl" Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Classes="shortcutKeys" Classes.recording="{Binding IsRecording}"
+                                                           Text="{Binding Keys}" VerticalAlignment="Center" />
+                                                <Button Command="{Binding ChangeCommand}" Content="{markup:Localize Change}"
+                                                        AutomationProperties.Name="{markup:Localize NewEntryShortcut}">
+                                                    <Button.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                            <Binding Path="CanChange" />
+                                                            <Binding Path="!IsRecording" />
+                                                        </MultiBinding>
+                                                    </Button.IsVisible>
+                                                </Button>
+                                                <Button Command="{Binding CancelCommand}" Content="{markup:Localize Cancel}"
+                                                        IsVisible="{Binding IsRecording}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize Appearance}" />
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="contrast" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AppearanceMode}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AppearanceModeDesc}" />
+                                            </StackPanel>
+                                            <!-- Windows: a drop-down; macOS: a segmented control -->
+                                            <ComboBox Grid.Column="2" Classes="settingControl winOnly"
+                                                      SelectedItem="{Binding Appearance.SelectedMode}"
+                                                      ItemsSource="{Binding Appearance.AvailableModes}"
+                                                      DisplayMemberBinding="{ReflectionBinding DisplayName}"
+                                                      AutomationProperties.Name="{markup:Localize AppearanceMode}" />
+                                            <ListBox Grid.Column="2" Classes="settingControl segmented macOnly"
+                                                     SelectionMode="Single,AlwaysSelected"
+                                                     SelectedItem="{Binding Appearance.SelectedMode}"
+                                                     ItemsSource="{Binding Appearance.AvailableModes}"
+                                                     AutomationProperties.Name="{markup:Localize AppearanceMode}">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:AppearanceOptionViewModel">
+                                                        <TextBlock Text="{Binding DisplayName}" />
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="palette" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize AccentColor}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize AccentColorDesc}" />
+                                            </StackPanel>
+                                            <!-- Windows: a drop-down with a swatch; macOS: a row of colored dots -->
+                                            <ComboBox Grid.Column="2" Classes="settingControl winOnly"
+                                                      SelectedItem="{Binding Appearance.SelectedAccentColor}"
+                                                      ItemsSource="{Binding Appearance.AvailableAccentColors}"
+                                                      AutomationProperties.Name="{markup:Localize AccentColor}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:AppearanceOptionViewModel">
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <Border Classes="accentSwatch"
+                                                                    Background="{Binding Value, Converter={x:Static converters:AccentSwatchConverter.Instance}}" />
+                                                            <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <ListBox Grid.Column="2" Classes="settingControl accentDots macOnly"
+                                                     SelectionMode="Single,AlwaysSelected"
+                                                     SelectedItem="{Binding Appearance.SelectedAccentColor}"
+                                                     ItemsSource="{Binding Appearance.AvailableAccentColors}"
+                                                     AutomationProperties.Name="{markup:Localize AccentColor}">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:AppearanceOptionViewModel">
+                                                        <Ellipse Width="16" Height="16"
+                                                                 Fill="{Binding Value, Converter={x:Static converters:AccentSwatchConverter.Instance}}"
+                                                                 ToolTip.Tip="{Binding DisplayName}" />
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize SettingsLanguageAndUpdates}" />
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="translate" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize Language}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize LanguageDesc}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="2" Classes="settingControl"
+                                                      SelectedItem="{Binding Appearance.SelectedLanguage}"
+                                                      ItemsSource="{Binding Appearance.AvailableLanguages}"
+                                                      DisplayMemberBinding="{ReflectionBinding DisplayName}"
+                                                      AutomationProperties.Name="{markup:Localize Language}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="refresh" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize CheckForUpdatesOnStartup}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize CheckForUpdatesDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding CheckForUpdates}"
+                                                          AutomationProperties.Name="{markup:Localize CheckForUpdatesOnStartup}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                        </StackPanel>
+                    </ScrollViewer>
 
                     <!-- ===== Favorites ===== -->
-                    <TabItem Header="{markup:Localize Favorites}">
-                        <Grid Margin="20,12" RowDefinitions="*,Auto">
+                    <ScrollViewer IsVisible="{Binding #NavFavorites.IsSelected}"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Classes="settingsPage">
 
-                            <!-- Two-column: list | edit -->
-                            <Grid Grid.Row="0" ColumnDefinitions="*,12,*">
+                            <!-- Windows: the actions above the list; macOS has them in a bar under it -->
+                            <Grid Classes="groupHeader first" ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="sectionLabel" Text="{markup:Localize FavoritesItems}" VerticalAlignment="Bottom" />
+                                <StackPanel Grid.Column="1" Classes="listActions winOnly">
+                                    <Button Classes="flat icon listAction" Command="{Binding Favorites.MoveUpCommand}"
+                                            ToolTip.Tip="{markup:Localize MoveUp}"
+                                            AutomationProperties.Name="{markup:Localize MoveUp}">
+                                        <wt:Icon Symbol="arrow-up" Size="16" />
+                                    </Button>
+                                    <Button Classes="flat icon listAction" Command="{Binding Favorites.MoveDownCommand}"
+                                            ToolTip.Tip="{markup:Localize MoveDown}"
+                                            AutomationProperties.Name="{markup:Localize MoveDown}">
+                                        <wt:Icon Symbol="arrow-down" Size="16" />
+                                    </Button>
+                                    <Button Classes="flat icon listAction" Command="{Binding Favorites.RemoveCommand}"
+                                            ToolTip.Tip="{markup:Localize RemoveFavorite}"
+                                            AutomationProperties.Name="{markup:Localize RemoveFavorite}">
+                                        <wt:Icon Symbol="delete" Size="16" />
+                                    </Button>
+                                    <Button Classes="accent settingButton addFavorite" Command="{Binding Favorites.AddCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <wt:Icon Symbol="plus" Size="16" VerticalAlignment="Center" />
+                                            <TextBlock Text="{markup:Localize AddFavorite}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
 
-                                <!-- List -->
-                                <Border Grid.Column="0"
-                                        Background="{DynamicResource SidebarBackground}"
-                                        BorderBrush="{DynamicResource CardBorder}"
-                                        BorderThickness="1" CornerRadius="4">
-                                    <Grid RowDefinitions="*,Auto">
-                                        <ListBox Grid.Row="0"
+                            <!-- The list is stored as soon as it changes. A row is moved by dragging it or with
+                                 the platform's shortcut (ListReorder), on Windows also by the buttons above. -->
+                            <Border Classes="listGroup">
+                                <StackPanel>
+                                    <Panel>
+                                        <ListBox x:Name="FavoritesList" Classes="favorites"
                                                  ItemsSource="{Binding Favorites.Items}"
                                                  SelectedItem="{Binding Favorites.SelectedItem}"
-                                                 Background="Transparent">
+                                                 IsVisible="{Binding !!#FavoritesList.ItemCount}"
+                                                 wt:ListReorder.MoveCommand="{Binding Favorites.MoveCommand}"
+                                                 AutomationProperties.Name="{markup:Localize Favorites}">
                                             <ListBox.ItemTemplate>
-                                                <DataTemplate>
-                                                    <StackPanel Margin="6,3" Spacing="1">
-                                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <material:MaterialIcon Kind="Star" Width="14" Height="14"
-                                                                                  Foreground="Gold"
-                                                                                  VerticalAlignment="Center"
-                                                                                  IsVisible="{Binding !ShowAsTemplate}" />
-                                                            <material:MaterialIcon Kind="SquareEditOutline" Width="14" Height="14"
-                                                                                  Foreground="DodgerBlue"
-                                                                                  VerticalAlignment="Center"
-                                                                                  IsVisible="{Binding ShowAsTemplate}" />
-                                                            <TextBlock Text="{Binding Name}" FontWeight="Medium" FontSize="13"
-                                                                       VerticalAlignment="Center" />
-                                                        </StackPanel>
-                                                        <TextBlock FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="20,0,0,0">
-                                                            <Run Text="{Binding TicketId, TargetNullValue='(no ticket)'}" />
-                                                            <Run Text=" - " />
-                                                            <Run Text="{Binding Description, TargetNullValue='(no description)'}" />
-                                                        </TextBlock>
-                                                    </StackPanel>
+                                                <DataTemplate x:DataType="models:FavoriteWorkItem">
+                                                    <Grid Classes="favoriteRow" ColumnDefinitions="Auto,*,Auto">
+                                                        <Panel Classes="favoriteIcon">
+                                                            <wt:Icon Classes="favoriteStar" Symbol="star" Filled="True"
+                                                                     IsVisible="{Binding !ShowAsTemplate}" />
+                                                            <wt:Icon Classes="favoriteTemplate" Symbol="template"
+                                                                     IsVisible="{Binding ShowAsTemplate}" />
+                                                        </Panel>
+                                                        <TextBlock Grid.Column="1" Classes="favoriteName" Text="{Binding Name}" />
+                                                        <TextBlock Grid.Column="2" Classes="favoriteTicket"
+                                                                   Text="{Binding TicketId, TargetNullValue='—'}" />
+                                                    </Grid>
                                                 </DataTemplate>
                                             </ListBox.ItemTemplate>
                                         </ListBox>
-
-                                        <!-- List toolbar: Remove + Move Up/Down -->
-                                        <StackPanel Grid.Row="1" Orientation="Horizontal"
-                                                    HorizontalAlignment="Right" Margin="6" Spacing="2">
-                                            <Button Command="{Binding Favorites.RemoveCommand}"
-                                                    Width="28" Height="28" Padding="0"
-                                                    Background="Transparent" BorderThickness="0"
-                                                    ToolTip.Tip="{markup:Localize RemoveFavorite}">
-                                                <material:MaterialIcon Kind="Delete" Width="16" Height="16"
-                                                                      Foreground="{DynamicResource DangerRed}" />
+                                        <TextBlock Classes="listEmpty" Text="{markup:Localize FavoritesEmpty}"
+                                                   IsVisible="{Binding !#FavoritesList.ItemCount}" />
+                                    </Panel>
+                                    <!-- macOS: add and remove in a bar under the list -->
+                                    <Border Classes="listBar macOnly">
+                                        <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+                                            <Button Classes="flat listBarButton" Command="{Binding Favorites.AddCommand}"
+                                                    ToolTip.Tip="{markup:Localize AddFavorite}"
+                                                    AutomationProperties.Name="{markup:Localize AddFavorite}">
+                                                <wt:Icon Symbol="plus" />
                                             </Button>
-                                            <Button Command="{Binding Favorites.MoveUpCommand}"
-                                                    Width="28" Height="28" Padding="0"
-                                                    Background="Transparent" BorderThickness="0"
-                                                    ToolTip.Tip="{markup:Localize MoveUp}">
-                                                <material:MaterialIcon Kind="ArrowUp" Width="16" Height="16"
-                                                                      Foreground="{DynamicResource TextMuted}" />
+                                            <Border Grid.Column="1" Classes="listBarSeparator" />
+                                            <Button Grid.Column="2" Classes="flat listBarButton" Command="{Binding Favorites.RemoveCommand}"
+                                                    ToolTip.Tip="{markup:Localize RemoveFavorite}"
+                                                    AutomationProperties.Name="{markup:Localize RemoveFavorite}">
+                                                <wt:Icon Symbol="minus" />
                                             </Button>
-                                            <Button Command="{Binding Favorites.MoveDownCommand}"
-                                                    Width="28" Height="28" Padding="0"
-                                                    Background="Transparent" BorderThickness="0"
-                                                    ToolTip.Tip="{markup:Localize MoveDown}">
-                                                <material:MaterialIcon Kind="ArrowDown" Width="16" Height="16"
-                                                                      Foreground="{DynamicResource TextMuted}" />
-                                            </Button>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
+                                            <TextBlock Grid.Column="3" Classes="listBarHint" Text="{markup:Localize FavoritesReorderHint}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
 
-                                <!-- Placeholder when no favorite selected -->
-                                <TextBlock Grid.Column="2"
-                                           Text="{markup:Localize SelectFavoriteToEdit}"
-                                           Foreground="{DynamicResource TextMuted}"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           TextWrapping="Wrap"
-                                           TextAlignment="Center"
-                                           FontSize="12"
-                                           IsVisible="{Binding !Favorites.IsEditFormVisible}" />
-
-                                <!-- Edit form -->
-                                <Border Grid.Column="2"
-                                        Background="{DynamicResource SidebarBackground}"
-                                        BorderBrush="{DynamicResource CardBorder}"
-                                        BorderThickness="1"
-                                        CornerRadius="4" Padding="14"
-                                        IsVisible="{Binding Favorites.IsEditFormVisible}">
-                                    <StackPanel Spacing="8">
-                                        <!-- Form header indicating mode -->
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}"
-                                                   Text="{markup:Localize EditFavorite}"
-                                                   IsVisible="{Binding !Favorites.IsAdding}" />
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}"
-                                                   Text="{markup:Localize NewFavorite}"
-                                                   IsVisible="{Binding Favorites.IsAdding}" />
-
-                                        <TextBox Text="{Binding Favorites.EditingName, Mode=TwoWay}"
-                                                 PlaceholderText="{markup:Localize FavoriteName}" FontSize="12" />
-                                        <TextBox Text="{Binding Favorites.EditingTicket, Mode=TwoWay}"
-                                                 PlaceholderText="{markup:Localize FavoriteTicket}" FontSize="12" />
-                                        <TextBox Text="{Binding Favorites.EditingDescription, Mode=TwoWay}"
-                                                 PlaceholderText="{markup:Localize FavoriteDescription}"
-                                                 FontSize="12" TextWrapping="Wrap"
-                                                 AcceptsReturn="True" MinHeight="50" />
-
-                                        <!-- Show as template checkbox -->
-                                        <CheckBox IsChecked="{Binding Favorites.EditingShowAsTemplate}" Margin="0,4,0,0">
-                                            <StackPanel Spacing="2">
-                                                <TextBlock Text="{markup:Localize FavoriteShowAsTemplate}" FontSize="12" FontWeight="Medium" />
-                                                <TextBlock Text="{markup:Localize FavoriteShowAsTemplateDesc}"
-                                                           FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </CheckBox>
-
-                                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
-                                            <Button Command="{Binding Favorites.CancelEditCommand}"
-                                                    Background="Transparent" BorderThickness="0" Padding="8,6">
-                                                <TextBlock Text="{markup:Localize Cancel}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-                                            </Button>
-                                            <Button Command="{Binding Favorites.SaveCommand}"
-                                                    Padding="8,6" Classes="accent">
-                                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                                    <material:MaterialIcon Kind="ContentSave" Width="14" Height="14" />
-                                                    <TextBlock Text="{markup:Localize Save}" FontSize="12" FontWeight="SemiBold" />
+                            <!-- The form of the favorite being edited or added, only while there is one -->
+                            <Panel Classes="groupHeader" IsVisible="{Binding Favorites.IsEditFormVisible}">
+                                <TextBlock Classes="sectionLabel" IsVisible="{Binding !Favorites.IsAdding}">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{x:Static converters:StringFormatConverter.Instance}">
+                                            <markup:Localize Key="EditFavoriteTitle" />
+                                            <Binding Path="Favorites.SelectedItem.Name" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                                <TextBlock Classes="sectionLabel" Text="{markup:Localize NewFavorite}"
+                                           IsVisible="{Binding Favorites.IsAdding}" />
+                            </Panel>
+                            <StackPanel Classes="favoriteEditor" IsVisible="{Binding Favorites.IsEditFormVisible}">
+                                <Border Classes="formGroup settings">
+                                    <StackPanel Classes="formRows settings">
+                                        <Border Classes="formRow setting">
+                                            <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="label" />
+                                                <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize FavoriteName}"
+                                                           VerticalAlignment="Center" />
+                                                <TextBox Grid.Column="2" Classes="settingControl favoriteField"
+                                                         Text="{Binding Favorites.EditingName, Mode=TwoWay}"
+                                                         AutomationProperties.Name="{markup:Localize FavoriteName}" />
+                                            </Grid>
+                                        </Border>
+                                        <Border Classes="formRow setting">
+                                            <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="ticket" />
+                                                <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize FavoriteTicket}"
+                                                           VerticalAlignment="Center" />
+                                                <TextBox Grid.Column="2" Classes="settingControl favoriteField ticket"
+                                                         wt:TicketInput.UpperCaseProject="True"
+                                                         Text="{Binding Favorites.EditingTicket, Mode=TwoWay}"
+                                                         AutomationProperties.Name="{markup:Localize FavoriteTicket}" />
+                                            </Grid>
+                                        </Border>
+                                        <Border Classes="formRow setting">
+                                            <Grid Classes="setting top" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="notes" />
+                                                <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize FavoriteDescription}" />
+                                                <TextBox Grid.Column="2" Classes="settingControl favoriteField favoriteNotes"
+                                                         Text="{Binding Favorites.EditingDescription, Mode=TwoWay}"
+                                                         TextWrapping="Wrap" AcceptsReturn="True"
+                                                         AutomationProperties.Name="{markup:Localize FavoriteDescription}" />
+                                            </Grid>
+                                        </Border>
+                                        <Border Classes="formRow setting">
+                                            <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="template" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize FavoriteShowAsTemplate}" />
+                                                    <TextBlock Classes="settingDescription" Text="{markup:Localize FavoriteShowAsTemplateDesc}" />
                                                 </StackPanel>
-                                            </Button>
-                                        </StackPanel>
+                                                <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                              IsChecked="{Binding Favorites.EditingShowAsTemplate}"
+                                                              AutomationProperties.Name="{markup:Localize FavoriteShowAsTemplate}" />
+                                            </Grid>
+                                        </Border>
                                     </StackPanel>
                                 </Border>
+                                <!-- The edited favorite is stored by Save, the list as soon as it changes -->
+                                <wt:DialogButtonPanel Classes="editorButtons">
+                                    <Button Classes="accent settingButton" Content="{markup:Localize Save}"
+                                            Command="{Binding Favorites.SaveCommand}" />
+                                    <Button Classes="settingButton" Content="{markup:Localize Cancel}"
+                                            Command="{Binding Favorites.CancelEditCommand}" />
+                                </wt:DialogButtonPanel>
+                            </StackPanel>
 
-                            </Grid>
-
-                            <!-- Add button -->
-                            <Button Grid.Row="1"
-                                    Command="{Binding Favorites.AddCommand}"
-                                    Background="Transparent" BorderThickness="0"
-                                    Padding="8,6" Margin="0,8,0,0"
-                                    HorizontalAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <material:MaterialIcon Kind="Plus" Width="14" Height="14"
-                                                          Foreground="{DynamicResource TextMuted}" />
-                                    <TextBlock Text="{markup:Localize AddFavorite}" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
-                                </StackPanel>
-                            </Button>
-
-                        </Grid>
-                    </TabItem>
+                        </StackPanel>
+                    </ScrollViewer>
 
                     <!-- ===== Pomodoro ===== -->
-                    <TabItem Header="{markup:Localize Pomodoro}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="20,12">
-                                <TextBlock Text="{markup:Localize Pomodoro}"
-                                           FontSize="15" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextBright}"
-                                           Margin="0,0,0,10" />
+                    <ScrollViewer IsVisible="{Binding #NavPomodoro.IsSelected}"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Classes="settingsPage">
 
-                                <CheckBox IsChecked="{Binding Pomodoro.Enabled}" Margin="0,0,0,6">
-                                    <StackPanel>
-                                        <TextBlock Text="{markup:Localize PomodoroEnabled}" FontWeight="Medium" />
-                                        <TextBlock Text="{markup:Localize PomodoroEnabledDesc}"
-                                                   Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </CheckBox>
-
-                                <Separator Margin="0,16" />
-
-                                <StackPanel IsEnabled="{Binding Pomodoro.Enabled}">
-                                    <StackPanel Margin="0,0,0,8" Spacing="3">
-                                        <TextBlock Text="{markup:Localize PomodoroWorkMinutes}" FontSize="12" FontWeight="Medium" />
-                                        <TextBox Text="{Binding Pomodoro.WorkMinutes}" FontSize="12" />
-                                    </StackPanel>
-
-                                    <StackPanel Margin="0,0,0,8" Spacing="3">
-                                        <TextBlock Text="{markup:Localize PomodoroShortBreakMinutes}" FontSize="12" FontWeight="Medium" />
-                                        <TextBox Text="{Binding Pomodoro.ShortBreakMinutes}" FontSize="12" />
-                                    </StackPanel>
-
-                                    <StackPanel Margin="0,0,0,8" Spacing="3">
-                                        <TextBlock Text="{markup:Localize PomodoroLongBreakMinutes}" FontSize="12" FontWeight="Medium" />
-                                        <TextBox Text="{Binding Pomodoro.LongBreakMinutes}" FontSize="12" />
-                                    </StackPanel>
-
-                                    <StackPanel Margin="0,0,0,8" Spacing="3">
-                                        <TextBlock Text="{markup:Localize PomodorosBeforeLongBreak}" FontSize="12" FontWeight="Medium" />
-                                        <TextBox Text="{Binding Pomodoro.PomodorosBeforeLongBreak}" FontSize="12" />
-                                    </StackPanel>
-
-                                    <Separator Margin="0,16" />
-
-                                    <CheckBox IsChecked="{Binding Pomodoro.AutoStartTracking}" Margin="0,0,0,6">
-                                        <StackPanel>
-                                            <TextBlock Text="{markup:Localize PomodoroAutoStartTracking}" FontWeight="Medium" />
-                                            <TextBlock Text="{markup:Localize PomodoroAutoStartTrackingDesc}"
-                                                       Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                        </StackPanel>
-                                    </CheckBox>
-
-                                    <CheckBox IsChecked="{Binding Pomodoro.AutoStopTracking}" Margin="0,0,0,6">
-                                        <StackPanel>
-                                            <TextBlock Text="{markup:Localize PomodoroAutoStopTracking}" FontWeight="Medium" />
-                                            <TextBlock Text="{markup:Localize PomodoroAutoStopTrackingDesc}"
-                                                       Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                        </StackPanel>
-                                    </CheckBox>
-
-                                    <CheckBox IsChecked="{Binding Pomodoro.ShowSystemNotifications}">
-                                        <StackPanel>
-                                            <TextBlock Text="{markup:Localize PomodoroShowSystemNotifications}" FontWeight="Medium" />
-                                            <TextBlock Text="{markup:Localize PomodoroShowSystemNotificationsDesc}"
-                                                       Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
-                                        </StackPanel>
-                                    </CheckBox>
-
-                                </StackPanel>
-                            </StackPanel>
-                        </ScrollViewer>
-                    </TabItem>
-
-                    <!-- ===== Plugins ===== -->
-                    <TabItem Header="{markup:Localize Plugins}">
-                        <Panel>
-                            <!-- No plugins message -->
-                            <TextBlock Text="{markup:Localize NoPluginsAvailable}"
-                                       Foreground="{DynamicResource TextMuted}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       FontSize="13"
-                                       IsVisible="{Binding !Plugins.HasPlugins}" />
-
-                            <!-- Plugin settings -->
-                            <Grid RowDefinitions="Auto,*"
-                                  IsVisible="{Binding Plugins.HasPlugins}">
-
-                                <!-- Plugin picker — fixed, does not scroll -->
-                                <ComboBox Grid.Row="0"
-                                          ItemsSource="{Binding Plugins.Items}"
-                                          SelectedItem="{Binding Plugins.SelectedItem}"
-                                          DisplayMemberBinding="{ReflectionBinding Name}"
-                                          HorizontalAlignment="Stretch"
-                                          PlaceholderText="{markup:Localize SelectPlugin}"
-                                          Margin="20,12,20,0" />
-
-                                <!-- Plugin detail — scrollable -->
-                                <ScrollViewer Grid.Row="1"
-                                              VerticalScrollBarVisibility="Auto"
-                                              HorizontalScrollBarVisibility="Disabled"
-                                              Margin="0,8,0,0">
-                                <StackPanel Margin="20,4,20,12" Spacing="10">
-
-                                    <Border Background="{DynamicResource SidebarBackground}"
-                                            BorderBrush="{DynamicResource CardBorder}"
-                                            BorderThickness="1" CornerRadius="4" Padding="14">
-                                        <StackPanel Spacing="10">
-
-                                            <CheckBox IsChecked="{Binding Plugins.SelectedItem.IsEnabled}"
-                                                      Content="{markup:Localize EnablePlugin}" />
-
-                                            <Separator />
-
-                                            <!-- Metadata -->
-                                            <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto"
-                                                  Margin="0,0,0,4">
-                                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{markup:Localize PluginVersion}" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4" />
-                                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Plugins.SelectedItem.Version}" FontSize="12" Margin="0,0,0,4" />
-                                                <TextBlock Grid.Row="1" Grid.Column="0" Text="{markup:Localize PluginAuthor}" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,4" />
-                                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Plugins.SelectedItem.Author}" FontSize="12" Margin="0,0,0,4" />
-                                                <TextBlock Grid.Row="2" Grid.Column="0" Text="{markup:Localize PluginDescription}" Foreground="{DynamicResource TextMuted}" FontSize="12" VerticalAlignment="Top" />
-                                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Plugins.SelectedItem.Description}" FontSize="12" TextWrapping="Wrap" />
-                                            </Grid>
-
-                                            <Separator />
-
-                                            <TextBlock Text="{markup:Localize Configuration}" FontSize="12" Foreground="{DynamicResource TextMuted}" />
-
-                                            <!-- Config fields -->
-                                            <ItemsControl ItemsSource="{Binding Plugins.SelectedItem.ConfigurationFields}">
-                                                <ItemsControl.Styles>
-                                                    <!-- The field type decides how the one TextBox behaves: a secret is masked
-                                                         (with Fluent's reveal button), a multi-line value gets room to wrap. -->
-                                                    <Style Selector="TextBox.password">
-                                                        <Setter Property="PasswordChar" Value="●" />
-                                                    </Style>
-                                                    <Style Selector="TextBox.multiline">
-                                                        <Setter Property="AcceptsReturn" Value="True" />
-                                                        <Setter Property="TextWrapping" Value="Wrap" />
-                                                        <Setter Property="MinHeight" Value="64" />
-                                                    </Style>
-                                                </ItemsControl.Styles>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="shared:ConfigurationFieldViewModel">
-                                                        <StackPanel Margin="0,0,0,8" Spacing="3">
-                                                            <StackPanel IsVisible="{Binding IsTextInput}" Spacing="3">
-                                                                <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="Medium" />
-                                                                <TextBox Text="{Binding Value, Mode=TwoWay}"
-                                                                         PlaceholderText="{Binding Placeholder}"
-                                                                         Classes.password="{Binding IsPassword}"
-                                                                         Classes.revealPasswordButton="{Binding IsPassword}"
-                                                                         Classes.multiline="{Binding IsMultiline}"
-                                                                         FontSize="12" />
-                                                            </StackPanel>
-                                                            <CheckBox IsVisible="{Binding IsCheckbox}"
-                                                                      IsChecked="{Binding BoolValue, Mode=TwoWay}"
-                                                                      Content="{Binding Label}"
-                                                                      FontSize="12" />
-                                                            <TextBlock IsVisible="{Binding HasDescription}"
-                                                                       Text="{Binding Description}"
-                                                                       Foreground="{DynamicResource TextMuted}"
-                                                                       FontSize="11"
-                                                                       TextWrapping="Wrap" />
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-
-                                            <!-- Connection details -->
-                                            <StackPanel IsVisible="{Binding Plugins.SelectedItem.HasConnectionDetails, FallbackValue=False}" Spacing="10">
-                                                <Separator />
-                                                <TextBlock Text="{markup:Localize PluginConnection}" FontSize="12" Foreground="{DynamicResource TextMuted}" />
-                                                <ItemsControl ItemsSource="{Binding Plugins.SelectedItem.ConnectionDetails}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="abstractions:PluginConnectionDetail">
-                                                            <StackPanel Margin="0,0,0,8" Spacing="3">
-                                                                <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="Medium" />
-                                                                <Grid ColumnDefinitions="*,Auto">
-                                                                    <SelectableTextBlock Grid.Column="0"
-                                                                                         IsVisible="{Binding !IsSecret}"
-                                                                                         Text="{Binding Value}"
-                                                                                         FontSize="12" FontFamily="{DynamicResource FontFamilyMono}"
-                                                                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                                                    <!-- A secret is only copied, never shown -->
-                                                                    <TextBlock Grid.Column="0"
-                                                                               IsVisible="{Binding IsSecret}"
-                                                                               Text="●●●●●●●●●●●●"
-                                                                               FontSize="12" VerticalAlignment="Center" />
-                                                                    <Button Grid.Column="1" Click="OnCopyConnectionDetailClick"
-                                                                            ToolTip.Tip="{markup:Localize Copy}"
-                                                                            AutomationProperties.Name="{markup:Localize Copy}"
-                                                                            Background="Transparent" Padding="8,6" Margin="6,0,0,0"
-                                                                            BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
-                                                                        <material:MaterialIcon Kind="ContentCopy" Width="16" Height="16"
-                                                                                              Foreground="{DynamicResource TextMuted}" />
-                                                                    </Button>
-                                                                </Grid>
-                                                            </StackPanel>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
+                            <Border Classes="formGroup settings">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="timer" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize PomodoroEnabled}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize PomodoroEnabledDesc}" />
                                             </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding Pomodoro.Enabled}"
+                                                          AutomationProperties.Name="{markup:Localize PomodoroEnabled}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
 
-                                            <!-- Test Connection -->
-                                            <Button IsVisible="{Binding Plugins.SelectedItem.SupportsTestConnection}"
-                                                    Command="{Binding Plugins.TestConnectionCommand}"
-                                                    Background="Transparent" Padding="10,6"
-                                                    BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <material:MaterialIcon Kind="LanConnect" Width="16" Height="16"
-                                                                          Foreground="{DynamicResource TextMuted}" />
-                                                    <TextBlock Text="{markup:Localize TestConnection}" FontSize="12"
-                                                               Foreground="{DynamicResource TextSecondary}" />
+                            <!-- The limits of the boxes are those of PomodoroSettingsViewModel -->
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize PomodoroIntervals}" />
+                            <Border Classes="formGroup settings" IsEnabled="{Binding Pomodoro.Enabled}">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="work" />
+                                            <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize PomodoroWorkMinutes}"
+                                                       VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="2" Classes="settingControl numberWithUnit">
+                                                <NumericUpDown Classes="stepper" Minimum="1" Maximum="999"
+                                                               Value="{Binding Pomodoro.WorkMinutes}"
+                                                               AutomationProperties.Name="{markup:Localize PomodoroWorkMinutes}" />
+                                                <TextBlock Classes="unit" Text="{markup:Localize MinutesUnit}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="coffee" />
+                                            <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize PomodoroShortBreakMinutes}"
+                                                       VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="2" Classes="settingControl numberWithUnit">
+                                                <NumericUpDown Classes="stepper" Minimum="1" Maximum="999"
+                                                               Value="{Binding Pomodoro.ShortBreakMinutes}"
+                                                               AutomationProperties.Name="{markup:Localize PomodoroShortBreakMinutes}" />
+                                                <TextBlock Classes="unit" Text="{markup:Localize MinutesUnit}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="weekend" />
+                                            <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize PomodoroLongBreakMinutes}"
+                                                       VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="2" Classes="settingControl numberWithUnit">
+                                                <NumericUpDown Classes="stepper" Minimum="1" Maximum="999"
+                                                               Value="{Binding Pomodoro.LongBreakMinutes}"
+                                                               AutomationProperties.Name="{markup:Localize PomodoroLongBreakMinutes}" />
+                                                <TextBlock Classes="unit" Text="{markup:Localize MinutesUnit}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="repeat" />
+                                            <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize PomodorosBeforeLongBreak}"
+                                                       VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="2" Classes="settingControl numberWithUnit">
+                                                <NumericUpDown Classes="stepper" Minimum="1" Maximum="99"
+                                                               Value="{Binding Pomodoro.PomodorosBeforeLongBreak}"
+                                                               AutomationProperties.Name="{markup:Localize PomodorosBeforeLongBreak}" />
+                                                <TextBlock Classes="unit" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <!-- One cycle with the intervals above: the last row of the group on macOS, a card
+                                         of its own on Windows -->
+                                    <Border Classes="formRow setting cyclePreview">
+                                        <StackPanel Classes="cyclePreview">
+                                            <wt:PomodoroCycleBar Cycle="{Binding Pomodoro.Cycle}"
+                                                                 AutomationProperties.Name="{Binding Pomodoro.CycleSummary}" />
+                                            <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+                                                <StackPanel Classes="legendItem">
+                                                    <Border Classes="legendSwatch work" />
+                                                    <TextBlock Text="{markup:Localize PomodoroWork}" />
                                                 </StackPanel>
-                                            </Button>
-
-                                            <TextBlock Text="{Binding Plugins.TestConnectionResult}"
-                                                       FontSize="12" TextWrapping="Wrap" />
-
+                                                <StackPanel Grid.Column="1" Classes="legendItem">
+                                                    <Border Classes="legendSwatch shortBreak" />
+                                                    <TextBlock Text="{markup:Localize PomodoroShortBreak}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Classes="legendItem">
+                                                    <Border Classes="legendSwatch longBreak" />
+                                                    <TextBlock Text="{markup:Localize PomodoroLongBreak}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="3" Classes="cycleLength" Text="{Binding Pomodoro.CycleSummary}" />
+                                            </Grid>
                                         </StackPanel>
                                     </Border>
-
                                 </StackPanel>
-                                </ScrollViewer>
-                            </Grid>
+                            </Border>
+
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize PomodoroPhaseChange}" />
+                            <Border Classes="formGroup settings" IsEnabled="{Binding Pomodoro.Enabled}">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="play" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize PomodoroAutoStartTracking}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize PomodoroAutoStartTrackingDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding Pomodoro.AutoStartTracking}"
+                                                          AutomationProperties.Name="{markup:Localize PomodoroAutoStartTracking}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="stop" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize PomodoroAutoStopTracking}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize PomodoroAutoStopTrackingDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding Pomodoro.AutoStopTracking}"
+                                                          AutomationProperties.Name="{markup:Localize PomodoroAutoStopTracking}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="notifications" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize PomodoroShowPhaseNotifications}" />
+                                                <TextBlock Classes="settingDescription" Text="{markup:Localize PomodoroShowPhaseNotificationsDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="setting settingControl"
+                                                          IsChecked="{Binding Pomodoro.ShowPhaseNotifications}"
+                                                          AutomationProperties.Name="{markup:Localize PomodoroShowPhaseNotifications}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ===== Plugins =====
+                         One page per look: a list of cards with a page per plugin (Windows, Linux), or the
+                         list beside the selected plugin (macOS) -->
+                    <Panel Classes="pluginsPage" IsVisible="{Binding #NavPlugins.IsSelected}">
+                        <TextBlock Classes="pluginsEmpty" Text="{markup:Localize NoPluginsAvailable}"
+                                   IsVisible="{Binding !Plugins.HasPlugins}" />
+                        <Panel IsVisible="{Binding Plugins.HasPlugins}">
+                            <views:PluginSettingsPageWindows Classes="winOnly" DataContext="{Binding Plugins}" />
+                            <views:PluginSettingsPageMacOS Classes="macOnly" DataContext="{Binding Plugins}" />
                         </Panel>
-                    </TabItem>
+                    </Panel>
 
                     <!-- ===== About ===== -->
-                    <TabItem Header="{markup:Localize About}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="20,12" Spacing="14">
+                    <ScrollViewer IsVisible="{Binding #NavAbout.IsSelected}"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Classes="settingsPage">
 
-                                <TextBlock Margin="0,0,0,10">
-                                    <Run Text="{markup:Localize WorkTracker}" FontSize="18" FontWeight="SemiBold" />
-                                    <Run Text="  " />
-                                    <Run Text="{Binding AppVersionDisplay}" FontSize="13" Foreground="{DynamicResource TextMuted}" />
-                                </TextBlock>
-
-                                <!-- Keyboard Shortcuts -->
-                                <TextBlock Text="{markup:Localize KeyboardShortcuts}" FontSize="13" FontWeight="SemiBold" />
-
-                                <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto" Margin="0,0,0,4">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{OnPlatform 'Ctrl + Shift + W', macOS='Control+Shift+W'}"
-                                               FontSize="12" FontFamily="{DynamicResource FontFamilyMono}"
-                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
-                                    <TextBlock Grid.Row="0" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
-                                               Text="{markup:Localize AboutGlobalHotkeyDesc}" />
-
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Enter"
-                                               FontSize="12" FontFamily="{DynamicResource FontFamilyMono}"
-                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
-                                               Text="{markup:Localize AboutEnterKeyDesc}" />
+                            <!-- The application and the system it runs on, with Copy on the right as About in the system settings -->
+                            <Border Classes="aboutApp first">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Image Classes="appIcon" Source="{x:Static services:AppIconProvider.AppImage}" />
+                                    <StackPanel Grid.Column="1" Classes="appInfo">
+                                        <TextBlock Classes="appName" Text="{x:Static helpers:AboutInfo.ProductName}" />
+                                        <StackPanel Classes="versionLine">
+                                            <TextBlock Text="{Binding About.VersionText}" />
+                                            <TextBlock Classes="systemInfo" Text="{Binding About.SystemText}" />
+                                            <!-- The copyright and the license of WorkTracker, which opens in a dialog -->
+                                            <StackPanel Classes="copyrightLine">
+                                                <TextBlock Classes="systemInfo" Text="{x:Static helpers:AboutInfo.Copyright}" />
+                                                <TextBlock Classes="systemInfo" Text="·" />
+                                                <HyperlinkButton Classes="appLicense" Content="{markup:Localize MitLicense}"
+                                                                 Command="{Binding About.ShowAppLicenseCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="settingButton copyVersion"
+                                            Command="{Binding About.CopyVersionInfoCommand}"
+                                            AutomationProperties.Name="{markup:Localize CopyVersionInfo}"
+                                            ToolTip.Tip="{markup:Localize CopyVersionInfo}">
+                                        <Panel>
+                                            <!-- Windows says only Copy, as About in the system settings -->
+                                            <StackPanel Classes="buttonContent" IsVisible="{Binding About.VersionInfoCopy.IsIdle}">
+                                                <wt:Icon Symbol="copy" />
+                                                <TextBlock Classes="winOnly" Text="{markup:Localize Copy}" />
+                                                <TextBlock Classes="macOnly" Text="{markup:Localize CopyVersionInfo}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="buttonContent copied" IsVisible="{Binding About.VersionInfoCopy.IsCopied}">
+                                                <wt:Icon Symbol="check" />
+                                                <TextBlock Text="{markup:Localize Copied}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="buttonContent failed" IsVisible="{Binding About.VersionInfoCopy.IsFailed}">
+                                                <wt:Icon Symbol="warning" />
+                                                <TextBlock Text="{markup:Localize CopyFailed}" />
+                                            </StackPanel>
+                                        </Panel>
+                                    </Button>
                                 </Grid>
+                            </Border>
 
-                                <Separator />
+                            <!-- Where the data lies, each shown in the file manager -->
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize DataSection}" />
+                            <Border Classes="formGroup settings joined">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="folder" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize DataFolder}" />
+                                                <TextBlock Classes="pathValue" Text="{Binding About.Locations.DataFolder.Display}" ToolTip.Tip="{Binding About.Locations.DataFolder.Path}" />
+                                            </StackPanel>
+                                            <!-- Windows: a button with its name; macOS: an icon button -->
+                                            <Button Grid.Column="2" Classes="settingControl settingButton winOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.DataFolder}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFileManager}"
+                                                    Content="{markup:Localize Open}" />
+                                            <Button Grid.Column="2" Classes="settingControl settingButton reveal macOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.DataFolder}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFinder}"
+                                                    ToolTip.Tip="{markup:Localize ShowInFinder}">
+                                                <wt:Icon Symbol="folder-open" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting" IsVisible="{Binding About.Locations.Database, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="database" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize DatabaseFile}" />
+                                                <TextBlock Classes="pathValue" Text="{Binding About.DatabaseText}" ToolTip.Tip="{Binding About.Locations.Database.Path}" />
+                                            </StackPanel>
+                                            <!-- Windows: a button with its name; macOS: an icon button -->
+                                            <Button Grid.Column="2" Classes="settingControl settingButton winOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.Database}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFileManager}"
+                                                    Content="{markup:Localize Open}" />
+                                            <Button Grid.Column="2" Classes="settingControl settingButton reveal macOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.Database}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFinder}"
+                                                    ToolTip.Tip="{markup:Localize ShowInFinder}">
+                                                <wt:Icon Symbol="folder-open" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="formRow setting">
+                                        <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                            <wt:Icon Symbol="logs" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="settingTitle" Text="{markup:Localize Logs}" />
+                                                <TextBlock Classes="pathValue" Text="{Binding About.Locations.Logs.Display}" ToolTip.Tip="{Binding About.Locations.Logs.Path}" />
+                                            </StackPanel>
+                                            <!-- Windows: a button with its name; macOS: an icon button -->
+                                            <Button Grid.Column="2" Classes="settingControl settingButton winOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.Logs}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFileManager}"
+                                                    Content="{markup:Localize Open}" />
+                                            <Button Grid.Column="2" Classes="settingControl settingButton reveal macOnly"
+                                                    Command="{Binding About.RevealCommand}" CommandParameter="{Binding About.Locations.Logs}"
+                                                    AutomationProperties.Name="{markup:Localize ShowInFinder}"
+                                                    ToolTip.Tip="{markup:Localize ShowInFinder}">
+                                                <wt:Icon Symbol="folder-open" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
 
-                                <!-- Quick Reference -->
-                                <TextBlock Text="{markup:Localize QuickReference}" FontSize="13" FontWeight="SemiBold" />
+                            <!-- The project on GitHub; a row opens the browser -->
+                            <TextBlock Classes="sectionLabel" Text="{markup:Localize Links}" />
+                            <Border Classes="formGroup settings joined links">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting link">
+                                        <HyperlinkButton Classes="rowLink" Theme="{StaticResource {x:Type Button}}"
+                                                         NavigateUri="{Binding About.UserGuideUri}">
+                                            <Grid Classes="setting link" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="book-open" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize UserGuide}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="external-link" />
+                                            </Grid>
+                                        </HyperlinkButton>
+                                    </Border>
+                                    <Border Classes="formRow setting link">
+                                        <HyperlinkButton Classes="rowLink" Theme="{StaticResource {x:Type Button}}"
+                                                         NavigateUri="{Binding About.ReleaseNotesUri}">
+                                            <Grid Classes="setting link" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="whats-new" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize WhatsNew}" />
+                                                    <TextBlock Classes="settingDescription" Text="{Binding About.ReleaseNotesText}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="external-link" />
+                                            </Grid>
+                                        </HyperlinkButton>
+                                    </Border>
+                                    <Border Classes="formRow setting link">
+                                        <HyperlinkButton Classes="rowLink" Theme="{StaticResource {x:Type Button}}"
+                                                         NavigateUri="{Binding About.ReportBugUri}">
+                                            <Grid Classes="setting link" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="bug" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize ReportBug}" />
+                                                    <TextBlock Classes="settingDescription" Text="{markup:Localize ReportBugDescription}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="external-link" />
+                                            </Grid>
+                                        </HyperlinkButton>
+                                    </Border>
+                                    <Border Classes="formRow setting link">
+                                        <HyperlinkButton Classes="rowLink" Theme="{StaticResource {x:Type Button}}"
+                                                         NavigateUri="{Binding About.RepositoryUri}">
+                                            <Grid Classes="setting link" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="code" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize SourceCode}" />
+                                                    <TextBlock Classes="settingDescription" Text="{Binding About.RepositoryName}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="external-link" />
+                                            </Grid>
+                                        </HyperlinkButton>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
 
-                                <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,0,0,4">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{markup:Localize AboutStartTracking}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
-                                    <TextBlock Grid.Row="0" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
-                                               Text="{markup:Localize AboutStartTrackingDesc}" />
+                            <!-- The licenses of the components the application ships, in a dialog -->
+                            <Border Classes="formGroup settings joined links licenses">
+                                <StackPanel Classes="formRows settings">
+                                    <Border Classes="formRow setting link">
+                                        <Button Classes="rowLink" Command="{Binding About.ShowLicensesCommand}">
+                                            <Grid Classes="setting link licenses" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="license" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize ThirdPartyLicenses}" />
+                                                    <TextBlock Classes="settingDescription" Text="{markup:Localize ThirdPartyLicensesDescription}" />
+                                                </StackPanel>
+                                                <wt:Icon Grid.Column="2" Classes="linkArrow" Symbol="chevron-right" />
+                                            </Grid>
+                                        </Button>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{markup:Localize AboutJiraFormat}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
-                                               Text="{markup:Localize AboutJiraFormatDesc}" />
+                        </StackPanel>
+                    </ScrollViewer>
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{markup:Localize Favorites}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
-                                               Text="{markup:Localize AboutFavoritesDesc}" />
+                </Panel>
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{markup:Localize AboutSubmitWorklogs}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
-                                    <TextBlock Grid.Row="3" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
-                                               Text="{markup:Localize AboutSubmitWorklogsDesc}" />
-
-                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{markup:Localize AboutSystemTray}"
-                                               FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
-                                    <TextBlock Grid.Row="4" Grid.Column="1" FontSize="12" Margin="0,0,0,4"
-                                               Text="{markup:Localize AboutSystemTrayDesc}" />
-                                </Grid>
-
-                                <Separator />
-
-                                <!-- System Info -->
-                                <TextBlock Text="{markup:Localize SystemInfo}" FontSize="13" FontWeight="SemiBold" />
-
-                                <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,4">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{markup:Localize Runtime}"
-                                               Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,6" />
-                                    <TextBlock Grid.Row="0" Grid.Column="1"
-                                               Text="{Binding RuntimeVersion}"
-                                               FontSize="12" Margin="0,0,0,6" />
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{markup:Localize PlatformLabel}"
-                                               Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,0,6" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1"
-                                               Text="{Binding PlatformInfo}"
-                                               FontSize="12" Margin="0,0,0,6" />
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{markup:Localize UIFramework}"
-                                               Foreground="{DynamicResource TextMuted}" FontSize="12" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="Avalonia"
-                                               FontSize="12" />
-                                </Grid>
-
-
-                                <Separator />
-
-                                <TextBlock FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"
-                                           FontStyle="Italic" HorizontalAlignment="Center" Opacity="0.7"
-                                           Text="{markup:Localize AboutQuote}" />
-
-                            </StackPanel>
-                        </ScrollViewer>
-                    </TabItem>
-
-                </TabControl>
-
-                <!-- Bottom bar -->
-                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="20,0,20,14">
-
-                    <!-- Why the save did not go through; the dialog stays open when it fails -->
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding SaveError}"
-                               IsVisible="{Binding HasSaveError}"
-                               Foreground="{DynamicResource ErrorBrush}"
-                               FontSize="12" TextWrapping="Wrap"
-                               VerticalAlignment="Center" Margin="0,0,12,0" />
-
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                        <Button Content="{markup:Localize Cancel}"
-                                Command="{Binding CancelCommand}"
-                                Padding="20,8"
-                                Background="{DynamicResource ButtonSecondaryBg}"
-                                Foreground="{DynamicResource ButtonSecondaryFg}" />
-                        <Button Command="{Binding SaveCommand}"
-                                Padding="20,8"
-                                Classes="accent">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <material:MaterialIcon Kind="ContentSave" Width="16" Height="16" />
-                                <TextBlock Text="{markup:Localize Save}" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-
-                </Grid>
+                <!-- Why a change could not be stored, whichever page shows -->
+                <TextBlock Grid.Row="2" Classes="validationError saveError"
+                           Text="{Binding SaveError}"
+                           IsVisible="{Binding HasSaveError}" />
 
             </Grid>
+        </Border>
 
-        </Grid>
-    </Border>
+        <!-- A dialog over the whole window: the licenses of the About page -->
+        <wt:DialogHost x:Name="DialogHost" Grid.RowSpan="3" Grid.ColumnSpan="2" />
+
+    </Grid>
 </Window>

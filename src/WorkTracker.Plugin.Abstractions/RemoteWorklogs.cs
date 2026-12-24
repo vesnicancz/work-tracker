@@ -8,9 +8,33 @@ namespace WorkTracker.Plugin.Abstractions;
 public sealed record RemoteWorkEntry(int Id, string? TicketId, string? Description, DateTimeOffset StartTime, DateTimeOffset? EndTime);
 
 /// <summary>
+/// An entry as written, with the other entries the write ended, so that the caller learns nothing runs on.
+/// </summary>
+/// <param name="Entry">The entry written.</param>
+/// <param name="EndedWork">The entries that ran until then and now end, with their new end.</param>
+public sealed record RemoteWrittenEntry(RemoteWorkEntry Entry, IReadOnlyList<RemoteWorkEntry> EndedWork);
+
+/// <summary>
+/// What to change in a work entry. A <c>null</c> value stays as it is.
+/// </summary>
+/// <param name="TicketId">The new ticket. An empty or blank one removes it.</param>
+/// <param name="Description">The new description. An empty or blank one removes it.</param>
+/// <param name="StartTime">The new start.</param>
+/// <param name="EndTime">The new end. Without it the end stays, so the work being tracked keeps running.</param>
+public sealed record RemoteWorkEntryChanges(
+	string? TicketId = null,
+	string? Description = null,
+	DateTimeOffset? StartTime = null,
+	DateTimeOffset? EndTime = null);
+
+/// <summary>
 /// An enabled worklog upload plugin.
 /// </summary>
-public sealed record RemoteWorklogProvider(string Id, string Name, WorklogSubmissionMode SupportedModes);
+/// <param name="Id">Identifies the plugin.</param>
+/// <param name="Name">The name to show.</param>
+/// <param name="SupportedModes">The submission modes it accepts.</param>
+/// <param name="RequiredFields">The fields a worklog must have; one without them is reported as failed and not sent.</param>
+public sealed record RemoteWorklogProvider(string Id, string Name, WorklogSubmissionMode SupportedModes, WorklogFields RequiredFields);
 
 public sealed record RemoteWorklogDay(DateOnly Date, IReadOnlyList<RemoteWorklog> Worklogs);
 

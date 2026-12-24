@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
+        xmlns:markup="using:WorkTracker.Avalonia.Markup"
+        xmlns:views="using:WorkTracker.Avalonia.Views"
+        xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+        x:Class="WorkTracker.Avalonia.Views.SubmitWorklogWindow"
+        x:DataType="vm:SubmitWorklogViewModel"
+        Classes="submit"
+        Classes.week="{Binding IsWeekly}"
+        Title="{markup:Localize SubmitWorklogs}"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        CanMinimize="False"
+        CanMaximize="False">
+
+    <!-- Windows and Linux: the submit form in a window of its own; macOS shows it as a sheet -->
+    <Grid RowDefinitions="Auto,*">
+        <wt:WindowTitleBar Title="{markup:Localize SubmitWorklogs}" ShowIcon="True" IconSymbol="cloud-upload" />
+        <views:SubmitWorklogForm Grid.Row="1" />
+    </Grid>
+</Window>

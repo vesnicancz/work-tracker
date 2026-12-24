@@ -1,17 +1,22 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using WorkTracker.Application.Common;
+using WorkTracker.Application.Services;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Domain.Services;
 using WorkTracker.Domain.Entities;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
+using WorkTracker.Tests.Common.Builders;
 
 namespace WorkTracker.Avalonia.Tests.Orchestrators;
 
 public class WorkEntryEditOrchestratorTests
 {
 	private readonly Mock<IWorklogStateService> _mockStateService;
+	private readonly Mock<IWorkEntryService> _mockWorkEntryService = new();
 	private readonly Mock<IDialogService> _mockDialogService;
 	private readonly Mock<ILocalizationService> _mockLocalization;
 	private readonly WorkEntryEditOrchestrator _orchestrator;
@@ -33,8 +38,10 @@ public class WorkEntryEditOrchestratorTests
 
 		_orchestrator = new WorkEntryEditOrchestrator(
 			_mockStateService.Object,
+			_mockWorkEntryService.Object,
 			_mockDialogService.Object,
 			_mockLocalization.Object,
+			new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 16, 0, 0, TimeSpan.Zero)),
 			new Mock<ILogger<WorkEntryEditOrchestrator>>().Object);
 	}
 
@@ -150,7 +157,7 @@ public class WorkEntryEditOrchestratorTests
 			.Setup(s => s.ComputeOverlapResolutionAsync(null, It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(plan);
 		_mockDialogService
-			.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>()))
+			.Setup(d => d.ShowOverlapResolutionAsync(It.IsAny<OverlapNewEntry>(), It.IsAny<OverlapResolutionPlan>(), It.IsAny<DayOverview>(), It.IsAny<DateTime>()))
 			.ReturnsAsync(true);
 
 		var entry = WorkEntry.Reconstitute(1, "PROJ-1", DateTime.Now, null, null, true, DateTime.MinValue);
@@ -177,7 +184,7 @@ public class WorkEntryEditOrchestratorTests
 			.Setup(s => s.ComputeOverlapResolutionAsync(null, It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(plan);
 		_mockDialogService
-			.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>()))
+			.Setup(d => d.ShowOverlapResolutionAsync(It.IsAny<OverlapNewEntry>(), It.IsAny<OverlapResolutionPlan>(), It.IsAny<DayOverview>(), It.IsAny<DateTime>()))
 			.ReturnsAsync(false);
 
 		var result = await _orchestrator.SaveNewAsync("PROJ-1", DateTime.Now, null, "desc", TestContext.Current.CancellationToken);
@@ -210,7 +217,7 @@ public class WorkEntryEditOrchestratorTests
 
 		result.IsSuccess.Should().BeTrue();
 		result.Value.Should().BeTrue();
-		_mockDialogService.Verify(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		_mockDialogService.Verify(d => d.ShowOverlapResolutionAsync(It.IsAny<OverlapNewEntry>(), It.IsAny<OverlapResolutionPlan>(), It.IsAny<DayOverview>(), It.IsAny<DateTime>()), Times.Never);
 	}
 
 	[Fact]
@@ -218,7 +225,7 @@ public class WorkEntryEditOrchestratorTests
 	{
 		_mockStateService
 			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(Result.Success());
+			.ReturnsAsync(Result.Success(new WorkEntryBuilder().Build()));
 
 		var result = await _orchestrator.SaveExistingAsync(1, "PROJ-1", DateTime.Now, null, "desc", TestContext.Current.CancellationToken);
 
@@ -231,11 +238,44 @@ public class WorkEntryEditOrchestratorTests
 	{
 		_mockStateService
 			.Setup(s => s.UpdateWorkEntryAsync(It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(Result.Failure("Not found"));
+			.ReturnsAsync(Result.Failure<WorkEntry>("Not found"));
 
 		var result = await _orchestrator.SaveExistingAsync(99, "PROJ-1", DateTime.Now, null, "desc", TestContext.Current.CancellationToken);
 
 		result.IsFailure.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task SaveNewAsync_WithOverlaps_ShowsTheEntriesInTheColoursOfTheirProjectsThatDay()
+	{
+		var day = new DateTime(2025, 1, 1);
+		_mockWorkEntryService
+			.Setup(s => s.GetWorkEntriesByDateAsync(day, It.IsAny<CancellationToken>()))
+			.ReturnsAsync([
+				WorkEntry.Reconstitute(1, "BIG-1", day.AddHours(8), day.AddHours(11), null, false, DateTime.MinValue),
+				WorkEntry.Reconstitute(2, "SMALL-1", day.AddHours(11), day.AddHours(12), null, false, DateTime.MinValue),
+			]);
+		var plan = new OverlapResolutionPlan
+		{
+			Adjustments = [new OverlapAdjustment(2, "SMALL-1", null, OverlapAdjustmentKind.TrimStart,
+				day.AddHours(11), day.AddHours(12), day.AddHours(11.5), null)]
+		};
+		_mockStateService
+			.Setup(s => s.ComputeOverlapResolutionAsync(null, It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(plan);
+		OverlapNewEntry? shownEntry = null;
+		DayOverview? shownDay = null;
+		_mockDialogService
+			.Setup(d => d.ShowOverlapResolutionAsync(It.IsAny<OverlapNewEntry>(), plan, It.IsAny<DayOverview>(), new DateTime(2025, 1, 1, 16, 0, 0)))
+			.Callback((OverlapNewEntry entry, OverlapResolutionPlan _, DayOverview overview, DateTime _) => (shownEntry, shownDay) = (entry, overview))
+			.ReturnsAsync(false);
+
+		await _orchestrator.SaveNewAsync("BIG-2", day.AddHours(10.5), day.AddHours(11.5), "new", TestContext.Current.CancellationToken);
+
+		shownEntry.Should().Be(new OverlapNewEntry("BIG-2", "new", day.AddHours(10.5), day.AddHours(11.5)));
+		shownDay!.CategoryIndexOf("BIG-2").Should().Be(0);
+		shownDay.CategoryIndexOf("SMALL-1").Should().Be(1);
+		shownDay.CategoryIndexOf("OTHER-1").Should().Be(-1);
 	}
 
 	#region Restart from history (SaveNewAsync with endTime=null)
@@ -264,7 +304,7 @@ public class WorkEntryEditOrchestratorTests
 
 		result.IsSuccess.Should().BeTrue();
 		result.Value.Should().BeTrue();
-		_mockDialogService.Verify(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		_mockDialogService.Verify(d => d.ShowOverlapResolutionAsync(It.IsAny<OverlapNewEntry>(), It.IsAny<OverlapResolutionPlan>(), It.IsAny<DayOverview>(), It.IsAny<DateTime>()), Times.Never);
 		_mockStateService.Verify(s => s.CreateWorkEntryWithResolutionAsync("PROJ-NEW", It.IsAny<DateTime>(), "new task", null, plan, It.IsAny<CancellationToken>()), Times.Once);
 	}
 
@@ -283,7 +323,7 @@ public class WorkEntryEditOrchestratorTests
 			.Setup(s => s.ComputeOverlapResolutionAsync(null, It.IsAny<DateTime>(), null, It.IsAny<CancellationToken>()))
 			.ReturnsAsync(plan);
 		_mockDialogService
-			.Setup(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>()))
+			.Setup(d => d.ShowOverlapResolutionAsync(It.IsAny<OverlapNewEntry>(), It.IsAny<OverlapResolutionPlan>(), It.IsAny<DayOverview>(), It.IsAny<DateTime>()))
 			.ReturnsAsync(true);
 
 		var entry = WorkEntry.Reconstitute(10, "PROJ-NEW", new DateTime(2025, 1, 1, 14, 0, 0), null, "new task", true, DateTime.MinValue);
@@ -295,7 +335,7 @@ public class WorkEntryEditOrchestratorTests
 
 		result.IsSuccess.Should().BeTrue();
 		result.Value.Should().BeTrue();
-		_mockDialogService.Verify(d => d.ShowConfirmationAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+		_mockDialogService.Verify(d => d.ShowOverlapResolutionAsync(It.IsAny<OverlapNewEntry>(), It.IsAny<OverlapResolutionPlan>(), It.IsAny<DayOverview>(), It.IsAny<DateTime>()), Times.Once);
 	}
 
 	[Fact]

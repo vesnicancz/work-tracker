@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 dotnet build                    # Build entire solution
-dotnet test                     # Run all tests (~1290 tests, xUnit v3 + Moq + FluentAssertions)
+dotnet test                     # Run all tests (~2700 tests, xUnit v3 + Moq + FluentAssertions)
 dotnet test -- --filter-method "*MethodName*"     # Run single test (MTP runner, xUnit v3 filters)
 dotnet test --project tests/WorkTracker.Domain.Tests   # Run one test project
 ```
@@ -47,7 +47,7 @@ Plugin.Abstractions (IPlugin, IWorklogUploadPlugin, IWorkSuggestionPlugin, IStat
 
 ## Plugin System
 
-Plugins load in isolated `AssemblyLoadContext` from the `Plugins:Directories` config (default `plugins/` next to the executable; inside a macOS `.app` the app-data directory; Development adds the plugins' `bin/Debug` (in the CLI without Stream Deck)). Four plugin interfaces extend `IPlugin : IAsyncDisposable` (upload and suggestion via `ITestablePlugin`):
+Plugins load in isolated `AssemblyLoadContext` from the `Plugins:Directories` config (default `plugins/` next to the executable; inside a macOS `.app` the app-data directory; Development adds the plugins' `bin/Debug` (in the CLI without MCP and Stream Deck)). Four plugin interfaces extend `IPlugin : IAsyncDisposable` (upload and suggestion via `ITestablePlugin`):
 
 - **`IWorklogUploadPlugin`** — Upload worklogs (e.g., Tempo)
 - **`IWorkSuggestionPlugin`** — Suggest work items (e.g., Jira issues)
@@ -70,14 +70,15 @@ Plugins load in isolated `AssemblyLoadContext` from the `Plugins:Directories` co
 
 **Plugin configuration** is primarily persisted in the user settings file, with `appsettings.json` (under the `Plugins` section) used only as an initial fallback.
 
-Existing plugins: `Plugin.Atlassian` (Tempo + Jira), `Plugin.Office365Calendar`, `Plugin.GoranG3`, `Plugin.Luxafor`, `Plugin.Mcp` (MCP server on localhost inside the GUI), `Plugin.StreamDeck` (its Stream Deck app counterpart is the TypeScript project in `streamdeck-plugin/`, connected over a named pipe).
+Existing plugins: `Plugin.Atlassian` (Tempo + Jira), `Plugin.Office365Calendar`, `Plugin.GoranG3`, `Plugin.Luxafor`, `Plugin.FileDump` (worklogs into a file, for development only, not released), `Plugin.Mcp` (MCP server on localhost inside the GUI), `Plugin.StreamDeck` (its Stream Deck app counterpart is the TypeScript project in `streamdeck-plugin/`, connected over a named pipe).
 
 ## Conventions
 
 - **.NET 10 / C# 14** (compiler default, no `LangVersion` set), nullable reference types enabled, `TreatWarningsAsErrors = true`
 - **Central Package Management** via `Directory.Packages.props` — use `<PackageReference Include="..." />` without Version in `.csproj` files
 - **Naming**: interfaces `IName`, private fields `_camelCase`, types `PascalCase` (configured in `.editorconfig`; IDE-only — `EnforceCodeStyleInBuild` is off, so the build does not enforce them)
-- **ViewModels stay free of the UI framework** — `ViewModels/`, `Orchestrators/`, `Models/` and `Helpers/` in the Avalonia project don't use Avalonia or `App` (checked by `WorkTracker.Architecture.Tests`), so they can be tested without a UI. Threads go through `IUiDispatcher`, colors through styles.
+- **ViewModels stay free of the UI framework** — `ViewModels/`, `Orchestrators/`, `Models/` and `Helpers/` in the Avalonia project don't use Avalonia or `App` (checked by `WorkTracker.Architecture.Tests`), so they can be tested without a UI. Threads go through `IUiDispatcher`, the clipboard through `IClipboardService`, colors through styles.
+- **Look per platform** — the views are shared and refer only to design tokens. `PlatformDesign` loads the tokens and styles of the running system from `Resources/Platforms/` (Linux takes the Windows ones with an opaque window and the desktop's title bar); both token files define the same keys, light and dark. `AppearanceService` sets the light/dark variant and derives the accent brushes.
 - **DI registration** is centralized: `Application/DependencyInjection.cs` and `Infrastructure/DependencyInjection.cs`; orchestrators and some services register through `AddPresentationServices()` in `Avalonia/PresentationServices.cs`, the rest and all platform services in `App.ConfigureAppServices`. Infrastructure's `AddInfrastructure()` is the single entry point for non-UI services.
 - **Database** uses `IDbContextFactory<WorkTrackerDbContext>` (not scoped DbContext). SQLite stored in `%LocalAppData%\WorkTracker\` (Debug builds: `worktracker-dev.db` next to the binary).
 - **Unit of Work** (`IUnitOfWork` / `IUnitOfWorkFactory` in `Application/Interfaces/`) wraps every write of `WorkEntryService` and the checks it depends on in an explicit `IDbContextTransaction`, which takes the SQLite write lock up front so the GUI and the CLI can't both pass a check. `IUnitOfWorkFactory.CreateAsync` opens the transaction; `IUnitOfWork.SaveChangesAsync` flushes changes and commits; disposing without calling `SaveChangesAsync` triggers a transaction rollback. `IWorkEntryRepository` exists only inside a UoW, which owns its context and the commit. Reads outside of one go through the transient `IWorkEntryReader`, each opening its own context. Before pending migrations run, `DatabaseMigrationBackup` copies the database next to itself; migrations must cope with existing rows that today's rules wouldn't let in, and any that touch data get a case in `ExistingDatabaseMigrationTests`.

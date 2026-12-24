@@ -1,0 +1,41 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls">
+
+    <!-- Linux takes the Windows look, tokens and styles; these come after and change the window
+         frame. The desktop environment draws all of it, title bar included, and the window is
+         opaque: neither an extended client area nor a translucent backdrop is reliable across
+         compositors. -->
+    <Style Selector="Window">
+        <Setter Property="WindowDecorations" Value="Full" />
+        <Setter Property="ExtendClientAreaToDecorationsHint" Value="False" />
+        <Setter Property="TransparencyLevelHint" Value="None" />
+        <Setter Property="Background" Value="{DynamicResource WindowBackground}" />
+    </Style>
+
+    <Style Selector="wt|WindowTitleBar">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- Parts of a shared view about the panel of the icon, which Linux does not have: a click on
+         its icon always shows or hides the window -->
+    <Style Selector=":is(Control).trayPanelOnly">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- With no title strip of ours above them, the sidebars need their own top margin and the
+         content layer no rounded corner under the desktop's title bar. -->
+    <Style Selector="Grid.sidebar">
+        <Setter Property="Margin" Value="16,12,12,12" />
+    </Style>
+    <Style Selector="ListBox.settingsNav">
+        <Setter Property="Padding" Value="8,12,8,0" />
+    </Style>
+    <Style Selector="Border.contentLayer.main, Border.contentLayer.settings">
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+
+    <Style Selector="Grid.submitBody">
+        <Setter Property="Margin" Value="24,16" />
+    </Style>
+</Styles>

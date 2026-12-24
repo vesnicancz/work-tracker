@@ -133,7 +133,7 @@ Infrastructure **závisí** na Application a Domain, **ne naopak**.
 
 Logika GUI, která nezávisí na Avalonii, takže jde testovat bez UI (hlídá to `WorkTracker.Architecture.Tests`):
 
-- **ViewModely** (`MainViewModel`, `SettingsViewModel`, `SuggestionsViewModel`, `PomodoroViewModel`, `PluginViewModel`, …) ve složce `ViewModels/` — `ObservableObject` z `CommunityToolkit.Mvvm`, příkazy jako `AsyncRelayCommand`/`RelayCommand` vytvořené v konstruktoru, vlastnosti typicky přes `SetProperty` (source generátory `[RelayCommand]`/`[ObservableProperty]` projekt nepoužívá). `SettingsViewModel` drží obecná nastavení a uložení celého dialogu, ostatní záložky mají vlastní ViewModel (`AppearanceSettingsViewModel`, `FavoritesSettingsViewModel`, `PomodoroSettingsViewModel`, `PluginSettingsViewModel`).
+- **ViewModely** (`MainViewModel`, `SettingsViewModel`, `SuggestionsViewModel`, `PomodoroViewModel`, `PluginViewModel`, …) ve složce `ViewModels/` — `ObservableObject` z `CommunityToolkit.Mvvm`, příkazy jako `AsyncRelayCommand`/`RelayCommand` vytvořené v konstruktoru, vlastnosti typicky přes `SetProperty` (source generátory `[RelayCommand]`/`[ObservableProperty]` projekt nepoužívá). `SettingsViewModel` drží obecná nastavení a každou změnu hned ukládá (jen pole pluginu čekají na **Použít**), ostatní záložky mají vlastní ViewModel (`AppearanceSettingsViewModel`, `FavoritesSettingsViewModel`, `PomodoroSettingsViewModel`, `PluginSettingsViewModel`).
 - **Orchestrátory** — třídy, které koordinují více služeb a skrývají workflow před ViewModely (např. `WorklogSubmissionOrchestrator` sestaví řádky náhledu, provede submit a retry a označí položky, které plugin odmítl). Dialogy implementuje Avalonia `DialogService`; orchestrátor je smí vyvolat jen přes `IDialogService` (viz `WorkEntryEditOrchestrator`).
 - **Služby**: `ISettingsService` (serializace `ApplicationSettings` do `settings.json`), `ILocalizationService` (resx loader s `INotifyPropertyChanged`), `IPomodoroService` (pravidla fází drží `PomodoroCycle` bez závislostí, služba k nim přidává časovač, indikátory, oznámení a automatické sledování).
 
@@ -193,6 +193,10 @@ Dříve existoval i třetí frontend **WPF** (Windows‑only); byl odstraněn, p
 
 ViewModely žijí v projektu `WorkTracker.Avalonia` ve složce `ViewModels/`, ale Avalonii ani `App` nepoužívají. Totéž platí pro `Orchestrators/`, `Models/` a `Helpers/`. Vlákna řeší přes `IUiDispatcher` a barvy styly v XAML. Protože to všechno leží v jednom projektu s okny, nehlídá to překladač, ale test v `WorkTracker.Architecture.Tests`. Platformní služby ve složce `Services/` Avalonii používat smějí.
 
+### Vzhled podle platformy
+
+Views jsou pro Windows, macOS i Linux společné a odkazují jen na design tokeny a třídy stylů. Tokeny a styly každé platformy leží v `Resources/Platforms/` a při startu je vybere `PlatformDesign`; podrobnosti (tokeny, třídy `winOnly`/`macOnly`, texty `_MacOS`, ikony, `DialogHost`) jsou v [developer-guide.md](developer-guide.md#vzhled-podle-platformy).
+
 ### Dispatch mezi UI a služby
 
 ViewModely volají orchestrátory nebo přímo Application služby. Orchestrátor je užitečný, když akce:
@@ -225,9 +229,9 @@ Samostatná knihovna (`WorkTracker.Plugin.Abstractions.dll`) obsahující pouze 
 
 Každá plugin assembly se načítá do vlastního `PluginLoadContext` (dědí `AssemblyLoadContext(isCollectible: true)`):
 
-- **Sdílené assembly** — pro každou assembly, která už je načtená v Default contextu (typicky `WorkTracker.Plugin.Abstractions`, `Microsoft.Extensions.*`, runtime), vrátí override `Load` → `null` a použije se hostitelova kopie. Porovnává se jen jméno (`AssemblyName.ReferenceMatchesDefinition`), ne verze. Pevný seznam neexistuje — sdílí se cokoli, co hostitel v tu chvíli načetl.
+- **Sdílené assembly** — pro každou assembly, která už je načtená v Default contextu (typicky `WorkTracker.Plugin.Abstractions`, `Microsoft.Extensions.*`, runtime), vrátí override `Load` → `null` a použije se hostitelova kopie. Porovnává se jen jméno (`AssemblyName.ReferenceMatchesDefinition`), ne verze; major verzi kontraktu hlídá už [Discovery](#discovery). Pevný seznam neexistuje — sdílí se cokoli, co hostitel v tu chvíli načetl.
 - **Ostatní závislosti** plugin nese vedle sebe ve své výstupní složce a `AssemblyDependencyResolver` je řeší lokálně.
-- Kontext je **collectible** → lze ho unloadnout přes `PluginManager.UnloadPluginAsync`. Aplikace to dnes dělá jen při ukončení (`UnloadAllPluginsAsync`); vypnutí pluginu v Nastavení ho jen odfiltruje a výměna DLL vyžaduje restart.
+- Kontext je **collectible** → lze ho unloadnout přes `PluginManager.UnloadPluginAsync`. Aplikace to dnes dělá jen při ukončení (`UnloadAllPluginsAsync`); vypnutí pluginu v Nastavení ukončí jeho běžící instanci, ale assembly zůstane načtená a výměna DLL vyžaduje restart.
 
 Důsledek: plugin může mít vlastní verzi závislosti, kterou hostitel nenačetl. U assembly, kterou už hostitel načetl, dostane vždy hostitelovu verzi.
 
@@ -245,12 +249,15 @@ Jeden `ServiceProvider` (`BuildServiceProvider()`) sdílejí všechny pluginy. P
 
 `PluginLoader.DiscoverPluginFiles` rekurzivně (`SearchOption.AllDirectories`) skenuje adresáře a hledá soubory vyhovující `WorkTracker.Plugin.*.dll`; `WorkTracker.Plugin.Abstractions.dll` vyřazuje přímo tato metoda. Adresáře se berou z `Plugins:Directories`, výchozí je `WorkTrackerPaths.DefaultPluginsPath` (`{WritableBaseDirectory}/plugins`).
 
+Před načtením každého souboru `PluginLoader.ReadContractVersion` přečte z metadat (`PEReader`, bez spuštění kódu pluginu) referenci na `WorkTracker.Plugin.Abstractions`. MinVer dává `AssemblyVersion` ve tvaru `{major}.0.0.0`, takže se porovnává jen major verze. **Nekompatibilní změna kontraktu proto patří jen do nové major verze aplikace.** Plugin s jinou major verzí se nenačte a skončí v `PluginManager.IncompatiblePlugins`; `PluginStartup` ho vrátí volajícímu, GUI ho oznámí a CLI vypíše. Id takového pluginu není známé, takže se pojmenuje podle souboru a hlásí se i vypnutý. Jeho uložené nastavení zůstává beze změny.
+
 Všechny pluginy jsou načítané dynamickým discovery z adresáře.
 
 ### Lifecycle
 
 ```
-Discover → Load assembly do PluginLoadContext
+Discover → Kontrola major verze kontraktu
+        → Load assembly do PluginLoadContext
         → Instantiate(DI)               (neinicializovaná instance, jen jako IPluginDescriptor)
         → Register in _plugins
 
@@ -276,7 +283,7 @@ Unload:
         → PluginLoadContext.Unload()  (jen když kontext nesdílí jiný plugin)
 ```
 
-Instance tak běží na jedné konfiguraci po celý život. Co volající dostane přes `WorklogUploadPlugins` nebo `GetPlugin`, si konfiguraci pod rukama nezmění, a plugin nemusí řešit výměnu klientů ani návrat k předchozímu stavu. Spouštění a zastavování se v `PluginManager` střídá přes jeden zámek, takže uložení Nastavení během startu aplikace nespustí jeden plugin dvakrát. Výměna na běžící volání nečeká, takže volání na staré instanci může selhat. Upload se s ní nepotká, protože dialogy odesílání a Nastavení se navzájem vylučují, a návrhy selhání hlásí po pluginech.
+Instance tak běží na jedné konfiguraci po celý život. Co volající dostane přes `WorklogUploadPlugins` nebo `GetPlugin`, si konfiguraci pod rukama nezmění, a plugin nemusí řešit výměnu klientů ani návrat k předchozímu stavu. Spouštění a zastavování se v `PluginManager` střídá přes jeden zámek, takže uložení Nastavení během startu aplikace nespustí jeden plugin dvakrát. Výměna na běžící volání nečeká, takže volání na staré instanci může selhat. Upload se s ní nepotká, protože dialogy odesílání a Nastavení se navzájem vylučují (i list odesílání na macOS, `DialogService.ShowSettingsDialogAsync`), a návrhy selhání hlásí po pluginech.
 
 `PluginBase` implementuje šablonové metody tak, že autor pluginu override‑uje jen hooks (`OnInitializeAsync`, `OnShutdownAsync`, `OnValidateConfigurationAsync`, `OnDisposeAsync`).
 
@@ -312,7 +319,7 @@ Volající (ViewModel, CLI handler) prostě zkontroluje `IsSuccess`:
 var result = await _worklogStateService.StartTrackingAsync(…);
 if (result.IsFailure)
 {
-    await _dialogService.ShowErrorAsync(result.Error);
+    await _dialogService.ShowAlertAsync(Alerts.Failure(_localization["FailedToStartWork"], result, _localization));
     return;
 }
 ```
@@ -325,7 +332,7 @@ if (result.IsFailure)
 
 `IUnitOfWork` obaluje zápisy a kontroly, na kterých závisí, do jedné EF Core transakce (`IDbContextTransaction`). Jde přes něj každý zápis ve `WorkEntryService`: SQLite transakce si bere zámek pro zápis hned na začátku (`BEGIN IMMEDIATE`), takže se GUI a CLI nemůžou dostat mezi kontrolu a zápis. Pojistkou je unikátní index `IX_WorkEntries_IsActive` s filtrem `IsActive = 1`, který druhý běžící záznam odmítne i na úrovni databáze. Víc záznamů se v jedné transakci mění třeba při:
 
-- **Auto‑stop + start nového** — start záznamu bez konce, zatímco jiný běží (CLI i GUI, `WorkEntryService.StartOpenEndedWorkAsync`). Zavře se aktivní záznam i rozběhnutý meeting s nastaveným koncem.
+- **Auto‑stop + start nového** — start záznamu bez konce, zatímco jiný běží (CLI i GUI, `WorkEntryService.StartOpenEndedWorkAsync`). Zavře se aktivní záznam i rozběhnutý meeting s nastaveným koncem. Běžící práce přitom končí nejpozději tam, kde po jejím začátku začal jiný záznam (stejně jako při zastavení), a záznam bez konce nejde začít před jiným, který už začal.
 - **Vytvoření nebo edit s překryvem**, kdy aplikace zároveň ořízne, smaže nebo rozdělí kolidující záznam
 
 ```csharp
@@ -377,32 +384,32 @@ Autor pluginu override‑uje jen `OnInitializeAsync`, nemusí řešit validaci a
 
 Jako konkrétní ilustraci vezmeme odeslání záznamů jednoho dne z Avalonia GUI do Tempa:
 
-1. **UI** — Uživatel v postranním panelu `MainWindow` klikne na **Odeslat záznamy práce** (`SubmitWorklogs`). Tlačítko je navázané na `SubmitWorklogCommand` v `MainViewModel`.
+1. **UI** — Uživatel v postranním panelu `MainWindow` klikne na **Odeslat worklogy** (`SubmitWorklogs`). Tlačítko je navázané na `SubmitWorklogCommand` v `MainViewModel`.
 2. **Root ViewModel** — `MainViewModel.SubmitWorklogAsync` zavolá `IDialogService.ShowSubmitWorklogDialogAsync(SelectedDate, false)`, tedy pro den vybraný v hlavním okně.
-3. **DialogService** — Vytvoří `SubmitWorklogViewModel`, zavolá jeho `InitializeAsync(date, isWeek)` a otevře modální `SubmitWorklogDialog`.
+3. **DialogService** — Vytvoří `SubmitWorklogViewModel`, zavolá jeho `InitializeAsync(date, isWeek)` (když se mezitím otevřel jiný dialog, přednost má on a načtený se zahodí), přenese hlavní okno do popředí a ukáže `SubmitWorklogForm`: na macOS jako list v `DialogHost` hlavního okna (třída `wide`), jinde v modálním okně `SubmitWorklogWindow` s vlastním `WindowTitleBar`. Obsah je v obou případech stejný a liší se jen styly platformy; co dialog říká (popisek a počty, součty po dnech, souhrn řádků bez ticketu), skládá ViewModel.
 4. **Dialog ViewModel** — `InitializeAsync` načte náhled přes `WorklogSubmissionOrchestrator.LoadPreviewAsync(date, isWeekly, mode, ct)`, který zavolá `IWorklogSubmissionService.PreviewAsync(period, mode, ct)`; `SubmissionPeriod` je jeden den (`Day`) nebo týden kolem data (`WeekOf`). Řádky dialogu (`WorklogPreviewItem`) si z vrácených dnů staví ViewModel.
 5. **PluginBasedWorklogSubmissionService.PreviewAsync**:
    - Načte záznamy období přes `IWorkEntryService.GetWorkEntriesByDateRangeAsync(start, end)`.
-   - Ponechá jen dokončené (s `EndTime`), běžící záznam do náhledu nejde.
+   - Ponechá jen dokončené (s `EndTime`), běžící záznam do náhledu nejde. Vynechá i záznam, který končí ve stejné minutě, kdy začal: do odpracovaného času se nepočítá a worklog by z něj udělal minutu.
    - Převede je na `WorklogDto` (`DurationMinutes` zaokrouhleno nahoru, minimálně 1).
    - V **Aggregated** módu je po dnech seskupí podle `(TicketId, Description)` a součtem nastaví `DurationMinutes`; `StartTime` skupiny = nejstarší start.
    - Vrátí jeden `WorklogSubmissionDto { SubmissionDate, Worklogs }` na každý den období, i prázdný.
 6. **Dialog** — Uživatel vidí náhled, vybere plugin (dropdown obsahuje všechny povolené upload pluginy, `GetAvailableProviders`) a **submission mode** (Timed / Aggregated; radio button módu, který `ProviderInfo.SupportedModes` neobsahuje, je disabled přes `CanUseTimedMode` / `CanUseAggregatedMode`) a potvrdí. Volba se persistuje per plugin: `ApplicationSettings.SubmissionModeByProvider` (pluginId → mode) plus `LastSubmissionProviderId` pro plugin, na kterém se dialog otevře; `LastSubmissionMode` zůstává globálním fallbackem pro plugin, který v mapě ještě není. Výběr pluginu přehodí mode na ten jeho (`ResolveModeFor`), nepodporovaný zapamatovaný mode se ignoruje.
-7. **Orchestrátor** — Na tlačítko **Odeslat** převede `SubmitWorklogViewModel` zaškrtnuté řádky zpět na `WorklogDto` a zavolá `WorklogSubmissionOrchestrator.SubmitAsync`, která je předá `IWorklogSubmissionService.SubmitCustomWorklogsAsync(worklogs, providerId, mode, ct)`. (`SubmitAsync(period, providerId, ct)` používá jen CLI `send`, načítá záznamy stejně jako náhled a posílá je v Timed módu. Všechny cesty procházejí `IWorklogValidator`; neplatné záznamy se vrátí jako neúspěšné.)
+7. **Orchestrátor** — Na tlačítko **Odeslat** převede `SubmitWorklogViewModel` zaškrtnuté řádky zpět na `WorklogDto` a zavolá `WorklogSubmissionOrchestrator.SubmitAsync`, která je předá `IWorklogSubmissionService.SubmitCustomWorklogsAsync(worklogs, providerId, mode, ct)`. (`SubmitAsync(period, providerId, ct)` používá jen CLI `send`, načítá záznamy stejně jako náhled a posílá je v Timed módu. Všechny cesty procházejí `IWorklogValidator` a kontrolou povinných polí pluginu (`RequiredFields`); neplatné záznamy a záznamy bez povinného pole se vrátí jako neúspěšné.) Řádek bez pole, které vybraný provider vyžaduje (`ProviderInfo.RequiredFields`, posuzuje `RequiredWorklogFields.FindMissing`), ukáže dialog jako chybný už v náhledu a nejde zaškrtnout; po doplnění ticketu nebo přepnutí na provider, který ho nevyžaduje, dostane zpět zaškrtnutí, které měl předtím.
 8. **PluginBasedWorklogSubmissionService.SubmitCustomWorklogsAsync**:
    - Validuje, že `mode` je single value (Timed nebo Aggregated) — jinak `Failure`.
    - `ResolvePlugin(providerId)` → vrátí `IWorklogUploadPlugin`.
    - Ověří, že plugin daný mode podporuje (`plugin.SupportedModes.HasFlag(mode)`).
-   - Převede všechny `WorklogDto` přes `WorklogMapper.ToPluginWorklog()` na `PluginWorklogEntry`; neplatné řádky předtím zachytí `IWorklogValidator`.
+   - Převede všechny `WorklogDto` přes `WorklogMapper.ToPluginWorklog()` na `PluginWorklogEntry`; neplatné řádky předtím zachytí `IWorklogValidator` a řádky bez pole z `plugin.RequiredFields` (chyba `WorklogErrors.MissingTicket`, kterou GUI přeloží přes `ErrorMissingTicket`).
    - Zavolá `plugin.UploadWorklogsAsync(entries, mode, ct)`.
 9. **Plugin (Tempo)** —
-   - `TempoWorklogPlugin` prochází záznamy v cyklu (podporuje oba módy: `SupportedModes = Timed | Aggregated`).
+   - `TempoWorklogPlugin` prochází záznamy v cyklu (podporuje oba módy: `SupportedModes = Timed | Aggregated`; vyžaduje ticket: `RequiredFields = Ticket`).
    - Pro každý: přeloží issue key → issue ID (s 1h cache), zavolá Tempo REST API `POST /worklogs`.
    - V **Timed** módu payload obsahuje `startDate + startTime + timeSpentSeconds`; v **Aggregated** módu plugin `startTime` z payloadu zcela vynechá (Tempo ho má jako volitelné pole).
    - Retry logika: až 2 opakování (celkem 3 pokusy, backoff 2 s a 4 s) na 429/503. Stavy, po kterých už worklog může existovat (408/500/502/504), se neopakují.
    - Vrátí `PluginResult<WorklogSubmissionResult>` s počty a případnými chybami. Chyba nese `WorklogIndex`, pozici záznamu v seznamu, který plugin dostal.
 10. **Zpět do služby** — mapuje `PluginResult<WorklogSubmissionResult>` → `Result<SubmissionResult>` (DTO layer) a přeloží pozice na seznam, který poslal volající, protože plugin neplatné řádky nedostal. „Došlo k selhání?“ říká `SubmissionResult.HasFailures`, protože chyba nemusí patřit započítanému záznamu (GoranG3 nedokáže uzavřít den). Pozici mimo seznam služba zaloguje a chyba zůstane bez řádku.
-11. **Orchestrátor a dialog** — `SubmitAsync` vrátí `SubmissionOutcome` se stavovou zprávou a chybami podle pozice a `SubmitWorklogViewModel` podle nich označí chybné řádky. Při úplném úspěchu dialog zůstane otevřený a výsledek ukáže ve stavovém řádku, aby šlo rovnou odeslat další den. Při částečném nebo úplném selhání taky zůstane otevřený, chybné řádky zčervenají a tlačítko **ODESLAT JEN NEÚSPĚŠNÉ** (`RetryFailedCommand`) pošle stejnou cestou znovu zaškrtnuté chybné položky.
+11. **Orchestrátor a dialog** — `SubmitAsync` vrátí `SubmissionOutcome` se stavovou zprávou a chybami podle pozice a `SubmitWorklogViewModel` podle nich označí chybné řádky. Při úplném úspěchu dialog zůstane otevřený a výsledek ukáže ve stavovém řádku, aby šlo rovnou odeslat další den; odeslat znovu totéž nejde, tlačítko se vrátí až po změně data, režimu, pluginu, výběru nebo hodnoty v řádku. Při částečném nebo úplném selhání taky zůstane otevřený, chybné řádky dostanou výstražnou ikonu a tlačítko **Odeslat jen neúspěšné** (`RetryFailedCommand`) pošle stejnou cestou znovu zaškrtnuté chybné položky. Dokud odesílání běží, dialog nejde zavřít (`CancelCommand` je vypnutý, okno ruší `Closing` a hlavní okno se sheetem na macOS taky).
 
 Celý tok demonstruje:
 

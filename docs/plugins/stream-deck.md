@@ -27,13 +27,13 @@ Integrace má dvě části. **WorkTracker plugin** běží v GUI a na named pipe
 
 Pruh se překreslí sám, jakmile se stav změní kdekoli, například v okně aplikace, a také ve chvíli, kdy záznam s pevným časem začne nebo skončí.
 
-WorkTracker navíc výsledek akcí ze Stream Decku oznamuje sám, jako toast v aktivním hlavním okně, jinak jako systémovou notifikaci. Potvrzení jde vypnout v **Nastavení → Obecné → Oznámení**, chyby se ukazují vždy. Viz [Notifikace](../user-guide.md#notifikace).
+WorkTracker navíc výsledek akcí ze Stream Decku oznamuje sám, jako toast v aktivním hlavním okně, jinak jako systémovou notifikaci. Potvrzení jde vypnout v **Nastavení → Obecné → Oznámení → Akce mimo okno**, chyby se ukazují vždy. Viz [Notifikace](../user-guide.md#notifikace).
 
-**Otáčení ovladače** opravuje začátek běžící práce, o minutu na jeden krok. Po směru hodinových ručiček čas přidává (začátek se posouvá dřív), proti směru ubírá. Pruh ukazuje výsledek hned, do WorkTrackeru se změna uloží chvíli poté, co se ovladač zastaví. Začátek nejde posunout do budoucnosti. Pokud by se práce překryla s jiným záznamem, pruh ukáže varování a vrátí původní čas. Když žádná práce neběží, otáčení nic nedělá, ani během záznamu s pevným časem: ten se upravuje v aplikaci.
+**Otáčení ovladače** opravuje začátek běžící práce, o minutu na jeden krok. Po směru hodinových ručiček čas přidává (začátek se posouvá dřív), proti směru ubírá. Do WorkTrackeru se změna uloží až 3 s poté, co se ovladač zastaví, takže špatné otočení jde ještě vrátit. Do té doby ukazuje pruh místo uplynulého času nový začátek (`from 09:12`), po uložení zase uplynulý čas. Stisk ovladače změnu uloží hned a teprve pak práci zastaví. Začátek nejde posunout do budoucnosti. Pokud by se práce překryla s jiným záznamem, pruh ukáže varování a vrátí původní čas. Když žádná práce neběží, otáčení nic nedělá, ani během záznamu s pevným časem: ten se upravuje v aplikaci.
 
 ### Worked time (ovladač)
 
-Ukazuje, kolik je dnes odpracováno, proti dennímu cíli z konfigurace pluginu, například `5:42 / 8:00`. Pod tím je ukazatel postupu, který po dosažení cíle zezelená. **Stisk ovladače** nebo klepnutí na pruh přepíná mezi `Today` a `This week`. Týden začíná pondělím a jeho cíl je pětinásobek denního. Volba zůstává v nastavení ovladače, takže přežije i restart aplikace Stream Deck.
+Ukazuje, kolik je dnes odpracováno, proti dennímu cíli z **Nastavení → Obecné → Denní cíl** (viz [Okno Nastavení](../user-guide.md#okno-nastavení)), například `5:42 / 8:00`. Pod tím je ukazatel postupu, který po dosažení cíle zezelená. **Stisk ovladače** nebo klepnutí na pruh přepíná mezi `Today` a `This week`. Týden začíná pondělím a jeho cíl je pětinásobek denního. Volba zůstává v nastavení ovladače, takže přežije i restart aplikace Stream Deck.
 
 **Otáčení ovladače** listuje historií, proti směru hodinových ručiček do minulosti, po směru zpátky k dnešku. Den po dni (`Yesterday`, `Mon Nov 16`), v režimu týdne po týdnech (`Last week`, `Week of Nov 2`). Jde se nejvýš 14 dní zpátky, u týdnů do týdne, do kterého ten den patří. Minulé období je tmavší šedou. Stisk v historii přepne na týden, do kterého den patří, nebo zpátky na ten den. Po 30 s bez otáčení a stisku se pruh sám vrátí na dnešek nebo tento týden, aby se starší číslo nepletlo s dnešním. Hodnoty z historie si ovladač pamatuje, dokud se v aplikaci nezmění nějaký záznam. Starší WorkTracker historii nezná a pruh u ní ukáže pomlčku.
 
@@ -70,9 +70,10 @@ Na rozdíl od nabídky v tray ikoně stisk už běžící položku zastaví, ste
 | Pole | Typ | Povinné | Default | Popis |
 |------|-----|---------|---------|-------|
 | `resume_window_days` | `Number` | ❌ | `7` | Kolik dní zpět může stisk ovladače obnovit poslední práci, celé číslo 1 až 999. Starší práce se nenabízí, aby stisk nespustil dávno zapomenutý ticket. |
-| `daily_target_hours` | `Number` | ❌ | `8` | Denní cíl ovladače Worked time v hodinách, 1 až 24 s nejvýš dvěma desetinnými místy a desetinnou tečkou, třeba `7.5`. Týdenní cíl je jeho pětinásobek. |
 
-Limit se počítá od začátku poslední práce. Obě pole se po uložení v Nastavení projeví hned, i na už připojeném pruhu.
+Limit se počítá od začátku poslední práce. Pole se po uložení v Nastavení projeví hned, i na už připojeném pruhu.
+
+Denní cíl ovladače Worked time plugin nemá: bere ho z nastavení aplikace a jeho změnu pošle na připojený pruh hned. Hodnota `daily_target_hours`, kterou si plugin dřív ukládal sám, se nepřevádí a v uložené konfiguraci se ignoruje.
 
 ---
 
@@ -126,7 +127,7 @@ Načítání návrhů běží mimo čtení příkazů, takže stisk ovladače na
 | `toggleWork` | | Zastaví běžící práci nebo ukončí probíhající záznam s pevným časem, jinak znovu spustí poslední práci |
 | `startWork` | `ticketId`, `description` | Spustí novou práci |
 | `stopWork` | | Zastaví práci, a když žádná neběží, ukončí teď probíhající záznam s pevným časem |
-| `resumeWork` | | Znovu spustí poslední práci. Selže, když se už nějaká sleduje |
+| `resumeWork` | | Znovu spustí poslední dokončenou práci. Probíhající záznam s pevným časem ukončí a obnoví práci před ním. Selže, když se už nějaká sleduje |
 | `shiftStart` | `minutes` | Posune začátek běžící práce, kolize s jiným záznamem skončí chybou |
 | `addWork` | `ticketId`, `description`, `startTime`, `endTime` | Vloží záznam s daným časem (`startTime` je povinný, bez `endTime` práce běží dál), běžící práce začatá před ním skončí na jeho začátku, každá jiná kolize skončí chybou |
 | `getSuggestions` | | Vrátí dnešní návrhy v poli `suggestions` odpovědi |
@@ -157,11 +158,11 @@ Neznámý příkaz vrátí chybu `Unknown command '…'`.
 }
 ```
 
-`scheduledWork` je záznam s pevným začátkem i koncem, jehož čas zahrnuje tuto chvíli. Během sledované práce je `null` a `lastWork` taky. `lastWork` nikdy není záznam naplánovaný na později. Pole `scheduledWork` přibylo bez zvýšení verze protokolu: starší klient ho ignoruje, a když ho starší WorkTracker nepošle, klient ho bere jako `null`.
+`scheduledWork` je záznam s pevným začátkem i koncem, jehož čas zahrnuje tuto chvíli. Během sledované práce je `null` a `lastWork` taky. `lastWork` je poslední dokončená práce, stejně jako u **Pokračovat** v okně, takže to nikdy není probíhající záznam s pevným časem ani záznam naplánovaný na později. Pole `scheduledWork` přibylo bez zvýšení verze protokolu: starší klient ho ignoruje, a když ho starší WorkTracker nepošle, klient ho bere jako `null`.
 
 `endedAt` u `activeWork` a `lastWork` říká, kdy práce skončila, u běžící práce je `null`. Přibylo také bez zvýšení verze, klient bez něj ukáže `Stopped` jako dřív.
 
-`workedTime` je odpracovaný čas dnes a od pondělí v sekundách k okamžiku odeslání, `running` říká, jestli dál přibývá. Cíle pochází z konfigurace pluginu, týdenní je pětinásobek denního. Pole přibylo stejně jako `scheduledWork` bez zvýšení verze protokolu, klient ho od staršího WorkTrackeru bere jako `null` a ukáže pomlčku.
+`workedTime` je odpracovaný čas dnes a od pondělí v sekundách k okamžiku odeslání, `running` říká, jestli dál přibývá. Cíle pochází z nastavení **Denní cíl** aplikace, týdenní je pětinásobek denního. Změnu cíle server ohlásí novým stavem. Pole přibylo stejně jako `scheduledWork` bez zvýšení verze protokolu, klient ho od staršího WorkTrackeru bere jako `null` a ukáže pomlčku.
 
 Plynutí času se neposílá, klient si ho počítá sám, u `workedTime` od chvíle, kdy stav přijal. Začátek a konec záznamu s pevným časem a půlnoc server ohlásí novým stavem.
 

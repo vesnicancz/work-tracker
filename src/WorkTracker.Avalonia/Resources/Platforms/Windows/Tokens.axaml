@@ -1,0 +1,290 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        Design tokens of the Windows look (Windows 11 Fluent). Linux uses them too.
+        Colors live in ThemeDictionaries, so the light and dark variant switch with
+        Application.RequestedThemeVariant. The accent brushes (Accent, AccentForeground, AccentText, AccentTint)
+        are not here: AppearanceService derives them from the chosen accent color.
+        Every platform's token file defines the same keys.
+    -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- Surfaces -->
+            <SolidColorBrush x:Key="WindowBackground" Color="#EEF1F6" />
+            <SolidColorBrush x:Key="SidebarBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="AppBackground" Color="#F9F9FB" />
+            <SolidColorBrush x:Key="ContentLayerBorder" Color="#0F000000" />
+            <SolidColorBrush x:Key="CardBackground" Color="#B8FFFFFF" />
+            <SolidColorBrush x:Key="CardBorder" Color="#0F000000" />
+            <SolidColorBrush x:Key="InputBackground" Color="#BFFFFFFF" />
+            <SolidColorBrush x:Key="InputBorder" Color="#14000000" />
+            <!-- The border of a text field at rest: its bottom edge darker, as WinUI draws it. The
+                 gradient runs from the top and is turned upside down, so it holds at any height. -->
+            <LinearGradientBrush x:Key="InputBorderRest" StartPoint="0,0" EndPoint="0,3" TransformOrigin="50%,50%">
+                <LinearGradientBrush.Transform>
+                    <ScaleTransform ScaleY="-1" />
+                </LinearGradientBrush.Transform>
+                <GradientStop Offset="0.33" Color="#73000000" />
+                <GradientStop Offset="1" Color="#14000000" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="SeparatorColor" Color="#14000000" />
+            <SolidColorBrush x:Key="ToastBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ToastGlassBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="RowHoverBackground" Color="#0A000000" />
+            <SolidColorBrush x:Key="RowSelectedBackground" Color="#0B000000" />
+
+            <!-- Keyboard focus: an outer and an inner stroke, as Windows 11 draws them -->
+            <SolidColorBrush x:Key="FocusStrokeOuter" Color="#E4000000" />
+            <SolidColorBrush x:Key="FocusStrokeInner" Color="#B3FFFFFF" />
+
+            <!-- Text -->
+            <SolidColorBrush x:Key="TextPrimary" Color="#1A1A1A" />
+            <SolidColorBrush x:Key="TextSecondary" Color="#5E5E5E" />
+            <!-- Text of what is left out, such as an unselected row: still 4.5:1 on the content -->
+            <SolidColorBrush x:Key="TextTertiary" Color="#707070" />
+
+            <!-- Status: the plain name is a fill, *Text is readable on the surfaces above, *Tint is a soft background -->
+            <SolidColorBrush x:Key="SuccessText" Color="#0F7B0F" />
+            <SolidColorBrush x:Key="DangerText" Color="#C42B1C" />
+            <SolidColorBrush x:Key="WarningText" Color="#9D5D00" />
+            <SolidColorBrush x:Key="WarningTint" Color="#FFF4CE" />
+            <!-- Behind the message of a failed connection test -->
+            <SolidColorBrush x:Key="DangerTint" Color="#FDE7E9" />
+            <!-- The button before something that can't be undone, and the icon of an error -->
+            <SolidColorBrush x:Key="DangerFill" Color="#C42B1C" />
+            <SolidColorBrush x:Key="DangerFillText" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="WarningIconForeground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="InfoText" Color="#005FB8" />
+
+            <!-- Pomodoro phases -->
+            <SolidColorBrush x:Key="PomodoroWorkForeground" Color="#9D4100" />
+            <SolidColorBrush x:Key="PomodoroBreakForeground" Color="#0F7B0F" />
+            <SolidColorBrush x:Key="PomodoroLongBreakForeground" Color="#005FB8" />
+
+            <!-- Main window: day overview, entries list, toolbar -->
+            <SolidColorBrush x:Key="StopButtonBackground" Color="#C42B1C" />
+            <SolidColorBrush x:Key="StopButtonForeground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="PomodoroWorkFill" Color="#F7630C" />
+            <!-- The short break in the preview of a Pomodoro cycle; the long one is SuccessFill -->
+            <SolidColorBrush x:Key="PomodoroShortBreakFill" Color="#7CC9A0" />
+            <SolidColorBrush x:Key="SuccessFill" Color="#0F7B0F" />
+            <SolidColorBrush x:Key="SuccessTint" Color="#DFF6DD" />
+            <SolidColorBrush x:Key="CategoryFill2" Color="#6B69D6" />
+            <SolidColorBrush x:Key="CategoryFill3" Color="#038387" />
+            <SolidColorBrush x:Key="CategoryFill4" Color="#C239B3" />
+            <SolidColorBrush x:Key="CategoryFill5" Color="#CA5010" />
+            <SolidColorBrush x:Key="CategoryFill6" Color="#8764B8" />
+            <SolidColorBrush x:Key="CategoryNoneFill" Color="#A0A0A0" />
+            <SolidColorBrush x:Key="TimelineTrack" Color="#0F000000" />
+            <SolidColorBrush x:Key="NowLine" Color="#C42B1C" />
+            <!-- Work past the daily target: its part of the timeline and its text -->
+            <SolidColorBrush x:Key="OvertimeFill" Color="#F7630C" />
+            <SolidColorBrush x:Key="OvertimeText" Color="#9D4100" />
+            <!-- The entry being saved in the overlap dialog -->
+            <SolidColorBrush x:Key="NewEntryFill" Color="#F7630C" />
+            <SolidColorBrush x:Key="FavoriteStar" Color="#E8A200" />
+            <SolidColorBrush x:Key="RowSeparator" Color="#0D000000" />
+            <SolidColorBrush x:Key="RowAlternateBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="RowRunningBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="ToolbarControlBackground" Color="#BFFFFFFF" />
+            <SolidColorBrush x:Key="ToolbarControlBorder" Color="#14000000" />
+
+            <!-- Dialog inside the window: the smoke of WinUI, black at 30 % in both variants -->
+            <SolidColorBrush x:Key="DialogSmoke" Color="#4D000000" />
+            <!-- Unused here: a dialog as wide as most of the window is a window of its own -->
+            <SolidColorBrush x:Key="WideDialogSmoke" Color="#4D000000" />
+            <SolidColorBrush x:Key="DialogBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DialogBorder" Color="#33757575" />
+            <SolidColorBrush x:Key="DialogFooterBackground" Color="#F3F3F3" />
+            <SolidColorBrush x:Key="DialogFooterBorder" Color="#14000000" />
+            <!-- The strip under a dialog window, on the backdrop -->
+            <SolidColorBrush x:Key="WindowFooterBackground" Color="#E8ECF2" />
+            <SolidColorBrush x:Key="FormGroupBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="FormGroupBorder" Color="Transparent" />
+
+            <!-- Settings window -->
+            <SolidColorBrush x:Key="SettingsBackground" Color="#F9F9FB" />
+            <!-- Unused here: the navigation lies on the backdrop, and the Fluent theme paints the switch -->
+            <SolidColorBrush x:Key="SettingsBarBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="SwitchOffBackground" Color="Transparent" />
+            <!-- The footer of a card -->
+            <SolidColorBrush x:Key="CardFooterBackground" Color="#99F6F6F6" />
+
+            <!-- Flyout of the notification area: the tint over the acrylic, and the background where the system has none -->
+            <SolidColorBrush x:Key="FlyoutTint" Color="#DBF3F5F9" />
+            <SolidColorBrush x:Key="FlyoutBackground" Color="#F3F5F9" />
+            <SolidColorBrush x:Key="FlyoutFooterBackground" Color="#08000000" />
+
+            <!-- Flyout from the toolbar (work suggestions): the acrylic's color, opaque, as a popup in the window cannot blur what lies under it -->
+            <SolidColorBrush x:Key="PopoverBackground" Color="#F3F5F9" />
+            <SolidColorBrush x:Key="PopoverBorder" Color="#1A000000" />
+
+            <!-- Menu of the notification area: the panel, and the icon of the item that stops the running work -->
+            <SolidColorBrush x:Key="MenuBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="MenuBorder" Color="#1A000000" />
+            <SolidColorBrush x:Key="StopIcon" Color="#E0581F" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="WindowBackground" Color="#1D2129" />
+            <SolidColorBrush x:Key="SidebarBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="AppBackground" Color="#272A31" />
+            <SolidColorBrush x:Key="ContentLayerBorder" Color="#40000000" />
+            <SolidColorBrush x:Key="CardBackground" Color="#0DFFFFFF" />
+            <SolidColorBrush x:Key="CardBorder" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="InputBackground" Color="#0FFFFFFF" />
+            <SolidColorBrush x:Key="InputBorder" Color="#14FFFFFF" />
+            <LinearGradientBrush x:Key="InputBorderRest" StartPoint="0,0" EndPoint="0,3" TransformOrigin="50%,50%">
+                <LinearGradientBrush.Transform>
+                    <ScaleTransform ScaleY="-1" />
+                </LinearGradientBrush.Transform>
+                <GradientStop Offset="0.33" Color="#8CFFFFFF" />
+                <GradientStop Offset="1" Color="#14FFFFFF" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="SeparatorColor" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="ToastBackground" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="ToastGlassBackground" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="RowHoverBackground" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="RowSelectedBackground" Color="#12FFFFFF" />
+
+            <SolidColorBrush x:Key="FocusStrokeOuter" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="FocusStrokeInner" Color="#B3000000" />
+
+            <SolidColorBrush x:Key="TextPrimary" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextSecondary" Color="#C5C5C5" />
+            <SolidColorBrush x:Key="TextTertiary" Color="#9A9A9A" />
+
+            <SolidColorBrush x:Key="SuccessText" Color="#6CCB5F" />
+            <SolidColorBrush x:Key="DangerText" Color="#FF99A4" />
+            <SolidColorBrush x:Key="WarningText" Color="#FCE100" />
+            <SolidColorBrush x:Key="WarningTint" Color="#433519" />
+            <!-- Behind the message of a failed connection test -->
+            <SolidColorBrush x:Key="DangerTint" Color="#442726" />
+            <!-- The button before something that can't be undone, and the icon of an error -->
+            <SolidColorBrush x:Key="DangerFill" Color="#FF99A4" />
+            <SolidColorBrush x:Key="DangerFillText" Color="#000000" />
+            <SolidColorBrush x:Key="WarningIconForeground" Color="#000000" />
+            <SolidColorBrush x:Key="InfoText" Color="#60CDFF" />
+
+            <SolidColorBrush x:Key="PomodoroWorkForeground" Color="#FFB066" />
+            <SolidColorBrush x:Key="PomodoroBreakForeground" Color="#6CCB5F" />
+            <SolidColorBrush x:Key="PomodoroLongBreakForeground" Color="#60CDFF" />
+
+            <!-- Main window: day overview, entries list, toolbar -->
+            <SolidColorBrush x:Key="StopButtonBackground" Color="#C42B1C" />
+            <SolidColorBrush x:Key="StopButtonForeground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="PomodoroWorkFill" Color="#F7630C" />
+            <!-- The short break in the preview of a Pomodoro cycle; the long one is SuccessFill -->
+            <SolidColorBrush x:Key="PomodoroShortBreakFill" Color="#4FAE7F" />
+            <SolidColorBrush x:Key="SuccessFill" Color="#6CCB5F" />
+            <SolidColorBrush x:Key="SuccessTint" Color="#296CCB5F" />
+            <SolidColorBrush x:Key="CategoryFill2" Color="#8A87F0" />
+            <SolidColorBrush x:Key="CategoryFill3" Color="#3DB9BD" />
+            <SolidColorBrush x:Key="CategoryFill4" Color="#E06FD4" />
+            <SolidColorBrush x:Key="CategoryFill5" Color="#F08B4F" />
+            <SolidColorBrush x:Key="CategoryFill6" Color="#B69CDE" />
+            <SolidColorBrush x:Key="CategoryNoneFill" Color="#6E6E6E" />
+            <SolidColorBrush x:Key="TimelineTrack" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="NowLine" Color="#FF99A4" />
+            <SolidColorBrush x:Key="OvertimeFill" Color="#F7630C" />
+            <SolidColorBrush x:Key="OvertimeText" Color="#FFB066" />
+            <!-- The entry being saved in the overlap dialog -->
+            <SolidColorBrush x:Key="NewEntryFill" Color="#F7630C" />
+            <SolidColorBrush x:Key="FavoriteStar" Color="#FFB900" />
+            <SolidColorBrush x:Key="RowSeparator" Color="#0DFFFFFF" />
+            <SolidColorBrush x:Key="RowAlternateBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="RowRunningBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="ToolbarControlBackground" Color="#0FFFFFFF" />
+            <SolidColorBrush x:Key="ToolbarControlBorder" Color="#14FFFFFF" />
+
+            <!-- Dialog inside the window -->
+            <SolidColorBrush x:Key="DialogSmoke" Color="#4D000000" />
+            <SolidColorBrush x:Key="WideDialogSmoke" Color="#4D000000" />
+            <SolidColorBrush x:Key="DialogBackground" Color="#2B2B2B" />
+            <SolidColorBrush x:Key="DialogBorder" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="DialogFooterBackground" Color="#202020" />
+            <SolidColorBrush x:Key="DialogFooterBorder" Color="#0FFFFFFF" />
+            <SolidColorBrush x:Key="WindowFooterBackground" Color="#191C23" />
+            <SolidColorBrush x:Key="FormGroupBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="FormGroupBorder" Color="Transparent" />
+
+            <!-- Settings window -->
+            <SolidColorBrush x:Key="SettingsBackground" Color="#272A31" />
+            <SolidColorBrush x:Key="SettingsBarBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="SwitchOffBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="CardFooterBackground" Color="#06FFFFFF" />
+
+            <!-- Flyout of the notification area: the tint over the acrylic, and the background where the system has none -->
+            <SolidColorBrush x:Key="FlyoutTint" Color="#DB242830" />
+            <SolidColorBrush x:Key="FlyoutBackground" Color="#242830" />
+            <SolidColorBrush x:Key="FlyoutFooterBackground" Color="#2E000000" />
+
+            <SolidColorBrush x:Key="PopoverBackground" Color="#242830" />
+            <SolidColorBrush x:Key="PopoverBorder" Color="#1AFFFFFF" />
+
+            <SolidColorBrush x:Key="MenuBackground" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="MenuBorder" Color="#59000000" />
+            <SolidColorBrush x:Key="StopIcon" Color="#FF8A5C" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- Typography -->
+    <FontFamily x:Key="FontFamilyBody">Segoe UI Variable Text, Segoe UI, $Default</FontFamily>
+    <FontFamily x:Key="FontFamilyMono">Cascadia Mono, avares://WorkTracker.Avalonia/Resources/Fonts/JetBrainsMono-Regular.ttf#JetBrains Mono, Consolas, monospace</FontFamily>
+    <x:Double x:Key="FontSizeBody">14</x:Double>
+    <x:Double x:Key="TimerFontSize">38</x:Double>
+
+    <!-- Geometry -->
+    <x:Double x:Key="TitleBarHeight">48</x:Double>
+    <Thickness x:Key="TitleBarContentMargin">16,0,0,0</Thickness>
+    <CornerRadius x:Key="ContentLayerCornerRadius">8,0,0,0</CornerRadius>
+    <Thickness x:Key="ContentLayerBorderThickness">1,1,0,0</Thickness>
+    <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+    <CornerRadius x:Key="CardCornerRadius">8</CornerRadius>
+    <Thickness x:Key="CardPadding">14</Thickness>
+
+    <!-- Main window -->
+    <FontFamily x:Key="FontFamilyDisplay">Segoe UI Variable Display, Segoe UI, $Default</FontFamily>
+    <x:Double x:Key="MainTitleBarHeight">48</x:Double>
+    <GridLength x:Key="SidebarWidth">280</GridLength>
+    <Thickness x:Key="SidebarPadding">16,0,12,12</Thickness>
+    <x:Double x:Key="SidebarSpacing">14</x:Double>
+    <x:Double x:Key="SectionLabelFontSize">14</x:Double>
+    <x:Double x:Key="ControlHeight">32</x:Double>
+    <x:Double x:Key="NavItemHeight">36</x:Double>
+    <x:Double x:Key="FavoriteItemHeight">34</x:Double>
+    <x:Double x:Key="NavItemSpacing">2</x:Double>
+    <x:Double x:Key="PomodoroRingSize">44</x:Double>
+    <Thickness x:Key="HeaderPadding">24,20,24,14</Thickness>
+    <x:Double x:Key="HeaderMinHeight">0</x:Double>
+    <x:Double x:Key="PageTitleFontSize">20</x:Double>
+    <x:Double x:Key="PageSubtitleFontSize">12</x:Double>
+    <Thickness x:Key="ContentSideMargin">24,0</Thickness>
+    <x:Double x:Key="EmptyDayIconSize">48</x:Double>
+    <x:Double x:Key="EmptyDayTitleFontSize">20</x:Double>
+    <x:Double x:Key="EmptyDayTextFontSize">14</x:Double>
+    <x:Double x:Key="EmptyDayTextMaxWidth">420</x:Double>
+    <x:Double x:Key="CalendarCellWidth">43</x:Double>
+    <x:Double x:Key="CalendarCellHeight">38</x:Double>
+    <x:Double x:Key="CalendarDaySize">36</x:Double>
+    <x:Double x:Key="CalendarDayFontSize">14</x:Double>
+    <x:Double x:Key="TimelineBarHeight">20</x:Double>
+    <x:Double x:Key="TimelineLabelFontSize">11</x:Double>
+    <x:Double x:Key="GoalBarHeight">4</x:Double>
+    <CornerRadius x:Key="GoalBarCornerRadius">2</CornerRadius>
+    <CornerRadius x:Key="GoalBadgeCornerRadius">4</CornerRadius>
+    <x:Double x:Key="EntryRowHeight">38</x:Double>
+    <CornerRadius x:Key="EntryRowCornerRadius">4</CornerRadius>
+    <Thickness x:Key="EntryCellPadding">12,0</Thickness>
+    <x:Double x:Key="EntryHeaderFontSize">12</x:Double>
+    <x:Double x:Key="StatusBarHeight">36</x:Double>
+
+    <!-- Dialog inside the window -->
+    <x:Double x:Key="DialogWidth">480</x:Double>
+    <CornerRadius x:Key="DialogCornerRadius">8</CornerRadius>
+    <x:Double x:Key="DialogTitleFontSize">20</x:Double>
+    <!-- The box with the provider in the submit form, when there is room for it -->
+    <x:Double x:Key="SubmitProviderWidth">190</x:Double>
+
+</ResourceDictionary>

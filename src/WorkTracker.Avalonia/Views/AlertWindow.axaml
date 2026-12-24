@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls"
+        xmlns:views="using:WorkTracker.Avalonia.Views"
+        xmlns:vm="using:WorkTracker.Avalonia.ViewModels"
+        x:Class="WorkTracker.Avalonia.Views.AlertWindow"
+        x:DataType="vm:AlertViewModel"
+        Classes="alert"
+        Title="{Binding Title}"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        WindowStartupLocation="CenterScreen">
+
+    <!-- A message without the main window to show it in: at the start, or with the application in
+         the tray. The same message as in the dialog host, under an empty title bar. -->
+    <Grid RowDefinitions="Auto,*">
+        <wt:WindowTitleBar Classes="alert" />
+        <views:AlertView Grid.Row="1" x:Name="Alert" />
+    </Grid>
+</Window>

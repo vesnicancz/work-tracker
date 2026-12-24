@@ -39,6 +39,8 @@ public sealed class LuxaforStatusIndicatorPlugin(ILogger<LuxaforStatusIndicatorP
 		Version = new Version(1, 1, 0),
 		Author = "WorkTracker Team",
 		Description = "Show current Pomodoro phase on Luxafor Bluetooth Pro LED indicator",
+		IconName = "circle-dot",
+		IconColor = "#E5484D",
 		Tags = ["luxafor", "led", "status-indicator"]
 	};
 

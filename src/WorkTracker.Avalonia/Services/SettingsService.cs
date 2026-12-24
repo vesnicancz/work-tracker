@@ -41,6 +41,8 @@ public sealed class SettingsService : ISettingsService, IDisposable
 
 	public ApplicationSettings Settings => _settings;
 
+	public event EventHandler? SettingsChanged;
+
 	private ApplicationSettings LoadSettings()
 	{
 		try
@@ -59,6 +61,27 @@ public sealed class SettingsService : ISettingsService, IDisposable
 				_logger.LogWarning("Failed to deserialize settings from {Path}, using defaults", _settingsFilePath);
 				return new ApplicationSettings();
 			}
+
+			// A file from before the appearance mode existed holds a named theme instead, and one from
+			// before the shortcuts were kept by action holds the keys of a new entry alone, and one from before
+			// the notification settings were grouped by who started the action holds their old names
+			settings.GlobalShortcuts ??= new();
+			using (var document = JsonDocument.Parse(json))
+			{
+				settings.Appearance = AppearanceMode.Read(document.RootElement);
+				ApplicationSettings.ReadLegacyGlobalShortcut(document.RootElement, settings.GlobalShortcuts);
+				ApplicationSettings.ReadLegacyNotificationSettings(document.RootElement, settings);
+			}
+
+			settings.AccentColor = AccentColorCatalog.Normalize(settings.AccentColor);
+			settings.Timeline = TimelineRange.Normalize(settings.Timeline);
+			settings.DailyTargetHours = WorkTarget.Normalize(settings.DailyTargetHours);
+
+			// A file edited by hand can hold null where the application expects an object
+			settings.SubmissionModeByProvider ??= new();
+			settings.FavoriteWorkItems ??= new();
+			settings.Pomodoro ??= new();
+			settings.Pomodoro.Normalize();
 
 			_logger.LogInformation("Settings loaded successfully");
 			CaptureStoredPluginState(settings);
@@ -97,11 +120,17 @@ public sealed class SettingsService : ISettingsService, IDisposable
 		}
 	}
 
-	public async Task SaveSettingsAsync(ApplicationSettings settings, CancellationToken cancellationToken = default)
+	public async Task<ApplicationSettings> UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken)
 	{
+		ApplicationSettings settings;
+
 		await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
 		try
 		{
+			// The copy is taken under the write lock, so two updates can't both start from the same
+			// settings and lose the first one's change. A failed save leaves the settings in use as they were.
+			settings = _settings.Clone();
+			change(settings);
 			RestorePluginStateNobodySpokeFor(settings);
 
 			var fileSettings = CreateFileSettings(settings);
@@ -123,6 +152,9 @@ public sealed class SettingsService : ISettingsService, IDisposable
 		{
 			_writeLock.Release();
 		}
+
+		SettingsChanged?.Invoke(this, EventArgs.Empty);
+		return settings;
 	}
 
 	/// <summary>
@@ -194,6 +226,11 @@ public sealed class SettingsService : ISettingsService, IDisposable
 	/// save that same object back. Working on a copy keeps the object in use decrypted throughout, so
 	/// a plugin initialized during the save never receives a placeholder instead of its token.
 	/// </para>
+	/// <para>
+	/// The settings in use say what a stored placeholder decrypted to. Asking the credential store
+	/// here instead would write the secret in plain text whenever the store can't be read. A new
+	/// secret arrives as a placeholder, often the same one, so it is never taken for the old value.
+	/// </para>
 	/// </summary>
 	private ApplicationSettings CreateFileSettings(ApplicationSettings settings)
 	{
@@ -201,7 +238,9 @@ public sealed class SettingsService : ISettingsService, IDisposable
 
 		foreach (var (pluginId, config) in fileSettings.PluginConfigurations)
 		{
-			if (!_storedPluginConfigurations.TryGetValue(pluginId, out var storedConfig))
+			if (!_storedPluginConfigurations.TryGetValue(pluginId, out var storedConfig)
+				|| !_settings.PluginConfigurations.TryGetValue(pluginId, out var configInUse)
+				|| configInUse is null)
 			{
 				continue;
 			}
@@ -209,8 +248,8 @@ public sealed class SettingsService : ISettingsService, IDisposable
 			foreach (var key in config.Keys.ToList())
 			{
 				if (storedConfig.TryGetValue(key, out var storedValue)
-					&& storedValue != config[key]
-					&& _secureStorage.Unprotect(storedValue) == config[key])
+					&& configInUse.TryGetValue(key, out var valueInUse)
+					&& valueInUse == config[key])
 				{
 					config[key] = storedValue;
 				}

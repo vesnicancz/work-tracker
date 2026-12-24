@@ -4,6 +4,7 @@ using Avalonia.VisualTree;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using WorkTracker.Application;
 using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Avalonia.Models;
@@ -34,7 +35,12 @@ public class SettingsWindowLanguageSmokeTests
 			NullLogger<SettingsViewModel>.Instance,
 			new Mock<IAutostartManager>().Object,
 			localization,
-			new Mock<IThemeService>().Object);
+			new Mock<IAppearanceService>().Object,
+			new Mock<IClipboardService>().Object,
+			TimeProvider.System,
+			Mock.Of<IFileManagerService>(),
+			new DatabaseLocation("worktracker.db"),
+			Mock.Of<IHotkeyService>());
 	}
 
 	[Fact]

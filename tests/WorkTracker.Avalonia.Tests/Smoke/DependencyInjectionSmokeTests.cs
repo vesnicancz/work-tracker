@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Tests.Smoke;
@@ -29,7 +30,7 @@ public class DependencyInjectionSmokeTests
 		// Logging and IConfiguration are normally contributed by Host.CreateDefaultBuilder
 		services.AddLogging();
 		services.AddSingleton<IConfiguration>(configuration);
-		App.ConfigureAppServices(services, configuration, new LocalizationService(CultureInfo.CurrentUICulture));
+		App.ConfigureAppServices(services, configuration, new LocalizationService(CultureInfo.CurrentUICulture), Mock.Of<IAppearanceService>());
 
 		try
 		{

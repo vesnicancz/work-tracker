@@ -4,7 +4,7 @@ namespace WorkTracker.Avalonia.Models;
 
 /// <summary>
 /// Central registry of the shipped UI languages and the rules that turn the persisted
-/// <see cref="ApplicationSettings.Language"/> code into a culture. Mirrors <see cref="ThemeCatalog"/>:
+/// <see cref="ApplicationSettings.Language"/> code into a culture. Mirrors <see cref="AccentColorCatalog"/>:
 /// the early-startup path in App.axaml.cs and the settings UI both resolve through here, so they
 /// can never disagree about what a stored value means.
 /// </summary>

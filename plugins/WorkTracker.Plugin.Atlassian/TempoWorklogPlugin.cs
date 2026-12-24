@@ -49,11 +49,15 @@ public sealed class TempoWorklogPlugin(IHttpClientFactory httpClientFactory, ILo
 		Author = "WorkTracker Team",
 		Description = "Upload worklogs to Tempo (Jira time tracking system)",
 		Website = "https://www.tempo.io/",
+		IconName = "clock-arrow-up",
+		IconColor = "#0B6BD3",
 		Tags = ["tempo", "jira", "timetracking", "worklog"]
 	};
 
 	public override WorklogSubmissionMode SupportedModes =>
 		WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated;
+
+	public override WorklogFields RequiredFields => WorklogFields.Ticket;
 
 	public override IReadOnlyList<PluginConfigurationField> GetConfigurationFields()
 	{
@@ -171,8 +175,8 @@ public sealed class TempoWorklogPlugin(IHttpClientFactory httpClientFactory, ILo
 		return PluginResult<bool>.Failure(error!, category);
 	}
 
-	public override Task<PluginResult<bool>> UploadWorklogAsync(PluginWorklogEntry worklog, CancellationToken cancellationToken)
-		=> PostWorklogAsync(worklog, includeStartTime: true, cancellationToken);
+	public override async Task<PluginResult<bool>> UploadWorklogAsync(PluginWorklogEntry worklog, CancellationToken cancellationToken)
+		=> (await PostWorklogAsync(worklog, includeStartTime: true, cancellationToken)).Result;
 
 	public override async Task<PluginResult<WorklogSubmissionResult>> UploadWorklogsAsync(
 		IEnumerable<PluginWorklogEntry> worklogs,
@@ -213,19 +217,29 @@ public sealed class TempoWorklogPlugin(IHttpClientFactory httpClientFactory, ILo
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			var result = await PostWorklogAsync(worklogList[index], includeStartTime, cancellationToken);
+			var (result, isTokenRefused) = await PostWorklogAsync(worklogList[index], includeStartTime, cancellationToken);
 			if (result.IsSuccess)
 			{
 				successful++;
+				continue;
 			}
-			else
+
+			// A token Tempo refuses is refused for every worklog, so the rest fail for the same reason
+			// without being sent. A 403 doesn't count: it may concern only the one issue or project.
+			IEnumerable<int> failedIndexes = isTokenRefused ? Enumerable.Range(index, worklogList.Count - index) : [index];
+			foreach (var failedIndex in failedIndexes)
 			{
 				failed++;
 				errors.Add(new WorklogSubmissionError
 				{
-					WorklogIndex = index,
+					WorklogIndex = failedIndex,
 					ErrorMessage = result.Error ?? "Unknown error"
 				});
+			}
+
+			if (isTokenRefused)
+			{
+				break;
 			}
 		}
 
@@ -238,7 +252,16 @@ public sealed class TempoWorklogPlugin(IHttpClientFactory httpClientFactory, ILo
 		});
 	}
 
-	private async Task<PluginResult<bool>> PostWorklogAsync(PluginWorklogEntry worklog, bool includeStartTime, CancellationToken cancellationToken)
+	/// <summary>
+	/// What came of sending one worklog. Tempo not accepting the token is told apart from its other
+	/// refusals, which have the same error category but say nothing about the next worklog.
+	/// </summary>
+	private readonly record struct PostOutcome(PluginResult<bool> Result, bool IsTokenRefused)
+	{
+		public static implicit operator PostOutcome(PluginResult<bool> result) => new(result, false);
+	}
+
+	private async Task<PostOutcome> PostWorklogAsync(PluginWorklogEntry worklog, bool includeStartTime, CancellationToken cancellationToken)
 	{
 		EnsureInitialized();
 
@@ -299,8 +322,27 @@ public sealed class TempoWorklogPlugin(IHttpClientFactory httpClientFactory, ILo
 					return PluginResult<bool>.Success(true);
 				}
 
-				var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-				lastError = $"Upload failed: {response.StatusCode} - {errorContent}";
+				var errorContent = (await response.Content.ReadAsStringAsync(cancellationToken)).Trim();
+				var status = $"{(int)response.StatusCode} {response.StatusCode}";
+				var detail = errorContent.Length > 0 ? $" - {errorContent}" : string.Empty;
+
+				if (response.StatusCode == HttpStatusCode.Unauthorized)
+				{
+					return new PostOutcome(
+						PluginResult<bool>.Failure(
+							$"Tempo did not accept the API token ({status}). It may have expired: create a new one in Tempo under Settings > API Integration and enter it in the settings of this plugin.{detail}",
+							PluginErrorCategory.Authentication),
+						IsTokenRefused: true);
+				}
+
+				if (response.StatusCode == HttpStatusCode.Forbidden)
+				{
+					return PluginResult<bool>.Failure(
+						$"Tempo refused the worklog ({status}). You may not have permission to log work on this issue, or the API token may not be allowed to manage worklogs.{detail}",
+						PluginErrorCategory.Authentication);
+				}
+
+				lastError = $"Upload failed: {status}{detail}";
 
 				if (attempt < MaxRetries && RetryableStatusCodes.Contains(response.StatusCode))
 				{

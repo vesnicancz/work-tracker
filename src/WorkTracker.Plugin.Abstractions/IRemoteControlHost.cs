@@ -8,7 +8,8 @@ public interface IRemoteControlHost
 {
 	/// <summary>
 	/// Raised when anything in <see cref="RemoteControlState"/> changes, including when
-	/// <see cref="RemoteControlState.ScheduledWork"/> begins or ends and when a new day begins. Running
+	/// <see cref="RemoteControlState.ScheduledWork"/> begins or ends, when a new day begins and when the
+	/// user changes the targets in <see cref="RemoteControlState.WorkedTime"/>. Running
 	/// times are left out: consumers count them from the values in the state themselves.
 	/// </summary>
 	event EventHandler? StateChanged;
@@ -18,22 +19,23 @@ public interface IRemoteControlHost
 	Task<RemoteControlState> GetStateAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Starts tracking new work. Work that is already being tracked is stopped first.
+	/// Starts tracking new work and returns its entry. Work that is already being tracked is stopped first.
 	/// </summary>
-	Task<PluginResult> StartWorkAsync(string? ticketId, string? description, CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWrittenEntry>> StartWorkAsync(string? ticketId, string? description, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Stops the work being tracked. When nothing is, ends the <see cref="RemoteControlState.ScheduledWork"/>
-	/// now, for a meeting that finished early.
+	/// now, for a meeting that finished early. Returns the entry that ended, <c>null</c> when there was none.
 	/// </summary>
-	Task<PluginResult> StopWorkAsync(CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWorkEntry?>> StopWorkAsync(CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Starts tracking the most recent work again. Fails while work is being tracked.
+	/// Starts tracking the most recently finished work again, as the application's own offer to continue
+	/// does, and returns the new entry. Scheduled work in progress isn't resumed but ends now. Fails while work is being tracked.
 	/// </summary>
 	/// <param name="lastWorkMaxAge">How long ago the work may have started. Fails when there is no such work.</param>
 	/// <param name="cancellationToken">Cancellation token.</param>
-	Task<PluginResult> ResumeLastWorkAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWrittenEntry>> ResumeLastWorkAsync(TimeSpan lastWorkMaxAge, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Moves the start of the active work by <paramref name="delta"/>, for work that was started late
@@ -45,8 +47,9 @@ public interface IRemoteControlHost
 	/// Adds a work entry with a given time, as the application does for a suggestion with a time slot.
 	/// Work that is being tracked and overlaps it ends at its start. Fails rather than touching any other
 	/// entry: there is no way to ask the user about that here. Without an end, the new work keeps running.
+	/// Returns the new entry with its id.
 	/// </summary>
-	Task<PluginResult> AddWorkEntryAsync(string? ticketId, string? description, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWrittenEntry>> AddWorkEntryAsync(string? ticketId, string? description, DateTimeOffset startTime, DateTimeOffset? endTime, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Gets today's suggestions from all enabled suggestion plugins, in the order of the plugins. A plugin
@@ -57,7 +60,7 @@ public interface IRemoteControlHost
 
 	/// <summary>
 	/// Gets the time worked on <paramref name="date"/>, or in the week it belongs to, counted the same way
-	/// as <see cref="RemoteControlState.WorkedTime"/>.
+	/// as <see cref="RemoteControlState.WorkedTime"/>, with the target of that day or week.
 	/// </summary>
 	Task<RemoteWorkedTimeSummary> GetWorkedTimeAsync(DateOnly date, RemoteWorkedTimePeriod period, CancellationToken cancellationToken);
 
@@ -68,10 +71,16 @@ public interface IRemoteControlHost
 	Task<IReadOnlyList<RemoteWorkEntry>> GetWorkEntriesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Replaces the ticket and the description of an entry, null clears it. The times stay as they are.
-	/// Fails when neither would be left.
+	/// Changes what <paramref name="changes"/> gives and returns the entry. Fails when neither a ticket nor a
+	/// description would be left. When the times change, the rules of <see cref="AddWorkEntryAsync"/> apply:
+	/// today or earlier, and no change to other entries except ending the work being tracked that started before it.
 	/// </summary>
-	Task<PluginResult<RemoteWorkEntry>> UpdateWorkEntryTextAsync(int id, string? ticketId, string? description, CancellationToken cancellationToken);
+	Task<PluginResult<RemoteWrittenEntry>> UpdateWorkEntryAsync(int id, RemoteWorkEntryChanges changes, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Deletes an entry, the one being tracked included, and returns it as it was.
+	/// </summary>
+	Task<PluginResult<RemoteWorkEntry>> DeleteWorkEntryAsync(int id, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Gets the enabled worklog upload plugins.

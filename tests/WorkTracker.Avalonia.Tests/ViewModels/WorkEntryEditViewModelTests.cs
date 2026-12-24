@@ -20,7 +20,7 @@ public class WorkEntryEditViewModelTests
 	{
 		_localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
 		_localization.Setup(l => l.GetFormattedString(It.IsAny<string>(), It.IsAny<object[]>()))
-			.Returns((string key, object[] _) => key);
+			.Returns((string key, object[] args) => args.Length == 0 ? key : $"{key}:{string.Join(",", args)}");
 
 		var timeProvider = new Mock<TimeProvider>();
 		timeProvider.Setup(t => t.GetUtcNow()).Returns(new DateTimeOffset(LocalNow, TimeSpan.Zero));
@@ -121,7 +121,7 @@ public class WorkEntryEditViewModelTests
 			startTime: new DateTime(2026, 1, 10, 9, 0, 0),
 			endTime: new DateTime(2026, 1, 10, 10, 30, 0));
 
-		vm.DurationDisplay.Should().Be("1h 30m");
+		vm.DurationDisplay.Should().Be("DurationHoursMinutes:1,30");
 	}
 
 	[Fact]
@@ -137,7 +137,7 @@ public class WorkEntryEditViewModelTests
 		vm.EndTime = new TimeSpan(9, 45, 0);
 
 		raised.Should().BeTrue();
-		vm.DurationDisplay.Should().Be("45m");
+		vm.DurationDisplay.Should().Be("DurationMinutes:45");
 	}
 
 	[Fact]

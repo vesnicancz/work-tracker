@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:markup="using:WorkTracker.Avalonia.Markup"
+             xmlns:sys="using:System"
+             x:Class="WorkTracker.Avalonia.Views.AppLicenseView"
+             x:DataType="sys:String"
+             KeyboardNavigation.TabNavigation="Cycle">
+
+    <!-- The license of WorkTracker in the dialog of the settings window, laid out as the
+         third-party licenses: a card on Windows, a sheet on macOS -->
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <TextBlock Grid.Row="0" Classes="dialogTitle licensesTitle" Text="{markup:Localize AppLicense}" />
+
+        <ScrollViewer Grid.Row="1" Classes="licenses appLicense" HorizontalScrollBarVisibility="Disabled">
+            <SelectableTextBlock Classes="licenseText" Text="{Binding}" />
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Classes="dialogFooter winOnly">
+            <Button Classes="dialogButton" HorizontalAlignment="Right"
+                    Content="{markup:Localize Close}" Click="OnClose" />
+        </Border>
+        <Grid Grid.Row="2" Classes="dialogFooter macOnly" ColumnDefinitions="*,Auto">
+            <Button Grid.Column="1" Classes="accent dialogButton"
+                    Content="{markup:Localize Done}" Click="OnClose" />
+        </Grid>
+
+    </Grid>
+</UserControl>

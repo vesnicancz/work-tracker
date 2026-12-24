@@ -4,7 +4,8 @@ namespace WorkTracker.Avalonia.Orchestrators;
 
 /// <summary>
 /// Caches grouped suggestions per date for a short TTL so reopening the dialog
-/// does not refetch from every plugin. Search results are not cached.
+/// does not refetch from every plugin. Search results are not cached, and neither are suggestions
+/// that a plugin failed to give: the user may sign in or reconnect in the meantime.
 /// </summary>
 public class CachedWorkSuggestionOrchestrator : IWorkSuggestionOrchestrator, IWorkSuggestionCache
 {
@@ -61,6 +62,12 @@ public class CachedWorkSuggestionOrchestrator : IWorkSuggestionOrchestrator, IWo
 		try
 		{
 			var result = await _inner.GetGroupedSuggestionsAsync(key, CancellationToken.None);
+			if (result.Any(group => group.Error != null))
+			{
+				// Callers already waiting still get this result, the next one asks the plugins again
+				Release(key, tcs.Task);
+			}
+
 			tcs.SetResult(result);
 		}
 		catch (Exception ex)
@@ -96,14 +103,19 @@ public class CachedWorkSuggestionOrchestrator : IWorkSuggestionOrchestrator, IWo
 		}
 		catch
 		{
-			lock (_lock)
-			{
-				if (_entries.TryGetValue(key, out var entry) && entry.Task == task)
-				{
-					_entries.Remove(key);
-				}
-			}
+			Release(key, task);
 			throw;
+		}
+	}
+
+	private void Release(DateTime key, Task<IReadOnlyList<SuggestionGroup>> task)
+	{
+		lock (_lock)
+		{
+			if (_entries.TryGetValue(key, out var entry) && entry.Task == task)
+			{
+				_entries.Remove(key);
+			}
 		}
 	}
 

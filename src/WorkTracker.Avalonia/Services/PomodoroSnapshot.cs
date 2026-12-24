@@ -7,6 +7,7 @@ namespace WorkTracker.Avalonia.Services;
 public sealed record PomodoroSnapshot(
 	PomodoroPhase CurrentPhase,
 	TimeSpan TimeRemaining,
+	TimeSpan PhaseDuration,
 	int CompletedPomodoros,
 	int PomodorosBeforeLongBreak,
 	bool IsRunning);

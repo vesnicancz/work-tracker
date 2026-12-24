@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="WorkTracker.Avalonia.Views.DaySkeleton">
+    <!-- The day overview and the list while they load: grey shapes where they will be, without motion -->
+    <StackPanel>
+        <Border Classes="card overview" Padding="16,14,16,12" Margin="{DynamicResource ContentSideMargin}">
+            <StackPanel Spacing="12">
+                <Border Classes="skeleton" Width="120" Height="24" HorizontalAlignment="Left" />
+                <Border Classes="skeleton" Height="{DynamicResource TimelineBarHeight}" />
+                <Border Classes="skeleton" Height="6" />
+            </StackPanel>
+        </Border>
+        <Panel Margin="{DynamicResource ContentSideMargin}">
+            <Border Classes="skeletonRows">
+                <StackPanel>
+                    <Border Classes="skeletonRow">
+                        <Grid ColumnDefinitions="15*,41*,9*,9*,13*,13*">
+                            <Border Grid.Column="0" Classes="skeleton" Width="78" HorizontalAlignment="Left" Margin="10,0,0,0" />
+                            <Grid Grid.Column="1" ColumnDefinitions="75*,25*">
+                                <Border Classes="skeleton" />
+                            </Grid>
+                            <Border Grid.Column="2" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="3" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="4" Classes="skeleton" Width="62" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="skeletonRow">
+                        <Grid ColumnDefinitions="15*,41*,9*,9*,13*,13*">
+                            <Border Grid.Column="0" Classes="skeleton" Width="78" HorizontalAlignment="Left" Margin="10,0,0,0" />
+                            <Grid Grid.Column="1" ColumnDefinitions="66*,34*">
+                                <Border Classes="skeleton" />
+                            </Grid>
+                            <Border Grid.Column="2" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="3" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="4" Classes="skeleton" Width="62" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="skeletonRow">
+                        <Grid ColumnDefinitions="15*,41*,9*,9*,13*,13*">
+                            <Border Grid.Column="0" Classes="skeleton" Width="78" HorizontalAlignment="Left" Margin="10,0,0,0" />
+                            <Grid Grid.Column="1" ColumnDefinitions="59*,41*">
+                                <Border Classes="skeleton" />
+                            </Grid>
+                            <Border Grid.Column="2" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="3" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="4" Classes="skeleton" Width="62" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="skeletonRow">
+                        <Grid ColumnDefinitions="15*,41*,9*,9*,13*,13*">
+                            <Border Grid.Column="0" Classes="skeleton" Width="78" HorizontalAlignment="Left" Margin="10,0,0,0" />
+                            <Grid Grid.Column="1" ColumnDefinitions="51*,49*">
+                                <Border Classes="skeleton" />
+                            </Grid>
+                            <Border Grid.Column="2" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="3" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="4" Classes="skeleton" Width="62" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="skeletonRow">
+                        <Grid ColumnDefinitions="15*,41*,9*,9*,13*,13*">
+                            <Border Grid.Column="0" Classes="skeleton" Width="78" HorizontalAlignment="Left" Margin="10,0,0,0" />
+                            <Grid Grid.Column="1" ColumnDefinitions="43*,57*">
+                                <Border Classes="skeleton" />
+                            </Grid>
+                            <Border Grid.Column="2" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="3" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="4" Classes="skeleton" Width="62" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="skeletonRow">
+                        <Grid ColumnDefinitions="15*,41*,9*,9*,13*,13*">
+                            <Border Grid.Column="0" Classes="skeleton" Width="78" HorizontalAlignment="Left" Margin="10,0,0,0" />
+                            <Grid Grid.Column="1" ColumnDefinitions="35*,65*">
+                                <Border Classes="skeleton" />
+                            </Grid>
+                            <Border Grid.Column="2" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="3" Classes="skeleton" Width="46" HorizontalAlignment="Left" />
+                            <Border Grid.Column="4" Classes="skeleton" Width="62" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Panel>
+    </StackPanel>
+</UserControl>

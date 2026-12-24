@@ -43,6 +43,14 @@ public class ExternalWorkChangeMonitorTests : IDisposable
 	}
 
 	[Fact]
+	public async Task Check_WhenNothingChanged_StillRefreshesTheStateIfDue()
+	{
+		await _sut.CheckForChangesAsync(CancellationToken.None);
+
+		_worklogStateService.Verify(s => s.RefreshIfDueAsync(), Times.Once);
+	}
+
+	[Fact]
 	public async Task Check_AfterAnExternalChange_ReloadsOnce()
 	{
 		_changeDetector.Setup(d => d.GetLastChangeUtc()).Returns(SecondChange);

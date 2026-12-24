@@ -35,6 +35,25 @@ public class PomodoroCycleTests
 	}
 
 	[Fact]
+	public void PhaseDuration_IsTheFullLengthOfThePhase()
+	{
+		_cycle.PhaseDuration.Should().Be(TimeSpan.Zero);
+
+		_cycle.Start(Settings);
+		_cycle.Tick(TimeSpan.FromMinutes(10));
+
+		_cycle.PhaseDuration.Should().Be(TimeSpan.FromMinutes(25));
+
+		_cycle.Advance();
+
+		_cycle.PhaseDuration.Should().Be(TimeSpan.FromMinutes(5));
+
+		_cycle.Stop();
+
+		_cycle.PhaseDuration.Should().Be(TimeSpan.Zero);
+	}
+
+	[Fact]
 	public void Start_WhileRunning_LeavesItAlone()
 	{
 		_cycle.Start(Settings);

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using WorkTracker.Application.Plugins;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Plugin.Abstractions;
 
 namespace WorkTracker.Avalonia.Services;
@@ -11,8 +12,6 @@ namespace WorkTracker.Avalonia.Services;
 public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 {
 	private readonly ISettingsService _settingsService;
-	private readonly INotificationService _notificationService;
-	private readonly ISystemNotificationService _systemNotification;
 	private readonly IWorklogStateService _worklogStateService;
 	private readonly IPluginManager _pluginManager;
 	private readonly ILocalizationService _localization;
@@ -31,8 +30,6 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 
 	public PomodoroService(
 		ISettingsService settingsService,
-		INotificationService notificationService,
-		ISystemNotificationService systemNotification,
 		IWorklogStateService worklogStateService,
 		IPluginManager pluginManager,
 		ILocalizationService localization,
@@ -42,8 +39,6 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 	{
 		_actionFeedback = actionFeedback;
 		_settingsService = settingsService;
-		_notificationService = notificationService;
-		_systemNotification = systemNotification;
 		_worklogStateService = worklogStateService;
 		_pluginManager = pluginManager;
 		_localization = localization;
@@ -70,6 +65,7 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 			return new PomodoroSnapshot(
 				_cycle.Phase,
 				_cycle.TimeRemaining,
+				_cycle.PhaseDuration,
 				_cycle.CompletedPomodoros,
 				_cycle.Settings.PomodorosBeforeLongBreak,
 				_cycle.IsRunning);
@@ -105,7 +101,9 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 		_logger.LogInformation("Pomodoro started: {Phase}, {Duration}min", newPhase, _cycle.Settings.WorkMinutes);
 
 		FireAndForget(SetStatusIndicatorsForPhaseAsync(newPhase));
-		AutoStartTracking();
+
+		// The user started the Pomodoro, and with it the tracking, so there is nothing to tell them
+		FireAndForget(AutoStartTracking());
 		PhaseChanged?.Invoke(this, newPhase);
 	}
 
@@ -215,33 +213,25 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 
 		_logger.LogInformation("Pomodoro phase transition: {OldPhase} -> {NewPhase}", oldPhase, newPhase);
 
-		// Notifications
 		if (pomodoroCompleted)
 		{
-			_notificationService.ShowSuccess(_localization["PomodoroCompleted"]);
 			PomodoroCompleted?.Invoke(this, EventArgs.Empty);
 		}
-
-		if (oldPhase != PomodoroPhase.Work && newPhase == PomodoroPhase.Work)
-		{
-			_notificationService.ShowInformation(_localization["PomodoroBreakOver"]);
-		}
-
-		// System (OS) notifications
-		ShowSystemNotificationForPhase(newPhase);
 
 		// Status indicators (LED devices etc.)
 		FireAndForget(SetStatusIndicatorsForPhaseAsync(newPhase));
 
-		// Auto-tracking
+		var tracking = Task.FromResult<string?>(null);
 		if (oldPhase == PomodoroPhase.Work && newPhase != PomodoroPhase.Work)
 		{
-			AutoStopTracking();
+			tracking = AutoStopTracking();
 		}
 		else if (oldPhase != PomodoroPhase.Work && newPhase == PomodoroPhase.Work)
 		{
-			AutoStartTracking();
+			tracking = AutoStartTracking();
 		}
+
+		FireAndForget(ReportTransitionAsync(newPhase, tracking));
 
 		PhaseChanged?.Invoke(this, newPhase);
 	}
@@ -291,28 +281,42 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 		}
 	}
 
-	private void ShowSystemNotificationForPhase(PomodoroPhase phase)
+	/// <summary>
+	/// One message for the whole transition: the phase that begins and what the Pomodoro did to the tracking,
+	/// each as far as the settings ask for it. Two would take each other's place, as the newer report does.
+	/// </summary>
+	private async Task ReportTransitionAsync(PomodoroPhase phase, Task<string?> tracking)
 	{
-		if (!_settingsService.Settings.Pomodoro.ShowSystemNotifications)
+		var trackingMessage = await tracking;
+		var settings = _settingsService.Settings;
+		var parts = new List<string>();
+
+		if (settings.Pomodoro.ShowPhaseNotifications && PhaseMessage(phase) is { } phaseMessage)
 		{
-			return;
+			parts.Add(phaseMessage);
 		}
 
-		var message = phase switch
+		if (settings.NotifyAutomaticChanges && trackingMessage != null)
 		{
-			PomodoroPhase.Work => _localization["PomodoroWorkPhaseStarted"],
-			PomodoroPhase.ShortBreak => _localization["PomodoroBreakStarted"],
-			PomodoroPhase.LongBreak => _localization["PomodoroLongBreakStarted"],
-			_ => null
-		};
-
-		if (message == null)
-		{
-			return;
+			parts.Add(trackingMessage);
 		}
 
-		FireAndForget(ShowSystemNotificationSafe(message));
+		if (parts.Count != 0)
+		{
+			await _actionFeedback.ReportInformationAsync(string.Join(" ", parts), CancellationToken.None);
+		}
 	}
+
+	/// <summary>
+	/// A break always follows a finished work phase, a skipped one included.
+	/// </summary>
+	private string? PhaseMessage(PomodoroPhase phase) => phase switch
+	{
+		PomodoroPhase.Work => _localization["PomodoroBreakOver"],
+		PomodoroPhase.ShortBreak => _localization["PomodoroCompleted"],
+		PomodoroPhase.LongBreak => _localization["PomodoroLongBreakStarted"],
+		_ => null
+	};
 
 	private void RememberCurrentTracking()
 	{
@@ -324,98 +328,76 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 		}
 	}
 
-	private void AutoStartTracking()
+	/// <returns>What was started, for the report, or <c>null</c> when nothing was.</returns>
+	private Task<string?> AutoStartTracking()
 	{
-		if (!_cycle.Settings.AutoStartWorkTracking)
+		if (!_cycle.Settings.AutoStartWorkTracking
+			|| !_worklogStateService.IsInitialized
+			|| _worklogStateService.IsTracking
+			|| (_lastTicketId == null && _lastDescription == null))
 		{
-			return;
+			return Task.FromResult<string?>(null);
 		}
 
-		if (!_worklogStateService.IsInitialized)
-		{
-			return;
-		}
-
-		if (_worklogStateService.IsTracking)
-		{
-			return;
-		}
-
-		if (_lastTicketId == null && _lastDescription == null)
-		{
-			return;
-		}
-
-		FireAndForget(AutoStartTrackingSafe());
+		return AutoStartTrackingSafe(_lastTicketId, _lastDescription);
 	}
 
-	private void AutoStopTracking()
+	/// <returns>What was stopped, for the report, or <c>null</c> when nothing was.</returns>
+	private Task<string?> AutoStopTracking()
 	{
-		if (!_cycle.Settings.AutoStopWorkTracking)
+		if (!_cycle.Settings.AutoStopWorkTracking
+			|| !_worklogStateService.IsInitialized
+			|| !_worklogStateService.IsTracking)
 		{
-			return;
-		}
-
-		if (!_worklogStateService.IsInitialized)
-		{
-			return;
-		}
-
-		if (!_worklogStateService.IsTracking)
-		{
-			return;
+			return Task.FromResult<string?>(null);
 		}
 
 		// Remember before stopping
 		RememberCurrentTracking();
 
-		FireAndForget(AutoStopTrackingSafe());
+		return AutoStopTrackingSafe(_lastTicketId, _lastDescription);
 	}
 
-	private async Task ShowSystemNotificationSafe(string message)
+	private async Task<string?> AutoStartTrackingSafe(string? ticketId, string? description)
 	{
 		try
 		{
-			await _systemNotification.ShowNotificationAsync(_localization["Pomodoro"], message);
-		}
-		catch (Exception ex)
-		{
-			_logger.LogWarning(ex, "Failed to show system notification");
-		}
-	}
-
-	private async Task AutoStartTrackingSafe()
-	{
-		try
-		{
-			var result = await _worklogStateService.StartTrackingAsync(_lastTicketId, _lastDescription, CancellationToken.None);
-			if (result.IsFailure)
+			var result = await _worklogStateService.StartTrackingAsync(ticketId, description, CancellationToken.None);
+			if (result.IsSuccess)
 			{
-				await ReportAutoTrackingFailureAsync("PomodoroAutoStartFailed", _localization.LocalizeError(result));
+				return _localization.GetFormattedString("WorkStarted", WorkDescription.Describe(ticketId, description));
 			}
+
+			await ReportAutoTrackingFailureAsync("PomodoroAutoStartFailed", _localization.LocalizeError(result));
 		}
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Failed to auto-start work tracking");
 			await ReportAutoTrackingFailureAsync("PomodoroAutoStartFailed", ex.Message);
 		}
+
+		return null;
 	}
 
-	private async Task AutoStopTrackingSafe()
+	private async Task<string?> AutoStopTrackingSafe(string? ticketId, string? description)
 	{
 		try
 		{
 			var result = await _worklogStateService.StopTrackingAsync(CancellationToken.None);
-			if (result.IsFailure)
+			if (result.IsSuccess)
 			{
-				await ReportAutoTrackingFailureAsync("PomodoroAutoStopFailed", _localization.LocalizeError(result));
+				return _localization.GetFormattedString("WorkStopped", WorkDescription.Describe(ticketId, description));
 			}
+
+			await ReportAutoTrackingFailureAsync("PomodoroAutoStopFailed", _localization.LocalizeError(result));
 		}
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Failed to auto-stop work tracking");
 			await ReportAutoTrackingFailureAsync("PomodoroAutoStopFailed", ex.Message);
 		}
+
+		return null;
 	}
 
 	/// <summary>

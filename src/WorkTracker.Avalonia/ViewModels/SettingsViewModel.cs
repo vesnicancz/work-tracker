@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using WorkTracker.Application;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
 using WorkTracker.Avalonia.Services;
@@ -9,20 +9,26 @@ using WorkTracker.Avalonia.Services;
 namespace WorkTracker.Avalonia.ViewModels;
 
 /// <summary>
-/// ViewModel for the Settings window: the general settings, and saving or dismissing the whole dialog.
-/// The other tabs have a view model each.
+/// ViewModel for the Settings window: the general settings, and storing every change when it is made.
+/// The other tabs have a view model each. Only a plugin's settings wait for its Apply.
 /// </summary>
 public class SettingsViewModel : ViewModelBase
 {
 	private readonly ISettingsOrchestrator _orchestrator;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger<SettingsViewModel> _logger;
+	private readonly IHotkeyService _hotkeys;
 	private CloseWindowBehavior _closeWindowBehavior;
+	private TrayIconClickBehavior _trayIconClickBehavior;
+	private double _dailyTargetHours;
+	private bool _showDailyTarget;
 	private bool _startWithWindows;
 	private bool _startMinimized;
 	private bool _checkForUpdates;
-	private bool _showRemoteControlNotifications;
+	private bool _notifyActionsOutsideWindow;
+	private bool _notifyAutomaticChanges;
 	private string? _saveError;
+	private readonly List<Action<ApplicationSettings>> _unsaved = [];
 
 	public SettingsViewModel(
 		ISettingsOrchestrator orchestrator,
@@ -30,60 +36,152 @@ public class SettingsViewModel : ViewModelBase
 		ILogger<SettingsViewModel> logger,
 		IAutostartManager autostartManager,
 		ILocalizationService localization,
-		IThemeService themeService)
+		IAppearanceService appearanceService,
+		IClipboardService clipboard,
+		TimeProvider timeProvider,
+		IFileManagerService fileManager,
+		DatabaseLocation database,
+		IHotkeyService hotkeys)
 	{
 		_orchestrator = orchestrator;
 		_logger = logger;
 		_localization = localization;
+		_hotkeys = hotkeys;
+		_hotkeys.ShortcutChanged += OnShortcutChanged;
+		NewEntryShortcut = CreateGlobalShortcut(GlobalShortcutAction.NewWorkEntry);
+		ShowWindowShortcut = CreateGlobalShortcut(GlobalShortcutAction.ShowMainWindow);
 
 		var settings = settingsService.Settings;
 		_closeWindowBehavior = settings.CloseWindowBehavior;
+		_trayIconClickBehavior = settings.TrayIconClickBehavior;
+		_dailyTargetHours = settings.DailyTargetHours;
+		_showDailyTarget = settings.ShowDailyTarget;
 		_startWithWindows = autostartManager.IsEnabled;
 		_startMinimized = settings.StartMinimized;
 		_checkForUpdates = settings.CheckForUpdates;
-		_showRemoteControlNotifications = settings.ShowRemoteControlNotifications;
+		_notifyActionsOutsideWindow = settings.NotifyActionsOutsideWindow;
+		_notifyAutomaticChanges = settings.NotifyAutomaticChanges;
 
-		Appearance = new AppearanceSettingsViewModel(settings, localization, themeService);
+		Appearance = new AppearanceSettingsViewModel(settings, localization, appearanceService);
 		Appearance.PropertyChanged += OnAppearancePropertyChanged;
 		Favorites = new FavoritesSettingsViewModel(settings.FavoriteWorkItems);
-		Pomodoro = new PomodoroSettingsViewModel(settings.Pomodoro);
-		Plugins = new PluginSettingsViewModel(orchestrator, logger);
+		Favorites.Changed += (_, _) =>
+		{
+			var favorites = Favorites.ToSettings();
+			Persist(stored => stored.FavoriteWorkItems = favorites);
+		};
+		Timeline = new TimelineSettingsViewModel(settings.Timeline);
+		Timeline.Changed += (_, _) =>
+		{
+			var timeline = Timeline.ToSettings();
+			Persist(stored => stored.Timeline = timeline);
+		};
+		Pomodoro = new PomodoroSettingsViewModel(settings.Pomodoro, localization);
+		Pomodoro.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName is nameof(PomodoroSettingsViewModel.Cycle) or nameof(PomodoroSettingsViewModel.CycleSummary))
+			{
+				return;
+			}
 
-		SaveCommand = new AsyncRelayCommand(SaveAsync);
-		CancelCommand = new RelayCommand(Cancel);
+			var pomodoro = Pomodoro.ToSettings();
+			Persist(stored => stored.Pomodoro = pomodoro);
+		};
+		var clipboardCopy = new ClipboardCopy(clipboard, timeProvider, logger);
+		Plugins = new PluginSettingsViewModel(orchestrator, localization, clipboardCopy, logger);
+		About = new AboutSettingsViewModel(AboutInfo.Current, DataLocations.Current(database), localization, clipboardCopy, fileManager);
 	}
 
 	public AppearanceSettingsViewModel Appearance { get; }
 	public FavoritesSettingsViewModel Favorites { get; }
+	public TimelineSettingsViewModel Timeline { get; }
 	public PomodoroSettingsViewModel Pomodoro { get; }
 	public PluginSettingsViewModel Plugins { get; }
+	public AboutSettingsViewModel About { get; }
+	public GlobalShortcutSettingsViewModel NewEntryShortcut { get; }
+	public GlobalShortcutSettingsViewModel ShowWindowShortcut { get; }
+
+	/// <summary>
+	/// The shortcut waiting for keys, if one does.
+	/// </summary>
+	public GlobalShortcutSettingsViewModel? RecordingShortcut => GlobalShortcuts.FirstOrDefault(shortcut => shortcut.IsRecording);
+
+	private IEnumerable<GlobalShortcutSettingsViewModel> GlobalShortcuts => [NewEntryShortcut, ShowWindowShortcut];
+
+	/// <summary>
+	/// One shortcut waits for keys at a time: the one that starts makes another give up first.
+	/// </summary>
+	private GlobalShortcutSettingsViewModel CreateGlobalShortcut(GlobalShortcutAction action)
+	{
+		var key = action.ToString();
+		var shortcut = new GlobalShortcutSettingsViewModel(
+			action,
+			_hotkeys,
+			_localization,
+			gesture => Persist(stored => stored.GlobalShortcuts[key] = gesture));
+		shortcut.RecordingStarting += (_, _) =>
+		{
+			foreach (var other in GlobalShortcuts.Where(other => other != shortcut))
+			{
+				other.CancelRecording();
+			}
+		};
+		return shortcut;
+	}
 
 	public CloseWindowBehavior CloseWindowBehavior
 	{
 		get => _closeWindowBehavior;
-		set => SetProperty(ref _closeWindowBehavior, value);
-	}
-
-	public bool IsMinimizeToTray
-	{
-		get => CloseWindowBehavior == CloseWindowBehavior.MinimizeToTray;
 		set
 		{
-			if (value)
+			if (SetProperty(ref _closeWindowBehavior, value))
 			{
-				CloseWindowBehavior = CloseWindowBehavior.MinimizeToTray;
+				Persist(stored => stored.CloseWindowBehavior = value);
 			}
 		}
 	}
 
-	public bool IsExitApplication
+	public TrayIconClickBehavior TrayIconClickBehavior
 	{
-		get => CloseWindowBehavior == CloseWindowBehavior.ExitApplication;
+		get => _trayIconClickBehavior;
 		set
 		{
-			if (value)
+			if (SetProperty(ref _trayIconClickBehavior, value))
 			{
-				CloseWindowBehavior = CloseWindowBehavior.ExitApplication;
+				Persist(stored => stored.TrayIconClickBehavior = value);
+			}
+		}
+	}
+
+	/// <summary>
+	/// A typed value is moved to the nearest one the settings allow.
+	/// </summary>
+	public double DailyTargetHours
+	{
+		get => _dailyTargetHours;
+		set
+		{
+			var hours = WorkTarget.Coerce(value);
+			if (SetProperty(ref _dailyTargetHours, hours))
+			{
+				Persist(stored => stored.DailyTargetHours = hours);
+			}
+			else if (hours != value)
+			{
+				// The box still shows what was typed
+				OnPropertyChanged();
+			}
+		}
+	}
+
+	public bool ShowDailyTarget
+	{
+		get => _showDailyTarget;
+		set
+		{
+			if (SetProperty(ref _showDailyTarget, value))
+			{
+				Persist(stored => stored.ShowDailyTarget = value);
 			}
 		}
 	}
@@ -91,37 +189,88 @@ public class SettingsViewModel : ViewModelBase
 	public bool StartWithWindows
 	{
 		get => _startWithWindows;
-		set => SetProperty(ref _startWithWindows, value);
+		set
+		{
+			if (SetProperty(ref _startWithWindows, value))
+			{
+				_ = PersistAutostartAsync(value);
+			}
+		}
 	}
 
 	public bool StartMinimized
 	{
 		get => _startMinimized;
-		set => SetProperty(ref _startMinimized, value);
+		set
+		{
+			if (SetProperty(ref _startMinimized, value))
+			{
+				Persist(stored => stored.StartMinimized = value);
+			}
+		}
 	}
 
 	public bool CheckForUpdates
 	{
 		get => _checkForUpdates;
-		set => SetProperty(ref _checkForUpdates, value);
+		set
+		{
+			if (SetProperty(ref _checkForUpdates, value))
+			{
+				Persist(stored => stored.CheckForUpdates = value);
+			}
+		}
 	}
-
-	public bool ShowRemoteControlNotifications
-	{
-		get => _showRemoteControlNotifications;
-		set => SetProperty(ref _showRemoteControlNotifications, value);
-	}
-
-	public string AppVersionDisplay => _localization.GetFormattedString("VersionFormat", Application.AppInfo.DisplayVersion);
-	public string RuntimeVersion => $".NET {Environment.Version}";
-	public string PlatformInfo => System.Runtime.InteropServices.RuntimeInformation.OSDescription;
-
-	public Action? CloseAction { get; set; }
-	public bool DialogResult { get; set; }
 
 	/// <summary>
-	/// Why the last Save did not go through. A failed save leaves the dialog open, so without a
-	/// message on it the button looks like it did nothing at all - the reason only reached the log.
+	/// The window is gone: a shortcut still waiting for keys keeps the one it was, and the view model
+	/// stops listening to the service that outlives it.
+	/// </summary>
+	public void OnWindowClosed()
+	{
+		foreach (var shortcut in GlobalShortcuts)
+		{
+			shortcut.CancelRecording();
+		}
+
+		_hotkeys.ShortcutChanged -= OnShortcutChanged;
+	}
+
+	private void OnShortcutChanged(object? sender, EventArgs e)
+	{
+		foreach (var shortcut in GlobalShortcuts)
+		{
+			shortcut.RefreshTexts();
+		}
+	}
+
+	public bool NotifyActionsOutsideWindow
+	{
+		get => _notifyActionsOutsideWindow;
+		set
+		{
+			if (SetProperty(ref _notifyActionsOutsideWindow, value))
+			{
+				Persist(stored => stored.NotifyActionsOutsideWindow = value);
+			}
+		}
+	}
+
+	public bool NotifyAutomaticChanges
+	{
+		get => _notifyAutomaticChanges;
+		set
+		{
+			if (SetProperty(ref _notifyAutomaticChanges, value))
+			{
+				Persist(stored => stored.NotifyAutomaticChanges = value);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Why the last change could not be stored. Changes are saved as they are made, so without a
+	/// message the window would show a setting that is not in effect.
 	/// </summary>
 	public string? SaveError
 	{
@@ -137,80 +286,97 @@ public class SettingsViewModel : ViewModelBase
 
 	public bool HasSaveError => !string.IsNullOrEmpty(_saveError);
 
-	public IAsyncRelayCommand SaveCommand { get; }
-	public ICommand CancelCommand { get; }
-
 	/// <summary>
-	/// Covers all dismissal paths: Cancel and the titlebar X, which closes the window without going
-	/// through the command.
-	/// </summary>
-	public void RevertPreview()
-	{
-		Appearance.RevertPreview();
-	}
-
-	/// <summary>
-	/// The version line is computed from resources, so a live language switch has to refresh it too.
+	/// Appearance and language are already applied by their view model; here they are stored. The
+	/// version line, the length of a Pomodoro cycle, the headings of the plugins and the descriptions
+	/// of the shortcuts are computed from resources, so a language switch has to refresh them too.
 	/// </summary>
 	private void OnAppearancePropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
-		if (string.IsNullOrEmpty(e.PropertyName))
+		switch (e.PropertyName)
 		{
-			OnPropertyChanged(nameof(AppVersionDisplay));
+			case nameof(AppearanceSettingsViewModel.SelectedMode):
+				var appearance = Appearance.SelectedMode.Value;
+				Persist(stored => stored.Appearance = appearance);
+				break;
+			case nameof(AppearanceSettingsViewModel.SelectedAccentColor):
+				var accentColor = Appearance.SelectedAccentColor.Value;
+				Persist(stored => stored.AccentColor = accentColor);
+				break;
+			case nameof(AppearanceSettingsViewModel.SelectedLanguage):
+				var language = Appearance.SelectedLanguage.Code;
+				Persist(stored => stored.Language = language);
+				break;
+			case null or "":
+				About.RefreshTexts();
+				Pomodoro.RefreshTexts();
+				Plugins.RefreshTexts();
+				NewEntryShortcut.RefreshTexts();
+				ShowWindowShortcut.RefreshTexts();
+				break;
 		}
 	}
 
-	private async Task SaveAsync()
+	/// <summary>
+	/// The change can run on another thread, after a save that is under way, so it takes the value
+	/// as it was when it was made and does not read the view models.
+	/// </summary>
+	private void Persist(Action<ApplicationSettings> change)
 	{
-		SaveError = null;
+		_ = PersistAsync(change);
+	}
+
+	private async Task PersistAsync(Action<ApplicationSettings> change)
+	{
+		// A change whose save failed goes along with the next one, so a save that went through
+		// means everything shown is stored and the message can go.
+		_unsaved.Add(change);
+		var changes = _unsaved.ToList();
 
 		try
 		{
-			var plugins = Plugins.Items.Select(p => p.ToEntry()).ToList();
+			await _orchestrator.UpdateSettingsAsync(
+				stored =>
+				{
+					foreach (var pending in changes)
+					{
+						pending(stored);
+					}
+				},
+				CancellationToken.None);
 
-			// A plugin with an invalid configuration would fail to initialize after the save, and
-			// that failure only reaches the log. Refusing the save keeps the dialog open on it instead.
-			var pluginErrors = await _orchestrator.ValidatePluginConfigurationsAsync(plugins, CancellationToken.None);
-			if (pluginErrors.Count != 0)
+			_unsaved.RemoveAll(changes.Contains);
+			if (_unsaved.Count == 0)
 			{
-				SaveError = _localization.GetFormattedString("PluginConfigurationInvalid", string.Join(Environment.NewLine, pluginErrors));
-				return;
+				SaveError = null;
 			}
-
-			var request = new SettingsSaveRequest
-			{
-				CloseWindowBehavior = CloseWindowBehavior,
-				StartWithWindows = StartWithWindows,
-				StartMinimized = StartMinimized,
-				CheckForUpdates = CheckForUpdates,
-				ShowRemoteControlNotifications = ShowRemoteControlNotifications,
-				Theme = Appearance.SelectedTheme,
-				FollowSystemTheme = Appearance.FollowSystemTheme,
-				LightTheme = Appearance.SelectedLightTheme,
-				DarkTheme = Appearance.SelectedDarkTheme,
-				Language = Appearance.SelectedLanguage.Code,
-				FavoriteWorkItems = Favorites.Items.ToList(),
-				Plugins = plugins,
-				Pomodoro = Pomodoro.ToSettings()
-			};
-
-			await _orchestrator.SaveSettingsAsync(request, CancellationToken.None);
-
-			DialogResult = true;
-			CloseAction?.Invoke();
 		}
 		catch (Exception ex)
 		{
-			_logger.LogError(ex, "Failed to save settings");
-			SaveError = _localization.GetFormattedString("SettingsSaveFailed", ex.Message);
-			DialogResult = false;
+			ReportSaveFailure(ex);
 		}
 	}
 
-	private void Cancel()
+	/// <summary>
+	/// Autostart is not retried with the next save, so a failure puts the switch back to what holds.
+	/// </summary>
+	private async Task PersistAutostartAsync(bool enabled)
 	{
-		RevertPreview();
-		DialogResult = false;
-		CloseAction?.Invoke();
+		try
+		{
+			await _orchestrator.SetAutostartAsync(enabled, CancellationToken.None);
+		}
+		catch (Exception ex)
+		{
+			ReportSaveFailure(ex);
+			_startWithWindows = !enabled;
+			OnPropertyChanged(nameof(StartWithWindows));
+		}
+	}
+
+	private void ReportSaveFailure(Exception ex)
+	{
+		_logger.LogError(ex, "Failed to save settings");
+		SaveError = _localization.GetFormattedString("SettingsSaveFailed", ex.Message);
 	}
 }

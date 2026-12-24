@@ -16,19 +16,20 @@ Server běží v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale se
 
 | Nástroj | Co dělá |
 |---------|---------|
-| `get_status` | Aktuální čas, běžící práce, probíhající záznam s pevným časem, poslední práce a odpracovaný čas |
-| `list_work_entries` | Záznamy za zvolené dny |
-| `get_worked_time` | Odpracovaný čas za den nebo týden |
-| `get_suggestions` | Dnešní návrhy ze zapnutých pluginů, sdílené s dialogem návrhů včetně cache |
+| `get_status` | Aktuální čas, běžící práce, probíhající záznam s pevným časem a poslední práce, každá s id záznamu, a odpracovaný čas s denním a týdenním cílem z [nastavení aplikace](../user-guide.md#okno-nastavení) |
+| `list_work_entries` | Záznamy za zvolené dny, nejvýš 62 dní najednou. Obrácený rozsah vrátí chybu |
+| `get_worked_time` | Odpracovaný čas za den nebo týden (pondělí až neděle) a cíl toho období |
+| `get_suggestions` | Dnešní návrhy ze zapnutých pluginů, sdílené s dialogem návrhů včetně cache. Nevynechává práci, která už v záznamech je. Zdroj, který selhal, uvede i s důvodem |
 | `get_favorites` | Oblíbené položky |
-| `start_work`, `stop_work`, `resume_last_work` | Spuštění, zastavení a navázání na poslední práci. Navázat jde, jen když se nic nesleduje |
-| `add_work_entry` | Přidá záznam s časem. Běžící práci, která začala dřív a překrývá se s ním, ukončí na jeho začátku. Při jiném překryvu selže |
-| `update_work_entry` | Nahradí ticket a popis záznamu, časy nemění. Vynechaná hodnota se smaže |
-| `list_worklog_providers` | Zapnuté pluginy pro odesílání a jejich režimy |
-| `preview_worklogs` | Náhled toho, co by se odeslalo |
+| `start_work`, `stop_work`, `resume_last_work` | Spuštění, zastavení a navázání na poslední dokončenou práci jako **Pokračovat** v okně. Navázat jde, jen když se nic nesleduje a za posledních 7 dní nějaká práce skončila. Probíhající záznam s pevným časem navázání ukončí a obnoví práci před ním. Spuštění i navázání vrátí nový záznam s id, zastavení ukončený záznam i s koncem, nebo řekne, že nic neběželo |
+| `add_work_entry` | Přidá záznam s časem, nejpozději na dnešek, a vrátí ho i s id. Záznam bez konce selže, když mezi jeho začátkem a teď začal jiný záznam. Záznam, který začíná později dnes, musí mít konec, a žádný nesmí být delší než 24 hodin. Běžící práci, která začala dřív, ukončí na jeho začátku: hned, když už začátek nastal, jinak až v něm. Při jiném překryvu selže |
+| `update_work_entry` | Změní ticket, popis a se zapnutým **Allow destructive changes** i časy záznamu. Mění se jen to, co klient pošle, prázdný text hodnotu smaže. Ticket nebo popis musí zůstat. Pro nové časy platí stejná pravidla jako u `add_work_entry`, běžící práce bez nového konce běží dál |
+| `delete_work_entry` | Smaže záznam, i běžící, a vrátí ho, jaký byl. Obnovit ho nejde, jen znovu přidat s novým id. Jen se zapnutým **Allow destructive changes** |
+| `list_worklog_providers` | Zapnuté pluginy pro odesílání, jejich režimy a povinná pole worklogu (např. `Ticket` u Tempa), obojí jako seznam |
+| `preview_worklogs` | Náhled toho, co by se odeslalo. Obsahuje i už odeslanou práci a nijak ji neoznačuje |
 | `submit_worklogs` | Odešle den nebo týden. Jen se zapnutým **Allow submitting worklogs** |
 
-Mazání záznamů ani změna jejich časů přes MCP nejde.
+Spuštění, navázání, přidání a změna záznamu vracejí záznam v `entry` a v `endedWork` záznamy, které tím skončily, i s novým koncem. Odpracovaný čas a cíle vracejí nástroje v celých minutách zaokrouhlených dolů. Argumenty se kontrolují podle schématu nástroje: neznámý argument (třeba `start` u `update_work_entry` bez **Allow destructive changes**), chybějící povinný nebo hodnota, kterou nejde přečíst (např. `yesterday` místo data), vrátí chybu s názvem argumentu a tím, co čeká.
 
 Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovladačů, viz [Notifikace](../user-guide.md#notifikace).
 
@@ -39,6 +40,7 @@ Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovlada
 | Port | `port` | `47821` | 1024–65535 |
 | Access token | `access_token` | náhodný | Povinný, aspoň 16 znaků bez mezer. Nastavení ho předvyplní náhodnou hodnotou a platí od uložení |
 | Allow submitting worklogs | `allow_worklog_submission` | vypnuto | Bez něj se `submit_worklogs` klientovi vůbec nenabídne |
+| Allow destructive changes | `allow_destructive_changes` | vypnuto | Bez něj `update_work_entry` nemění časy a `delete_work_entry` se klientovi vůbec nenabídne |
 
 Když je port obsazený, WorkTracker při startu nebo uložení nastavení ukáže chybu. Změň port a uprav adresu i v klientovi.
 

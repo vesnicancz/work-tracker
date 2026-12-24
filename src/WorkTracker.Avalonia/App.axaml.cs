@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using WorkTracker.Application;
 using WorkTracker.Application.Plugins;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.Services.Linux;
 using WorkTracker.Avalonia.ViewModels;
@@ -28,6 +30,8 @@ public partial class App : global::Avalonia.Application
 	private IHost? _host;
 	private IHotkeyService? _hotkeyService;
 	private Task _pluginStartup = Task.CompletedTask;
+	private IAppearanceService? _appearance;
+	private LocalizationService? _localization;
 
 	/// <summary>
 	/// Set by <see cref="Program"/>. Tests and the designer run without one.
@@ -37,29 +41,66 @@ public partial class App : global::Avalonia.Application
 	public override void Initialize()
 	{
 		AvaloniaXamlLoader.Load(this);
-	}
 
-	public override void OnFrameworkInitializationCompleted()
-	{
+		// Here rather than in OnFrameworkInitializationCompleted, so that everything that creates
+		// the application, the tests and the designer included, gets a complete look.
+		PlatformDesign.Load(this);
+		_appearance = new AppearanceService(this);
+
 		// Initialize localization early — XAML markup extensions need it before any window is created
 		// Resolved before anything can overwrite CultureInfo.CurrentUICulture - the localization
 		// service's CurrentCulture setter does exactly that.
 		var systemCulture = LanguageCatalog.ResolveSystemCulture(
 			PlatformSettings?.PreferredApplicationLanguage,
 			CultureInfo.CurrentUICulture);
-		var localization = new LocalizationService(systemCulture);
-		LocalizationService.SetInstance(localization);
+		_localization = new LocalizationService(systemCulture);
+		LocalizationService.SetInstance(_localization);
+
+		if (OperatingSystem.IsMacOS())
+		{
+			AttachApplicationMenu(_localization);
+		}
+	}
+
+	/// <summary>
+	/// Avalonia exports the menu of the application once, right after <see cref="Initialize"/>. It puts
+	/// its own "About Avalonia" there when it finds none, and doesn't notice one set later. So the menu
+	/// is there before the main window and the services are, and its items look for them when clicked.
+	/// </summary>
+	private void AttachApplicationMenu(LocalizationService localization)
+	{
+		MacOSMenuBar.AttachApplicationMenu(
+			this,
+			localization,
+			about: () => RunFromApplicationMenu(new MainWindowAccessor().MainWindow, viewModel => viewModel.OpenAboutCommand),
+			settings: () => RunFromApplicationMenu(new MainWindowAccessor().MainWindow, viewModel => viewModel.OpenSettingsCommand));
+	}
+
+	/// <summary>
+	/// Does nothing until the main window has its view model: while the application starts, and when
+	/// the start failed.
+	/// </summary>
+	internal static void RunFromApplicationMenu(Window? mainWindow, Func<MainViewModel, ICommand> command)
+	{
+		if (mainWindow?.DataContext is MainViewModel viewModel)
+		{
+			command(viewModel).Execute(null);
+		}
+	}
+
+	public override void OnFrameworkInitializationCompleted()
+	{
+		var localization = _localization!;
 
 		if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 		{
-			// Read theme, language and startMinimized directly from settings.json (fast, no DI needed)
+			// Read appearance, language and startMinimized directly from settings.json (fast, no DI needed)
 			var earlySettings = EarlySettings.Read(WorkTrackerPaths.SettingsFilePath);
 			var startMinimized = earlySettings.StartMinimized;
 			// Before the first window is constructed - markup extensions resolve against this culture,
 			// so applying it later would flash the previous language.
 			localization.ApplyLanguage(earlySettings.Language);
-			ThemeManager.ApplyThemeMode(earlySettings.FollowSystemTheme, earlySettings.Theme, earlySettings.LightTheme, earlySettings.DarkTheme);
-			ApplyNativeWindowChrome();
+			_appearance!.Apply(earlySettings.Appearance, earlySettings.AccentColor);
 
 			if (!startMinimized)
 			{
@@ -136,7 +177,7 @@ public partial class App : global::Avalonia.Application
 						.AddEnvironmentVariables();
 				})
 				.ConfigureServices((context, services) =>
-					ConfigureAppServices(services, context.Configuration, localization))
+					ConfigureAppServices(services, context.Configuration, localization, _appearance!))
 				.UseSerilog((context, loggerConfiguration) =>
 				{
 					loggerConfiguration
@@ -169,6 +210,7 @@ public partial class App : global::Avalonia.Application
 		// Idempotent: re-apply from the fully deserialized settings, in case the early raw-JSON
 		// read fell back to its defaults while the real load succeeded.
 		_host.Services.GetRequiredService<ILocalizationService>().ApplyLanguage(settingsService.Settings.Language);
+		_appearance!.Apply(settingsService.Settings.Appearance, settingsService.Settings.AccentColor);
 
 		var mainWindow = desktop.MainWindow as MainWindow;
 		if (mainWindow == null)
@@ -205,7 +247,7 @@ public partial class App : global::Avalonia.Application
 
 		mainWindow.Initialize(viewModel, trayIconService, settingsService);
 
-		// Initialize global hotkey (Ctrl+Shift+W) for new work entry dialog
+		// Initialize the global hotkeys: a new entry (Ctrl+Shift+W unless changed) and the main window
 		_hotkeyService = _host.Services.GetRequiredService<IHotkeyService>();
 		_hotkeyService.HotkeyPressed += OnHotkeyPressed;
 		_hotkeyService.Register();
@@ -227,18 +269,19 @@ public partial class App : global::Avalonia.Application
 
 		// Load plugins in the background — not needed for initial UI
 		var pluginLogger = _host.Services.GetRequiredService<ILoggerFactory>().CreateLogger<App>();
-		var notificationService = _host.Services.GetRequiredService<INotificationService>();
+		var actionFeedback = _host.Services.GetRequiredService<IActionFeedbackService>();
 		_pluginStartup = Task.Run(async () =>
 		{
 			try
 			{
-				var failedPlugins = await PluginStartup.StartAsync(
+				var plugins = await PluginStartup.StartAsync(
 					_host.Services,
 					settingsService.Settings.EnabledPlugins,
 					settingsService.Settings.PluginConfigurations,
 					_ => true,
 					CancellationToken.None);
-				notificationService.ReportPluginFailures(localization, failedPlugins);
+				await actionFeedback.ReportIncompatiblePluginsAsync(localization, plugins.Incompatible, CancellationToken.None);
+				await actionFeedback.ReportPluginFailuresAsync(localization, plugins.Failed, CancellationToken.None);
 
 				await _host.Services.GetRequiredService<IRemoteControlCoordinator>().SyncAsync(CancellationToken.None);
 
@@ -248,42 +291,36 @@ public partial class App : global::Avalonia.Application
 			catch (Exception pluginEx)
 			{
 				pluginLogger.LogError(pluginEx, "Plugin initialization failed");
-				notificationService.ShowError($"Plugin initialization failed: {pluginEx.Message}");
+				await actionFeedback.ReportFailureAsync($"Plugin initialization failed: {pluginEx.Message}", CancellationToken.None);
 			}
 		});
 	}
 
 	/// <summary>
 	/// Reports a failed bootstrap. A <see cref="DatabaseUnavailableException"/> is recoverable —
-	/// the user can connect the removable drive and try again — so it offers Retry/Close;
-	/// any other failure can only be acknowledged. Returns <c>true</c> when the user chose Retry.
+	/// the user can connect the removable drive and try again — so it offers Retry/Quit;
+	/// any other failure can only end the application. Returns <c>true</c> when the user chose Retry.
 	/// </summary>
 	private static async Task<bool> ShowStartupErrorAsync(
 		IClassicDesktopStyleApplicationLifetime desktop, LocalizationService localization, Exception exception)
 	{
 		var canRetry = exception is DatabaseUnavailableException;
 
-		var (title, message) = exception is DatabaseUnavailableException databaseException
-			? (localization.GetString("DatabaseUnavailableTitle"),
-				localization.GetFormattedString("DatabaseUnavailableMessage", databaseException.DatabasePath))
-			: (localization.GetString("StartupErrorTitle"),
-				localization.GetFormattedString("StartupErrorMessage", exception.Message));
-
-		var errorWindow = new MessageBoxWindow(title, message,
-			canRetry ? MessageBoxButtons.RetryClose : MessageBoxButtons.Ok);
+		var viewModel = new AlertViewModel(exception is DatabaseUnavailableException databaseException
+			? Alerts.DatabaseUnavailable(databaseException.DatabasePath, localization)
+			: Alerts.StartupFailure(exception, localization));
+		var errorWindow = new AlertWindow(viewModel);
 
 		if (desktop.MainWindow is { IsVisible: true } ownerWindow)
 		{
 			await errorWindow.ShowDialog(ownerWindow);
-			return errorWindow.Result && canRetry;
+			return viewModel.DialogResult && canRetry;
 		}
 
 		// Started minimized — the error window is the only window on screen. The lifetime runs in
 		// OnExplicitShutdown, so closing it for a retry cannot end the application.
 		try
 		{
-			// Without an owner the dialog defaults would hide it off-centre and off the taskbar
-			errorWindow.WindowStartupLocation = WindowStartupLocation.CenterScreen;
 			errorWindow.ShowInTaskbar = true;
 			desktop.MainWindow = errorWindow;
 
@@ -293,7 +330,7 @@ public partial class App : global::Avalonia.Application
 			errorWindow.Activate();
 			await closed.Task;
 
-			return errorWindow.Result && canRetry;
+			return viewModel.DialogResult && canRetry;
 		}
 		finally
 		{
@@ -334,7 +371,7 @@ public partial class App : global::Avalonia.Application
 	/// Complete service registration for the Avalonia host. Internal so smoke tests can
 	/// build and validate the exact same container the app uses at runtime.
 	/// </summary>
-	internal static void ConfigureAppServices(IServiceCollection services, IConfiguration configuration, LocalizationService localization)
+	internal static void ConfigureAppServices(IServiceCollection services, IConfiguration configuration, LocalizationService localization, IAppearanceService appearance)
 	{
 		services.AddInfrastructure(configuration);
 		services.AddPresentationServices();
@@ -348,33 +385,52 @@ public partial class App : global::Avalonia.Application
 		services.AddSingleton<IMainWindowAccessor, MainWindowAccessor>();
 		services.AddSingleton<IDialogService, DialogService>();
 		services.AddSingleton<INotificationService, NotificationService>();
-		services.AddSingleton<ITrayIconService, TrayIconService>();
+		services.AddSingleton(typeof(ITrayIconService), TrayIconServiceType(PlatformDesign.Current));
 		services.AddSingleton<ISystemNotificationService, SystemNotificationService>();
 		services.AddSingleton<IAutostartManager, AutostartManager>();
-		services.AddSingleton<IThemeService, ThemeService>();
+		services.AddSingleton(appearance);
 		services.AddSingleton<IDesktopIntegrationService, LinuxDesktopIntegrationService>();
 		services.AddSingleton<IHotkeyService, HotkeyService>();
 		services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
+		services.AddSingleton<IClipboardService, ClipboardService>();
+		services.AddSingleton<IFileManagerService, FileManagerService>();
 
 		services.AddSingleton<MainViewModel>();
 		services.AddTransient<WorkEntryEditViewModel>();
 		services.AddTransient<SubmitWorklogViewModel>();
 		services.AddTransient<SettingsViewModel>();
+		services.AddTransient<SuggestionsViewModel>();
 	}
 
-	private async void OnHotkeyPressed(object? sender, EventArgs e)
+	/// <summary>
+	/// macOS gets its own item in the menu bar, which opens the panel below it; Windows and Linux
+	/// keep Avalonia's tray icon.
+	/// </summary>
+	internal static Type TrayIconServiceType(DesignPlatform platform)
+	{
+		return platform == DesignPlatform.MacOS ? typeof(MenuBarIconService) : typeof(TrayIconService);
+	}
+
+	private async void OnHotkeyPressed(object? sender, GlobalShortcutAction action)
 	{
 		try
 		{
 			await Dispatcher.UIThread.InvokeAsync(async () =>
 			{
-				var dialogService = _host!.Services.GetRequiredService<IDialogService>();
-				await dialogService.ShowNewWorkEntryDialogAsync();
+				switch (action)
+				{
+					case GlobalShortcutAction.NewWorkEntry:
+						await _host!.Services.GetRequiredService<IDialogService>().ShowNewWorkEntryDialogAsync();
+						break;
+					case GlobalShortcutAction.ShowMainWindow:
+						_host!.Services.GetRequiredService<IMainWindowAccessor>().BringForward();
+						break;
+				}
 			});
 		}
 		catch (Exception ex)
 		{
-			LogErrorSafe(ex, "Failed to open work entry dialog");
+			LogErrorSafe(ex, $"Failed to handle the {action} hotkey");
 		}
 	}
 
@@ -455,29 +511,5 @@ public partial class App : global::Avalonia.Application
 		}
 
 		Console.Error.WriteLine($"{message}: {ex}");
-	}
-
-	/// <summary>
-	/// On macOS the windows keep their native frame (traffic lights, shadow, rounded corners) and
-	/// extend their content under the title bar, so the self-drawn frame has to step aside. The
-	/// values go into the application's own resources rather than a merged dictionary: own entries
-	/// win over the merged theme dictionaries, so every theme, and every later theme switch, gets
-	/// them. A dialog title bar is always shown, because the traffic lights sit on it.
-	/// </summary>
-	private void ApplyNativeWindowChrome()
-	{
-		if (!OperatingSystem.IsMacOS())
-		{
-			return;
-		}
-
-		Resources["WindowOuterMargin"] = new global::Avalonia.Thickness(0);
-		Resources["WindowFrameBorderThickness"] = new global::Avalonia.Thickness(0);
-		Resources["WindowCornerRadius"] = new global::Avalonia.CornerRadius(0);
-		Resources["WindowTopCornerRadius"] = new global::Avalonia.CornerRadius(0);
-		Resources["SidebarCornerRadius"] = new global::Avalonia.CornerRadius(0);
-		Resources["WindowBoxShadow"] = default(global::Avalonia.Media.BoxShadows);
-		Resources["DialogBoxShadow"] = default(global::Avalonia.Media.BoxShadows);
-		Resources["ShowDialogTitleBar"] = true;
 	}
 }

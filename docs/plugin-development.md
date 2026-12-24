@@ -35,7 +35,7 @@ Plugin žije ve své vlastní izolované assembly, aby:
 
 - **Neznečišťoval** hlavní aplikaci závislostmi (např. Atlassian plugin nese svůj HTTP klient, Luxafor svou HID knihovnu).
 - **Šlo updatovat nezávisle** na jádru aplikace.
-- **Šel uvolnit z paměti** — `AssemblyLoadContext` pluginu je collectible a `IPluginManager.UnloadPluginAsync` existuje. Aplikace ho ale zatím volá jen při ukončení; vypnutí pluginu v Nastavení ho jen vyřadí z používání a výměna DLL vyžaduje restart.
+- **Šel uvolnit z paměti** — `AssemblyLoadContext` pluginu je collectible a `IPluginManager.UnloadPluginAsync` existuje. Aplikace ho ale zatím volá jen při ukončení; vypnutí pluginu v Nastavení ukončí jeho běžící instanci, ale assembly zůstane načtená a výměna DLL vyžaduje restart.
 - **Neshazoval** hlavní aplikaci svými chybami.
 
 Pluginy se při startu načtou z adresářů v `Plugins:Directories` (`appsettings.json`). Výchozí je `plugins/` vedle binárky hlavní aplikace; uvnitř macOS `.app` bundlu je to `~/Library/Application Support/WorkTracker/plugins/`, protože do podepsaného bundlu se nezapisuje. V Debug buildu (Development) se navíc načítají pluginy z repa přímo z jejich `bin/Debug/net10.0` (viz `appsettings.Development.json`).
@@ -59,7 +59,7 @@ Jedna třída může implementovat **víc** rozhraní (např. Luxafor: `StatusIn
 
 ## Quick start: minimální plugin
 
-Vytvoříme jednoduchý worklog upload plugin, který „odešle“ záznamy do souboru na disku.
+Vytvoříme jednoduchý worklog upload plugin, který „odešle“ záznamy do souboru na disku. Hotový je v repu jako `plugins/WorkTracker.Plugin.FileDump` a hodí se i k vyzkoušení odeslání bez skutečného cílového systému; v Debug buildu ho aplikace načítá, s vydáním se nedodává.
 
 ### 1. Projekt
 
@@ -91,82 +91,84 @@ Tenhle základ mají csproj všech referenčních pluginů, některé k němu p�
 ### 2. Třída pluginu
 
 ```csharp
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using WorkTracker.Plugin.Abstractions;
 
 namespace WorkTracker.Plugin.FileDump;
 
-public sealed class FileDumpWorklogPlugin : WorklogUploadPluginBase
+/// <summary>
+/// Appends submitted worklogs to a file, one JSON object per line. It stands in for a real target
+/// system when trying out a submission, and is the example of the plugin guide.
+/// </summary>
+public sealed class FileDumpWorklogPlugin(ILogger<FileDumpWorklogPlugin> logger) : WorklogUploadPluginBase(logger)
 {
-    public FileDumpWorklogPlugin(ILogger<FileDumpWorklogPlugin> logger) : base(logger)
-    {
-    }
+    private const string OutputPathKey = "OutputPath";
 
     public override PluginMetadata Metadata => new()
     {
         Id = "filedump.worklog",
         Name = "File Dump",
         Version = new Version(1, 0, 0),
-        Author = "Jan Novák",
-        Description = "Zapisuje worklogy do NDJSON souboru (jeden JSON objekt na řádek).",
-        Tags = ["file", "export", "worklog"],
+        Author = "WorkTracker Team",
+        Description = "Appends worklogs to a file, one JSON object per line. For trying out a submission without a real target system.",
+        Tags = ["file", "export", "worklog"]
     };
+
+    public override WorklogSubmissionMode SupportedModes =>
+        WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated;
 
     public override IReadOnlyList<PluginConfigurationField> GetConfigurationFields() =>
     [
-        new PluginConfigurationField
+        new()
         {
-            Key = "OutputPath",
-            Label = "Cesta k souboru",
+            Key = OutputPathKey,
+            Label = "Output file",
+            Description = "The file the worklogs are appended to. Its directory has to exist.",
             Type = PluginConfigurationFieldType.Text,
             IsRequired = true,
-            Placeholder = @"C:\temp\worklogs.ndjson",
-        },
+            Placeholder = "worklogs.ndjson"
+        }
     ];
 
-    public override async Task<PluginResult<bool>> TestConnectionAsync(
-        IProgress<string>? progress, CancellationToken ct)
+    public override async Task<PluginResult<bool>> TestConnectionAsync(IProgress<string>? progress, CancellationToken cancellationToken)
     {
-        var path = GetRequiredConfigValue("OutputPath");
+        var path = GetRequiredConfigValue(OutputPathKey);
         try
         {
-            var dir = Path.GetDirectoryName(path);
-            if (dir is not null && !Directory.Exists(dir))
+            var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!Directory.Exists(directory))
             {
-                return PluginResult<bool>.Failure(
-                    $"Adresář {dir} neexistuje.",
-                    PluginErrorCategory.Validation);
+                return PluginResult<bool>.Failure($"The directory {directory} does not exist.", PluginErrorCategory.Validation);
             }
 
-            // Ověříme, že do cílového souboru můžeme zapisovat (prázdný NDJSON soubor je validní — nic se nepřidává).
+            // Opening for writing shows whether the file can be written; nothing is added to it
             await using (File.Open(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite))
             {
-                // no-op — otevři/zavři jen pro ověření zápisu
             }
+
             return PluginResult<bool>.Success(true);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            Logger.LogError(ex, "Test connection selhal");
+            Logger.LogError(ex, "The output file {Path} cannot be written", path);
             return PluginResult<bool>.Failure(ex.Message, PluginErrorCategory.Internal);
         }
     }
 
-    public override async Task<PluginResult<bool>> UploadWorklogAsync(
-        PluginWorklogEntry worklog, CancellationToken ct)
+    public override async Task<PluginResult<bool>> UploadWorklogAsync(PluginWorklogEntry worklog, CancellationToken cancellationToken)
     {
-        var path = GetRequiredConfigValue("OutputPath");
+        var path = GetRequiredConfigValue(OutputPathKey);
         try
         {
-            // NDJSON — každý záznam je samostatný JSON objekt na svém řádku,
-            // takže append-only zápis je bezpečný a soubor zůstane line-delimited.
-            var line = System.Text.Json.JsonSerializer.Serialize(worklog) + Environment.NewLine;
-            await File.AppendAllTextAsync(path, line, ct);
+            // One object per line, so appending keeps the file valid
+            var line = JsonSerializer.Serialize(worklog) + Environment.NewLine;
+            await File.AppendAllTextAsync(path, line, cancellationToken);
             return PluginResult<bool>.Success(true);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Logger.LogError(ex, "Upload worklog selhal pro ticket {Ticket}", worklog.TicketId);
+            Logger.LogError(ex, "Writing the worklog for ticket {Ticket} failed", worklog.TicketId);
             return PluginResult<bool>.Failure(ex.Message, PluginErrorCategory.Internal);
         }
     }
@@ -175,7 +177,7 @@ public sealed class FileDumpWorklogPlugin : WorklogUploadPluginBase
 
 ### 3. Build a nasazení
 
-V Debug buildu načítá Avalonia pluginy z adresářů v `src/WorkTracker.Avalonia/appsettings.Development.json` (`Plugins:Directories`). Přidej tam výstup nového pluginu a stačí ho buildnout:
+V Debug buildu načítá Avalonia pluginy z adresářů v `src/WorkTracker.Avalonia/appsettings.Development.json` (`Plugins:Directories`). Přidej tam výstup nového pluginu (File Dump tam už je) a stačí ho buildnout:
 
 ```json
 "../../../../../plugins/WorkTracker.Plugin.FileDump/bin/Debug/net10.0"
@@ -192,7 +194,7 @@ dotnet publish plugins/WorkTracker.Plugin.FileDump -c Debug \
   -o src/WorkTracker.Avalonia/bin/Debug/net10.0/plugins/WorkTracker.Plugin.FileDump
 ```
 
-Spusť Avalonia aplikaci — plugin se objeví v **Nastavení → Pluginy** jako „File Dump“, zatím vypnutý. Vyber ho, zaškrtni **Povolit plugin**, zadej cestu k souboru, klikni na **Otestovat připojení** (test běží s neuloženými hodnotami z formuláře) a ulož. Pak v hlavním okně klikni na **Odeslat záznamy práce**, vyber „File Dump“ a odešli.
+Spusť Avalonia aplikaci — plugin se objeví v **Nastavení → Pluginy** jako „File Dump“, zatím vypnutý. Otevři ho, zapni jeho přepínač, zadej cestu k souboru, klikni na **Otestovat připojení** (test běží s neuloženými hodnotami z formuláře) a pak na **Použít**. Pak v hlavním okně klikni na **Odeslat worklogy**, vyber „File Dump“ a odešli.
 
 ---
 
@@ -269,6 +271,16 @@ V **Aggregated** módu plugin dostává `PluginWorklogEntry`, kde:
 
 Submission service i base class validují, že předaný `mode` je jedna konkrétní hodnota (ne 0 ani combined flags), takže plugin se tím obvykle nemusí zabývat. Dialog odesílání nabízí vždy všechny providery; módy, které vybraný provider nepodporuje (podle `SupportedModes`), jsou v dialogu zakázané, takže do pluginu nedoteče mode, který nepodporuje.
 
+#### `RequiredFields`
+
+Virtual property `WorklogFields RequiredFields` říká, která pole musí mít každý worklog, aby ho cílový systém přijal. `WorklogFields` je `[Flags]` výčet, dnes s jedinou hodnotou `Ticket`. **Výchozí hodnota je `None`**; plugin, jehož systém worklog bez ticketu odmítne, ji přepíše (tak to dělá Tempo, Goran G3 ne):
+
+```csharp
+public override WorklogFields RequiredFields => WorklogFields.Ticket;
+```
+
+Submission service worklog, kterému povinné pole chybí (ticket je `null` nebo jen mezery), pluginu nepošle a vrátí ho jako neúspěšný s chybou `WorklogErrors.MissingTicket`; ostatní worklogy dávky odejdou. Platí to pro GUI, CLI `send` i odesílání přes MCP (`submit_worklogs`), které v seznamu providerů povinná pole taky vidí. Dialog odesílání takový řádek ukáže jako chybný už v náhledu a nedovolí ho zaškrtnout. Vlastní kontrolu si plugin může a má nechat, aplikace ji jen předbíhá.
+
 ### `WorkSuggestionPluginBase`
 
 Pro pluginy s návrhy úkolů:
@@ -303,14 +315,15 @@ public override PluginMetadata Metadata => new()
     Author = "Tvé jméno nebo tým",
     Description = "Krátký popis v češtině.",
     Website = "https://github.com/user/repo",
-    IconName = "FileDocument",             // název z Material Icons; zatím jen u suggestion pluginů
+    IconName = "calendar",                 // ikona Lucide na dlaždici pluginu (volitelné)
+    IconColor = "#E8590C",                 // barva dlaždice, "#RRGGBB" nebo "#RGB" (volitelné)
     Tags = ["tag1", "tag2"],
 };
 ```
 
 **`Id` je kritický** — používá se pro persistenci konfigurace, enabled state, reference z UI. Jakmile plugin vydáš, **nezměň Id** — uživatelé by ztratili konfiguraci. Vhodná konvence: `{doména}.{funkce}`, např. `tempo.worklog`, `jira.suggestions`.
 
-**`IconName`** je hint pro Avalonia UI. Zatím ho používají jen suggestion pluginy — ikona jejich skupiny v dialogu Návrhy (bez něj `LightbulbOutline`). Názvy ikon najdeš na [pictogrammers.com/library/mdi](https://pictogrammers.com/library/mdi/).
+**`IconName`** a **`IconColor`** dávají pluginu dlaždici v **Nastavení → Pluginy**: bílou ikonu na barevném čtverci se zaoblením. `IconName` je název z registru ikon GUI (`Icon` v `src/WorkTracker.Avalonia/Controls/Icon.cs`), u dodávaných pluginů přímo název ikony [Lucide](https://lucide.dev) (`clock-arrow-up`, `calendar`, `lightbulb`, `bot`…). Registr zná jen ikony, které aplikace přibalí; neznámý nebo chybějící název nakreslí skládačku (`puzzle`). `IconColor` je neprůhledná barva `#RRGGBB` nebo `#RGB`; chybějící, pojmenovaná nebo průhledná barva dá šedou dlaždici. Suggestion pluginy mají `IconName` i na své záložce v panelu Návrhy (bez něj žárovka). `Plugin.Abstractions` dává pluginu aplikace, takže plugin, který `IconColor` nastavuje, potřebuje aplikaci, jejíž abstrakce tu vlastnost už mají; ve starší selže už čtení jeho metadat.
 
 ---
 
@@ -693,6 +706,8 @@ Výstup `dotnet publish` pluginu patří do vlastní podsložky v plugin adresá
 
 Každý plugin **ve vlastní podsložce**. `PluginLoader` projde plugin adresáře rekurzivně a hledá soubory `WorkTracker.Plugin.*.dll` (kromě `WorkTracker.Plugin.Abstractions.dll`) — jakmile narazí na soubor, který se *jmenuje* tímto vzorem, zkusí ho načíst.
 
+Ještě před načtením ověří, že plugin byl sestavený proti stejné **major** verzi `WorkTracker.Plugin.Abstractions`, jakou má aplikace. Jiný nenačte a uživateli oznámí, že má aktualizovat plugin (nebo aplikaci, když je plugin novější). S novou major verzí aplikace je proto potřeba plugin znovu sestavit a vydat. Build bez git tagů má verzi 0.0.0, takže k němu patří plugin sestavený také bez tagů.
+
 ### Jmenné konvence
 
 - DLL **musí** začínat `WorkTracker.Plugin.` — jinak ji loader přeskočí.
@@ -703,7 +718,7 @@ Každý plugin **ve vlastní podsložce**. `PluginLoader` projde plugin adresá�
 
 Plugin nese **všechny své závislosti** vedle sebe (`CopyLocalLockFileAssemblies`). Při načítání se ale `PluginLoadContext` pro každou závislost nejdřív podívá do Default `AssemblyLoadContext`u: je‑li tam už načtená assembly **stejného jména**, plugin dostane tu hostitelovu. Sdílí se tak `WorkTracker.Plugin.Abstractions` a `Microsoft.Extensions.*`. Lokální kopie se použije jen pro assembly, které hostitel nenačetl. Co je „načtené v hostiteli“, závisí na tom, co aplikace stihla načíst do okamžiku načtení pluginu — pevný seznam neexistuje.
 
-Verze se při tom neporovnává, takže plugin **nemůže přebít** verzi závislosti, kterou má načtenou i hostitel — dostane hostitelovu. Vlastní verzi si plugin může přinést jen u závislostí, které hostitel nemá (HID knihovna, MCP klient, …).
+Kromě major verze `WorkTracker.Plugin.Abstractions` (viz [Adresářová struktura](#adresářová-struktura)) se verze neporovnávají, takže plugin **nemůže přebít** verzi závislosti, kterou má načtenou i hostitel — dostane hostitelovu. Vlastní verzi si plugin může přinést jen u závislostí, které hostitel nemá (HID knihovna, MCP klient, …).
 
 ---
 
@@ -824,6 +839,12 @@ Dokumentace: [plugins/atlassian.md](plugins/atlassian.md).
 
 Dokumentace: [plugins/office365-calendar.md](plugins/office365-calendar.md).
 
+### `WorkTracker.Plugin.FileDump`
+
+- Plugin z [quick startu](#quick-start-minimální-plugin): worklogy připisuje do souboru, jeden JSON objekt na řádek.
+- Přijímá časový i agregovaný mód a nevyžaduje žádné pole, takže se na něm dá vyzkoušet celé odeslání bez účtu v cílovém systému.
+- Jen pro vývoj: Debug build ho načítá z `bin/Debug`, mezi balíčky vydání není.
+
 ### `WorkTracker.Plugin.GoranG3`
 
 - **Entra ID autentizace** + MCP client.
@@ -849,9 +870,9 @@ Dokumentace: [plugins/luxafor.md](plugins/luxafor.md).
 
 - **`IRemoteControlPlugin`** — `IRemoteControlHost` nedostává z DI, ale v `AttachAsync`, protože jeho implementace žije v projektu Avalonia. `AttachAsync` volá `IRemoteControlCoordinator` na běžících instancích a vypnutý plugin aplikace ukončí, takže pipe existuje jen v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale nepřipojí, a proto plugin nesmí začít poslouchat už v `OnInitializeAsync`.
 - **`AttachAsync` musí být idempotentní** — volá se znovu při každém uložení Nastavení. Odpojení patří do `OnShutdownAsync`. Změna konfigurace pluginu znamená novou instanci a tím i nové spojení, klient se proto musí umět znovu připojit.
-- **`IRemoteControlHost`** — nabízí stav (`GetStateAsync`, událost `StateChanged`), práci se záznamy (`StartWorkAsync`, `StopWorkAsync`, `ResumeLastWorkAsync`, `ShiftActiveWorkStartAsync`, `AddWorkEntryAsync`, `GetWorkEntriesAsync`, `UpdateWorkEntryTextAsync`), odpracovaný čas (`GetWorkedTimeAsync`), odesílání worklogů (`GetWorklogProviders`, `PreviewWorklogsAsync`, `SubmitWorklogsAsync`), návrhy (`GetSuggestionsAsync`), oblíbené položky (`GetFavorites`), dialog nového záznamu (`ShowNewWorkEntryDialogAsync`) a Pomodoro (`StartPomodoroAsync`, `StopPomodoroAsync`, `SkipPomodoroPhaseAsync`).
+- **`IRemoteControlHost`** — nabízí stav (`GetStateAsync`, událost `StateChanged`), práci se záznamy (`StartWorkAsync`, `StopWorkAsync`, `ResumeLastWorkAsync`, `ShiftActiveWorkStartAsync`, `AddWorkEntryAsync`, `GetWorkEntriesAsync`, `UpdateWorkEntryAsync`, `DeleteWorkEntryAsync`), odpracovaný čas (`GetWorkedTimeAsync`), odesílání worklogů (`GetWorklogProviders`, `PreviewWorklogsAsync`, `SubmitWorklogsAsync`), návrhy (`GetSuggestionsAsync`), oblíbené položky (`GetFavorites`), dialog nového záznamu (`ShowNewWorkEntryDialogAsync`) a Pomodoro (`StartPomodoroAsync`, `StopPomodoroAsync`, `SkipPomodoroPhaseAsync`).
 - **Příkazy běží na UI vlákně** (kromě odesílání worklogů) — zajišťuje to `RemoteControlHost` přes `IUiDispatcher`, plugin to řešit nemusí. Metody hostitele jde volat z libovolného vlákna a `StateChanged` může přijít také z libovolného vlákna.
-- **Výsledek příkazu oznamuje hostitel** — `RemoteControlHost` ukáže uživateli potvrzení nebo chybu přes `IActionFeedbackService`, plugin vlastní notifikace nezobrazuje. Potvrzení uživatel vypíná v nastavení, chyby se ukazují vždy. Bez potvrzení zůstává `ShiftActiveWorkStartAsync`, `SkipPomodoroPhaseAsync` (oznámí ho přechod fáze) a `ShowNewWorkEntryDialogAsync`. Text chyb hostitele je lokalizovaný, plugin ho proto nemá vyhodnocovat; k tomu slouží `PluginErrorCategory`.
+- **Výsledek příkazu oznamuje hostitel** — `RemoteControlHost` ukáže uživateli potvrzení nebo chybu přes `IActionFeedbackService`, plugin vlastní notifikace nezobrazuje. Potvrzení uživatel vypíná v nastavení přepínačem **Akce mimo okno**, chyby se ukazují vždy. Bez potvrzení zůstává `ShiftActiveWorkStartAsync`, `SkipPomodoroPhaseAsync` (oznámí ho přechod fáze) a `ShowNewWorkEntryDialogAsync`. Text chyb hostitele je lokalizovaný, plugin ho proto nemá vyhodnocovat; k tomu slouží `PluginErrorCategory`.
 - **Druhá polovina je mimo .NET** — Stream Deck plugin v `streamdeck-plugin/` je TypeScript a s tímhle pluginem mluví přes named pipe.
 
 Dokumentace: [plugins/stream-deck.md](plugins/stream-deck.md).

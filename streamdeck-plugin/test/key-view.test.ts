@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { KeyBoard } from "../src/key-board.ts";
-import { getCurrentWork, getFavoriteKeyView, getNextKeyView, getSuggestionKeyView, isActiveFavorite, isActiveSuggestion, renderKeyImage, wrapText } from "../src/key-view.ts";
+import { getBackKeyView, getCurrentWork, getEmptyKeyView, getFavoriteKeyView, getNextKeyView, getSuggestionKeyView, isActiveFavorite, isActiveSuggestion, renderKeyImage, wrapText } from "../src/key-view.ts";
+import { PALETTE } from "../src/palette.ts";
 import { readSuggestions } from "../src/suggestion-board.ts";
 
 const ticket = { title: "Fix login", ticketId: "PROJ-1", startTime: null, endTime: null, source: "Jira" };
@@ -52,31 +53,52 @@ describe("getSuggestionKeyView", () => {
 		assert.equal(getSuggestionKeyView(event, false).heading.text, "10:30");
 	});
 
-	it("tells events and tickets apart by color", () => {
-		assert.notEqual(getSuggestionKeyView(ticket, false).heading.color, getSuggestionKeyView(event, false).heading.color);
+	it("tells events and tickets apart by an icon, not by color alone", () => {
+		assert.deepEqual(getSuggestionKeyView(ticket, false).icon, { symbol: "ticket", color: PALETTE.accentText });
+		assert.deepEqual(getSuggestionKeyView(event, false).icon, { symbol: "calendar", color: PALETTE.event });
+		assert.equal(getSuggestionKeyView(ticket, false).heading.color, PALETTE.accentText);
+		assert.equal(getSuggestionKeyView(event, false).heading.color, PALETTE.event);
 	});
 
-	it("marks the running work", () => {
+	it("marks the running work in green, with the bar along the bottom", () => {
 		const running = getSuggestionKeyView(ticket, true);
 
-		assert.notEqual(running.heading.color, getSuggestionKeyView(ticket, false).heading.color);
-		assert.equal(running.lines[0].color, running.heading.color);
+		assert.equal(running.heading.color, PALETTE.running);
+		assert.equal(running.lines[0].color, PALETTE.running);
+		assert.equal(running.isRunning, true);
+		assert.equal(getSuggestionKeyView(ticket, false).isRunning, false);
 	});
 
-	it("dims an event that is over, unless it is the running work", () => {
+	it("dims an event that is over, icon too, unless it is the running work", () => {
 		const over = getSuggestionKeyView(event, false, true);
 
-		assert.notEqual(over.heading.color, getSuggestionKeyView(event, false).heading.color);
-		assert.equal(over.lines[0].color, over.heading.color);
-		assert.equal(getSuggestionKeyView(event, true, true).heading.color, getSuggestionKeyView(event, true).heading.color);
+		assert.equal(over.heading.color, PALETTE.muted);
+		assert.equal(over.lines[0].color, PALETTE.muted);
+		assert.equal(over.icon.color, PALETTE.muted);
+		assert.equal(getSuggestionKeyView(event, true, true).heading.color, PALETTE.running);
 	});
 
-	it("has no heading without a time or ticket", () => {
-		assert.equal(getSuggestionKeyView({ ...ticket, ticketId: null }, false).heading, null);
+	it("has no heading and no icon without a time or ticket", () => {
+		const view = getSuggestionKeyView({ ...ticket, ticketId: null }, false);
+
+		assert.equal(view.heading, null);
+		assert.equal(view.icon, null);
 	});
 
-	it("shortens a long ticket ID", () => {
-		assert.equal(getSuggestionKeyView({ ...ticket, ticketId: "LONGPROJECT-12345" }, false).heading.text, "LONGPROJE…");
+	it("ends the third line before the icon in the corner", () => {
+		const title = "Oprava chyby v přihlášení na serveru";
+
+		assert.deepEqual(getSuggestionKeyView({ ...ticket, title }, false).lines.map((line) => line.text), ["Oprava chyby", "v přihlášení", "na serve…"]);
+		assert.equal(getSuggestionKeyView({ ...ticket, ticketId: null, title }, false).lines[2].text, "na serveru", "without an icon the line keeps its length");
+	});
+
+	it("shortens a ticket ID to what fits the key, ellipsis included, by the width of its characters", () => {
+		const heading = (ticketId) => getSuggestionKeyView({ ...ticket, ticketId }, false).heading.text;
+
+		assert.equal(heading("WORKTRACK-1234"), "WORKT…");
+		assert.equal(heading("PROJ-123"), "PROJ-123");
+		assert.equal(heading("DEV-12345"), "DEV-12…");
+		assert.equal(heading("ČEZ-1234"), "ČEZ-1234", "a letter with a diacritic is as wide as the letter");
 	});
 });
 
@@ -115,11 +137,13 @@ describe("isActiveSuggestion", () => {
 describe("getFavoriteKeyView", () => {
 	const favorite = { name: "Support", ticketId: "PROJ-2", description: "Helping out", showAsTemplate: false };
 
-	it("heads a favorite with its ticket and shows its name", () => {
+	it("heads a favorite with its ticket and shows its name, with a star", () => {
 		const view = getFavoriteKeyView(favorite, false);
 
 		assert.equal(view.heading.text, "PROJ-2");
+		assert.equal(view.heading.color, PALETTE.accentText);
 		assert.deepEqual(view.lines.map((line) => line.text), ["Support"]);
+		assert.deepEqual(view.icon, { symbol: "star", color: PALETTE.overtime, filled: true });
 	});
 
 	it("has no heading without a ticket", () => {
@@ -129,16 +153,17 @@ describe("getFavoriteKeyView", () => {
 	it("marks the running work", () => {
 		const running = getFavoriteKeyView(favorite, true);
 
-		assert.notEqual(running.heading.color, getFavoriteKeyView(favorite, false).heading.color);
-		assert.equal(running.lines[0].color, running.heading.color);
+		assert.equal(running.heading.color, PALETTE.running);
+		assert.equal(running.lines[0].color, PALETTE.running);
+		assert.equal(running.isRunning, true);
 	});
 
-	it("tells a template from a favorite that starts right away", () => {
+	it("tells a template, which opens a dialog, by its pen and the dots after its name", () => {
 		const template = getFavoriteKeyView({ ...favorite, showAsTemplate: true }, false);
-		const plain = getFavoriteKeyView(favorite, false);
 
-		assert.notEqual(template.heading.color, plain.heading.color);
-		assert.notEqual(template.lines[0].color, plain.lines[0].color);
+		assert.deepEqual(template.icon, { symbol: "file-pen", color: PALETTE.secondaryText });
+		assert.deepEqual(template.lines.map((line) => line.text), ["Support…"]);
+		assert.deepEqual(getFavoriteKeyView({ ...favorite, name: "Meeting…", showAsTemplate: true }, false).lines.map((line) => line.text), ["Meeting…"]);
 	});
 });
 
@@ -166,57 +191,126 @@ describe("isActiveFavorite", () => {
 });
 
 describe("getNextKeyView", () => {
+	const texts = (view) => view.lines.map((line) => line.text);
+
+	it("says it is loading", () => {
+		const view = getNextKeyView(new KeyBoard(async () => ({ success: true }), readSuggestions), "lightbulb", null);
+
+		assert.equal(view.icon.symbol, "loader");
+		assert.deepEqual(texts(view), ["Loading"]);
+	});
+
 	it("says when loading failed", async () => {
 		const board = new KeyBoard(async () => ({ success: false, error: "Not connected." }), readSuggestions);
 		await board.load();
+		const view = getNextKeyView(board, "lightbulb", null);
 
-		assert.equal(getNextKeyView(board).heading.text, "Failed");
+		assert.deepEqual(view.icon, { symbol: "circle-exclamation-point", color: PALETTE.error });
+		assert.deepEqual(texts(view), ["Failed"]);
 	});
 
-	it("says when there is nothing to show", async () => {
-		assert.equal(getNextKeyView(await loadedBoard([])).heading.text, "None");
+	it("says when there is nothing to show, with the icon of the board, dimmed", async () => {
+		const view = getNextKeyView(await loadedBoard([]), "star", null);
+
+		assert.deepEqual(view.icon, { symbol: "star", color: PALETTE.muted });
+		assert.deepEqual(texts(view), ["None"]);
 	});
 
 	it("shows the page and offers more", async () => {
-		const view = getNextKeyView(await loadedBoard([ticket, ticket], [], 1));
+		const view = getNextKeyView(await loadedBoard([ticket, ticket], [], 1), "lightbulb", null);
 
-		assert.equal(view.heading.text, "1/2");
-		assert.equal(view.lines[0].text, "More");
+		assert.deepEqual(view.icon, { symbol: "chevron-right", color: PALETTE.accentText });
+		assert.deepEqual(texts(view), ["1 / 2", "More"]);
 	});
 
 	it("does not offer more on a single page", async () => {
-		assert.deepEqual(getNextKeyView(await loadedBoard([ticket])).lines, []);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket]), "lightbulb", null)), ["1 / 1"]);
 	});
 
-	it("names a source that failed", async () => {
-		const view = getNextKeyView(await loadedBoard([ticket], ["Jira"]));
+	it("names a source that failed under the page, while others loaded", async () => {
+		const view = getNextKeyView(await loadedBoard([ticket, ticket], ["Jira"], 1), "lightbulb", null);
 
-		assert.equal(view.lines[0].text, "! Jira");
+		assert.deepEqual(texts(view), ["1 / 2", "More", "! Jira"]);
+		assert.equal(view.lines[2].color, PALETTE.error);
 	});
 
-	it("names failed sources even with nothing to show", async () => {
-		const view = getNextKeyView(await loadedBoard([], ["Jira"]));
+	it("names each failed source while they fit, otherwise the first and how many more", async () => {
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket], ["Jira", "Tempo"]), "lightbulb", null)), ["1 / 1", "! Jira", "! Tempo"]);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket, ticket], ["Jira", "Tempo"], 1), "lightbulb", null)), ["1 / 2", "More", "! Jira +1"]);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket, ticket], ["O365 Calendar", "Jira", "Tempo"], 1), "lightbulb", null)), ["1 / 2", "More", "! O365 C… +2"]);
+	});
 
-		assert.equal(view.heading.text, "None");
-		assert.equal(view.lines[0].text, "! Jira");
+	it("says which source failed when nothing else is there, in red as under a page", async () => {
+		const view = getNextKeyView(await loadedBoard([], ["Jira"]), "lightbulb", null);
+
+		assert.equal(view.icon.symbol, "circle-exclamation-point");
+		assert.deepEqual(texts(view), ["Failed", "Jira"]);
+		assert.equal(view.lines[1].color, PALETTE.error);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([], ["Jira", "Tempo"]), "lightbulb", null)), ["Failed", "Jira +1"]);
+	});
+
+	it("says it is offline, dimmed, as the dials do, whatever the board", async () => {
+		const board = new KeyBoard(async () => ({ success: false, error: "WorkTracker is not connected." }), readSuggestions);
+		await board.load();
+		const view = getNextKeyView(board, "lightbulb", "offline");
+
+		assert.deepEqual(view.icon, { symbol: "power", color: PALETTE.muted });
+		assert.deepEqual(view.lines, [{ text: "Offline", color: PALETTE.muted }]);
+		assert.deepEqual(texts(getNextKeyView(await loadedBoard([ticket]), "lightbulb", "offline")), ["Offline"]);
+	});
+
+	it("asks for an update when WorkTracker speaks another version", () => {
+		const view = getNextKeyView(new KeyBoard(async () => ({ success: true }), readSuggestions), "lightbulb", "incompatible");
+
+		assert.deepEqual(view.icon, { symbol: "triangle-alert", color: PALETTE.error });
+		assert.deepEqual(view.lines, [{ text: "Update", color: PALETTE.error }]);
+	});
+});
+
+describe("getBackKeyView", () => {
+	it("leaves with a neutral arrow on a lighter key", () => {
+		const view = getBackKeyView();
+
+		assert.deepEqual(view.icon, { symbol: "arrow-left", color: PALETTE.secondaryText });
+		assert.deepEqual(view.lines, [{ text: "Back", color: PALETTE.secondaryText }]);
+		assert.ok(decode(renderKeyImage(view)).includes(`fill="${PALETTE.exitBackground}"`));
 	});
 });
 
 describe("renderKeyImage", () => {
+	const lines = (...texts) => ({ ...getEmptyKeyView(), lines: texts.map((text) => ({ text, color: "#FFFFFF" })) });
+
 	it("escapes text from the sources", () => {
-		const svg = decode(renderKeyImage({ heading: null, lines: [{ text: "R&D <sync>", color: "#FFFFFF" }] }));
+		const svg = decode(renderKeyImage(lines("R&D <sync>")));
 
 		assert.ok(svg.includes("R&amp;D &lt;sync&gt;"));
 		assert.ok(!svg.includes("<sync>"));
 	});
 
 	it("keeps Czech characters", () => {
-		const svg = decode(renderKeyImage({ heading: null, lines: [{ text: "Přihlášení", color: "#FFFFFF" }] }));
+		const svg = decode(renderKeyImage(lines("Přihlášení")));
 
 		assert.ok(svg.includes("Přihlášení"));
 	});
 
-	it("draws an empty key", () => {
-		assert.ok(!decode(renderKeyImage({ heading: null, lines: [] })).includes("<text"));
+	it("draws an empty key on the background of the palette", () => {
+		const svg = decode(renderKeyImage(getEmptyKeyView()));
+
+		assert.ok(!svg.includes("<text"));
+		assert.ok(svg.includes(`fill="${PALETTE.background}"`));
+	});
+
+	it("draws the icon of the kind in the corner and the bar of the running work", () => {
+		const svg = decode(renderKeyImage(getFavoriteKeyView({ name: "Support", ticketId: null, description: null, showAsTemplate: false }, true)));
+
+		assert.ok(svg.includes(`<g transform="translate(114 110) scale(0.8333333333333334)" fill="${PALETTE.overtime}" stroke="${PALETTE.overtime}"`), svg);
+		assert.ok(svg.includes(`<rect y="136" width="144" height="8" fill="${PALETTE.running}"/>`));
+	});
+
+	it("centres a state under its icon", () => {
+		const svg = decode(renderKeyImage(getBackKeyView()));
+
+		assert.ok(svg.includes('<g transform="translate(48 16) scale(2)" fill="none"'));
+		assert.ok(svg.includes('x="72" y="94" text-anchor="middle"'));
 	});
 });

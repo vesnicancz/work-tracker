@@ -1,0 +1,312 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wt="using:WorkTracker.Avalonia.Controls">
+
+    <Styles.Resources>
+        <!-- Background of the title bar Avalonia draws; see the WindowDrawnDecorations styles below -->
+        <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="Transparent" />
+    </Styles.Resources>
+
+    <!-- Native frame with the client area extended under the title bar, on a Mica backdrop.
+         Where Mica is not available (Windows 10) the window gets the opaque fallback. -->
+    <Style Selector="Window">
+        <Setter Property="WindowDecorations" Value="Full" />
+        <Setter Property="ExtendClientAreaToDecorationsHint" Value="True" />
+        <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="{DynamicResource TitleBarHeight}" />
+        <Setter Property="TransparencyLevelHint" Value="Mica" />
+        <Setter Property="TransparencyBackgroundFallback" Value="{DynamicResource WindowBackground}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- With the client area extended, Avalonia draws the title bar itself. Only its caption
+         buttons are wanted: the title is WindowTitleBar's, the backdrop shows through, and the
+         windows neither maximize nor go full screen. The template sets the title's visibility and
+         the bar's background as local values, which a style setter cannot override; hence the
+         opacity and the resource. -->
+    <Style Selector="WindowDrawnDecorations /template/ Panel#PART_TitleTextPanel">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="WindowDrawnDecorations /template/ Button#PART_FullScreenButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="WindowDrawnDecorations /template/ Button#PART_MaximizeButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- An alert window has nothing in its title bar but the close button, so it takes the
+         system's caption height rather than that of a bar with content -->
+    <Style Selector="Window.alert">
+        <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="32" />
+    </Style>
+    <Style Selector="Window.alert WindowDrawnDecorations /template/ Button#PART_MinimizeButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="wt|WindowTitleBar.alert">
+        <Setter Property="Height" Value="32" />
+    </Style>
+
+    <!-- Parts of a shared view that only another platform shows -->
+    <Style Selector=":is(Control).macOnly">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- Flyout of the notification area: a window without a frame, whose corners and border the
+         system draws -->
+    <Style Selector="Window.trayFlyout">
+        <Setter Property="Width" Value="360" />
+        <Setter Property="WindowDecorations" Value="None" />
+    </Style>
+
+    <!-- A little more room under the bar of today's time -->
+    <Style Selector="Border.card.trayCard">
+        <Setter Property="Padding" Value="14,12,14,14" />
+    </Style>
+
+    <!-- ===== Menu of the notification area =====
+         Avalonia draws it on Windows as a MenuFlyoutPresenter in a window of its own, without a
+         frame and transparent, so the panel draws its own corners, border and shadow, in the room
+         its margin leaves. The submenu is a popup of its MenuItem. The menu is the content of its
+         window, unlike a context menu (the one of a text field), which a popup hosts. -->
+    <Style Selector=":is(Window) > MenuFlyoutPresenter">
+        <Setter Property="Background" Value="{DynamicResource MenuBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MenuBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinWidth" Value="240" />
+        <Setter Property="Margin" Value="8" />
+    </Style>
+    <Style Selector=":is(Window) > MenuFlyoutPresenter /template/ Border#LayoutRoot">
+        <Setter Property="Padding" Value="0,4" />
+        <Setter Property="BoxShadow" Value="0 4 8 0 #26000000" />
+    </Style>
+    <Style Selector=":is(Window) > MenuFlyoutPresenter /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+    </Style>
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem /template/ TextBlock#PART_InputGestureText">
+        <Setter Property="Margin" Value="28,0,0,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <!-- The template sets the size of the chevron itself, so it is scaled down instead -->
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem /template/ Path#PART_ChevronPath">
+        <Setter Property="Fill" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="RenderTransform" Value="scale(0.6)" />
+    </Style>
+    <Style Selector=":is(Window) > MenuFlyoutPresenter MenuItem /template/ Popup#PART_Popup > Border">
+        <Setter Property="Background" Value="{DynamicResource MenuBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MenuBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="0,4" />
+    </Style>
+    <Style Selector=":is(Window) > MenuFlyoutPresenter Separator">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="Background" Value="{DynamicResource SeparatorColor}" />
+    </Style>
+
+    <!-- ===== Main window ===== -->
+    <Style Selector="Grid.sidebar">
+        <Setter Property="Margin" Value="{DynamicResource SidebarPadding}" />
+    </Style>
+    <!-- "Running since" as a pill -->
+    <Style Selector="Border.runningBadge">
+        <Setter Property="Background" Value="{DynamicResource SuccessTint}" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Border.idleBadge">
+        <Setter Property="Background" Value="{DynamicResource TimelineTrack}" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <!-- A standard button: the accent one is Start work under it -->
+    <Style Selector="Button.continue">
+        <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ListBoxItem:selected Border.selectionMark">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Border.toast">
+        <Setter Property="BoxShadow" Value="0 4 12 0 #30000000" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <!-- The strip in the status color down the leading edge, over the toast's padding -->
+    <Style Selector="Border.toastStripe">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Width" Value="4" />
+        <Setter Property="Margin" Value="-14,-10,12,-10" />
+    </Style>
+
+    <!-- Dialog: a card in the middle of the window -->
+    <Style Selector="wt|DialogHost /template/ Border#Card">
+        <Setter Property="BoxShadow" Value="0 32 64 0 #8F000000, 0 2 21 0 #8C000000" />
+    </Style>
+
+    <!-- ===== Text fields =====
+         Focused, a field keeps its frame and its bottom edge turns into a line of the accent,
+         2 high, as WinUI draws it. The number box is a field too. -->
+    <Style Selector="TextBox:not(#PART_TextBox):focus-within /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputFocusBorder}" />
+        <Setter Property="BorderThickness" Value="1,1,1,2" />
+    </Style>
+    <Style Selector="NumericUpDown.stepper:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputFocusBorder}" />
+        <Setter Property="BorderThickness" Value="1,1,1,2" />
+    </Style>
+
+    <!-- ===== Settings: a text field of a plugin, right of its label and description ===== -->
+    <Style Selector="TextBox.pluginInput">
+        <Setter Property="Width" Value="280" />
+    </Style>
+    <Style Selector="TextBox.pluginInput.number">
+        <Setter Property="Width" Value="120" />
+    </Style>
+
+    <!-- ===== Submit worklogs =====
+         A row without a ticket the provider requires shows the empty field, framed as an error -->
+    <!-- Room for the scroll bar, which the Fluent theme lays over the content -->
+    <Style Selector="ScrollViewer.submitRows ItemsControl">
+        <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="Border.submitColumnHeader">
+        <Setter Property="Padding" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="Border.submitRow.missing Panel.ticketCell > TextBox.cellEditor">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.submitRow.missing Panel.ticketCell > TextBox.cellEditor /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerText}" />
+    </Style>
+    <Style Selector="Border.submitRow.missing Panel.ticketCell > :is(Control).cellText">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- A plain dialog button as WinUI draws it: a light fill with a hairline border. The Fluent
+         theme's default is a grey fill that reads as disabled. -->
+    <Style Selector="Button.dialogButton:not(.accent):not(.danger)">
+        <Setter Property="Background" Value="{DynamicResource ToolbarControlBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.dialogButton:not(.accent):not(.danger):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+    </Style>
+    <Style Selector="Button.dialogButton:not(.accent):not(.danger):pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+    </Style>
+
+    <!-- The light-bulb button while the suggestions are open: framed like the buttons beside it -->
+    <Style Selector="Button.flat.icon.open">
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolbarControlBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- Calendar: the month and year on the left of the header, up and down on the right, a line under it -->
+    <Style Selector="CalendarItem">
+        <Setter Property="DayTitleTemplate">
+            <Template x:DataType="x:String">
+                <wt:CalendarDayTitle FontSize="12" Foreground="{DynamicResource TextSecondary}"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Template>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <Grid RowDefinitions="48,Auto">
+                        <Border BorderBrush="{DynamicResource SeparatorColor}" BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="8,0,8,0">
+                                <Button Name="PART_HeaderButton" Classes="flat calendarHeader" />
+                                <Button Name="PART_PreviousButton" Grid.Column="1" Classes="flat calendarNav">
+                                    <wt:Icon Symbol="chevron-up" Size="16" />
+                                </Button>
+                                <Button Name="PART_NextButton" Grid.Column="2" Classes="flat calendarNav">
+                                    <wt:Icon Symbol="chevron-down" Size="16" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto" Margin="8,4,8,8" Grid.IsSharedSizeScope="True">
+                        <Grid Name="PART_ElementWeekNumberLabels" Grid.Column="0" IsVisible="False" MinWidth="24">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                            </Grid.RowDefinitions>
+                        </Grid>
+                        <Grid Name="PART_MonthView" Grid.Column="1" IsVisible="False">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                                <RowDefinition Height="Auto" SharedSizeGroup="CalendarWeekRow" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                        <Grid Name="PART_YearView" Grid.ColumnSpan="2" IsVisible="False"
+                              RowDefinitions="*,*,*" ColumnDefinitions="*,*,*,*" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.calendarHeader">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.calendarNav">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- Keyboard focus as Windows 11 draws it: an outer and an inner stroke around the control -->
+    <Style Selector="wt|FocusRing">
+        <Setter Property="Margin" Value="-3" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusStrokeOuter}" />
+        <Setter Property="InnerBrush" Value="{DynamicResource FocusStrokeInner}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+</Styles>

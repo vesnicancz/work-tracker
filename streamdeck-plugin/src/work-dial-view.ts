@@ -1,12 +1,13 @@
+import type { Disconnection } from "./client";
 import { formatMonthDay, getCalendarDaysBetween, WEEKDAYS } from "./dates.ts";
+import { getDisconnectionText } from "./disconnection.ts";
+import { PALETTE } from "./palette.ts";
 import type { RemoteState, ScheduledWork, WorkItem } from "./protocol";
 
-// One Dark Pro, same as the application
-const TRACKING_COLOR = "#98C379";
-const SCHEDULED_COLOR = "#61AFEF";
-const IDLE_COLOR = "#ABB2BF";
-const OFFLINE_COLOR = "#5C6370";
-const EARLIER_COLOR = "#5C6370";
+const TRACKING_COLOR = PALETTE.running;
+const SCHEDULED_COLOR = PALETTE.accentText;
+const IDLE_COLOR = PALETTE.text;
+const EARLIER_COLOR = PALETTE.muted;
 
 const DAYS_SHOWN_AS_WEEKDAY = 6;
 
@@ -19,17 +20,22 @@ export type WorkDialView = {
 };
 
 /**
- * What the work dial shows on its part of the touch strip.
+ * What the work dial shows on its part of the touch strip. While the start is being corrected, active
+ * work shows where it starts instead of how long it runs.
  */
-export function getWorkDialView(state: RemoteState | null, now: Date, startShiftMinutes: number = 0): WorkDialView {
-	if (state === null) {
-		return { title: "WorkTracker", value: "Offline", color: OFFLINE_COLOR };
+export function getWorkDialView(state: RemoteState | Disconnection, now: Date, startShiftMinutes: number = 0, showStart: boolean = false): WorkDialView {
+	if (typeof state === "string") {
+		const { text, color } = getDisconnectionText(state);
+		return { title: "WorkTracker", value: text, color };
 	}
 
 	if (state.activeWork !== null) {
+		const shiftMilliseconds = startShiftMinutes * MILLISECONDS_PER_MINUTE;
 		return {
 			title: getWorkLabel(state.activeWork),
-			value: formatElapsed(getElapsedMilliseconds(state.activeWork, now) - startShiftMinutes * MILLISECONDS_PER_MINUTE),
+			value: showStart
+				? `from ${formatTimeOfDay(Date.parse(state.activeWork.startedAt) + shiftMilliseconds)}`
+				: formatElapsed(getElapsedMilliseconds(state.activeWork, now) - shiftMilliseconds),
 			color: TRACKING_COLOR
 		};
 	}
@@ -92,7 +98,7 @@ function formatTimeRange(work: ScheduledWork): string {
 	return `${formatTimeOfDay(work.startTime)}–${formatTimeOfDay(work.endTime)}`;
 }
 
-function formatTimeOfDay(time: string): string {
+function formatTimeOfDay(time: string | number): string {
 	const date = new Date(time);
 	return [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
 }

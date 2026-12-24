@@ -91,7 +91,8 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 		{
 			Id = p.Metadata.Id,
 			Name = p.Metadata.Name,
-			SupportedModes = p.SupportedModes
+			SupportedModes = p.SupportedModes,
+			RequiredFields = p.RequiredFields
 		});
 	}
 
@@ -127,14 +128,16 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 
 	/// <summary>
 	/// The completed entries of the period as worklogs, one item per day. A preview and a submission of
-	/// the same period both start here, so what gets sent is what was shown.
+	/// the same period both start here, so what gets sent is what was shown. An entry whose end is its start,
+	/// work started and stopped within one minute, is left out: it counts no time, and a worklog would make
+	/// a minute of it.
 	/// </summary>
 	private async Task<List<WorklogSubmissionDto>> LoadDaysAsync(SubmissionPeriod period, CancellationToken cancellationToken)
 	{
 		var (start, end) = period.IsWeek ? _dateRangeService.GetWeekRange(period.Date) : (period.Date, period.Date);
 		var entries = await _workEntryService.GetWorkEntriesByDateRangeAsync(start, end, cancellationToken);
 		var completedByDate = entries
-			.Where(e => e.EndTime.HasValue)
+			.Where(e => e.EndTime is { } endTime && endTime > e.StartTime)
 			.GroupBy(e => e.StartTime.Date)
 			.ToDictionary(g => g.Key, g => g.Select(ToWorklogDto).ToList());
 
@@ -169,7 +172,8 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 					Description = group.Key.Description,
 					StartTime = earliestStart,
 					EndTime = earliestStart,
-					DurationMinutes = group.Sum(w => w.DurationMinutes)
+					DurationMinutes = group.Sum(w => w.DurationMinutes),
+					EntryCount = group.Sum(w => w.EntryCount)
 				};
 			})
 			.OrderBy(w => w.StartTime)
@@ -212,8 +216,9 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 	}
 
 	/// <summary>
-	/// The one way worklogs reach a plugin. Invalid ones stay out of the upload and come back as failed
-	/// entries, so the caller can show the reason instead of them silently going missing.
+	/// The one way worklogs reach a plugin. Invalid ones, and ones without a field the plugin requires,
+	/// stay out of the upload and come back as failed entries, so the caller can show the reason instead
+	/// of them silently going missing.
 	/// </summary>
 	private async Task<Result<SubmissionResult>> ValidateAndUploadAsync(
 		IWorklogUploadPlugin plugin,
@@ -228,11 +233,7 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 		{
 			var worklog = worklogs[index];
 			var validation = _validator.Validate(worklog);
-			if (validation.IsValid)
-			{
-				valid.Add(index);
-			}
-			else
+			if (!validation.IsValid)
 			{
 				var reason = string.Join(", ", validation.Errors);
 				_logger.LogWarning("Not submitting invalid worklog: {Errors}", reason);
@@ -242,6 +243,21 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 					ErrorMessage = reason,
 					WorklogIndex = index
 				});
+			}
+			else if (RequiredWorklogFields.FindMissing(worklog, plugin.RequiredFields) is { } missing)
+			{
+				_logger.LogWarning("Not submitting a worklog to plugin {Plugin}: {Reason}", plugin.Metadata.Name, missing.Message);
+				rejected.Add(new SubmissionError
+				{
+					Date = worklog.StartTime.Date,
+					ErrorMessage = missing.Message,
+					ErrorDetail = missing,
+					WorklogIndex = index
+				});
+			}
+			else
+			{
+				valid.Add(index);
 			}
 		}
 
@@ -282,6 +298,7 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 
 		if (result.IsFailure)
 		{
+			_logger.LogWarning("Plugin {Plugin} did not upload the worklogs: {Error}", plugin.Metadata.Name, result.Error);
 			return Result.Failure<SubmissionResult>(result.Error!);
 		}
 
@@ -303,11 +320,13 @@ public sealed class PluginBasedWorklogSubmissionService : IWorklogSubmissionServ
 	{
 		if (error.WorklogIndex < 0 || error.WorklogIndex >= valid.Count)
 		{
-			_logger.LogWarning("Plugin {Plugin} reported a failure at position {Position} of {Count} worklogs", plugin.Metadata.Name, error.WorklogIndex, valid.Count);
+			_logger.LogWarning("Plugin {Plugin} reported a failure at position {Position} of {Count} worklogs: {Error}", plugin.Metadata.Name, error.WorklogIndex, valid.Count, error.ErrorMessage);
 			return new SubmissionError { ErrorMessage = error.ErrorMessage };
 		}
 
 		var index = valid[error.WorklogIndex];
+		_logger.LogWarning("Plugin {Plugin} did not upload the worklog of {Ticket} on {Date:yyyy-MM-dd}: {Error}",
+			plugin.Metadata.Name, worklogs[index].TicketId, worklogs[index].StartTime, error.ErrorMessage);
 		return new SubmissionError
 		{
 			Date = worklogs[index].StartTime.Date,

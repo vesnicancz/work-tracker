@@ -3,7 +3,7 @@
 	"id": "com.vesnicancz.worktracker.layout.work",
 	"items": [
 		{
-			"key": "title",
+			"key": "label",
 			"type": "text",
 			"rect": [12, 14, 176, 28],
 			"alignment": "left",
@@ -13,19 +13,20 @@
 				"weight": 500
 			},
 			"value": "WorkTracker",
-			"color": "#5C6370"
+			"color": "#A1A1A6"
 		},
 		{
 			"key": "value",
 			"type": "text",
 			"rect": [12, 46, 176, 42],
 			"alignment": "left",
+			"text-overflow": "ellipsis",
 			"font": {
 				"size": 32,
 				"weight": 600
 			},
 			"value": "Offline",
-			"color": "#5C6370"
+			"color": "#636366"
 		}
 	]
 }

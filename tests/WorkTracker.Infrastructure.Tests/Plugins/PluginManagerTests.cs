@@ -757,6 +757,8 @@ public class TestWorklogPlugin : IWorklogUploadPlugin
 
 	public WorklogSubmissionMode SupportedModes => WorklogSubmissionMode.Timed;
 
+	public WorklogFields RequiredFields => WorklogFields.None;
+
 	public Task<PluginResult<bool>> UploadWorklogAsync(PluginWorklogEntry worklog, CancellationToken cancellationToken)
 	{
 		return Task.FromResult(PluginResult<bool>.Success(true));
