@@ -146,9 +146,6 @@
   <data name="Duration" xml:space="preserve">
     <value>Trvání</value>
   </data>
-  <data name="Actions" xml:space="preserve">
-    <value>Akce</value>
-  </data>
   <data name="NoTicket" xml:space="preserve">
     <value>Bez ticketu</value>
   </data>
@@ -1290,12 +1287,6 @@
   <data name="StartMinimizedDesc_MacOS" xml:space="preserve">
     <value>Jen ikona v menu baru, bez okna</value>
   </data>
-  <data name="AboutSystemTray_MacOS" xml:space="preserve">
-    <value>Menu bar</value>
-  </data>
-  <data name="AboutSystemTrayDesc_MacOS" xml:space="preserve">
-    <value>Z ikony v menu baru spustíš a zastavíš sledování, i když je okno skryté</value>
-  </data>
   <data name="EntryCountColumn" xml:space="preserve">
     <value>Záznamů</value>
   </data>
@@ -1322,9 +1313,6 @@
   </data>
   <data name="TrayIconClickDesc_MacOS" xml:space="preserve">
     <value>Co otevře kliknutí na ikonu v menu baru</value>
-  </data>
-  <data name="AboutFavoritesDesc_MacOS" xml:space="preserve">
-    <value>Rychlé spuštění častých úkolů z panelu v menu baru</value>
   </data>
   <data name="Change" xml:space="preserve">
     <value>Změnit</value>

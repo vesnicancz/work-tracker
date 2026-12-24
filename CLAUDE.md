@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 dotnet build                    # Build entire solution
-dotnet test                     # Run all tests (~1980 tests, xUnit v3 + Moq + FluentAssertions)
+dotnet test                     # Run all tests (~2700 tests, xUnit v3 + Moq + FluentAssertions)
 dotnet test -- --filter-method "*MethodName*"     # Run single test (MTP runner, xUnit v3 filters)
 dotnet test --project tests/WorkTracker.Domain.Tests   # Run one test project
 ```
@@ -47,7 +47,7 @@ Plugin.Abstractions (IPlugin, IWorklogUploadPlugin, IWorkSuggestionPlugin, IStat
 
 ## Plugin System
 
-Plugins load in isolated `AssemblyLoadContext` from the `Plugins:Directories` config (default `plugins/` next to the executable; inside a macOS `.app` the app-data directory; Development adds the plugins' `bin/Debug` (in the CLI without Stream Deck)). Four plugin interfaces extend `IPlugin : IAsyncDisposable` (upload and suggestion via `ITestablePlugin`):
+Plugins load in isolated `AssemblyLoadContext` from the `Plugins:Directories` config (default `plugins/` next to the executable; inside a macOS `.app` the app-data directory; Development adds the plugins' `bin/Debug` (in the CLI without MCP and Stream Deck)). Four plugin interfaces extend `IPlugin : IAsyncDisposable` (upload and suggestion via `ITestablePlugin`):
 
 - **`IWorklogUploadPlugin`** — Upload worklogs (e.g., Tempo)
 - **`IWorkSuggestionPlugin`** — Suggest work items (e.g., Jira issues)
