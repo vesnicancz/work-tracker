@@ -297,6 +297,32 @@ public class MainViewModelTests
 		raised.Should().Contain(nameof(MainViewModel.HasSuggestionPlugins));
 	});
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public Task OpenSettings_AfterSuggestionPluginsAreTurnedOnOrOff_RefreshesTheOfferOnTheEmptyDay(bool turnedOn) => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.SuggestionOrchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(!turnedOn);
+		using var vm = harness.CreateViewModel();
+		harness.Dialogs
+			.Setup(d => d.ShowSettingsDialogAsync())
+			.Callback(() => harness.SuggestionOrchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(turnedOn))
+			.Returns(Task.CompletedTask);
+		bool? offered = null;
+		vm.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(MainViewModel.CanSuggestOnEmptyDay))
+			{
+				offered = vm.CanSuggestOnEmptyDay;
+			}
+		};
+
+		await ((IAsyncRelayCommand)vm.OpenSettingsCommand).ExecuteAsync(null);
+
+		Assert.Equal(turnedOn, offered);
+	});
+
 	[Fact]
 	public Task OpenSuggestions_PassesTheDayAndItsProjects_AndOpensThePickedOneAsANewEntry() => UiThread.Dispatch(async () =>
 	{
@@ -320,6 +346,30 @@ public class MainViewModelTests
 		await ((IAsyncRelayCommand)vm.OpenSuggestionsCommand).ExecuteAsync(null);
 
 		harness.Dialogs.Verify(d => d.ShowNewWorkEntryDialogAsync("DEMO-2", "Review", vm.SelectedDate, picked.StartTime, picked.EndTime));
+	});
+
+	[Fact]
+	public Task OpenSuggestions_WithAnotherDaySelectedMeanwhile_KeepsTheDayOfTheSuggestions() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		using var vm = harness.CreateViewModel();
+		var picked = new WorkSuggestionViewModel
+		{
+			Title = "Review",
+			StartTime = LocalNow.Date.AddHours(14),
+			EndTime = LocalNow.Date.AddHours(15),
+			Source = "calendar",
+			SourceId = "1"
+		};
+		harness.Dialogs
+			.Setup(d => d.ShowSuggestionsAsync(LocalNow.Date, It.IsAny<IReadOnlyList<DayOverviewCategory>>()))
+			.Callback(() => vm.NextDayCommand.Execute(null))
+			.ReturnsAsync(picked);
+
+		await ((IAsyncRelayCommand)vm.OpenSuggestionsCommand).ExecuteAsync(null);
+
+		Assert.Equal(LocalNow.Date.AddDays(1), vm.SelectedDate);
+		harness.Dialogs.Verify(d => d.ShowNewWorkEntryDialogAsync(null, "Review", LocalNow.Date, picked.StartTime, picked.EndTime), Times.Once);
 	});
 
 	[Fact]
