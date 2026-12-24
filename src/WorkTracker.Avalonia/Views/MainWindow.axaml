@@ -36,7 +36,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- The sidebar's surface, behind the title bar and the sidebar's content -->
-            <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
+            <Border Classes="sidebarSurface" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
                     Background="{DynamicResource SidebarBackground}" />
 
             <!-- Always there, so the window has its title while it loads -->
@@ -82,8 +82,9 @@
             <!-- ===== Sidebar (hidden until initialized) ===== -->
             <Grid x:Name="Sidebar" Classes="sidebar" Grid.Row="1" Grid.Column="0"
                   RowDefinitions="*,Auto" IsVisible="False">
-                <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Spacing="{DynamicResource SidebarSpacing}">
+                <!-- It clips to its bounds, so it is wider than its content by the room for a focus ring -->
+                <ScrollViewer Grid.Row="0" Margin="-4,0" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="4,0" Spacing="{DynamicResource SidebarSpacing}">
 
                         <!-- Running work -->
                         <Border Classes="card" IsVisible="{Binding IsWorking}">

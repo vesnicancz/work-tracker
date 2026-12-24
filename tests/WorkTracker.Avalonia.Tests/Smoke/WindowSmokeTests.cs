@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -46,6 +47,35 @@ public class WindowSmokeTests
 		{
 			Assert.True(window.TryFindResource("SidebarWidth", out var width));
 			Assert.Equal(((GridLength)width!).Value, window.FindControl<Border>("ContentLayer")!.Bounds.X);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	/// <summary>
+	/// The ring of a focused field reaches 3 beyond it, and the scrolling part of the sidebar clips
+	/// to its bounds.
+	/// </summary>
+	[Fact]
+	public Task MainWindow_NewWorkField_HasRoomForItsFocusRing() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		var window = new MainWindow();
+		using var viewModel = harness.CreateViewModel();
+		window.Initialize(viewModel, Mock.Of<ITrayIconService>(), harness.Settings.Object);
+		window.Show();
+
+		try
+		{
+			var field = window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Classes.Contains("workInput"));
+			var scroller = field.FindAncestorOfType<ScrollViewer>()!;
+			var left = field.TranslatePoint(default, scroller)!.Value.X;
+
+			Assert.True(left >= 3, $"Only {left} on the left");
+			var right = scroller.Bounds.Width - left - field.Bounds.Width;
+			Assert.True(right >= 3, $"Only {right} on the right");
 		}
 		finally
 		{

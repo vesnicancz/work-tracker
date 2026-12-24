@@ -89,6 +89,13 @@
         <Setter Property="Grid.Row" Value="0" />
         <Setter Property="Grid.RowSpan" Value="2" />
     </Style>
+    <!-- The line beside the content lies on the sidebar's tint. The default sizing would end the tint
+         in the middle of the line and leave the other half on the bare backdrop. -->
+    <Style Selector="Border.sidebarSurface">
+        <Setter Property="BorderBrush" Value="{DynamicResource ContentLayerBorder}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="BackgroundSizing" Value="OuterBorderEdge" />
+    </Style>
     <Style Selector="wt|WindowDragArea">
         <Setter Property="Background" Value="Transparent" />
     </Style>

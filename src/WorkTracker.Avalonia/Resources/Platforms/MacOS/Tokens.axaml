@@ -230,7 +230,8 @@
     <!-- Leaves room for the traffic lights -->
     <Thickness x:Key="TitleBarContentMargin">80,0,0,0</Thickness>
     <CornerRadius x:Key="ContentLayerCornerRadius">0</CornerRadius>
-    <Thickness x:Key="ContentLayerBorderThickness">1,0,0,0</Thickness>
+    <!-- None: the line between the sidebar and the content belongs to the sidebar -->
+    <Thickness x:Key="ContentLayerBorderThickness">0</Thickness>
     <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
     <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
     <Thickness x:Key="CardPadding">14</Thickness>
