@@ -941,9 +941,9 @@
          A window of its own, its form under the title bar, the footer across the bottom. A platform
          that shows the form as a sheet (macOS) sizes and spaces it with its own styles. -->
     <Style Selector="Window.submit">
-        <Setter Property="Width" Value="880" />
+        <Setter Property="Width" Value="960" />
         <Setter Property="Height" Value="600" />
-        <Setter Property="MinWidth" Value="650" />
+        <Setter Property="MinWidth" Value="880" />
         <Setter Property="MinHeight" Value="450" />
     </Style>
     <Style Selector="Window.submit.week">
@@ -995,7 +995,11 @@
         <Setter Property="Margin" Value="0,0,-12,0" />
     </Style>
     <Style Selector="ComboBox.submitProvider">
-        <Setter Property="MinWidth" Value="190" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ComboBox.submitProvider TextBlock">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
     <!-- The rows the provider won't take -->
