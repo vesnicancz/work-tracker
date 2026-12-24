@@ -247,7 +247,7 @@
     <!-- Main window -->
     <FontFamily x:Key="FontFamilyDisplay">Segoe UI Variable Display, Segoe UI, $Default</FontFamily>
     <x:Double x:Key="MainTitleBarHeight">48</x:Double>
-    <x:Double x:Key="SidebarWidth">280</x:Double>
+    <GridLength x:Key="SidebarWidth">280</GridLength>
     <Thickness x:Key="SidebarPadding">16,0,12,12</Thickness>
     <x:Double x:Key="SidebarSpacing">14</x:Double>
     <x:Double x:Key="SectionLabelFontSize">14</x:Double>

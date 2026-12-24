@@ -29,6 +29,31 @@ public class WindowSmokeTests
 	});
 
 	/// <summary>
+	/// The tint behind the sidebar is as wide as the design says. A sidebar grown with a text in it
+	/// would show strips without the tint on both sides.
+	/// </summary>
+	[Fact]
+	public Task MainWindow_LongTextInTheSidebar_KeepsItsWidth() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		var window = new MainWindow();
+		using var viewModel = harness.CreateViewModel();
+		window.Initialize(viewModel, Mock.Of<ITrayIconService>(), harness.Settings.Object);
+		viewModel.WorkInput = "PROJ-123 " + new string('x', 150);
+		window.Show();
+
+		try
+		{
+			Assert.True(window.TryFindResource("SidebarWidth", out var width));
+			Assert.Equal(((GridLength)width!).Value, window.FindControl<Border>("ContentLayer")!.Bounds.X);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	/// <summary>
 	/// The window has a fixed size; on a small screen at a large scaling it would reach under the
 	/// taskbar, so once open it is capped at the working area of its screen.
 	/// </summary>
