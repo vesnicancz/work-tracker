@@ -743,7 +743,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		{
 			await show();
 			// Not on SettingsChanged: a plugin is started or stopped only after its settings are saved
-			OnPropertyChanged(nameof(HasSuggestionPlugins));
+			NotifyPluginsLoaded();
 		}
 		catch (Exception ex)
 		{
@@ -954,7 +954,9 @@ public class MainViewModel : ViewModelBase, IDisposable
 	{
 		try
 		{
-			var selected = await _dialogService.ShowSuggestionsAsync(SelectedDate, Overview.Categories);
+			// The day can be switched while the suggestions are open, but the times of the picked one stay on theirs
+			var date = SelectedDate;
+			var selected = await _dialogService.ShowSuggestionsAsync(date, Overview.Categories);
 			if (selected == null)
 			{
 				return;
@@ -963,7 +965,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			await _dialogService.ShowNewWorkEntryDialogAsync(
 				ticketId: selected.TicketId,
 				description: selected.Title,
-				date: SelectedDate,
+				date: date,
 				startTime: selected.StartTime,
 				endTime: selected.EndTime);
 		}
@@ -1070,7 +1072,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 	}
 
 	/// <summary>
-	/// Called after plugin initialization completes to refresh plugin-dependent UI.
+	/// Called after plugin initialization completes, and after the settings close, to refresh plugin-dependent UI.
 	/// </summary>
 	public void NotifyPluginsLoaded()
 	{
