@@ -751,6 +751,7 @@ public class MainViewModelTests
 		harness.Entries.Add(new WorkEntryBuilder().WithId(3).WithTicketId("DEMO-148").WithDescription("Merge request").WithTimes(LocalNow.AddHours(-4), LocalNow.AddHours(-3)).Build());
 		UseFormattedStrings(harness);
 		using var vm = harness.CreateViewModel();
+		harness.WorkEntryService.Invocations.Clear();
 
 		await vm.RefreshRecentWorkAsync();
 
@@ -874,6 +875,53 @@ public class MainViewModelTests
 		harness.WorklogState.Raise(s => s.CurrentWorkChanged += null, harness.WorklogState.Object, work);
 
 		vm.RecentWork.Select(row => row.Entry.Id).Should().Equal(2);
+	});
+
+	[Fact]
+	public Task Constructor_OffersTheWorkFinishedLast() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTicketId("DEMO-1").WithTimes(LocalNow.AddHours(-2), LocalNow.AddHours(-1)).Build());
+
+		using var vm = harness.CreateViewModel();
+
+		Assert.Equal(1, vm.LastWork?.Entry.Id);
+	});
+
+	[Fact]
+	public Task WorkEntriesModified_StopsOfferingADeletedEntry() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		harness.Entries.Add(new WorkEntryBuilder().WithId(1).WithTicketId("DEMO-1").WithTimes(LocalNow.AddHours(-3), LocalNow.AddHours(-2)).Build());
+		var deleted = new WorkEntryBuilder().WithId(2).WithTicketId("CORE-1").WithTimes(LocalNow.AddHours(-2), LocalNow.AddHours(-1)).Build();
+		harness.Entries.Add(deleted);
+		using var vm = harness.CreateViewModel();
+		Assert.Equal(2, vm.LastWork?.Entry.Id);
+
+		harness.Entries.Remove(deleted);
+		harness.WorklogState.Raise(s => s.WorkEntriesModified += null, EventArgs.Empty);
+
+		Assert.Equal(1, vm.LastWork?.Entry.Id);
+	});
+
+	[Fact]
+	public Task WorkEntriesModified_RightAfterCurrentWorkChanged_DropsTheEarlierRead() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var vm = harness.CreateViewModel();
+		var earlier = new TaskCompletionSource<IEnumerable<WorkEntry>>();
+		var old = new WorkEntryBuilder().WithId(1).WithTicketId("DEMO-1").WithTimes(LocalNow.AddHours(-3), LocalNow.AddHours(-2)).Build();
+		var current = new WorkEntryBuilder().WithId(2).WithTicketId("CORE-1").WithTimes(LocalNow.AddHours(-2), LocalNow.AddHours(-1)).Build();
+		harness.WorkEntryService
+			.SetupSequence(s => s.GetWorkEntriesByDateRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+			.Returns(earlier.Task)
+			.ReturnsAsync([current]);
+
+		harness.WorklogState.Raise(s => s.CurrentWorkChanged += null, harness.WorklogState.Object, null!);
+		harness.WorklogState.Raise(s => s.WorkEntriesModified += null, EventArgs.Empty);
+		earlier.SetResult([old]);
+
+		Assert.Equal(2, vm.LastWork?.Entry.Id);
 	});
 
 	[Fact]
