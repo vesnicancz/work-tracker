@@ -11,8 +11,7 @@ public sealed class WorklogValidator : IWorklogValidator
 	/// which says so in its required fields: Tempo needs one, Goran G3 doesn't.
 	/// <para>
 	/// The duration is what gets logged and doesn't have to follow from the times: the submit dialog lets
-	/// the user edit it, an aggregated row has no real end, and an entry started and stopped within one
-	/// minute is logged as that minute with both times the same.
+	/// the user edit it, and an aggregated row has no real end.
 	/// </para>
 	/// </summary>
 	public ValidationResult Validate(WorklogDto worklog)

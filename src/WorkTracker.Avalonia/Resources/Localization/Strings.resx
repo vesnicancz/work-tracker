@@ -146,9 +146,6 @@
   <data name="Duration" xml:space="preserve">
     <value>Duration</value>
   </data>
-  <data name="Actions" xml:space="preserve">
-    <value>Actions</value>
-  </data>
   <data name="NoTicket" xml:space="preserve">
     <value>No ticket</value>
   </data>
@@ -1290,12 +1287,6 @@
   <data name="StartMinimizedDesc_MacOS" xml:space="preserve">
     <value>Only the icon in the menu bar, no window</value>
   </data>
-  <data name="AboutSystemTray_MacOS" xml:space="preserve">
-    <value>Menu bar</value>
-  </data>
-  <data name="AboutSystemTrayDesc_MacOS" xml:space="preserve">
-    <value>Start and stop tracking from the menu bar icon, even while the window is hidden</value>
-  </data>
   <data name="EntryCountColumn" xml:space="preserve">
     <value>Entries</value>
   </data>
@@ -1322,9 +1313,6 @@
   </data>
   <data name="TrayIconClickDesc_MacOS" xml:space="preserve">
     <value>What a click on the icon in the menu bar opens</value>
-  </data>
-  <data name="AboutFavoritesDesc_MacOS" xml:space="preserve">
-    <value>Quick-start frequent tasks from the menu bar panel</value>
   </data>
   <data name="Change" xml:space="preserve">
     <value>Change</value>

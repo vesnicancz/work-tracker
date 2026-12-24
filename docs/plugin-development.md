@@ -35,7 +35,7 @@ Plugin žije ve své vlastní izolované assembly, aby:
 
 - **Neznečišťoval** hlavní aplikaci závislostmi (např. Atlassian plugin nese svůj HTTP klient, Luxafor svou HID knihovnu).
 - **Šlo updatovat nezávisle** na jádru aplikace.
-- **Šel uvolnit z paměti** — `AssemblyLoadContext` pluginu je collectible a `IPluginManager.UnloadPluginAsync` existuje. Aplikace ho ale zatím volá jen při ukončení; vypnutí pluginu v Nastavení ho jen vyřadí z používání a výměna DLL vyžaduje restart.
+- **Šel uvolnit z paměti** — `AssemblyLoadContext` pluginu je collectible a `IPluginManager.UnloadPluginAsync` existuje. Aplikace ho ale zatím volá jen při ukončení; vypnutí pluginu v Nastavení ukončí jeho běžící instanci, ale assembly zůstane načtená a výměna DLL vyžaduje restart.
 - **Neshazoval** hlavní aplikaci svými chybami.
 
 Pluginy se při startu načtou z adresářů v `Plugins:Directories` (`appsettings.json`). Výchozí je `plugins/` vedle binárky hlavní aplikace; uvnitř macOS `.app` bundlu je to `~/Library/Application Support/WorkTracker/plugins/`, protože do podepsaného bundlu se nezapisuje. V Debug buildu (Development) se navíc načítají pluginy z repa přímo z jejich `bin/Debug/net10.0` (viz `appsettings.Development.json`).
@@ -194,7 +194,7 @@ dotnet publish plugins/WorkTracker.Plugin.FileDump -c Debug \
   -o src/WorkTracker.Avalonia/bin/Debug/net10.0/plugins/WorkTracker.Plugin.FileDump
 ```
 
-Spusť Avalonia aplikaci — plugin se objeví v **Nastavení → Pluginy** jako „File Dump“, zatím vypnutý. Otevři ho, zapni jeho přepínač, zadej cestu k souboru, klikni na **Otestovat připojení** (test běží s neuloženými hodnotami z formuláře) a pak na **Použít**. Pak v hlavním okně klikni na **Odeslat záznamy práce**, vyber „File Dump“ a odešli.
+Spusť Avalonia aplikaci — plugin se objeví v **Nastavení → Pluginy** jako „File Dump“, zatím vypnutý. Otevři ho, zapni jeho přepínač, zadej cestu k souboru, klikni na **Otestovat připojení** (test běží s neuloženými hodnotami z formuláře) a pak na **Použít**. Pak v hlavním okně klikni na **Odeslat worklogy**, vyber „File Dump“ a odešli.
 
 ---
 

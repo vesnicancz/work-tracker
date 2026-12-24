@@ -147,13 +147,13 @@ Pluginy samy nejsou spustitelné. Build:
 dotnet build plugins/WorkTracker.Plugin.Atlassian
 ```
 
-Pro lokální testování v Avalonia nic dalšího není potřeba: Development konfigurace (`appsettings.Development.json`, `Plugins:Directories`) načítá všech šest pluginů (CLI čtyři, bez Stream Decku a MCP) přímo z jejich `plugins/*/bin/Debug/net10.0`. Debug build aplikace (i CLI) sestaví tyhle pluginy s sebou, takže stačí spustit startup projekt z IDE a není potřeba sestavovat celé řešení. Nový plugin přidej do seznamu v `appsettings.Development.json` a mezi Debug reference v `.csproj` aplikace (`ReferenceOutputAssembly="false"`; určují jen pořadí buildu, do výstupu aplikace se z pluginu nic nekopíruje). `dotnet publish` pluginu do `bin/Debug/net10.0/plugins/` má smysl, jen když chceš vyzkoušet rozložení jako po instalaci.
+Pro lokální testování v Avalonia nic dalšího není potřeba: Development konfigurace (`appsettings.Development.json`, `Plugins:Directories`) načítá všech sedm pluginů včetně vývojového FileDumpu (CLI pět, bez Stream Decku a MCP) přímo z jejich `plugins/*/bin/Debug/net10.0`. Debug build aplikace (i CLI) sestaví tyhle pluginy s sebou, takže stačí spustit startup projekt z IDE a není potřeba sestavovat celé řešení. Nový plugin přidej do seznamu v `appsettings.Development.json` a mezi Debug reference v `.csproj` aplikace (`ReferenceOutputAssembly="false"`; určují jen pořadí buildu, do výstupu aplikace se z pluginu nic nekopíruje). `dotnet publish` pluginu do `bin/Debug/net10.0/plugins/` má smysl, jen když chceš vyzkoušet rozložení jako po instalaci.
 
 ---
 
 ## Testy
 
-Projekt má přes 1 100 testů v xUnit v3 + Moq + FluentAssertions.
+Projekt má přes 2 700 testů v xUnit v3 + Moq + FluentAssertions.
 
 ### Spuštění
 
@@ -557,7 +557,7 @@ Ikony kreslí `wt:Icon` (`Controls/Icon.cs`) jako čáry z ikon Lucide. Registr 
 
 - nový a upravovaný záznam (`WorkEntryEditForm`) — v `DialogHost` na všech platformách,
 - odeslání worklogů (`SubmitWorklogForm`) — na macOS v `DialogHost` s třídou `wide`, jinde v samostatném okně `SubmitWorklogWindow`,
-- Nastavení — samostatné modální okno,
+- Nastavení — samostatné okno, na Windows a Linuxu modální; na macOS jde vedle něj dál pracovat v hlavním okně,
 - hlášky (`ShowAlertAsync` s `Alert`: titulek, text, druh *info / varování / chyba / destruktivní potvrzení*, tlačítka, volitelně cesta a sbalené podrobnosti) — `AlertView` v `DialogHost` hlavního okna; když je hlavní okno skryté, v samostatném `AlertWindow`, a když je otevřené modální okno, v `AlertWindow` nad ním. `AlertWindow` ukazuje i chyby při startu, kdy hlavní okno ještě není. Texty hlášek skládá `Helpers/Alerts`: neúspěch operace (`Result`) má přeložený důvod jako text, neočekávaná výjimka obecný text a typ a zprávu výjimky v podrobnostech.
 
 `DialogHost` umí ukázat dialog nad otevřeným (`ShowOverAsync`): ten pod ním počká a po zavření horního se vrátí i s fokusem. Tak se hláška nebo překryv časů ukáže nad formulářem záznamu a Zrušit vrátí do formuláře.
@@ -619,7 +619,7 @@ Push + PR na `master`:
 
 Samostatný job `streamdeck-plugin` otestuje, zvaliduje a sestaví TypeScriptový plugin v `streamdeck-plugin/` (`actions/setup-node@v7`, Node 24).
 
-Běží na `ubuntu-latest` — všechny projekty cílí na cross‑platform `net10.0`, takže build i testy projdou na Linuxu bez speciálního nastavení.
+Build a testy běží na Linuxu, Windows i macOS (`ubuntu-latest`, `windows-latest`, `macos-latest`).
 
 ### `.github/workflows/release.yml`
 

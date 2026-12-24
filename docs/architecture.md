@@ -231,7 +231,7 @@ Každá plugin assembly se načítá do vlastního `PluginLoadContext` (dědí `
 
 - **Sdílené assembly** — pro každou assembly, která už je načtená v Default contextu (typicky `WorkTracker.Plugin.Abstractions`, `Microsoft.Extensions.*`, runtime), vrátí override `Load` → `null` a použije se hostitelova kopie. Porovnává se jen jméno (`AssemblyName.ReferenceMatchesDefinition`), ne verze; major verzi kontraktu hlídá už [Discovery](#discovery). Pevný seznam neexistuje — sdílí se cokoli, co hostitel v tu chvíli načetl.
 - **Ostatní závislosti** plugin nese vedle sebe ve své výstupní složce a `AssemblyDependencyResolver` je řeší lokálně.
-- Kontext je **collectible** → lze ho unloadnout přes `PluginManager.UnloadPluginAsync`. Aplikace to dnes dělá jen při ukončení (`UnloadAllPluginsAsync`); vypnutí pluginu v Nastavení ho jen odfiltruje a výměna DLL vyžaduje restart.
+- Kontext je **collectible** → lze ho unloadnout přes `PluginManager.UnloadPluginAsync`. Aplikace to dnes dělá jen při ukončení (`UnloadAllPluginsAsync`); vypnutí pluginu v Nastavení ukončí jeho běžící instanci, ale assembly zůstane načtená a výměna DLL vyžaduje restart.
 
 Důsledek: plugin může mít vlastní verzi závislosti, kterou hostitel nenačetl. U assembly, kterou už hostitel načetl, dostane vždy hostitelovu verzi.
 

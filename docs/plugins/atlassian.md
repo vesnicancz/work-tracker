@@ -91,7 +91,7 @@ Stiskem **Test connection** v Settings plugin aktuálně:
 1. Zavolá Jira přes interní `_jiraClient.TestConnectionAsync` (pingne `GET /rest/api/3/myself` s Basic auth).
 2. Pokud Jira odpoví úspěšně, plugin vrátí success; při 401/403 kategorizuje chybu jako `Authentication`, jinak jako `Network`.
 
-> **Pozor:** Tempo endpoint **ani platnost `TempoApiToken`** se tímto testem neověřuje. Tempo autorizace se projeví až při skutečném volání (upload worklogu). Pokud tedy máš špatný Tempo token, ale Jira funguje, Test connection projde a chyba se objeví až při `Odeslat záznamy práce`.
+> **Pozor:** Tempo endpoint **ani platnost `TempoApiToken`** se tímto testem neověřuje. Tempo autorizace se projeví až při skutečném volání (upload worklogu). Pokud tedy máš špatný Tempo token, ale Jira funguje, Test connection projde a chyba se objeví až při `Odeslat worklogy`.
 
 ### Časté chyby
 

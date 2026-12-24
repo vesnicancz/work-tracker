@@ -297,6 +297,10 @@ work-tracker/
 
 Při hlášení bugu uveď verzi aplikace (`WorkTracker.CLI version`), OS, .NET verzi, kroky k reprodukci a přiložené logy z `%LocalAppData%\WorkTracker\logs\`.
 
+## Licence
+
+[MIT](LICENSE)
+
 ## Kontakt
 
 - [GitHub Issues](https://github.com/vesnicancz/work-tracker/issues)
