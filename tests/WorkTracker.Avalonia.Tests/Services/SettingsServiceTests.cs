@@ -871,6 +871,84 @@ public class SettingsServiceTests : IDisposable
 		sut.Settings.EnabledPlugins["tempo.worklog"].Should().BeTrue();
 	}
 
+	/// <summary>
+	/// The credential store hands the placeholder back when it can't be read. The token in use must
+	/// not end up in the file because of that.
+	/// </summary>
+	[Fact]
+	public async Task UpdateSettingsAsync_StoreFailsDuringAnUnrelatedChange_KeepsThePlaceholderInTheFile()
+	{
+		const string placeholder = "CS:tempo.worklog:ApiToken";
+		_mockSecureStorage.Setup(s => s.Unprotect(placeholder)).Returns("plaintext-token");
+		WriteSettingsFile(SettingsWithPlugins(("tempo.worklog", placeholder, true)));
+		var sut = CreateSut();
+		_mockSecureStorage.Setup(s => s.Unprotect(placeholder)).Returns(placeholder);
+
+		await sut.UpdateSettingsAsync(settings => settings.StartMinimized = true, TestContext.Current.CancellationToken);
+
+		Assert.Equal(placeholder, await ReadStoredTokenAsync());
+		Assert.Equal("plaintext-token", sut.Settings.PluginConfigurations["tempo.worklog"]["ApiToken"]);
+	}
+
+	[Fact]
+	public async Task UpdateSettingsAsync_UnrelatedChange_DoesNotReadTheStore()
+	{
+		const string placeholder = "CS:tempo.worklog:ApiToken";
+		_mockSecureStorage.Setup(s => s.Unprotect(placeholder)).Returns("plaintext-token");
+		WriteSettingsFile(SettingsWithPlugins(("tempo.worklog", placeholder, true)));
+		var sut = CreateSut();
+		_mockSecureStorage.Invocations.Clear();
+
+		await sut.UpdateSettingsAsync(settings => settings.StartMinimized = true, TestContext.Current.CancellationToken);
+
+		_mockSecureStorage.Verify(s => s.Unprotect(placeholder), Times.Never);
+	}
+
+	/// <summary>
+	/// A new secret goes to the store under the same placeholder, so only the store knows it changed.
+	/// </summary>
+	[Fact]
+	public async Task UpdateSettingsAsync_NewSecretUnderTheSamePlaceholder_IsInUseAfterTheSave()
+	{
+		const string placeholder = "CS:tempo.worklog:ApiToken";
+		_mockSecureStorage.Setup(s => s.Unprotect(placeholder)).Returns("old-token");
+		WriteSettingsFile(SettingsWithPlugins(("tempo.worklog", placeholder, true)));
+		var sut = CreateSut();
+		_mockSecureStorage.Setup(s => s.Unprotect(placeholder)).Returns("new-token");
+
+		await sut.UpdateSettingsAsync(
+			settings => settings.PluginConfigurations["tempo.worklog"]["ApiToken"] = placeholder,
+			TestContext.Current.CancellationToken);
+
+		Assert.Equal("new-token", sut.Settings.PluginConfigurations["tempo.worklog"]["ApiToken"]);
+
+		await sut.UpdateSettingsAsync(settings => settings.StartMinimized = true, TestContext.Current.CancellationToken);
+
+		Assert.Equal(placeholder, await ReadStoredTokenAsync());
+		Assert.Equal("new-token", sut.Settings.PluginConfigurations["tempo.worklog"]["ApiToken"]);
+	}
+
+	[Fact]
+	public async Task UpdateSettingsAsync_StoreFailedAtLoad_KeepsThePlaceholderAndReadsTheSecretLater()
+	{
+		const string placeholder = "CS:tempo.worklog:ApiToken";
+		WriteSettingsFile(SettingsWithPlugins(("tempo.worklog", placeholder, true)));
+		var sut = CreateSut();
+		Assert.Equal(placeholder, sut.Settings.PluginConfigurations["tempo.worklog"]["ApiToken"]);
+		_mockSecureStorage.Setup(s => s.Unprotect(placeholder)).Returns("plaintext-token");
+
+		await sut.UpdateSettingsAsync(settings => settings.StartMinimized = true, TestContext.Current.CancellationToken);
+
+		Assert.Equal(placeholder, await ReadStoredTokenAsync());
+		Assert.Equal("plaintext-token", sut.Settings.PluginConfigurations["tempo.worklog"]["ApiToken"]);
+	}
+
+	private async Task<string> ReadStoredTokenAsync()
+	{
+		var json = await File.ReadAllTextAsync(Path.Combine(_settingsDir, "settings.json"), TestContext.Current.CancellationToken);
+		return JsonSerializer.Deserialize<ApplicationSettings>(json)!.PluginConfigurations["tempo.worklog"]["ApiToken"];
+	}
+
 	[Fact]
 	public async Task UpdateSettingsAsync_ChangedPluginValue_IsWrittenAsGiven()
 	{

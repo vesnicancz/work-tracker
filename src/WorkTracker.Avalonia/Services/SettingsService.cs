@@ -226,6 +226,11 @@ public sealed class SettingsService : ISettingsService, IDisposable
 	/// save that same object back. Working on a copy keeps the object in use decrypted throughout, so
 	/// a plugin initialized during the save never receives a placeholder instead of its token.
 	/// </para>
+	/// <para>
+	/// The settings in use say what a stored placeholder decrypted to. Asking the credential store
+	/// here instead would write the secret in plain text whenever the store can't be read. A new
+	/// secret arrives as a placeholder, often the same one, so it is never taken for the old value.
+	/// </para>
 	/// </summary>
 	private ApplicationSettings CreateFileSettings(ApplicationSettings settings)
 	{
@@ -233,7 +238,9 @@ public sealed class SettingsService : ISettingsService, IDisposable
 
 		foreach (var (pluginId, config) in fileSettings.PluginConfigurations)
 		{
-			if (!_storedPluginConfigurations.TryGetValue(pluginId, out var storedConfig))
+			if (!_storedPluginConfigurations.TryGetValue(pluginId, out var storedConfig)
+				|| !_settings.PluginConfigurations.TryGetValue(pluginId, out var configInUse)
+				|| configInUse is null)
 			{
 				continue;
 			}
@@ -241,8 +248,8 @@ public sealed class SettingsService : ISettingsService, IDisposable
 			foreach (var key in config.Keys.ToList())
 			{
 				if (storedConfig.TryGetValue(key, out var storedValue)
-					&& storedValue != config[key]
-					&& _secureStorage.Unprotect(storedValue) == config[key])
+					&& configInUse.TryGetValue(key, out var valueInUse)
+					&& valueInUse == config[key])
 				{
 					config[key] = storedValue;
 				}
