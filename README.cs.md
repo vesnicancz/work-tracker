@@ -14,7 +14,10 @@
 
 ---
 
-![WorkTracker — hlavní okno](docs/images/main-window.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-window-dark.png">
+  <img alt="WorkTracker — hlavní okno na macOS" src="docs/images/main-window.png">
+</picture>
 
 ## O projektu
 

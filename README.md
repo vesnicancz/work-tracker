@@ -14,7 +14,10 @@
 
 ---
 
-![WorkTracker — main window](docs/images/main-window.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-window-dark.png">
+  <img alt="WorkTracker — main window on macOS" src="docs/images/main-window.png">
+</picture>
 
 ## About
 

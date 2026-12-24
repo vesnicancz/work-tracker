@@ -328,7 +328,10 @@ Cross‑platform desktopová aplikace. Hlavní okno je rozdělené na **levý po
 
 ### Hlavní okno
 
-![Hlavní okno WorkTrackeru](images/main-window.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/main-window-dark.png">
+  <img alt="Hlavní okno WorkTrackeru na macOS, v angličtině" src="images/main-window.png">
+</picture>
 
 **Levý postranní panel** (shora dolů):
 
@@ -512,7 +515,10 @@ Běžící práce končí nejpozději na začátku prvního záznamu, který za�
 
 ### Dialog odeslání záznamů
 
-![Dialog odeslání záznamů](images/submit-dialog.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/submit-dialog-dark.png">
+  <img alt="Dialog odeslání záznamů na macOS, v angličtině" src="images/submit-dialog.png">
+</picture>
 
 Otevře se po stisku **Odeslat worklogy** (v levém panelu dole). Na Windows a Linuxu je to samostatné okno nad hlavním (s týdnem vyšší, nikdy vyšší než obrazovka; velikost jde měnit, tabulka se posouvá uvnitř), na macOS list, který vyjede z horního okraje hlavního okna. Hlavní okno se v obou případech nejdřív ukáže, i když bylo schované v trayi nebo v menu baru. Na macOS je pod nadpisem poznámka, co se s úpravami stane (jdou jen do cílového systému).
 
