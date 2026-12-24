@@ -123,7 +123,7 @@
     <value>Start Work</value>
   </data>
   <data name="WorkInputHint" xml:space="preserve">
-    <value>PROJ-123 What are you working on?</value>
+    <value>PROJ-123 What are you doing?</value>
   </data>
   <data name="SubmitWorklogs" xml:space="preserve">
     <value>Submit worklogs</value>
