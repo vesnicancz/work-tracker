@@ -1358,6 +1358,8 @@
         <Setter Property="Padding" Value="9,0" />
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="BorderThickness" Value="0" />
+        <!-- Its outline is a shadow around it, which clipping would leave only in the corners -->
+        <Setter Property="ClipToBounds" Value="False" />
     </Style>
     <Style Selector="Button.submitDate /template/ ContentPresenter#Presenter">
         <Setter Property="BoxShadow" Value="0 0 0 0.5 #26000000, 0 1 2 0 #1F000000" />
