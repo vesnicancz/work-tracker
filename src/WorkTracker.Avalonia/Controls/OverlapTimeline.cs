@@ -92,7 +92,7 @@ public class OverlapTimeline : Control
 	}
 
 	/// <summary>
-	/// The text inside the bars, or of the hours.
+	/// The text of the hours; inside the bars it is black or white, by the color of the bar.
 	/// </summary>
 	public IBrush? LabelBrush
 	{
@@ -156,9 +156,9 @@ public class OverlapTimeline : Control
 			var block = new Rect(x, inset, barWidth, barHeight);
 
 			context.DrawRectangle(brush, null, block, radius, radius);
-			if (bar.Label is { } text && LabelBrush != null)
+			if (bar.Label is { } text)
 			{
-				var label = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, LabelFontSize, LabelBrush)
+				var label = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, LabelFontSize, ThemeBrush.LabelOn(brush))
 				{
 					MaxTextWidth = Math.Max(block.Width - 2 * LabelPadding, 0),
 					MaxLineCount = 1,
