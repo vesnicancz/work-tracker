@@ -1,9 +1,16 @@
+using System.Globalization;
+using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using FluentAssertions;
+using Moq;
 using WorkTracker.Avalonia.Controls;
+using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Services;
+using WorkTracker.Avalonia.Tests.ViewModels;
+using WorkTracker.Avalonia.ViewModels;
 
 namespace WorkTracker.Avalonia.Tests.Services;
 
@@ -30,6 +37,86 @@ public class MacOSMenuBarTests
 
 		opened.Should().Equal("about", "settings");
 		Item(menu, LocalizationService.Instance["MenuSettings"]).Gesture.Should().Be(new KeyGesture(Key.OemComma, KeyModifiers.Meta));
+	});
+
+	/// <summary>
+	/// A menu attached any later than this never shows, "About Avalonia" stays in its place.
+	/// </summary>
+	[Fact]
+	public Task ApplicationMenu_IsThereWhenAvaloniaExportsIt() => UiThread.Dispatch(() =>
+	{
+		Assert.SkipUnless(OperatingSystem.IsMacOS(), "Only macOS has a menu of the application.");
+
+		var menu = TestAppBuilder.ApplicationMenuAtExport;
+
+		Assert.NotNull(menu);
+		var items = menu.Items.OfType<NativeMenuItem>().Where(item => item is not NativeMenuItemSeparator).ToList();
+		Assert.Equal(2, items.Count);
+
+		// Nothing has started here, there is no main window; the items do nothing
+		foreach (var item in items)
+		{
+			Click(item);
+		}
+	});
+
+	/// <summary>
+	/// The menu is exported before the settings with the language are read.
+	/// </summary>
+	[Fact]
+	public Task ApplicationMenu_FollowsTheLanguage() => UiThread.Dispatch(() =>
+	{
+		var culture = CultureInfo.CurrentCulture;
+		var uiCulture = CultureInfo.CurrentUICulture;
+		try
+		{
+			var localization = new LocalizationService(CultureInfo.GetCultureInfo("en"));
+			var menu = MacOSMenuBar.CreateApplicationMenu(localization, () => { }, () => { });
+			var about = menu.Items.OfType<NativeMenuItem>().First();
+			Assert.Equal("About WorkTracker", about.Header);
+
+			localization.ApplyLanguage("cs");
+
+			Assert.Equal("O aplikaci WorkTracker", about.Header);
+		}
+		finally
+		{
+			CultureInfo.CurrentCulture = culture;
+			CultureInfo.CurrentUICulture = uiCulture;
+		}
+	});
+
+	/// <summary>
+	/// The menu is there before the main window, and the window before its view model; after a failed
+	/// start the main window is a message.
+	/// </summary>
+	[Fact]
+	public Task ApplicationMenu_BeforeTheApplicationIsReady_DoesNothing() => UiThread.Dispatch(() =>
+	{
+		var asked = false;
+		ICommand Command(MainViewModel viewModel)
+		{
+			asked = true;
+			return viewModel.OpenSettingsCommand;
+		}
+
+		App.RunFromApplicationMenu(null, Command);
+		App.RunFromApplicationMenu(new Window(), Command);
+		App.RunFromApplicationMenu(new Window { DataContext = new AlertViewModel(new Alert("Title", "Message", AlertKind.Error, "OK")) }, Command);
+
+		Assert.False(asked);
+	});
+
+	[Fact]
+	public Task ApplicationMenu_OnceTheApplicationIsReady_RunsTheCommandOfTheMainWindow() => UiThread.Dispatch(() =>
+	{
+		var harness = new MainViewModelHarness();
+		using var viewModel = harness.CreateViewModel();
+		var window = new Window { DataContext = viewModel };
+
+		App.RunFromApplicationMenu(window, main => main.OpenAboutCommand);
+
+		harness.Dialogs.Verify(d => d.ShowAboutAsync(), Times.Once);
 	});
 
 	[Fact]

@@ -79,7 +79,7 @@ work-tracker/
 │   ├── WorkTracker.Application.Tests/
 │   ├── WorkTracker.Infrastructure.Tests/
 │   ├── WorkTracker.Avalonia.Tests/
-│   ├── WorkTracker.Avalonia.MacOSProbe/   # Sonda nativní položky v menu baru, pouští ji test na macOS
+│   ├── WorkTracker.Avalonia.MacOSProbe/   # Sonda nativní položky v menu baru a nabídky aplikace, pouští ji test na macOS
 │   ├── WorkTracker.CLI.Tests/
 │   ├── WorkTracker.Plugin.Atlassian.Tests/
 │   ├── WorkTracker.Plugin.FileDump.Tests/

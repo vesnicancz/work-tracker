@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using WorkTracker.Avalonia;
 
@@ -14,7 +15,13 @@ public static class TestAppBuilder
 {
 	public static AppBuilder BuildAvaloniaApp() =>
 		AppBuilder.Configure<App>()
-			.UseHeadless(new AvaloniaHeadlessPlatformOptions());
+			.UseHeadless(new AvaloniaHeadlessPlatformOptions())
+			.AfterSetup(builder => ApplicationMenuAtExport = NativeMenu.GetMenu(builder.Instance!));
+
+	/// <summary>
+	/// The menu of the application at the moment Avalonia exports it on macOS, which is this callback.
+	/// </summary>
+	public static NativeMenu? ApplicationMenuAtExport { get; private set; }
 }
 
 /// <summary>
