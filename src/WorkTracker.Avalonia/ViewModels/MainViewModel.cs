@@ -441,7 +441,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 	/// <summary>
 	/// The work finished lately that can be started again, see <see cref="RecentWorkFilter"/>. Filled by
-	/// <see cref="RefreshRecentWorkAsync"/>, and again whenever the current work changes.
+	/// <see cref="RefreshRecentWorkAsync"/> at the start, and again whenever the current work or any entry changes.
 	/// </summary>
 	public IReadOnlyList<WorkEntryRowViewModel> RecentWork
 	{
@@ -550,7 +550,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 				StartTimer();
 			}
 
-			await RefreshWorkEntriesAsync();
+			await Task.WhenAll(RefreshWorkEntriesAsync(), RefreshRecentWorkAsync());
 		}
 		catch (Exception ex)
 		{
@@ -1043,7 +1043,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			return;
 		}
 
-		try { await RefreshWorkEntriesAsync(); }
+		try { await Task.WhenAll(RefreshWorkEntriesAsync(), RefreshRecentWorkAsync()); }
 		catch (Exception ex) { _logger.LogError(ex, "Failed to refresh work entries after modification"); }
 	}
 

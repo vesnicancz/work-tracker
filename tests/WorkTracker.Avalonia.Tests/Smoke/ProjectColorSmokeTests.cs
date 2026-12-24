@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using WorkTracker.Avalonia.Controls;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.Tests.ViewModels;
+using WorkTracker.Avalonia.ViewModels;
 using WorkTracker.Avalonia.Views;
 using WorkTracker.Tests.Common.Builders;
 
@@ -72,7 +73,8 @@ public class ProjectColorSmokeTests
 
 		try
 		{
-			var ticket = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "CCC-1" && t.Classes.Contains("ticket"));
+			// In the list: the card of the last work shows the same ticket
+			var ticket = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "CCC-1" && t.Classes.Contains("ticket") && t.DataContext is WorkEntryRowViewModel);
 			ThemeBrush.CategoryKey(2).Should().Be("CategoryFill3");
 			ticket.TryFindResource("CategoryText3", ticket.ActualThemeVariant, out var expected).Should().BeTrue();
 			ticket.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)expected!).Color);
