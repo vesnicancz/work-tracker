@@ -190,6 +190,28 @@ public class SettingsWindowSmokeTests
 		context.Hotkeys.Verify(h => h.Register(), Times.Once);
 	});
 
+	/// <summary>
+	/// On another page nothing shows that a shortcut waits for keys, and a Backspace in a text box
+	/// there would take the shortcut away.
+	/// </summary>
+	[Fact]
+	public Task GlobalShortcut_AnotherPageWhileWaiting_KeepsTheShortcut_AndLeavesTheKeysToThePage() => InWindow((window, viewModel, context) =>
+	{
+		context.Hotkeys.SetupGet(h => h.CanChange).Returns(true);
+		viewModel.NewEntryShortcut.ChangeCommand.Execute(null);
+
+		var box = WorkMinutesBox(window);
+		box.Focus(NavigationMethod.Tab);
+		box.CaretIndex = box.Text!.Length;
+		window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
+		Dispatcher.UIThread.RunJobs();
+
+		Assert.False(viewModel.NewEntryShortcut.IsRecording);
+		Assert.Equal("2", box.Text);
+		context.Hotkeys.Verify(h => h.Register(), Times.Once);
+		context.Hotkeys.Verify(h => h.TryChange(It.IsAny<GlobalShortcutAction>(), It.IsAny<string?>()), Times.Never);
+	}, PomodoroEnabled());
+
 	private static NumericUpDown NumberBox(SettingsWindow window, string nameKey)
 	{
 		window.FindControl<ListBoxItem>("NavPomodoro")!.IsSelected = true;

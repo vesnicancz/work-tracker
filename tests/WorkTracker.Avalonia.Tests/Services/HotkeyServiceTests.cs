@@ -53,6 +53,41 @@ public class HotkeyServiceTests
 		service.TryChange(GlobalShortcutAction.ShowMainWindow, "Ctrl+Shift+W").Should().Be(GlobalShortcutChange.InUse);
 	}
 
+	/// <summary>
+	/// The keys the user took away must not come back with the next start.
+	/// </summary>
+	[Fact]
+	public void StoredGesture_KeysTakenAway_StayAway()
+	{
+		var settings = new ApplicationSettings();
+		settings.GlobalShortcuts[nameof(GlobalShortcutAction.NewWorkEntry)] = null;
+
+		Assert.Null(HotkeyService.StoredGesture(settings, GlobalShortcutAction.NewWorkEntry));
+	}
+
+	[Theory]
+	[InlineData("Ctrl+Alt+K", "Ctrl+Alt+K")]
+	[InlineData("W", ApplicationSettings.DefaultNewWorkEntryShortcut)]
+	[InlineData("no keys", ApplicationSettings.DefaultNewWorkEntryShortcut)]
+	public void StoredGesture_KeysThatAreNotAllowed_GiveWayToTheDefault(string stored, string expected)
+	{
+		var settings = new ApplicationSettings();
+		settings.GlobalShortcuts[nameof(GlobalShortcutAction.NewWorkEntry)] = stored;
+
+		Assert.Equal(GlobalShortcut.TryParse(expected), HotkeyService.StoredGesture(settings, GlobalShortcutAction.NewWorkEntry));
+	}
+
+	[Fact]
+	public void StoredGesture_NothingStored_IsTheDefault()
+	{
+		var settings = new ApplicationSettings();
+
+		Assert.Equal(
+			GlobalShortcut.TryParse(ApplicationSettings.DefaultNewWorkEntryShortcut),
+			HotkeyService.StoredGesture(settings, GlobalShortcutAction.NewWorkEntry));
+		Assert.Null(HotkeyService.StoredGesture(settings, GlobalShortcutAction.ShowMainWindow));
+	}
+
 	private static HotkeyService Create(ApplicationSettings settings)
 	{
 		var settingsService = new Mock<ISettingsService>();
