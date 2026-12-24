@@ -65,7 +65,7 @@ Při volání `UploadWorklogAsync(entry)`:
      "description": "Bug fix v autentizaci"
    }
    ```
-4. **Retry** — na 429/503 až 2× (celkem tedy max. 3 pokusy) s exponenciálním backoffem. První retry čeká ~2 s, druhý ~4 s (formule `2^(attempt+1)` sekund). Ostatní HTTP chyby se neretryují a propagují se okamžitě, včetně 408/500/502/504: po nich už worklog na serveru může existovat a opakování by stejný čas zapsalo dvakrát. Odmítnutý token (401) a chybějící oprávnění (403) dostanou kategorii `Authentication` a zprávu, co s tokenem udělat; po nich plugin zbylé worklogy dávky už neposílá a vykáže je se stejnou chybou, protože by je Tempo odmítlo taky. Ostatní neúspěšné statusy mají kategorii `Network` a zprávu `Upload failed: <kód> <status>`, za pomlčkou tělo odpovědi, pokud nějaké přišlo. Výjimky (timeout, výpadek sítě) dostanou výchozí kategorii `Internal`, nepřeložitelný ticket `NotFound` a chybějící ticket nebo nulová délka `Validation`.
+4. **Retry** — na 429/503 až 2× (celkem tedy max. 3 pokusy) s exponenciálním backoffem. První retry čeká ~2 s, druhý ~4 s (formule `2^(attempt+1)` sekund). Ostatní HTTP chyby se neretryují a propagují se okamžitě, včetně 408/500/502/504: po nich už worklog na serveru může existovat a opakování by stejný čas zapsalo dvakrát. Odmítnutý token (401) a chybějící oprávnění (403) dostanou kategorii `Authentication` a zprávu s pravděpodobnou příčinou. Po 401 plugin zbylé worklogy dávky už neposílá a vykáže je se stejnou chybou, protože by je Tempo odmítlo taky; 403 se může týkat jen jednoho ticketu nebo projektu, takže po něm dávka pokračuje. Ostatní neúspěšné statusy mají kategorii `Network` a zprávu `Upload failed: <kód> <status>`, za pomlčkou tělo odpovědi, pokud nějaké přišlo. Výjimky (timeout, výpadek sítě) dostanou výchozí kategorii `Internal`, nepřeložitelný ticket `NotFound` a chybějící ticket nebo nulová délka `Validation`.
 
 ### Submission módy
 
@@ -98,6 +98,7 @@ Stiskem **Test connection** v Settings plugin aktuálně:
 | Symptom | Příčina | Řešení |
 |---------|---------|--------|
 | `Tempo did not accept the API token (401 Unauthorized)` u všech záznamů | Token vypršel nebo byl zrušen | Vygeneruj nový v Tempu (Settings > API Integration) a vlož ho do nastavení pluginu |
+| `Tempo refused the worklog (403 Forbidden)` jen u některých záznamů | Na ticket nebo projekt nemáš právo vykazovat práci | Požádej správce projektu o oprávnění, nebo oprav ticket |
 | `Tempo refused the worklog (403 Forbidden)` u všech záznamů | Token nemá oprávnění k zápisu worklogů | Vygeneruj token s oprávněním pro zápis worklogů |
 | `Could not resolve issue ID for <ticket>` při uploadu | Ticket neexistuje, nebo je Jira nedostupná či odmítá přihlášení | Zkontroluj ticket a nastavení Jiry, detail je v logu |
 | `400 Bad Request` — `Invalid startDate` | Timezone konflikt (server vs. klient) | Plugin posílá datum tak, jak je v záznamu (lokální čas, bez převodu na UTC) — pokud Tempo instance počítá v UTC, může se worklog posunout o den. |

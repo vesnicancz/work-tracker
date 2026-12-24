@@ -304,6 +304,28 @@ public class TempoWorklogPluginTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task UploadWorklogsAsync_OneForbidden_StillSendsTheRest()
+    {
+        _httpHandler.SetupGet("/rest/api/3/issue/PROJ-1?fields=id", JiraIssueJson("PROJ-1", 10001));
+        _httpHandler.SetupPostSequence("/4/worklogs",
+            (HttpStatusCode.OK, """{"tempoWorklogId": 1}"""),
+            (HttpStatusCode.Forbidden, "No permission"),
+            (HttpStatusCode.OK, """{"tempoWorklogId": 2}"""));
+        await InitializePluginAsync();
+
+        var worklogs = new[] { CreateWorklog("PROJ-1"), CreateWorklog("PROJ-1"), CreateWorklog("PROJ-1") };
+
+        var result = await _plugin.UploadWorklogsAsync(worklogs, WorklogSubmissionMode.Timed, CancellationToken.None);
+
+        Assert.Equal(3, _httpHandler.GetPostCallCount("/4/worklogs"));
+        Assert.Equal(2, result.Value!.SuccessfulEntries);
+        Assert.Equal(1, result.Value.FailedEntries);
+        var error = Assert.Single(result.Value.Errors);
+        Assert.Equal(1, error.WorklogIndex);
+        Assert.Contains("403 Forbidden", error.ErrorMessage);
+    }
+
+    [Fact]
     public async Task UploadWorklogAsync_Forbidden_IsAnAuthenticationFailure()
     {
         _httpHandler.SetupGet("/rest/api/3/issue/PROJ-123?fields=id", JiraIssueJson("PROJ-123", 10001));
