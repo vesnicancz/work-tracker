@@ -44,10 +44,10 @@ public class SubmitWorklogLayoutSmokeTests
 	/// The headless platform has no real fonts: every character is as wide as the font size, twice the
 	/// average of a real one. At half the size the texts take about the room they take on the screen.
 	/// </summary>
-	private static void UseRealisticTextWidths(Window window) =>
+	private static void UseRealisticTextWidths(Window window, double fontSize) =>
 		window.Styles.Add(new Style(selector => selector.OfType<Grid>().Class("submitOptions").Descendant().Is<TextBlock>())
 		{
-			Setters = { new Setter(TextBlock.FontSizeProperty, 7.0) }
+			Setters = { new Setter(TextBlock.FontSizeProperty, fontSize / 2) }
 		});
 
 	private static void AssertOptionsInside(Window window)
@@ -67,7 +67,7 @@ public class SubmitWorklogLayoutSmokeTests
 	public Task WeekAcrossTwoYears_KeepsTheProviderInsideTheWindow_AtTheDefaultAndTheMinimumWidth(string language) => WithForm(language, viewModel =>
 	{
 		var window = new SubmitWorklogWindow { DataContext = viewModel };
-		UseRealisticTextWidths(window);
+		UseRealisticTextWidths(window, fontSize: 14);
 		window.Show();
 
 		try
@@ -100,7 +100,7 @@ public class SubmitWorklogLayoutSmokeTests
 			window.Styles.Add(new StyleInclude(styles) { Source = styles });
 		}
 
-		UseRealisticTextWidths(window);
+		UseRealisticTextWidths(window, fontSize: 12);
 		window.Show();
 
 		try
