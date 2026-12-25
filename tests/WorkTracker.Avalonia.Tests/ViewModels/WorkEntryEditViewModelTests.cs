@@ -221,6 +221,29 @@ public class WorkEntryEditViewModelTests
 		closed.Should().BeFalse();
 	}
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task Save_AfterAFailedOne_CanBeTriedAgainWithoutAnEdit(bool throws)
+	{
+		var save = _orchestrator
+			.SetupSequence(o => o.SaveNewAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()));
+		save = throws ? save.ThrowsAsync(new InvalidOperationException("locked")) : save.ReturnsAsync(Result.Failure<bool>("locked"));
+		save.ReturnsAsync(Result.Success(true));
+		var vm = CreateViewModel();
+		vm.InitializeForNew(ticketId: "PROJ-1");
+
+		await vm.SaveCommand.ExecuteAsync(null);
+
+		Assert.Contains("locked", vm.ValidationError);
+		Assert.True(vm.SaveCommand.CanExecute(null));
+
+		await vm.SaveCommand.ExecuteAsync(null);
+
+		Assert.Null(vm.ValidationError);
+		Assert.True(vm.DialogResult);
+	}
+
 	[Fact]
 	public async Task Save_UserDeclinedOverlapResolution_KeepsDialogOpenWithoutError()
 	{
