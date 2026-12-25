@@ -448,7 +448,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 
 **Pomodoro**:
 
-- Přepínač **Povolit Pomodoro časovač** zobrazí Pomodoro kartu v hlavním okně.
+- Přepínač **Povolit Pomodoro časovač** zobrazí Pomodoro kartu v hlavním okně. Vypnutím se běžící Pomodoro zastaví; sledovaná práce běží dál.
 - **Intervaly** — čtyři číselná pole se šipkami (aktivní jen se zapnutým Pomodorem): **Délka práce**, **Krátká pauza** a **Dlouhá pauza** v minutách (1–999) a **Pomodor před dlouhou pauzou** (1–99). Hodnota se uloží hned při psaní, číslo mimo rozsah se posune na nejbližší povolené. Pod nimi je náhled jednoho cyklu: pruh s fázemi v poměru jejich délek, legenda **Práce / Krátká pauza / Dlouhá pauza** a celková délka („Jeden cyklus 2 h 10 min“); mění se hned s čísly.
 - **Při změně fáze** — přepínače **Spustit sledování práce s pracovní fází** (když nic neběží, obnoví naposledy sledovanou práci), **Zastavit sledování při pauze** (pauza se nezapočítá do odpracovaného času) a **Oznámení** (výchozí zapnuto) — ohlásí začátek práce a pauzy. Viz [Notifikace](#notifikace).
 

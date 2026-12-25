@@ -117,6 +117,23 @@ public class PomodoroServiceTests : IAsyncLifetime
 		phaseChangeCount.Should().Be(0);
 	}
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void SettingsChanged_KeepsAPomodoroRunningOnlyWhileItIsEnabled(bool enabled)
+	{
+		_settingsService.Object.Settings.Pomodoro.Enabled = true;
+		_sut.Start();
+		_settingsService.Object.Settings.Pomodoro.Enabled = enabled;
+
+		_settingsService.Raise(s => s.SettingsChanged += null, EventArgs.Empty);
+
+		Assert.Equal(enabled, _sut.IsRunning);
+		_statusIndicatorPlugin.Verify(
+			p => p.SetStateAsync(StatusIndicatorState.Idle, It.IsAny<CancellationToken>()), enabled ? Times.Never() : Times.Once());
+		_worklogStateService.Verify(s => s.StopTrackingAsync(It.IsAny<CancellationToken>()), Times.Never);
+	}
+
 	[Fact]
 	public void Reset_ClearsCompletedPomodoros()
 	{
