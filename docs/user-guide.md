@@ -115,6 +115,7 @@ WorkTracker/
 ├── worktracker.db.before-*.bak Kopie databáze z doby před migrací (po ověření můžeš smazat)
 ├── settings.json               Uživatelské nastavení (pluginy, vzhled, Pomodoro…)
 ├── settings.json.bak           Předchozí verze nastavení
+├── settings.json.unreadable-*.bak Nastavení, které se nepodařilo načíst (jen když se to stane)
 ├── logs/
 │   ├── worktracker-YYYYMMDD.log     Logy GUI aplikace
 │   └── worktracker-cli-YYYYMMDD.log Logy CLI
