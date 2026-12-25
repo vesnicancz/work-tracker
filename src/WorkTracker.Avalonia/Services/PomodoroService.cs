@@ -46,6 +46,7 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 		_logger = logger;
 
 		_pluginManager.PluginStarted += OnPluginStarted;
+		_settingsService.SettingsChanged += OnSettingsChanged;
 	}
 
 	public PomodoroPhase CurrentPhase => _cycle.Phase;
@@ -252,6 +253,18 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 		FireAndForget(SetPluginStateSafe(indicator, ToIndicatorState(phase), phase));
 	}
 
+	/// <summary>
+	/// Turning the Pomodoro off hides its controls, so one left running could not be stopped any more
+	/// and would go on changing the tracking.
+	/// </summary>
+	private void OnSettingsChanged(object? sender, EventArgs e)
+	{
+		if (!_settingsService.Settings.Pomodoro.Enabled)
+		{
+			Stop();
+		}
+	}
+
 	private static StatusIndicatorState ToIndicatorState(PomodoroPhase phase) => phase switch
 	{
 		PomodoroPhase.Work => StatusIndicatorState.Work,
@@ -441,6 +454,7 @@ public sealed class PomodoroService : IPomodoroService, IAsyncDisposable
 		_disposed = true;
 
 		_pluginManager.PluginStarted -= OnPluginStarted;
+		_settingsService.SettingsChanged -= OnSettingsChanged;
 		StopTimer();
 
 		// Outside a Pomodoro there is nothing to turn off, and asking would open a device nothing has used
