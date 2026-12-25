@@ -23,6 +23,9 @@ public sealed class SettingsService : ISettingsService, IDisposable
 	private Dictionary<string, Dictionary<string, string>> _storedPluginConfigurations = new(StringComparer.Ordinal);
 	private Dictionary<string, bool> _storedEnabledPlugins = new(StringComparer.Ordinal);
 
+	// The file is there but could not be read, so the defaults are in use and the next save replaces it
+	private bool _isStoredFileUnreadable;
+
 	private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
 	public SettingsService(ILogger<SettingsService> logger, ISecureStorage secureStorage, string? settingsDirectoryOverride = null)
@@ -59,6 +62,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
 			if (settings == null)
 			{
 				_logger.LogWarning("Failed to deserialize settings from {Path}, using defaults", _settingsFilePath);
+				_isStoredFileUnreadable = true;
 				return new ApplicationSettings();
 			}
 
@@ -91,6 +95,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "Error loading settings, using defaults");
+			_isStoredFileUnreadable = true;
 			return new ApplicationSettings();
 		}
 	}
@@ -269,7 +274,9 @@ public sealed class SettingsService : ISettingsService, IDisposable
 	/// <summary>
 	/// Swaps a fully written temporary file in for the settings file, keeping the previous contents
 	/// as settings.json.bak. Writing in place risks leaving a truncated file behind if the process
-	/// dies mid-save, and the backup is what makes an unwanted save recoverable by hand.
+	/// dies mid-save, and the backup is what makes an unwanted save recoverable by hand. A file that
+	/// could not be read gets a name of its own instead: the save after this one would replace the
+	/// backup, and with it the only copy of what the user had set.
 	/// </summary>
 	private void SwapIn(string tempPath)
 	{
@@ -282,7 +289,9 @@ public sealed class SettingsService : ISettingsService, IDisposable
 			return;
 		}
 
-		var backupPath = _settingsFilePath + ".bak";
+		var backupPath = _isStoredFileUnreadable
+			? $"{_settingsFilePath}.unreadable-{DateTime.Now:yyyyMMddHHmmss}.bak"
+			: _settingsFilePath + ".bak";
 
 		try
 		{
@@ -299,6 +308,12 @@ public sealed class SettingsService : ISettingsService, IDisposable
 
 		SetOwnerOnlyPermissions(_settingsFilePath);
 		SetOwnerOnlyPermissions(backupPath);
+
+		if (_isStoredFileUnreadable)
+		{
+			_logger.LogWarning("The settings file that could not be read was kept as {Path}", backupPath);
+			_isStoredFileUnreadable = false;
+		}
 	}
 
 	public void Dispose()

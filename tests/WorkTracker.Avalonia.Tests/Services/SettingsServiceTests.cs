@@ -771,6 +771,27 @@ public class SettingsServiceTests : IDisposable
 		File.Exists(Path.Combine(_settingsDir, "settings.json.tmp")).Should().BeFalse();
 	}
 
+	[Theory]
+	[InlineData("{ \"StartMinimized\": true, broken")]
+	[InlineData("null")]
+	public async Task UpdateSettingsAsync_FileThatCouldNotBeRead_IsKeptThroughLaterSaves(string content)
+	{
+		WriteRawSettingsFile(content);
+		var lastReadable = Path.Combine(_settingsDir, "settings.json.bak");
+		await File.WriteAllTextAsync(lastReadable, "last readable", TestContext.Current.CancellationToken);
+		var sut = CreateSut();
+
+		await sut.UpdateSettingsAsync(settings => settings.StartMinimized = true, TestContext.Current.CancellationToken);
+
+		Assert.Equal("last readable", await File.ReadAllTextAsync(lastReadable, TestContext.Current.CancellationToken));
+
+		await sut.UpdateSettingsAsync(settings => settings.StartMinimized = false, TestContext.Current.CancellationToken);
+
+		var kept = Assert.Single(Directory.GetFiles(_settingsDir, "settings.json.unreadable-*.bak"));
+		Assert.Equal(content, await File.ReadAllTextAsync(kept, TestContext.Current.CancellationToken));
+		Assert.False(CreateSut().Settings.StartMinimized);
+	}
+
 	#endregion
 
 	#region UpdateSettingsAsync
