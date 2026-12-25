@@ -123,7 +123,10 @@ public class MainViewModel : ViewModelBase, IDisposable
 		DeleteWorkEntryCommand = new AsyncRelayCommand<WorkEntryRowViewModel>(DeleteWorkEntryAsync);
 		SubmitWorklogCommand = new AsyncRelayCommand(SubmitWorklogAsync);
 		RefreshCommand = new AsyncRelayCommand(RefreshWorkEntriesAsync);
-		OpenSettingsCommand = new AsyncRelayCommand(() => OpenSettingsAsync(_dialogService.ShowSettingsDialogAsync));
+		// On macOS the settings stay open beside the main window, and the button brings them forward
+		OpenSettingsCommand = new AsyncRelayCommand(
+			() => OpenSettingsAsync(_dialogService.ShowSettingsDialogAsync),
+			AsyncRelayCommandOptions.AllowConcurrentExecutions);
 		OpenAboutCommand = new AsyncRelayCommand(() => OpenSettingsAsync(_dialogService.ShowAboutAsync));
 		StartWorkFromHistoryCommand = new AsyncRelayCommand<WorkEntryRowViewModel>(StartWorkFromHistoryAsync);
 		StartFavoriteCommand = new AsyncRelayCommand<FavoriteWorkItem>(StartFavoriteAsync);

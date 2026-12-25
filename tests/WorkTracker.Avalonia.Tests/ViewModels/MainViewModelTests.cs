@@ -279,6 +279,22 @@ public class MainViewModelTests
 	});
 
 	[Fact]
+	public Task OpenSettings_WhileTheyAreOpen_CanBeAskedForAgain() => UiThread.Dispatch(async () =>
+	{
+		var harness = new MainViewModelHarness();
+		using var vm = harness.CreateViewModel();
+		var closed = new TaskCompletionSource();
+		harness.Dialogs.Setup(d => d.ShowSettingsDialogAsync()).Returns(closed.Task);
+
+		var open = ((IAsyncRelayCommand)vm.OpenSettingsCommand).ExecuteAsync(null);
+
+		Assert.True(vm.OpenSettingsCommand.CanExecute(null));
+
+		closed.SetResult();
+		await open;
+	});
+
+	[Fact]
 	public Task OpenAbout_ShowsTheAboutPage_AndRefreshesTheSuggestionsButtonAfterwards() => UiThread.Dispatch(async () =>
 	{
 		var harness = new MainViewModelHarness();
