@@ -25,6 +25,7 @@ public class WorkEntryEditViewModel : ViewModelBase
 	private TimeSpan? _endTime;
 	private bool _hasEndTime;
 	private string? _validationError;
+	private bool _isInputValid = true;
 
 	public WorkEntryEditViewModel(
 		IWorkEntryEditOrchestrator orchestrator,
@@ -205,14 +206,21 @@ public class WorkEntryEditViewModel : ViewModelBase
 	private void ValidateInput()
 	{
 		ValidationError = _orchestrator.Validate(TicketId, Description, HasEndTime, StartDateTime, EndDateTime);
+		_isInputValid = string.IsNullOrEmpty(ValidationError);
 		OnPropertyChanged(nameof(DurationDisplay));
 		SaveCommand.NotifyCanExecuteChanged();
 	}
 
-	private bool CanSave() => string.IsNullOrEmpty(ValidationError);
+	/// <summary>
+	/// Only wrong input keeps the button disabled. A save that failed shows its error in the same place,
+	/// and the user can try it again.
+	/// </summary>
+	private bool CanSave() => _isInputValid;
 
 	private async Task SaveAsync()
 	{
+		ValidationError = null;
+
 		try
 		{
 			var result = _isNewEntry
