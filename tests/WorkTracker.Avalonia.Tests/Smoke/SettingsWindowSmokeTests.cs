@@ -11,6 +11,8 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using WorkTracker.Application;
@@ -551,6 +553,107 @@ public class SettingsWindowSmokeTests
 		viewModel.Favorites.IsEditFormVisible.Should().BeTrue();
 		viewModel.Favorites.EditingName.Should().Be("Being renamed");
 	}, ThreeFavorites());
+
+	[Fact]
+	public Task TicketRuleFromAWorkEntry_OpensTheSettingsOnItsRuleOverTheForm_WhichLooksAtThePluginsWhenTheyClose() => UiThread.Dispatch(async () =>
+	{
+		var originalInstance = LocalizationService.Instance;
+		var localization = new LocalizationService(CultureInfo.CurrentUICulture);
+		LocalizationService.SetInstance(localization);
+		var context = new Context();
+		context.Orchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(true);
+		var suggestions = new Mock<IWorkSuggestionOrchestrator>();
+		suggestions.SetupGet(s => s.HasSuggestionPlugins).Returns(true);
+		var mainWindow = new MainWindow();
+		mainWindow.Show();
+		var accessor = new Mock<IMainWindowAccessor>();
+		accessor.SetupGet(a => a.MainWindow).Returns(mainWindow);
+
+		DialogService? dialogs = null;
+		var services = new ServiceCollection();
+		services.AddSingleton(Mock.Of<IWorkEntryEditOrchestrator>());
+		services.AddSingleton(suggestions.Object);
+		services.AddSingleton<IDialogService>(_ => dialogs!);
+		services.AddSingleton<ILocalizationService>(localization);
+		services.AddSingleton(TimeProvider.System);
+		services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+		services.AddTransient<WorkEntryEditViewModel>();
+		services.AddTransient(_ => context.CreateViewModel(localization, new ApplicationSettings()));
+		dialogs = new DialogService(
+			services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), accessor.Object, NullLogger<DialogService>.Instance);
+		var closings = 0;
+		dialogs.SettingsClosed += (_, _) => closings++;
+
+		try
+		{
+			var formShown = dialogs.ShowNewWorkEntryDialogAsync("MO-9", "Standup 12. 1.");
+			var form = (WorkEntryEditViewModel)dialogs.OpenWorkEntryForm!.DataContext!;
+			var offers = new List<string?>();
+			form.PropertyChanged += (_, e) => offers.Add(e.PropertyName);
+
+			form.CreateTicketRuleCommand.Execute(null);
+			Dispatcher.UIThread.RunJobs();
+
+			var settings = (PlatformDesign.Current == DesignPlatform.MacOS ? dialogs.OpenSettings : mainWindow.OwnedWindows.OfType<SettingsWindow>().Single())!;
+			settings.FindControl<ListBoxItem>("NavTicketRules")!.IsSelected.Should().BeTrue();
+			var rules = ((SettingsViewModel)settings.DataContext!).TicketRules;
+			(rules.IsAdding, rules.EditingText, rules.EditingTicket).Should().Be((true, "Standup 12. 1.", "MO-9"));
+			mainWindow.DialogHost.IsOpen.Should().BeTrue("the form of the entry stays open behind");
+			closings.Should().Be(0);
+
+			// Asked for again with another description, the open settings take it
+			form.Description = "Standup";
+			form.CreateTicketRuleCommand.Execute(null);
+			rules.EditingText.Should().Be("Standup");
+
+			settings.Close();
+			Dispatcher.UIThread.RunJobs();
+
+			closings.Should().Be(1);
+			offers.Should().Contain(nameof(WorkEntryEditViewModel.OffersTicketRule));
+			formShown.IsCompleted.Should().BeFalse();
+
+			form.CancelCommand.Execute(null);
+			await formShown;
+		}
+		finally
+		{
+			mainWindow.Close();
+			LocalizationService.SetInstance(originalInstance);
+		}
+	});
+
+	[Fact]
+	public Task ShowNewTicketRule_WithoutAPluginThatSuggestsWork_LeavesThePageHidden() => InWindow((window, viewModel) =>
+	{
+		window.ShowNewTicketRule("Standup", "MO-9");
+		Dispatcher.UIThread.RunJobs();
+
+		window.FindControl<ListBoxItem>("NavTicketRules")!.IsSelected.Should().BeFalse();
+		viewModel.TicketRules.IsAdding.Should().BeFalse();
+	});
+
+	[Fact]
+	public Task ShowNewTicketRule_TurnsToTheRulesWithTheFormFilledIn_AndTheTextToShorten() => InWindow((window, viewModel, context) =>
+	{
+		context.Orchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(true);
+		viewModel.Plugins.Items[0].IsEnabled = true;
+
+		window.ShowNewTicketRule("Standup 12. 1.", "MO-9");
+		Dispatcher.UIThread.RunJobs();
+
+		window.FindControl<ListBoxItem>("NavTicketRules")!.IsSelected.Should().BeTrue();
+		var text = window.FindControl<TextBox>("TicketRuleText")!;
+		text.IsEffectivelyVisible.Should().BeTrue();
+		text.Text.Should().Be("Standup 12. 1.");
+		text.IsFocused.Should().BeTrue();
+		text.SelectedText.Should().Be("Standup 12. 1.");
+		viewModel.TicketRules.EditingTicket.Should().Be("MO-9");
+		viewModel.TicketRules.Items.Should().HaveCount(1, "nothing is stored until the user saves the rule");
+	}, new ApplicationSettings
+	{
+		TicketRules = [new TicketRule { Match = TicketRuleMatch.Contains, Text = "Standup", TicketId = "ARCH-42" }]
+	});
 
 	[Fact]
 	public Task SavingATicketRuleAsItIs_KeepsItsRowSelected() => InWindow((window, viewModel, context) =>

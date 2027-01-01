@@ -202,6 +202,21 @@ public class TicketRulesSettingsViewModel : ViewModelBase
 		OnPropertyChanged(nameof(IsEditFormVisible));
 	}
 
+	/// <summary>
+	/// Opens the form of a new rule with a text and a ticket to start from.
+	/// </summary>
+	public void StartNew(string text, string ticketId)
+	{
+		if (!IsAdding)
+		{
+			Add();
+		}
+
+		EditingMatch = TicketRuleMatch.Contains;
+		EditingText = text;
+		EditingTicket = ticketId;
+	}
+
 	private bool IsFormChanged(TicketRule rule) =>
 		EditingMatch != rule.Match || EditingText != rule.Text || EditingTicket != rule.TicketId;
 

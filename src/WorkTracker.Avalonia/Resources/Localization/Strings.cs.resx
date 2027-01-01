@@ -1398,6 +1398,12 @@
   <data name="TicketRulesEmpty" xml:space="preserve">
     <value>Zatím žádná pravidla. Pravidlo doplní ticket návrhům, které ho nemají, třeba schůzkám z kalendáře.</value>
   </data>
+  <data name="CreateTicketRule" xml:space="preserve">
+    <value>Vytvořit pravidlo ticketu…</value>
+  </data>
+  <data name="CreateTicketRuleTip" xml:space="preserve">
+    <value>Otevře nastavení s pravidlem, které návrhům s tímto popisem doplní tento ticket</value>
+  </data>
   <data name="NewTicketRule" xml:space="preserve">
     <value>Nové pravidlo</value>
   </data>

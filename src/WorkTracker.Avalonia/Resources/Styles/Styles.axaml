@@ -906,6 +906,12 @@
     <Style Selector="ToggleButton.alertDisclosure:checked wt|Icon.open">
         <Setter Property="IsVisible" Value="True" />
     </Style>
+    <!-- An action of a form field, beside its control -->
+    <Style Selector="Button.flat.icon.fieldAction">
+        <Setter Property="Margin" Value="6,0,0,0" />
+        <Setter Property="Height" Value="{DynamicResource ControlHeight}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <Style Selector="HyperlinkButton.alertCopy">
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,8,0" />

@@ -59,6 +59,17 @@ public interface IDialogService
 	Task ShowAboutAsync();
 
 	/// <summary>
+	/// Shows the settings dialog on its ticket rules, with the form of a new rule filled in for the user
+	/// to finish; open settings turn to it.
+	/// </summary>
+	Task ShowNewTicketRuleAsync(string text, string ticketId);
+
+	/// <summary>
+	/// Raised when the settings close, whoever opened them: plugins may run or not run since.
+	/// </summary>
+	event EventHandler? SettingsClosed;
+
+	/// <summary>
 	/// Drops the work suggestions down from the toolbar of the main window, a tab per plugin
 	/// </summary>
 	/// <param name="selectedDate">Date to load suggestions for</param>

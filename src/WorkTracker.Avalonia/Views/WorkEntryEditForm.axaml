@@ -31,11 +31,23 @@
                     <Border Classes="formRow">
                         <Grid Classes="field" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                             <TextBlock x:Name="TicketLabel" Classes="fieldLabel" Text="{markup:Localize Ticket}" />
-                            <TextBox Classes="fieldControl ticket"
-                                     wt:TicketInput.UpperCaseProject="True"
-                                     AutomationProperties.LabeledBy="{Binding #TicketLabel}"
-                                     Text="{Binding TicketId, Mode=TwoWay}"
-                                     MaxLength="50" />
+                            <Grid Classes="fieldControl" ColumnDefinitions="*,Auto">
+                                <TextBox Classes="ticket"
+                                         wt:TicketInput.UpperCaseProject="True"
+                                         AutomationProperties.LabeledBy="{Binding #TicketLabel}"
+                                         Text="{Binding TicketId, Mode=TwoWay}"
+                                         MaxLength="50" />
+                                <!-- Not a tab stop: Tab from the ticket goes on to the description, as it did -->
+                                <Button x:Name="CreateTicketRuleButton" Grid.Column="1" Classes="flat icon fieldAction"
+                                        IsTabStop="False"
+                                        IsVisible="{Binding OffersTicketRule}"
+                                        Command="{Binding CreateTicketRuleCommand}"
+                                        ToolTip.Tip="{markup:Localize CreateTicketRuleTip}"
+                                        ToolTip.ShowOnDisabled="True"
+                                        AutomationProperties.Name="{markup:Localize CreateTicketRule}">
+                                    <wt:Icon Symbol="ticket" Size="16" />
+                                </Button>
+                            </Grid>
                         </Grid>
                     </Border>
 

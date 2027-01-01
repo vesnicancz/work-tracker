@@ -57,7 +57,7 @@ public class AccessibleNamesSmokeTests
 		var localization = new Mock<ILocalizationService>();
 		localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
 		var viewModel = new WorkEntryEditViewModel(
-			new Mock<IWorkEntryEditOrchestrator>().Object, localization.Object, TimeProvider.System, NullLogger<WorkEntryEditViewModel>.Instance);
+			new Mock<IWorkEntryEditOrchestrator>().Object, new Mock<IWorkSuggestionOrchestrator>().Object, new Mock<IDialogService>().Object, localization.Object, TimeProvider.System, NullLogger<WorkEntryEditViewModel>.Instance);
 		viewModel.InitializeForNew("PROJ-1", "Work");
 		viewModel.HasEndTime = true;
 		var form = new WorkEntryEditForm { DataContext = viewModel };

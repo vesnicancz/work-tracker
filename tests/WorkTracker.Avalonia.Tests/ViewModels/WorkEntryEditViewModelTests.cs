@@ -15,6 +15,8 @@ public class WorkEntryEditViewModelTests
 
 	private readonly Mock<IWorkEntryEditOrchestrator> _orchestrator = new();
 	private readonly Mock<ILocalizationService> _localization = new();
+	private readonly Mock<IWorkSuggestionOrchestrator> _suggestions = new();
+	private readonly Mock<IDialogService> _dialogs = new();
 
 	private WorkEntryEditViewModel CreateViewModel()
 	{
@@ -28,9 +30,92 @@ public class WorkEntryEditViewModelTests
 
 		return new WorkEntryEditViewModel(
 			_orchestrator.Object,
+			_suggestions.Object,
+			_dialogs.Object,
 			_localization.Object,
 			timeProvider.Object,
 			NullLogger<WorkEntryEditViewModel>.Instance);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void OffersTicketRule_OnlyWhenAPluginSuggestsWork(bool hasPlugins)
+	{
+		_suggestions.SetupGet(s => s.HasSuggestionPlugins).Returns(hasPlugins);
+
+		CreateViewModel().OffersTicketRule.Should().Be(hasPlugins);
+	}
+
+	[Theory]
+	[InlineData("PROJ-1", "Standup", true)]
+	[InlineData(" ", "Standup", false)]
+	[InlineData("PROJ-1", null, false)]
+	public void CreateTicketRule_NeedsATicketAndADescription(string? ticketId, string? description, bool expected)
+	{
+		var vm = CreateViewModel();
+		vm.InitializeForNew();
+
+		vm.TicketId = ticketId;
+		vm.Description = description;
+
+		vm.CreateTicketRuleCommand.CanExecute(null).Should().Be(expected);
+	}
+
+	[Fact]
+	public async Task CreateTicketRule_OpensTheSettingsWithTheEntryInANewRule_AndLeavesTheFormOpen()
+	{
+		var vm = CreateViewModel();
+		var closed = false;
+		vm.CloseAction = () => closed = true;
+		vm.InitializeForNew("PROJ-1", "\n Standup \r\nwhat was said");
+
+		await vm.CreateTicketRuleCommand.ExecuteAsync(null);
+
+		_dialogs.Verify(d => d.ShowNewTicketRuleAsync("Standup", "PROJ-1"), Times.Once);
+		closed.Should().BeFalse();
+		_orchestrator.Verify(
+			o => o.SaveNewAsync(It.IsAny<string?>(), It.IsAny<DateTime>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+			Times.Never);
+	}
+
+	[Fact]
+	public void CreateTicketRule_WhileTheSettingsItOpenedAreOpen_CanBeAskedForAgain()
+	{
+		_dialogs.Setup(d => d.ShowNewTicketRuleAsync(It.IsAny<string>(), It.IsAny<string>())).Returns(new TaskCompletionSource().Task);
+		var vm = CreateViewModel();
+		vm.InitializeForNew("PROJ-1", "Standup");
+
+		vm.CreateTicketRuleCommand.Execute(null);
+		vm.Description = "Standup KLOW";
+
+		vm.CreateTicketRuleCommand.CanExecute(null).Should().BeTrue();
+		vm.CreateTicketRuleCommand.Execute(null);
+		_dialogs.Verify(d => d.ShowNewTicketRuleAsync("Standup KLOW", "PROJ-1"), Times.Once);
+	}
+
+	[Fact]
+	public void NotifyPluginsLoaded_TellsTheFormToLookAtTheOfferAgain()
+	{
+		var vm = CreateViewModel();
+		var raised = new List<string?>();
+		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+		vm.NotifyPluginsLoaded();
+
+		raised.Should().Equal(nameof(WorkEntryEditViewModel.OffersTicketRule));
+	}
+
+	[Fact]
+	public async Task CreateTicketRule_WhenTheSettingsFailToOpen_SaysSoInTheForm()
+	{
+		_dialogs.Setup(d => d.ShowNewTicketRuleAsync(It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new InvalidOperationException("No window."));
+		var vm = CreateViewModel();
+		vm.InitializeForNew("PROJ-1", "Standup");
+
+		await vm.CreateTicketRuleCommand.ExecuteAsync(null);
+
+		vm.ValidationError.Should().Be("FailedToOpenSettings: No window.");
 	}
 
 	[Fact]

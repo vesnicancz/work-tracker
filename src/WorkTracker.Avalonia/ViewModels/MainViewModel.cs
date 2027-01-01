@@ -106,6 +106,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 		Pomodoro.TickOnService += (_, _) => _uiDispatcher.Post(Pomodoro.UpdateTimeDisplay);
 		_localization.PropertyChanged += OnLocalizationChanged;
 		_settingsService.SettingsChanged += OnSettingsChanged;
+		_dialogService.SettingsClosed += OnSettingsClosed;
 
 		// Initial sync with current service state (may already be running)
 		Pomodoro.UpdatePhase(pomodoroService.CurrentPhase);
@@ -745,8 +746,6 @@ public class MainViewModel : ViewModelBase, IDisposable
 		try
 		{
 			await show();
-			// Not on SettingsChanged: a plugin is started or stopped only after its settings are saved
-			NotifyPluginsLoaded();
 		}
 		catch (Exception ex)
 		{
@@ -1075,6 +1074,12 @@ public class MainViewModel : ViewModelBase, IDisposable
 	}
 
 	/// <summary>
+	/// Not on SettingsChanged: a plugin is started or stopped only after its settings are saved. And not
+	/// after opening them here: the form of a work entry opens them too.
+	/// </summary>
+	private void OnSettingsClosed(object? sender, EventArgs e) => NotifyPluginsLoaded();
+
+	/// <summary>
 	/// Called after plugin initialization completes, and after the settings close, to refresh plugin-dependent UI.
 	/// </summary>
 	public void NotifyPluginsLoaded()
@@ -1125,5 +1130,6 @@ public class MainViewModel : ViewModelBase, IDisposable
 		Pomodoro.Dispose();
 		_localization.PropertyChanged -= OnLocalizationChanged;
 		_settingsService.SettingsChanged -= OnSettingsChanged;
+		_dialogService.SettingsClosed -= OnSettingsClosed;
 	}
 }

@@ -12,6 +12,8 @@ namespace WorkTracker.Avalonia.ViewModels;
 public class WorkEntryEditViewModel : ViewModelBase
 {
 	private readonly IWorkEntryEditOrchestrator _orchestrator;
+	private readonly IWorkSuggestionOrchestrator _suggestions;
+	private readonly IDialogService _dialogService;
 	private readonly TimeProvider _timeProvider;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger<WorkEntryEditViewModel> _logger;
@@ -29,16 +31,22 @@ public class WorkEntryEditViewModel : ViewModelBase
 
 	public WorkEntryEditViewModel(
 		IWorkEntryEditOrchestrator orchestrator,
+		IWorkSuggestionOrchestrator suggestions,
+		IDialogService dialogService,
 		ILocalizationService localization,
 		TimeProvider timeProvider,
 		ILogger<WorkEntryEditViewModel> logger)
 	{
 		_orchestrator = orchestrator;
+		_suggestions = suggestions;
+		_dialogService = dialogService;
 		_localization = localization;
 		_timeProvider = timeProvider;
 		_logger = logger;
 		SaveCommand = new AsyncRelayCommand(SaveAsync, CanSave);
 		CancelCommand = new RelayCommand(Cancel);
+		// On macOS the settings stay open beside the main window, and asking again fills their form in again
+		CreateTicketRuleCommand = new AsyncRelayCommand(CreateTicketRuleAsync, CanCreateTicketRule, AsyncRelayCommandOptions.AllowConcurrentExecutions);
 	}
 
 	public bool IsNewEntry => _isNewEntry;
@@ -157,6 +165,22 @@ public class WorkEntryEditViewModel : ViewModelBase
 	public IAsyncRelayCommand SaveCommand { get; }
 	public ICommand CancelCommand { get; }
 
+	/// <summary>
+	/// Opens the settings with a new ticket rule made of this entry: suggestions with its description
+	/// get its ticket from then on. The form stays open behind them.
+	/// </summary>
+	public IAsyncRelayCommand CreateTicketRuleCommand { get; }
+
+	/// <summary>
+	/// The ticket rules are for suggestions, so without a plugin that makes them there is nothing to offer.
+	/// </summary>
+	public bool OffersTicketRule => _suggestions.HasSuggestionPlugins;
+
+	/// <summary>
+	/// Called after the settings close, where a plugin may have been turned on or off.
+	/// </summary>
+	public void NotifyPluginsLoaded() => OnPropertyChanged(nameof(OffersTicketRule));
+
 	public void InitializeForEdit(WorkEntry workEntry)
 	{
 		_isNewEntry = false;
@@ -209,6 +233,7 @@ public class WorkEntryEditViewModel : ViewModelBase
 		_isInputValid = string.IsNullOrEmpty(ValidationError);
 		OnPropertyChanged(nameof(DurationDisplay));
 		SaveCommand.NotifyCanExecuteChanged();
+		CreateTicketRuleCommand.NotifyCanExecuteChanged();
 	}
 
 	/// <summary>
@@ -245,6 +270,23 @@ public class WorkEntryEditViewModel : ViewModelBase
 		{
 			_logger.LogError(ex, "Unexpected error saving work entry");
 			ValidationError = _localization.GetFormattedString("FailedToSave", ex.Message);
+		}
+	}
+
+	private bool CanCreateTicketRule() => !string.IsNullOrWhiteSpace(TicketId) && !string.IsNullOrWhiteSpace(Description);
+
+	private async Task CreateTicketRuleAsync()
+	{
+		try
+		{
+			// The title of a suggestion is one line, so a rule with a line break in its text would never match
+			var text = Description!.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0];
+			await _dialogService.ShowNewTicketRuleAsync(text, TicketId!.Trim());
+		}
+		catch (Exception ex)
+		{
+			_logger.LogError(ex, "Failed to open the settings for a new ticket rule");
+			ValidationError = $"{_localization["FailedToOpenSettings"]}: {ex.Message}";
 		}
 	}
 
