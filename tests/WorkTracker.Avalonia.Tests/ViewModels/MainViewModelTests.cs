@@ -270,7 +270,8 @@ public class MainViewModelTests
 		harness.Dialogs
 			.Setup(d => d.ShowSettingsDialogAsync())
 			.Callback(() => raised.Clear())
-			.Returns(Task.CompletedTask);
+			.Returns(Task.CompletedTask)
+			.Raises(d => d.SettingsClosed += null, EventArgs.Empty);
 		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
 		await ((IAsyncRelayCommand)vm.OpenSettingsCommand).ExecuteAsync(null);
@@ -303,7 +304,8 @@ public class MainViewModelTests
 		harness.Dialogs
 			.Setup(d => d.ShowAboutAsync())
 			.Callback(() => raised.Clear())
-			.Returns(Task.CompletedTask);
+			.Returns(Task.CompletedTask)
+			.Raises(d => d.SettingsClosed += null, EventArgs.Empty);
 		vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
 		await ((IAsyncRelayCommand)vm.OpenAboutCommand).ExecuteAsync(null);
@@ -324,7 +326,8 @@ public class MainViewModelTests
 		harness.Dialogs
 			.Setup(d => d.ShowSettingsDialogAsync())
 			.Callback(() => harness.SuggestionOrchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(turnedOn))
-			.Returns(Task.CompletedTask);
+			.Returns(Task.CompletedTask)
+			.Raises(d => d.SettingsClosed += null, EventArgs.Empty);
 		bool? offered = null;
 		vm.PropertyChanged += (_, e) =>
 		{

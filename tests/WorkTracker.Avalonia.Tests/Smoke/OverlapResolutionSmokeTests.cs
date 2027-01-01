@@ -35,6 +35,8 @@ public class OverlapResolutionSmokeTests
 	{
 		var services = new ServiceCollection();
 		services.AddSingleton(Mock.Of<IWorkEntryEditOrchestrator>());
+		services.AddSingleton(Mock.Of<IWorkSuggestionOrchestrator>());
+		services.AddSingleton(Mock.Of<IDialogService>());
 		services.AddSingleton(localization);
 		services.AddSingleton(TimeProvider.System);
 		services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));

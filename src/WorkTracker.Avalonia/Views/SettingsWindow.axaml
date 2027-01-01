@@ -677,7 +677,7 @@
                                                 <wt:Icon Symbol="label" />
                                                 <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize TicketRuleText}"
                                                            VerticalAlignment="Center" />
-                                                <TextBox Grid.Column="2" Classes="settingControl favoriteField"
+                                                <TextBox x:Name="TicketRuleText" Grid.Column="2" Classes="settingControl favoriteField"
                                                          Text="{Binding TicketRules.EditingText, Mode=TwoWay}"
                                                          AutomationProperties.Name="{markup:Localize TicketRuleText}" />
                                             </Grid>

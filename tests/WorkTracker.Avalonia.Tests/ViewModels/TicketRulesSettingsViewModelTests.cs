@@ -339,6 +339,26 @@ public class TicketRulesSettingsViewModelTests
 	}
 
 	[Fact]
+	public void StartNew_OpensTheFormOfANewRuleWithWhatItIsGiven_AndCancelGoesBackToTheSelectedRule()
+	{
+		var (vm, stored) = CreateStored(Rule("First"));
+		vm.SelectedItem = vm.Items[0];
+
+		vm.StartNew("Standup", "MO-9");
+
+		vm.IsAdding.Should().BeTrue();
+		(vm.EditingMatch, vm.EditingText, vm.EditingTicket).Should().Be((TicketRuleMatch.Contains, "Standup", "MO-9"));
+		stored.Should().Equal(Rule("First"));
+
+		vm.CancelEditCommand.Execute(null);
+		vm.SelectedItem.Should().BeSameAs(vm.Items[0]);
+
+		vm.StartNew("Standup", "MO-9");
+		vm.SaveCommand.Execute(null);
+		stored.Should().Equal(Rule("First"), Rule("Standup", "MO-9"));
+	}
+
+	[Fact]
 	public void Refresh_WhileAdding_KeepsTheNewRuleInTheForm()
 	{
 		var (vm, stored) = CreateStored(Rule("First"));

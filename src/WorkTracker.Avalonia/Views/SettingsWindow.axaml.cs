@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Services;
 using WorkTracker.Avalonia.ViewModels;
@@ -121,6 +122,29 @@ public partial class SettingsWindow : Window
 	public void ShowAboutPage()
 	{
 		NavAbout.IsSelected = true;
+	}
+
+	/// <summary>
+	/// The form of a new ticket rule with a text and a ticket to start from. The text is selected: what
+	/// it comes from, such as the description of a work entry, is often longer than the rule needs.
+	/// </summary>
+	public void ShowNewTicketRule(string text, string ticketId)
+	{
+		// Without a plugin that suggests work the page is hidden, and there is nothing to turn to
+		if (DataContext is not SettingsViewModel { ShowTicketRules: true } settings)
+		{
+			return;
+		}
+
+		NavTicketRules.IsSelected = true;
+		settings.TicketRules.StartNew(text, ticketId);
+		Dispatcher.UIThread.Post(
+			() =>
+			{
+				TicketRuleText.Focus();
+				TicketRuleText.SelectAll();
+			},
+			DispatcherPriority.Loaded);
 	}
 
 	/// <summary>

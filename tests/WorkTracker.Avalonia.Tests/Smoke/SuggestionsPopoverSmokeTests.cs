@@ -89,6 +89,8 @@ public class SuggestionsPopoverSmokeTests
 		services.AddTransient<SuggestionsViewModel>();
 		// The new entry form, which a dialog from outside opens over the popover
 		services.AddSingleton(Mock.Of<IWorkEntryEditOrchestrator>());
+		services.AddSingleton(orchestrator.Object);
+		services.AddSingleton(Mock.Of<IDialogService>());
 		services.AddTransient<WorkEntryEditViewModel>();
 		var provider = services.BuildServiceProvider();
 

@@ -1398,6 +1398,12 @@
   <data name="TicketRulesEmpty" xml:space="preserve">
     <value>No rules yet. A rule gives a ticket to the suggestions that come without one, such as calendar events.</value>
   </data>
+  <data name="CreateTicketRule" xml:space="preserve">
+    <value>Create a ticket rule…</value>
+  </data>
+  <data name="CreateTicketRuleTip" xml:space="preserve">
+    <value>Opens the settings with a rule that gives this ticket to suggestions with this description</value>
+  </data>
   <data name="NewTicketRule" xml:space="preserve">
     <value>New rule</value>
   </data>

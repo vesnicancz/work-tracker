@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -24,8 +25,10 @@ public class WorkEntryEditFormSmokeTests
 		var localization = new Mock<ILocalizationService>();
 		localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
 		var orchestrator = new Mock<IWorkEntryEditOrchestrator>();
+		var suggestions = new Mock<IWorkSuggestionOrchestrator>();
+		suggestions.SetupGet(s => s.HasSuggestionPlugins).Returns(true);
 		var viewModel = new WorkEntryEditViewModel(
-			orchestrator.Object, localization.Object, TimeProvider.System, NullLogger<WorkEntryEditViewModel>.Instance);
+			orchestrator.Object, suggestions.Object, new Mock<IDialogService>().Object, localization.Object, TimeProvider.System, NullLogger<WorkEntryEditViewModel>.Instance);
 		viewModel.InitializeForNew("PROJ-1", "Work");
 
 		var form = new WorkEntryEditForm { DataContext = viewModel };
@@ -54,6 +57,33 @@ public class WorkEntryEditFormSmokeTests
 			window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
 
 			window.FocusManager!.GetFocusedElement().Should().BeSameAs(description);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[Fact]
+	public Task TheTicketRuleButton_ShowsBesideTheTicket_AndNeedsOne() => UiThread.Dispatch(() =>
+	{
+		var (window, form, viewModel, _) = ShowForm();
+
+		try
+		{
+			var button = form.FindControl<Button>("CreateTicketRuleButton")!;
+			button.IsEffectivelyVisible.Should().BeTrue();
+			button.IsEffectivelyEnabled.Should().BeTrue();
+			AutomationProperties.GetName(button).Should().NotBeNullOrEmpty("an icon alone says nothing to a screen reader");
+
+			var ticket = form.GetVisualDescendants().OfType<TextBox>().First();
+			ticket.Focus(NavigationMethod.Tab);
+			window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+			window.FocusManager!.GetFocusedElement().Should().BeSameAs(form.FindControl<TextBox>("DescriptionBox"), "Tab passes the button by");
+
+			viewModel.TicketId = null;
+
+			button.IsEffectivelyEnabled.Should().BeFalse();
 		}
 		finally
 		{

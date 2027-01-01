@@ -31,6 +31,8 @@ public sealed class DialogService : IDialogService
 	// The settings while they are a window of their own beside the main one (macOS)
 	private SettingsWindow? _openSettings;
 
+	internal SettingsWindow? OpenSettings => _openSettings;
+
 	public DialogService(IServiceScopeFactory scopeFactory, IMainWindowAccessor mainWindowAccessor, ILogger<DialogService> logger)
 	{
 		_scopeFactory = scopeFactory;
@@ -99,6 +101,8 @@ public sealed class DialogService : IDialogService
 			}
 		};
 		_openWorkEntryForm = form;
+		EventHandler settingsClosed = (_, _) => viewModel.NotifyPluginsLoaded();
+		SettingsClosed += settingsClosed;
 		try
 		{
 			mainWindow.CloseSuggestions();
@@ -107,6 +111,7 @@ public sealed class DialogService : IDialogService
 		}
 		finally
 		{
+			SettingsClosed -= settingsClosed;
 			if (ReferenceEquals(_openWorkEntryForm, form))
 			{
 				_openWorkEntryForm = null;
@@ -303,16 +308,22 @@ public sealed class DialogService : IDialogService
 		return true;
 	}
 
-	public Task ShowSettingsDialogAsync() => ShowSettingsAsync(about: false);
+	public event EventHandler? SettingsClosed;
 
-	public Task ShowAboutAsync()
-	{
-		(_openSettings ?? _mainWindowAccessor.MainWindow?.OwnedWindows.OfType<SettingsWindow>().FirstOrDefault())?.ShowAboutPage();
-		return ShowSettingsAsync(about: true);
-	}
+	public Task ShowSettingsDialogAsync() => ShowSettingsAsync(null);
 
-	private async Task ShowSettingsAsync(bool about)
+	public Task ShowAboutAsync() => ShowSettingsAsync(settings => settings.ShowAboutPage());
+
+	public Task ShowNewTicketRuleAsync(string text, string ticketId) => ShowSettingsAsync(settings => settings.ShowNewTicketRule(text, ticketId));
+
+	/// <param name="turnTo">Turns the settings to what was asked for, also the ones already open.</param>
+	private async Task ShowSettingsAsync(Action<SettingsWindow>? turnTo)
 	{
+		if ((_openSettings ?? _mainWindowAccessor.MainWindow?.OwnedWindows.OfType<SettingsWindow>().FirstOrDefault()) is { } open)
+		{
+			turnTo?.Invoke(open);
+		}
+
 		if (ActivateOpenSettings() || ActivateOpenModal())
 		{
 			return;
@@ -331,10 +342,7 @@ public sealed class DialogService : IDialogService
 		var viewModel = scope.ServiceProvider.GetRequiredService<SettingsViewModel>();
 
 		var dialog = new SettingsWindow { DataContext = viewModel };
-		if (about)
-		{
-			dialog.ShowAboutPage();
-		}
+		turnTo?.Invoke(dialog);
 		var mainWindow = _mainWindowAccessor.MainWindow;
 		if (mainWindow == null)
 		{
@@ -351,9 +359,10 @@ public sealed class DialogService : IDialogService
 			await dialog.ShowDialog(mainWindow);
 		}
 
-		// A plugin switched on just before closing may still be starting, and the caller looks
-		// at the running plugins next.
+		// A plugin switched on just before closing may still be starting, and what follows looks
+		// at the running plugins.
 		await viewModel.Plugins.WhenAppliedAsync();
+		SettingsClosed?.Invoke(this, EventArgs.Empty);
 	}
 
 	/// <summary>
