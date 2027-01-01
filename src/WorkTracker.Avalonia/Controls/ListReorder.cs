@@ -78,6 +78,8 @@ public static class ListReorder
 			_list.AddHandler(InputElement.PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
 			_list.AddHandler(InputElement.PointerCaptureLostEvent, OnCaptureLost, RoutingStrategies.Bubble, handledEventsToo: true);
 			_list.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+			// The press remembers a row by its index, which is another item once the items change under it
+			_list.Items.CollectionChanged += (_, _) => EndDrag();
 		}
 
 		private ICommand? Command => GetMoveCommand(_list);

@@ -16,12 +16,18 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 {
 	private const int DefaultPort = 47_821;
 
+	// The tools name these switches to the model when what it is asked for is behind one
+	internal const string AllowWorklogSubmissionLabel = "Allow submitting worklogs";
+	internal const string AllowDestructiveChangesLabel = "Allow destructive changes";
+	internal const string AllowManagingFavoritesAndRulesLabel = "Allow managing favorites and ticket rules";
+
 	private static class ConfigKeys
 	{
 		public const string Port = "port";
 		public const string AccessToken = "access_token";
 		public const string AllowWorklogSubmission = "allow_worklog_submission";
 		public const string AllowDestructiveChanges = "allow_destructive_changes";
+		public const string AllowManagingFavoritesAndRules = "allow_managing_favorites_and_rules";
 	}
 
 	private readonly ILoggerFactory? _loggerFactory;
@@ -31,6 +37,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 	private string _accessToken = "";
 	private bool _allowWorklogSubmission;
 	private bool _allowDestructiveChanges;
+	private bool _allowManagingFavoritesAndRules;
 
 	public McpPlugin(ILogger<McpPlugin> logger)
 		: this(logger, null)
@@ -86,7 +93,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 			new PluginConfigurationField
 			{
 				Key = ConfigKeys.AllowWorklogSubmission,
-				Label = "Allow submitting worklogs",
+				Label = AllowWorklogSubmissionLabel,
 				Description = "Lets the MCP client submit worklogs through the enabled upload plugins. A submitted worklog can't be taken back.",
 				Type = PluginConfigurationFieldType.Checkbox,
 				DefaultValue = "false"
@@ -94,8 +101,16 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 			new PluginConfigurationField
 			{
 				Key = ConfigKeys.AllowDestructiveChanges,
-				Label = "Allow destructive changes",
+				Label = AllowDestructiveChangesLabel,
 				Description = "Lets the MCP client delete entries and change their times.",
+				Type = PluginConfigurationFieldType.Checkbox,
+				DefaultValue = "false"
+			},
+			new PluginConfigurationField
+			{
+				Key = ConfigKeys.AllowManagingFavoritesAndRules,
+				Label = AllowManagingFavoritesAndRulesLabel,
+				Description = "Lets the MCP client add, change and remove favorites and ticket rules. It can read them either way.",
 				Type = PluginConfigurationFieldType.Checkbox,
 				DefaultValue = "false"
 			}
@@ -128,6 +143,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 		_accessToken = GetConfigValue(ConfigKeys.AccessToken) ?? "";
 		_allowWorklogSubmission = bool.TryParse(GetConfigValue(ConfigKeys.AllowWorklogSubmission), out var allowSubmission) && allowSubmission;
 		_allowDestructiveChanges = bool.TryParse(GetConfigValue(ConfigKeys.AllowDestructiveChanges), out var allowDestructive) && allowDestructive;
+		_allowManagingFavoritesAndRules = bool.TryParse(GetConfigValue(ConfigKeys.AllowManagingFavoritesAndRules), out var allowManaging) && allowManaging;
 
 		return Task.FromResult(_accessToken.Length > 0);
 	}
@@ -142,7 +158,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 				return;
 			}
 
-			var tools = WorkTrackerTools.Create(host, _allowWorklogSubmission, _allowDestructiveChanges);
+			var tools = WorkTrackerTools.Create(host, _allowWorklogSubmission, _allowDestructiveChanges, _allowManagingFavoritesAndRules);
 			var options = new McpServerOptions
 			{
 				ServerInfo = new Implementation { Name = "WorkTracker", Version = Metadata.Version.ToString() },

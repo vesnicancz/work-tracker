@@ -77,6 +77,8 @@ export type Suggestions = {
 };
 
 export type Favorite = {
+	/** Not sent by WorkTracker versions from before remote controllers could change the favorites. */
+	id?: string;
 	name: string;
 	ticketId: string | null;
 	description: string | null;

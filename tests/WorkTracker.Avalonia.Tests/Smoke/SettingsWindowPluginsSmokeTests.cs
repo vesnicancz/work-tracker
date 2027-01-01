@@ -70,7 +70,8 @@ internal sealed class PluginsPage
 			TimeProvider.System,
 			Mock.Of<IFileManagerService>(),
 			new DatabaseLocation("worktracker.db"),
-			Mock.Of<IHotkeyService>());
+			Mock.Of<IHotkeyService>(),
+			Mock.Of<IUiDispatcher>());
 		var window = new SettingsWindow { DataContext = viewModel };
 		window.Show();
 

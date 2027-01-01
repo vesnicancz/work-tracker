@@ -25,6 +25,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 	private readonly IWorklogStateService _worklogStateService;
 	private readonly IPomodoroService _pomodoroService;
 	private readonly ISettingsService _settingsService;
+	private readonly ISettingsUpdater _settingsUpdater;
 	private readonly IWorkSuggestionOrchestrator _suggestionOrchestrator;
 	private readonly IDialogService _dialogService;
 	private readonly IActionFeedbackService _actionFeedback;
@@ -43,6 +44,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		IWorklogStateService worklogStateService,
 		IPomodoroService pomodoroService,
 		ISettingsService settingsService,
+		ISettingsUpdater settingsUpdater,
 		IWorkSuggestionOrchestrator suggestionOrchestrator,
 		IDialogService dialogService,
 		IActionFeedbackService actionFeedback,
@@ -57,6 +59,7 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		_worklogStateService = worklogStateService;
 		_pomodoroService = pomodoroService;
 		_settingsService = settingsService;
+		_settingsUpdater = settingsUpdater;
 		_suggestionOrchestrator = suggestionOrchestrator;
 		_dialogService = dialogService;
 		_actionFeedback = actionFeedback;
@@ -404,6 +407,198 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 			.ToList();
 	}
 
+	public Task<PluginResult<RemoteFavorite>> AddFavoriteAsync(string name, string? ticketId, string? description, bool showAsTemplate, int? position, CancellationToken cancellationToken)
+	{
+		return RunAsync(
+			async () =>
+			{
+				if (string.IsNullOrWhiteSpace(name))
+				{
+					return PluginResult<RemoteFavorite>.Failure(_localization["RemoteFavoriteNeedsName"], PluginErrorCategory.Validation);
+				}
+
+				if (position < 1)
+				{
+					return PluginResult<RemoteFavorite>.Failure(_localization["RemoteFavoritePositionInvalid"], PluginErrorCategory.Validation);
+				}
+
+				var favorite = FavoriteList.Create(Guid.NewGuid(), name, ticketId, description, showAsTemplate);
+				var error = await ChangeSettingsAsync(
+					stored =>
+					{
+						FavoriteList.Put(stored.FavoriteWorkItems, favorite);
+						MoveFavorite(stored.FavoriteWorkItems, favorite.Id, position);
+					},
+					cancellationToken);
+
+				return error != null
+					? PluginResult<RemoteFavorite>.Failure(error, PluginErrorCategory.Internal)
+					: PluginResult<RemoteFavorite>.Success(ToRemoteFavorite(favorite));
+			},
+			() => _localization.GetFormattedString("RemoteFavoriteAdded", name),
+			cancellationToken);
+	}
+
+	public Task<PluginResult<RemoteFavorite>> UpdateFavoriteAsync(Guid id, RemoteFavoriteChanges changes, CancellationToken cancellationToken)
+	{
+		FavoriteWorkItem? updated = null;
+
+		return RunAsync(
+			async () =>
+			{
+				if (changes.Name != null && string.IsNullOrWhiteSpace(changes.Name))
+				{
+					return PluginResult<RemoteFavorite>.Failure(_localization["RemoteFavoriteNeedsName"], PluginErrorCategory.Validation);
+				}
+
+				if (changes.Position < 1)
+				{
+					return PluginResult<RemoteFavorite>.Failure(_localization["RemoteFavoritePositionInvalid"], PluginErrorCategory.Validation);
+				}
+
+				if (!HasFavorite(id))
+				{
+					return FavoriteNotFound(id);
+				}
+
+				// Read again inside the change, from the favorites as they are when it is made
+				var error = await ChangeSettingsAsync(
+					stored =>
+					{
+						var favorite = stored.FavoriteWorkItems.FirstOrDefault(item => item.Id == id);
+						if (favorite == null)
+						{
+							return;
+						}
+
+						updated = FavoriteList.Create(
+							id,
+							changes.Name ?? favorite.Name,
+							changes.TicketId ?? favorite.TicketId,
+							changes.Description ?? favorite.Description,
+							changes.ShowAsTemplate ?? favorite.ShowAsTemplate);
+						FavoriteList.Put(stored.FavoriteWorkItems, updated);
+						MoveFavorite(stored.FavoriteWorkItems, id, changes.Position);
+					},
+					cancellationToken);
+
+				if (error != null)
+				{
+					return PluginResult<RemoteFavorite>.Failure(error, PluginErrorCategory.Internal);
+				}
+
+				return updated == null
+					? FavoriteNotFound(id)
+					: PluginResult<RemoteFavorite>.Success(ToRemoteFavorite(updated));
+			},
+			() => _localization.GetFormattedString("RemoteFavoriteUpdated", updated!.Name),
+			cancellationToken);
+	}
+
+	public Task<PluginResult<RemoteFavorite>> RemoveFavoriteAsync(Guid id, CancellationToken cancellationToken)
+	{
+		FavoriteWorkItem? removed = null;
+
+		return RunAsync(
+			async () =>
+			{
+				if (!HasFavorite(id))
+				{
+					return FavoriteNotFound(id);
+				}
+
+				var error = await ChangeSettingsAsync(
+					stored =>
+					{
+						removed = stored.FavoriteWorkItems.FirstOrDefault(item => item.Id == id);
+						FavoriteList.Remove(stored.FavoriteWorkItems, id);
+					},
+					cancellationToken);
+
+				if (error != null)
+				{
+					return PluginResult<RemoteFavorite>.Failure(error, PluginErrorCategory.Internal);
+				}
+
+				return removed == null
+					? FavoriteNotFound(id)
+					: PluginResult<RemoteFavorite>.Success(ToRemoteFavorite(removed));
+			},
+			() => _localization.GetFormattedString("RemoteFavoriteRemoved", removed!.Name),
+			cancellationToken);
+	}
+
+	public IReadOnlyList<RemoteTicketRule> GetTicketRules()
+	{
+		return _settingsService.Settings.TicketRules
+			.Where(rule => rule.IsKnownMatch)
+			.Select(ToRemoteTicketRule)
+			.ToList();
+	}
+
+	public Task<PluginResult<RemoteTicketRule>> SetTicketRuleAsync(RemoteTicketRule rule, CancellationToken cancellationToken)
+	{
+		var saved = ToTicketRuleMatch(rule.Match) is { } match ? TicketRuleList.Create(match, rule.Text, rule.TicketId) : null;
+
+		return RunAsync(
+			async () =>
+			{
+				if (saved == null)
+				{
+					return PluginResult<RemoteTicketRule>.Failure(_localization["RemoteTicketRuleIncomplete"], PluginErrorCategory.Validation);
+				}
+
+				var error = await ChangeSettingsAsync(stored => TicketRuleList.Set(stored.TicketRules, saved, null), cancellationToken);
+				return error != null
+					? PluginResult<RemoteTicketRule>.Failure(error, PluginErrorCategory.Internal)
+					: PluginResult<RemoteTicketRule>.Success(ToRemoteTicketRule(saved));
+			},
+			() => _localization.GetFormattedString("RemoteTicketRuleSet", saved!.Text, saved.TicketId),
+			cancellationToken);
+	}
+
+	public Task<PluginResult<RemoteTicketRule>> RemoveTicketRuleAsync(RemoteTicketRuleMatch match, string text, CancellationToken cancellationToken)
+	{
+		TicketRule? removed = null;
+
+		return RunAsync(
+			async () =>
+			{
+				var notFound = PluginResult<RemoteTicketRule>.Failure(_localization.GetFormattedString("RemoteTicketRuleNotFound", text), PluginErrorCategory.NotFound);
+				if (ToTicketRuleMatch(match) is not { } ruleMatch)
+				{
+					return notFound;
+				}
+
+				var key = new TicketRule { Match = ruleMatch, Text = text };
+				if (!_settingsService.Settings.TicketRules.Any(key.MatchesTheSameAs))
+				{
+					return notFound;
+				}
+
+				// Read again inside the change, from the rules as they are when it is made
+				var error = await ChangeSettingsAsync(
+					stored =>
+					{
+						removed = stored.TicketRules.FirstOrDefault(key.MatchesTheSameAs);
+						if (removed != null)
+						{
+							TicketRuleList.Remove(stored.TicketRules, removed);
+						}
+					},
+					cancellationToken);
+
+				if (error != null)
+				{
+					return PluginResult<RemoteTicketRule>.Failure(error, PluginErrorCategory.Internal);
+				}
+
+				return removed == null ? notFound : PluginResult<RemoteTicketRule>.Success(ToRemoteTicketRule(removed));
+			},
+			() => _localization.GetFormattedString("RemoteTicketRuleRemoved", removed!.Text, removed.TicketId),
+			cancellationToken);
+	}
+
 	public Task<PluginResult> ShowNewWorkEntryDialogAsync(string? ticketId, string? description, CancellationToken cancellationToken)
 	{
 		return OnUiThreadAsync(() =>
@@ -471,6 +666,24 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		}
 
 		return end == null && start > now ? _localization["RemoteStartInFuture"] : null;
+	}
+
+	private bool HasFavorite(Guid id) => _settingsService.Settings.FavoriteWorkItems.Any(item => item.Id == id);
+
+	/// <summary>
+	/// Without a position the favorite stays where it is.
+	/// </summary>
+	private static void MoveFavorite(List<FavoriteWorkItem> favorites, Guid id, int? position)
+	{
+		if (position is { } place)
+		{
+			FavoriteList.Move(favorites, id, place - 1);
+		}
+	}
+
+	private PluginResult<RemoteFavorite> FavoriteNotFound(Guid id)
+	{
+		return PluginResult<RemoteFavorite>.Failure(_localization.GetFormattedString("RemoteFavoriteNotFound", id), PluginErrorCategory.NotFound);
 	}
 
 	private void RaiseStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
@@ -566,6 +779,24 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		}
 
 		return result;
+	}
+
+	/// <summary>
+	/// Makes a change to the settings and returns what went wrong, if anything did. Writing the settings
+	/// file is what these commands do, so its failure is theirs to return, with the reason, not to throw.
+	/// </summary>
+	private async Task<string?> ChangeSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _settingsUpdater.UpdateSettingsAsync(change, cancellationToken);
+			return null;
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			_logger.LogError(ex, "Remote change to the settings failed");
+			return _localization.GetFormattedString("RemoteActionFailed", ex.Message);
+		}
 	}
 
 	private async Task<PluginResult> FailAsync(string error, PluginErrorCategory category, CancellationToken cancellationToken)
@@ -710,8 +941,23 @@ public sealed class RemoteControlHost : IRemoteControlHost, IDisposable
 		var (ticketId, description) = favorite.ShowAsTemplate
 			? (favorite.TicketId, favorite.Description)
 			: WorkEntry.NormalizeTexts(favorite.TicketId, favorite.Description);
-		return new RemoteFavorite(favorite.Name, ticketId, description, favorite.ShowAsTemplate);
+		return new RemoteFavorite(favorite.Id, favorite.Name, ticketId, description, favorite.ShowAsTemplate);
 	}
+
+	private static RemoteTicketRule ToRemoteTicketRule(TicketRule rule)
+	{
+		return new RemoteTicketRule(rule.IsExact ? RemoteTicketRuleMatch.Exact : RemoteTicketRuleMatch.Contains, rule.Text, rule.TicketId);
+	}
+
+	/// <summary>
+	/// Null for a value that is none of the kinds, which a caller can make by casting a number.
+	/// </summary>
+	private static TicketRuleMatch? ToTicketRuleMatch(RemoteTicketRuleMatch match) => match switch
+	{
+		RemoteTicketRuleMatch.Contains => TicketRuleMatch.Contains,
+		RemoteTicketRuleMatch.Exact => TicketRuleMatch.Exact,
+		_ => null
+	};
 
 	private static SubmissionPeriod ToSubmissionPeriod(DateOnly date, RemoteWorkedTimePeriod period)
 	{

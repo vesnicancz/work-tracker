@@ -108,6 +108,43 @@ public interface IRemoteControlHost
 	IReadOnlyList<RemoteFavorite> GetFavorites();
 
 	/// <summary>
+	/// Adds a favorite and returns it with its id.
+	/// </summary>
+	/// <param name="name">What to show for it. Fails when empty.</param>
+	/// <param name="ticketId">The ticket to work on.</param>
+	/// <param name="description">The description of the work.</param>
+	/// <param name="showAsTemplate">Whether it fills in the new entry dialog rather than starting work right away.</param>
+	/// <param name="position">Its place among the favorites, 1 for the first. The end when <c>null</c> or past it.</param>
+	/// <param name="cancellationToken">Cancellation token.</param>
+	Task<PluginResult<RemoteFavorite>> AddFavoriteAsync(string name, string? ticketId, string? description, bool showAsTemplate, int? position, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Changes what <paramref name="changes"/> gives, moves the favorite when it gives a position, and returns it.
+	/// </summary>
+	Task<PluginResult<RemoteFavorite>> UpdateFavoriteAsync(Guid id, RemoteFavoriteChanges changes, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Removes a favorite and returns it as it was.
+	/// </summary>
+	Task<PluginResult<RemoteFavorite>> RemoveFavoriteAsync(Guid id, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Gets the user's ticket rules, without those of a kind this version doesn't know.
+	/// </summary>
+	IReadOnlyList<RemoteTicketRule> GetTicketRules();
+
+	/// <summary>
+	/// Adds the rule, or gives its ticket to the rule with the same <see cref="RemoteTicketRule.Match"/> and
+	/// <see cref="RemoteTicketRule.Text"/>, and returns it as it was saved. Fails without a text or a ticket.
+	/// </summary>
+	Task<PluginResult<RemoteTicketRule>> SetTicketRuleAsync(RemoteTicketRule rule, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Removes the rule with this <paramref name="match"/> and <paramref name="text"/> and returns it as it was.
+	/// </summary>
+	Task<PluginResult<RemoteTicketRule>> RemoveTicketRuleAsync(RemoteTicketRuleMatch match, string text, CancellationToken cancellationToken);
+
+	/// <summary>
 	/// Opens the application's new work entry dialog with these values, or brings forward one that is already
 	/// open. Completes once the dialog is up, without waiting for the user to close it.
 	/// </summary>

@@ -15,6 +15,8 @@ namespace WorkTracker.Avalonia.ViewModels;
 public class SettingsViewModel : ViewModelBase
 {
 	private readonly ISettingsOrchestrator _orchestrator;
+	private readonly ISettingsService _settingsService;
+	private readonly IUiDispatcher _uiDispatcher;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger<SettingsViewModel> _logger;
 	private readonly IHotkeyService _hotkeys;
@@ -29,6 +31,8 @@ public class SettingsViewModel : ViewModelBase
 	private bool _notifyAutomaticChanges;
 	private string? _saveError;
 	private readonly List<Action<ApplicationSettings>> _unsaved = [];
+	private bool _isClosed;
+	private Task _saving = Task.CompletedTask;
 
 	public SettingsViewModel(
 		ISettingsOrchestrator orchestrator,
@@ -41,9 +45,12 @@ public class SettingsViewModel : ViewModelBase
 		TimeProvider timeProvider,
 		IFileManagerService fileManager,
 		DatabaseLocation database,
-		IHotkeyService hotkeys)
+		IHotkeyService hotkeys,
+		IUiDispatcher uiDispatcher)
 	{
 		_orchestrator = orchestrator;
+		_settingsService = settingsService;
+		_uiDispatcher = uiDispatcher;
 		_logger = logger;
 		_localization = localization;
 		_hotkeys = hotkeys;
@@ -65,17 +72,10 @@ public class SettingsViewModel : ViewModelBase
 		Appearance = new AppearanceSettingsViewModel(settings, localization, appearanceService);
 		Appearance.PropertyChanged += OnAppearancePropertyChanged;
 		Favorites = new FavoritesSettingsViewModel(settings.FavoriteWorkItems);
-		Favorites.Changed += (_, _) =>
-		{
-			var favorites = Favorites.ToSettings();
-			Persist(stored => stored.FavoriteWorkItems = favorites);
-		};
+		Favorites.Changed += (_, change) => Persist(stored => change(stored.FavoriteWorkItems));
 		TicketRules = new TicketRulesSettingsViewModel(settings.TicketRules);
-		TicketRules.Changed += (_, _) =>
-		{
-			var rules = TicketRules.ToSettings();
-			Persist(stored => stored.TicketRules = rules);
-		};
+		TicketRules.Changed += (_, change) => Persist(stored => change(stored.TicketRules));
+		_settingsService.SettingsChanged += OnSettingsChanged;
 		Timeline = new TimelineSettingsViewModel(settings.Timeline);
 		Timeline.Changed += (_, _) =>
 		{
@@ -247,6 +247,34 @@ public class SettingsViewModel : ViewModelBase
 		}
 
 		_hotkeys.ShortcutChanged -= OnShortcutChanged;
+		_settingsService.SettingsChanged -= OnSettingsChanged;
+		_isClosed = true;
+	}
+
+	/// <summary>
+	/// The favorites and the ticket rules can change while the window is open, by a remote controller
+	/// such as an AI assistant over MCP.
+	/// </summary>
+	private void OnSettingsChanged(object? sender, EventArgs e)
+	{
+		_uiDispatcher.Post(RefreshLists);
+	}
+
+	/// <summary>
+	/// Waits while a change made here is on its way to the settings, or failed to get there: the lists
+	/// then show more than what is stored, and the stored state would take it back. The save that
+	/// clears the way refreshes them itself.
+	/// </summary>
+	private void RefreshLists()
+	{
+		if (_isClosed || _unsaved.Count > 0)
+		{
+			return;
+		}
+
+		var settings = _settingsService.Settings;
+		Favorites.Refresh(settings.FavoriteWorkItems);
+		TicketRules.Refresh(settings.TicketRules);
 	}
 
 	private void OnShortcutChanged(object? sender, EventArgs e)
@@ -336,15 +364,24 @@ public class SettingsViewModel : ViewModelBase
 	/// </summary>
 	private void Persist(Action<ApplicationSettings> change)
 	{
-		_ = PersistAsync(change);
+		_unsaved.Add(change);
+		_saving = PersistAsync(_saving);
 	}
 
-	private async Task PersistAsync(Action<ApplicationSettings> change)
+	private async Task PersistAsync(Task savingBefore)
 	{
+		// One save at a time, each with all that waits by then. A change to a list is one step on what
+		// is stored, such as moving a favorite, so it must not be made twice; a save under way may
+		// still fail, and only when it ends is it known whether its changes have to go again.
+		await savingBefore;
+
 		// A change whose save failed goes along with the next one, so a save that went through
 		// means everything shown is stored and the message can go.
-		_unsaved.Add(change);
 		var changes = _unsaved.ToList();
+		if (changes.Count == 0)
+		{
+			return;
+		}
 
 		try
 		{
@@ -362,6 +399,7 @@ public class SettingsViewModel : ViewModelBase
 			if (_unsaved.Count == 0)
 			{
 				SaveError = null;
+				RefreshLists();
 			}
 		}
 		catch (Exception ex)

@@ -43,12 +43,13 @@ public sealed class McpPluginTests : IAsyncLifetime
 		return ((IPEndPoint)listener.LocalEndpoint).Port;
 	}
 
-	private Dictionary<string, string> Configuration(bool allowSubmission = false, bool allowDestructive = false) => new()
+	private Dictionary<string, string> Configuration(bool allowSubmission = false, bool allowDestructive = false, bool allowManaging = false) => new()
 	{
 		["port"] = _port.ToString(),
 		["access_token"] = Token,
 		["allow_worklog_submission"] = allowSubmission.ToString(),
-		["allow_destructive_changes"] = allowDestructive.ToString()
+		["allow_destructive_changes"] = allowDestructive.ToString(),
+		["allow_managing_favorites_and_rules"] = allowManaging.ToString()
 	};
 
 	[Fact]
@@ -80,9 +81,9 @@ public sealed class McpPluginTests : IAsyncLifetime
 			.Which.Value.Should().Be("http://localhost:47821/mcp");
 	}
 
-	private async Task AttachAsync(bool allowSubmission = false, bool allowDestructive = false)
+	private async Task AttachAsync(bool allowSubmission = false, bool allowDestructive = false, bool allowManaging = false)
 	{
-		(await _plugin.InitializeAsync(Configuration(allowSubmission, allowDestructive), TestToken)).Should().BeTrue();
+		(await _plugin.InitializeAsync(Configuration(allowSubmission, allowDestructive, allowManaging), TestToken)).Should().BeTrue();
 		await _plugin.AttachAsync(_host.Object, TestToken);
 	}
 
@@ -226,7 +227,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 
 		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
 
-		tools.Should().HaveCount(allowed ? 13 : 12);
+		tools.Should().HaveCount(allowed ? 14 : 13);
 		tools.Any(t => t.Name == "submit_worklogs").Should().Be(allowed);
 		client.ServerInstructions.Should().NotBeNullOrEmpty();
 	}
@@ -241,11 +242,185 @@ public sealed class McpPluginTests : IAsyncLifetime
 
 		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
 
-		tools.Should().HaveCount(allowed ? 13 : 12);
+		tools.Should().HaveCount(allowed ? 14 : 13);
 		tools.Any(t => t.Name == "delete_work_entry").Should().Be(allowed);
 		var update = tools.Single(t => t.Name == "update_work_entry").JsonSchema.GetProperty("properties");
 		update.TryGetProperty("start", out _).Should().Be(allowed);
 		update.TryGetProperty("end", out _).Should().Be(allowed);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Tools_IncludeManagingFavoritesAndTicketRulesOnlyWhenAllowed(bool allowed)
+	{
+		await AttachAsync(allowManaging: allowed);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Should().HaveCount(allowed ? 18 : 13);
+		foreach (var name in new[] { "add_favorite", "update_favorite", "remove_favorite", "set_ticket_rule", "remove_ticket_rule" })
+		{
+			tools.Any(t => t.Name == name).Should().Be(allowed, name);
+		}
+
+		tools.Select(t => t.Name).Should().Contain(["get_favorites", "list_ticket_rules"], "reading needs no switch");
+		tools.Any(t => t.Name == "delete_work_entry").Should().BeFalse("deleting entries has a switch of its own");
+	}
+
+	[Theory]
+	[InlineData(false, "once the user turns on \"Allow managing favorites and ticket rules\" in the settings of its MCP plugin")]
+	[InlineData(true, "update_favorite")]
+	public async Task GetFavorites_SaysHowFavoritesChange(bool allowed, string expected)
+	{
+		await AttachAsync(allowManaging: allowed);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Single(t => t.Name == "get_favorites").Description.Should().Contain(expected);
+	}
+
+	[Theory]
+	[InlineData(false, "once the user turns on \"Allow managing favorites and ticket rules\" in the settings of its MCP plugin")]
+	[InlineData(true, "set_ticket_rule and remove_ticket_rule change them")]
+	public async Task ListTicketRules_SaysHowRulesChange(bool allowed, string expected)
+	{
+		await AttachAsync(allowManaging: allowed);
+		await using var client = await ConnectAsync();
+
+		var tools = await client.ListToolsAsync(cancellationToken: TestToken);
+
+		tools.Single(t => t.Name == "list_ticket_rules").Description.Should().Contain(expected);
+	}
+
+	[Fact]
+	public async Task GetFavorites_ReturnsThemWithTheirIds()
+	{
+		var id = Guid.Parse("3f2504e0-4f89-41d3-9a0c-0305e82c3301");
+		_host.Setup(h => h.GetFavorites()).Returns([new RemoteFavorite(id, "Support", "PROJ-2", null, true)]);
+		await AttachAsync();
+
+		var result = await CallAsync("get_favorites", []);
+
+		var favorite = JsonDocument.Parse(TextOf(result)).RootElement[0];
+		favorite.GetProperty("id").GetGuid().Should().Be(id);
+		favorite.GetProperty("name").GetString().Should().Be("Support");
+		favorite.GetProperty("showAsTemplate").GetBoolean().Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task ListTicketRules_NamesTheMatch()
+	{
+		_host.Setup(h => h.GetTicketRules()).Returns(
+			[new RemoteTicketRule(RemoteTicketRuleMatch.Contains, "Standup", "ARCH-42"), new RemoteTicketRule(RemoteTicketRuleMatch.Exact, "New Core status", "ITO-55")]);
+		await AttachAsync();
+
+		var result = await CallAsync("list_ticket_rules", []);
+
+		var rules = JsonDocument.Parse(TextOf(result)).RootElement;
+		rules[0].GetProperty("match").GetString().Should().Be("Contains");
+		rules[0].GetProperty("text").GetString().Should().Be("Standup");
+		rules[1].GetProperty("match").GetString().Should().Be("Exact");
+		rules[1].GetProperty("ticketId").GetString().Should().Be("ITO-55");
+	}
+
+	[Fact]
+	public async Task AddFavorite_PassesTheValuesAndReturnsTheFavoriteWithItsId()
+	{
+		var id = Guid.NewGuid();
+		_host
+			.Setup(h => h.AddFavoriteAsync("Support", "PROJ-2", null, false, 1, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteFavorite>.Success(new RemoteFavorite(id, "Support", "PROJ-2", null, false)));
+		await AttachAsync(allowManaging: true);
+
+		var result = await CallAsync("add_favorite", new() { ["name"] = "Support", ["ticketId"] = "PROJ-2", ["position"] = 1 });
+
+		result.IsError.Should().NotBe(true);
+		JsonDocument.Parse(TextOf(result)).RootElement.GetProperty("id").GetGuid().Should().Be(id);
+	}
+
+	[Fact]
+	public async Task UpdateFavorite_PassesOnlyWhatIsGiven()
+	{
+		var id = Guid.NewGuid();
+		_host
+			.Setup(h => h.UpdateFavoriteAsync(id, new RemoteFavoriteChanges(null, "", null, null, 2), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteFavorite>.Success(new RemoteFavorite(id, "Support", null, "Helping out", false)));
+		await AttachAsync(allowManaging: true);
+
+		var result = await CallAsync("update_favorite", new() { ["id"] = id.ToString(), ["ticketId"] = "", ["position"] = 2 });
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("Helping out");
+	}
+
+	[Fact]
+	public async Task RemoveFavorite_PassesTheIdAndReturnsTheFavorite()
+	{
+		var id = Guid.NewGuid();
+		_host
+			.Setup(h => h.RemoveFavoriteAsync(id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteFavorite>.Success(new RemoteFavorite(id, "Support", "PROJ-2", null, false)));
+		await AttachAsync(allowManaging: true);
+
+		var result = await CallAsync("remove_favorite", new() { ["id"] = id.ToString() });
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("Support");
+	}
+
+	[Fact]
+	public async Task FavoriteSwitch_ThatIsNotTrueOrFalse_IsRefusedWithWhatItTakes()
+	{
+		await AttachAsync(allowManaging: true);
+
+		var result = await CallAsync("add_favorite", new() { ["name"] = "Standup", ["showAsTemplate"] = "yes" });
+
+		result.IsError.Should().BeTrue();
+		TextOf(result).Should().Be("'showAsTemplate' must be true or false.");
+		_host.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public async Task FavoriteId_ThatIsNotOne_IsRefusedWithWhatItTakes()
+	{
+		await AttachAsync(allowManaging: true);
+
+		var result = await CallAsync("remove_favorite", new() { ["id"] = "Support" });
+
+		result.IsError.Should().BeTrue();
+		TextOf(result).Should().StartWith("'id' must be an id as the tools return it");
+		_host.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public async Task SetTicketRule_PassesTheRuleWithTheMatchByName()
+	{
+		_host
+			.Setup(h => h.SetTicketRuleAsync(new RemoteTicketRule(RemoteTicketRuleMatch.Exact, "Standup", "arch-42"), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteTicketRule>.Success(new RemoteTicketRule(RemoteTicketRuleMatch.Exact, "Standup", "ARCH-42")));
+		await AttachAsync(allowManaging: true);
+
+		var result = await CallAsync("set_ticket_rule", new() { ["match"] = "Exact", ["text"] = "Standup", ["ticketId"] = "arch-42" });
+
+		result.IsError.Should().NotBe(true);
+		TextOf(result).Should().Contain("ARCH-42").And.Contain("\"match\":\"Exact\"");
+	}
+
+	[Fact]
+	public async Task RemoveTicketRule_PassesTheMatchAndTheText_AndAFailureComesBackAsAnError()
+	{
+		_host
+			.Setup(h => h.RemoveTicketRuleAsync(RemoteTicketRuleMatch.Contains, "Standup", It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<RemoteTicketRule>.Failure("There is no such ticket rule for 'Standup'.", PluginErrorCategory.NotFound));
+		await AttachAsync(allowManaging: true);
+
+		var result = await CallAsync("remove_ticket_rule", new() { ["match"] = "Contains", ["text"] = "Standup" });
+
+		result.IsError.Should().BeTrue();
+		TextOf(result).Should().Be("There is no such ticket rule for 'Standup'.");
 	}
 
 	[Fact]
@@ -296,7 +471,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Theory]
-	[InlineData(false, "Only the user can submit them")]
+	[InlineData(false, "Only the user can submit them, in the application. These tools can do it once the user turns on \"Allow submitting worklogs\"")]
 	[InlineData(true, "submit_worklogs submits them")]
 	public async Task WorklogTools_SayHowWorklogsAreSubmitted(bool allowed, string expected)
 	{
@@ -310,7 +485,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Theory]
-	[InlineData(false, "Only the user can change the times or delete entries")]
+	[InlineData(false, "Only the user can change the times or delete entries, in the application. These tools can do it once the user turns on \"Allow destructive changes\"")]
 	[InlineData(true, "Changes the ticket, the description or the times")]
 	public async Task UpdateWorkEntry_SaysHowTimesChange(bool allowed, string expected)
 	{
@@ -547,7 +722,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	[Fact]
 	public async Task Results_KeepDiacritics()
 	{
-		_host.Setup(h => h.GetFavorites()).Returns([new RemoteFavorite("Získání dat", "PROJ-1", null, false)]);
+		_host.Setup(h => h.GetFavorites()).Returns([new RemoteFavorite(Guid.NewGuid(), "Získání dat", "PROJ-1", null, false)]);
 		await AttachAsync();
 
 		var result = await CallAsync("get_favorites", []);

@@ -445,11 +445,13 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 - **Položky** — seznam oblíbených s hvězdou, nebo s ikonou šablony, a s ticketem vpravo (bez ticketu „—“). Prázdný seznam ukáže „Zatím žádné oblíbené položky.“. Na Windows a Linuxu jsou nad seznamem ikony **Posunout nahoru**, **Posunout dolů** a **Odebrat** a tlačítko **Přidat**; na macOS je pod seznamem lišta s **+** a **−** a poznámkou o přetahování.
 - **Pořadí** — řádek přetáhni myší na nové místo; kam dopadne, ukazuje čára. `Esc` během tažení ho zruší a pouhý klik řádek jen vybere. Vybraný řádek posune i `Alt+↑`/`Alt+↓` (na macOS `⌥⌘↑`/`⌥⌘↓`). Stejné pořadí mají oblíbené v hlavním okně, v menu ikony a v rychlém panelu.
 - Přidání, odebrání i změna pořadí se uloží hned. Vybraná nebo přidávaná položka se upravuje ve formuláři pod seznamem (**Upravit · Název**, na macOS **Upravit „Název“**, u nové **Nová oblíbená položka**) s poli **Název**, **Ticket**, **Popis** a přepínačem **Zobrazit jako šablonu** — položka pak místo okamžitého spuštění otevře dialog záznamu s předvyplněnými hodnotami. Kód projektu v poli **Ticket** se při psaní mění na velká písmena. Změny ve formuláři uloží **Uložit**, **Zrušit** je zahodí. Bez výběru formulář není vidět.
+- Oblíbené může měnit i AI asistent přes [MCP server](plugins/mcp.md), pokud mu to v nastavení pluginu povolíš. Otevřená stránka jeho změnu ukáže hned a rozepsaný formulář nechá, jak je. Když asistent odebere položku, kterou máš rozepsanou, formulář zůstane jako nová položka.
 
 **Pravidla ticketů** — doplňují ticket návrhům, které ho nemají, typicky schůzkám z kalendáře (viz [Pravidla ticketů](#pravidla-ticketů)). Stránka je vidět, jen když běží aspoň jeden plugin návrhů; objeví se a zmizí hned po zapnutí nebo vypnutí pluginu.
 
 - **Pravidla** — seznam pravidel: způsob porovnání („obsahuje“ nebo „rovná se“), text a vpravo ticket. Prázdný seznam ukáže „Zatím žádná pravidla.“ s vysvětlením, k čemu pravidlo je. Na Windows a Linuxu jsou nad seznamem ikona **Odebrat** a tlačítko **Přidat**; na macOS je pod seznamem lišta s **+** a **−**. Na pořadí nezáleží, proto se řádky nepřesouvají. Pravidlo s porovnáním, které tahle verze nezná (ze souboru nastavení z novější verze), je v seznamu bez označení porovnání, nepoužívá se a jde jen odebrat.
 - Vybrané nebo přidávané pravidlo se upravuje ve formuláři pod seznamem (**Upravit · Text**, na macOS **Upravit „Text“**, u nového **Nové pravidlo**) s výběrem **Název návrhu** (**obsahuje** / **rovná se**) a poli **Text** a **Ticket**. **Uložit** je aktivní, jen když je vyplněný text i ticket; mezery kolem textu se oříznou a projekt ticketu se zapíše velkými písmeny. Pravidlo se stejným způsobem porovnání a stejným textem (bez ohledu na velikost písmen) může být jen jedno: uložené pravidlo to dosavadní nahradí. Uložení i odebrání se uloží hned a návrhy se při příštím otevření načtou znovu, už s novými pravidly.
+- Pravidla může měnit i AI asistent přes [MCP server](plugins/mcp.md), pokud mu to v nastavení pluginu povolíš. Otevřená stránka jeho změnu ukáže hned a rozepsaný formulář nechá, jak je.
 
 **Pomodoro**:
 
@@ -668,6 +670,7 @@ Schůzka z kalendáře nemá ticket, ale odeslání do systému, který ho vyža
 - Když návrhu odpovídá víc pravidel, platí nejkonkrétnější: **rovná se** před **obsahuje**, pak delší text před kratším. „Standup KLOW“ tak vyhraje nad „Standup“, ať jsou v seznamu v jakémkoli pořadí.
 - Když stejně konkrétní pravidla vedou na různé tickety, nedoplní se žádný. Chybějící ticket je vidět, špatný by prošel bez povšimnutí.
 - Ticket se doplní do návrhu, ne do hotových záznamů: uvidíš ho předvyplněný v dialogu nového záznamu a dostane ho i klient přes MCP (`get_suggestions`). Stream Deck vkládá schůzku stiskem tlačítka bez dialogu, takže tam se ticket z pravidla uloží rovnou. Záznamy, které už existují, pravidla nemění.
+- Pravidla si přes [MCP server](plugins/mcp.md) přečte i AI asistent, a když mu to v nastavení pluginu povolíš, může je přidávat, měnit a odebírat.
 
 ---
 
@@ -743,6 +746,8 @@ Luxafor integrace je dokumentovaná v [plugins/luxafor.md](plugins/luxafor.md).
 
 `FavoriteWorkItem` je uložený v `settings.json` (bez tokenů, jen metadata) a persistuje se napříč restarty.
 
+Oblíbené si přes [MCP server](plugins/mcp.md) přečte i AI asistent, a když mu to v nastavení pluginu povolíš, může je přidávat, měnit, řadit a odebírat.
+
 ---
 
 ## System tray a notifikace
@@ -793,7 +798,7 @@ Dokud je nad hlavním oknem otevřené Nastavení, odeslání worklogů nebo dot
 
 Na Windows kreslí menu WorkTracker sám ve vzhledu aplikace: jednobarevné ikony v barvě textu, barevné jsou jen hvězda a Zastavit, a při přepnutí světlého a tmavého vzhledu se ikony přebarví. Na Linuxu menu kreslí prostředí ve svém vzhledu, ikony jsou proto středně šedé, aby byly vidět na světlém i tmavém menu.
 
-Oblíbené položky se v menu změní hned po každé změně v Nastavení.
+Oblíbené položky se v menu změní hned po každé změně v Nastavení i po změně od AI asistenta přes MCP.
 
 ### Notifikace
 
@@ -806,7 +811,7 @@ Oznámení dávají vědět o tom, co se nestalo přímo před tebou. Po akci v 
 | Událost | Úspěch | Chyba |
 |---|---|---|
 | Menu ikony v oznamovací oblasti (Windows a Linux): zastavení práce a oblíbená položka | ano, lze vypnout v **Nastavení → Obecné → Oznámení → Akce mimo okno** | vždy |
-| Stream Deck a MCP: spuštění, zastavení a navázání na práci, přidání, úprava, smazání a odeslání záznamů, spuštění a zastavení Pomodora | ano, lze vypnout tamtéž | vždy, i když se neodešle jen část |
+| Stream Deck a MCP: spuštění, zastavení a navázání na práci, přidání, úprava, smazání a odeslání záznamů, spuštění a zastavení Pomodora, přes MCP i změna oblíbených položek a pravidel ticketů | ano, lze vypnout tamtéž | vždy, i když se neodešle jen část |
 | Stream Deck: posun začátku práce ovladačem | ne, odezva je přímo na zařízení | vždy |
 | Stream Deck: přeskočení Pomodoro fáze | oznámí ho přechod fáze | – |
 | Ukončení práce na začátku schůzky, viz [Běžící práce a schůzky](#běžící-práce-a-schůzky) | ano, lze vypnout v **Nastavení → Obecné → Oznámení → Automatické změny** | – |

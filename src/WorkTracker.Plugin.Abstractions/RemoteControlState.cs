@@ -69,11 +69,38 @@ public sealed record RemoteSuggestion(string Title, string? TicketId, DateTimeOf
 /// <summary>
 /// A work item the user keeps at hand.
 /// </summary>
+/// <param name="Id">Identifies the favorite for as long as it exists.</param>
 /// <param name="Name">What to show for it.</param>
 /// <param name="TicketId">The ticket to work on.</param>
 /// <param name="Description">The description of the work.</param>
 /// <param name="ShowAsTemplate">Whether it fills in the new entry dialog rather than starting work right away.</param>
-public sealed record RemoteFavorite(string Name, string? TicketId, string? Description, bool ShowAsTemplate);
+public sealed record RemoteFavorite(Guid Id, string Name, string? TicketId, string? Description, bool ShowAsTemplate);
+
+/// <summary>
+/// What to change on a favorite. A <c>null</c> leaves the value as it is, an empty ticket or description removes it.
+/// </summary>
+/// <param name="Position">The new place among the favorites, 1 for the first. A place past the end is the end.</param>
+public sealed record RemoteFavoriteChanges(string? Name = null, string? TicketId = null, string? Description = null, bool? ShowAsTemplate = null, int? Position = null);
+
+/// <summary>
+/// How the text of a <see cref="RemoteTicketRule"/> is compared with the title of a suggestion.
+/// </summary>
+public enum RemoteTicketRuleMatch
+{
+	/// <summary>The title contains the text.</summary>
+	Contains,
+
+	/// <summary>The title is the text.</summary>
+	Exact
+}
+
+/// <summary>
+/// Gives <paramref name="TicketId"/> to the suggestions that come without a ticket, such as calendar events,
+/// and whose title matches <paramref name="Text"/>, compared without regard to case or the spaces around it.
+/// The rules have no order: the most specific one that matches wins. There is one rule at most for a
+/// <paramref name="Match"/> and a <paramref name="Text"/>, and the two identify it.
+/// </summary>
+public sealed record RemoteTicketRule(RemoteTicketRuleMatch Match, string Text, string TicketId);
 
 /// <summary>
 /// The Pomodoro timer. <paramref name="TimeRemaining"/> is the value at the moment the state was read.

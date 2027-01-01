@@ -306,7 +306,7 @@ public sealed class RemoteControlPipeServerTests : IAsyncLifetime
 	public async Task GetFavorites_ReturnsThemInTheResponse()
 	{
 		_host.Setup(h => h.GetFavorites()).Returns(
-			[new RemoteFavorite("Support", "PROJ-2", null, false), new RemoteFavorite("Meeting", null, "Weekly", true)]);
+			[new RemoteFavorite(Guid.NewGuid(), "Support", "PROJ-2", null, false), new RemoteFavorite(Guid.NewGuid(), "Meeting", null, "Weekly", true)]);
 
 		var response = await SendAsync("""{"id":4,"command":"getFavorites"}""");
 

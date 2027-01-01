@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
-using WorkTracker.Domain.Entities;
 
 namespace WorkTracker.Avalonia.ViewModels;
 
@@ -18,6 +18,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 	private string _editingDescription = string.Empty;
 	private bool _editingShowAsTemplate;
 	private bool _isAdding;
+	private bool _isRefreshing;
 
 	/// <summary>
 	/// Copies each favorite instead of binding the live settings objects. Editing a favorite
@@ -30,7 +31,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 	{
 		foreach (var favorite in favorites)
 		{
-			Items.Add(CopyOf(favorite));
+			Items.Add(FavoriteList.Copy(favorite));
 		}
 
 		AddCommand = new RelayCommand(Add);
@@ -49,12 +50,16 @@ public class FavoritesSettingsViewModel : ViewModelBase
 		get => _selectedItem;
 		set
 		{
+			// The list drops its selection while Refresh fills it again. Refresh selects the item right
+			// after, and the form must not close and lose the focus meanwhile.
+			if (_isRefreshing && value == null)
+			{
+				return;
+			}
+
 			if (SetProperty(ref _selectedItem, value))
 			{
-				RemoveCommand.NotifyCanExecuteChanged();
-				MoveUpCommand.NotifyCanExecuteChanged();
-				MoveDownCommand.NotifyCanExecuteChanged();
-				MoveCommand.NotifyCanExecuteChanged();
+				NotifySelectionCommands();
 				OnPropertyChanged(nameof(IsEditFormVisible));
 
 				if (value != null && IsAdding)
@@ -115,9 +120,10 @@ public class FavoritesSettingsViewModel : ViewModelBase
 	public bool IsEditFormVisible => SelectedItem != null || IsAdding;
 
 	/// <summary>
-	/// Raised when the list itself changed: an item saved, removed or moved.
+	/// Raised when the list itself changed: an item saved, removed or moved. Comes with that one change,
+	/// to make on the stored favorites as they are by then, which something else may have changed meanwhile.
 	/// </summary>
-	public event EventHandler? Changed;
+	public event EventHandler<Action<List<FavoriteWorkItem>>>? Changed;
 
 	public IRelayCommand AddCommand { get; }
 	public IRelayCommand SaveCommand { get; }
@@ -131,19 +137,108 @@ public class FavoritesSettingsViewModel : ViewModelBase
 	/// </summary>
 	public IRelayCommand<ListMove> MoveCommand { get; }
 
-	private static FavoriteWorkItem CopyOf(FavoriteWorkItem source) => new()
+	/// <summary>
+	/// Shows the favorites as they are stored now, after something else changed them. The selection stays
+	/// on the same favorite, and its form keeps what the user has changed in it and takes the rest from
+	/// what is stored, so that saving it doesn't put back what something else has changed. For a favorite
+	/// that is gone a changed form becomes the form of a new one.
+	/// </summary>
+	public void Refresh(IReadOnlyList<FavoriteWorkItem> stored)
 	{
-		Id = source.Id,
-		Name = source.Name,
-		TicketId = source.TicketId,
-		Description = source.Description,
-		ShowAsTemplate = source.ShowAsTemplate
-	};
+		if (FavoriteList.AreSame(Items, stored))
+		{
+			return;
+		}
+
+		var selected = SelectedItem;
+		var selectedBeforeAdding = _selectedBeforeAdding;
+		var isFormChanged = selected != null && IsFormChanged(selected);
+		var form = (EditingName, EditingTicket, EditingDescription, EditingShowAsTemplate);
+
+		_isRefreshing = true;
+		try
+		{
+			Items.Clear();
+			foreach (var favorite in stored)
+			{
+				Items.Add(FavoriteList.Copy(favorite));
+			}
+		}
+		finally
+		{
+			_isRefreshing = false;
+		}
+
+		_selectedBeforeAdding = selectedBeforeAdding == null ? null : Items.FirstOrDefault(item => item.Id == selectedBeforeAdding.Id);
+		if (selected == null)
+		{
+			return;
+		}
+
+		var current = Items.FirstOrDefault(item => item.Id == selected.Id);
+		if (current != null)
+		{
+			Reselect(current);
+			if (EditingName == selected.Name)
+			{
+				EditingName = current.Name;
+			}
+
+			if (EditingTicket == (selected.TicketId ?? string.Empty))
+			{
+				EditingTicket = current.TicketId ?? string.Empty;
+			}
+
+			if (EditingDescription == (selected.Description ?? string.Empty))
+			{
+				EditingDescription = current.Description ?? string.Empty;
+			}
+
+			if (EditingShowAsTemplate == selected.ShowAsTemplate)
+			{
+				EditingShowAsTemplate = current.ShowAsTemplate;
+			}
+		}
+		else if (isFormChanged)
+		{
+			// Adding first, so the form stays open while the selection goes
+			IsAdding = true;
+			SelectedItem = null;
+			(EditingName, EditingTicket, EditingDescription, EditingShowAsTemplate) = form;
+		}
+		else
+		{
+			SelectedItem = null;
+			ClearEditingFields();
+		}
+	}
 
 	/// <summary>
-	/// Copies of the items, so that editing one here later does not reach into what was stored.
+	/// The list lost its selection while it was filled again and this view model kept it. Going through
+	/// no selection makes the list take the new item whatever it remembers of the old one.
 	/// </summary>
-	public List<FavoriteWorkItem> ToSettings() => Items.Select(CopyOf).ToList();
+	private void Reselect(FavoriteWorkItem item)
+	{
+		_selectedItem = null;
+		OnPropertyChanged(nameof(SelectedItem));
+		_selectedItem = item;
+		OnPropertyChanged(nameof(SelectedItem));
+		NotifySelectionCommands();
+	}
+
+	private void NotifySelectionCommands()
+	{
+		RemoveCommand.NotifyCanExecuteChanged();
+		MoveUpCommand.NotifyCanExecuteChanged();
+		MoveDownCommand.NotifyCanExecuteChanged();
+		MoveCommand.NotifyCanExecuteChanged();
+	}
+
+	private bool IsFormChanged(FavoriteWorkItem item) =>
+		EditingName != item.Name
+		|| EditingTicket != (item.TicketId ?? string.Empty)
+		|| EditingDescription != (item.Description ?? string.Empty)
+		|| EditingShowAsTemplate != item.ShowAsTemplate;
 
 	private void Add()
 	{
@@ -160,35 +255,35 @@ public class FavoritesSettingsViewModel : ViewModelBase
 			return;
 		}
 
-		if (SelectedItem != null && !IsAdding)
+		var isNew = SelectedItem == null || IsAdding;
+		var saved = FavoriteList.Create(isNew ? Guid.NewGuid() : SelectedItem!.Id, EditingName, EditingTicket, EditingDescription, EditingShowAsTemplate);
+
+		if (isNew)
 		{
-			SelectedItem.Name = EditingName;
-			SelectedItem.TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : WorkEntry.NormalizeTicketId(EditingTicket);
-			SelectedItem.Description = string.IsNullOrWhiteSpace(EditingDescription) ? null : EditingDescription;
-			SelectedItem.ShowAsTemplate = EditingShowAsTemplate;
-		}
-		else
-		{
-			var newFavorite = new FavoriteWorkItem
-			{
-				Name = EditingName,
-				TicketId = string.IsNullOrWhiteSpace(EditingTicket) ? null : WorkEntry.NormalizeTicketId(EditingTicket),
-				Description = string.IsNullOrWhiteSpace(EditingDescription) ? null : EditingDescription,
-				ShowAsTemplate = EditingShowAsTemplate
-			};
+			// A copy, as with the other items: the saved one goes to the settings
+			var newFavorite = FavoriteList.Copy(saved);
 			Items.Add(newFavorite);
 			SelectedItem = newFavorite;
 		}
+		else
+		{
+			SelectedItem!.Name = saved.Name;
+			SelectedItem.TicketId = saved.TicketId;
+			SelectedItem.Description = saved.Description;
+			SelectedItem.ShowAsTemplate = saved.ShowAsTemplate;
+		}
 
 		IsAdding = false;
-		Changed?.Invoke(this, EventArgs.Empty);
+
+		// A favorite that something else removed meanwhile comes back: the user has just saved it
+		Changed?.Invoke(this, stored => FavoriteList.Put(stored, saved));
 	}
 
 	private void CancelEdit()
 	{
 		if (IsAdding)
 		{
-			// Back to the row that was selected before; nothing else can change the list while adding
+			// Back to the row that was selected before; Refresh keeps it on the same favorite
 			SelectedItem = _selectedBeforeAdding;
 		}
 
@@ -210,6 +305,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 			return;
 		}
 
+		var id = SelectedItem.Id;
 		var index = Items.IndexOf(SelectedItem);
 		Items.Remove(SelectedItem);
 		if (Items.Count > 0)
@@ -222,7 +318,7 @@ public class FavoritesSettingsViewModel : ViewModelBase
 			ClearEditingFields();
 		}
 
-		Changed?.Invoke(this, EventArgs.Empty);
+		Changed?.Invoke(this, stored => FavoriteList.Remove(stored, id));
 	}
 
 	private void LoadEditingFields(FavoriteWorkItem item)
@@ -283,6 +379,6 @@ public class FavoritesSettingsViewModel : ViewModelBase
 		SelectedItem = item;
 		MoveUpCommand.NotifyCanExecuteChanged();
 		MoveDownCommand.NotifyCanExecuteChanged();
-		Changed?.Invoke(this, EventArgs.Empty);
+		Changed?.Invoke(this, stored => FavoriteList.Move(stored, item.Id, to));
 	}
 }

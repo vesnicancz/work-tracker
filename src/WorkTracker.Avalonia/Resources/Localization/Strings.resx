@@ -879,6 +879,36 @@
   <data name="RemotePomodoroDisabled" xml:space="preserve">
     <value>Pomodoro is turned off in the settings.</value>
   </data>
+  <data name="RemoteFavoriteAdded" xml:space="preserve">
+    <value>Favorite added: {0}</value>
+  </data>
+  <data name="RemoteFavoriteUpdated" xml:space="preserve">
+    <value>Favorite changed: {0}</value>
+  </data>
+  <data name="RemoteFavoriteRemoved" xml:space="preserve">
+    <value>Favorite removed: {0}</value>
+  </data>
+  <data name="RemoteFavoriteNotFound" xml:space="preserve">
+    <value>There is no favorite {0}.</value>
+  </data>
+  <data name="RemoteFavoriteNeedsName" xml:space="preserve">
+    <value>A favorite needs a name.</value>
+  </data>
+  <data name="RemoteFavoritePositionInvalid" xml:space="preserve">
+    <value>The position of a favorite starts at 1.</value>
+  </data>
+  <data name="RemoteTicketRuleSet" xml:space="preserve">
+    <value>Ticket rule saved: {0} → {1}</value>
+  </data>
+  <data name="RemoteTicketRuleRemoved" xml:space="preserve">
+    <value>Ticket rule removed: {0} → {1}</value>
+  </data>
+  <data name="RemoteTicketRuleNotFound" xml:space="preserve">
+    <value>There is no such ticket rule for '{0}'.</value>
+  </data>
+  <data name="RemoteTicketRuleIncomplete" xml:space="preserve">
+    <value>A ticket rule needs a text and a ticket.</value>
+  </data>
   <data name="PomodoroAutoStartFailed" xml:space="preserve">
     <value>Pomodoro could not start tracking work: {0}</value>
   </data>

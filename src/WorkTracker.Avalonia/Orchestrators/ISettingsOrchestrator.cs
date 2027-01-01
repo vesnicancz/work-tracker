@@ -11,9 +11,7 @@ public interface ISettingsOrchestrator
 	List<PluginSettingsEntry> LoadPlugins();
 
 	/// <summary>
-	/// Makes <paramref name="change"/> on the stored settings, saves them and carries out what follows
-	/// from it (the favorites in the tray menu, the tickets of the suggestions). Calls are applied one
-	/// after another.
+	/// Makes <paramref name="change"/> on the stored settings as <see cref="Services.ISettingsUpdater"/> does.
 	/// </summary>
 	Task UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken);
 

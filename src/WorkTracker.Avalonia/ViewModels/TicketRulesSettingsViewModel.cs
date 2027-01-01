@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using WorkTracker.Avalonia.Helpers;
 using WorkTracker.Avalonia.Models;
-using WorkTracker.Domain.Entities;
 
 namespace WorkTracker.Avalonia.ViewModels;
 
@@ -39,8 +39,9 @@ public class TicketRulesSettingsViewModel : ViewModelBase
 		get => _selectedItem;
 		set
 		{
-			// The list drops its selection when the saved rule takes the place of the selected one. The
-			// new one is selected right after, and the form must not close and lose the focus meanwhile.
+			// The list drops its selection when the saved rule takes the place of the selected one, and
+			// while Refresh fills it again. The rule is selected right after, and the form must not close
+			// and lose the focus meanwhile.
 			if (_isReplacing && value == null)
 			{
 				return;
@@ -110,9 +111,10 @@ public class TicketRulesSettingsViewModel : ViewModelBase
 	public bool IsEditFormVisible => IsAdding || SelectedItem is { IsKnownMatch: true };
 
 	/// <summary>
-	/// Raised when the list changed: a rule saved or removed.
+	/// Raised when the list changed: a rule saved or removed. Comes with that one change, to make on
+	/// the stored rules as they are by then, which something else may have changed meanwhile.
 	/// </summary>
-	public event EventHandler? Changed;
+	public event EventHandler<Action<List<TicketRule>>>? Changed;
 
 	public IRelayCommand AddCommand { get; }
 	public IRelayCommand SaveCommand { get; }
@@ -120,9 +122,88 @@ public class TicketRulesSettingsViewModel : ViewModelBase
 	public IRelayCommand RemoveCommand { get; }
 
 	/// <summary>
-	/// A list of its own, so that a change made here later does not reach into what was stored.
+	/// Shows the rules as they are stored now, after something else changed them. The selection stays
+	/// on the rule that matches the same titles, and its form keeps what the user has changed in it and
+	/// takes the rest from what is stored, so that saving it doesn't put back what something else has
+	/// changed. For a rule that is gone a changed form becomes the form of a new one.
 	/// </summary>
-	public List<TicketRule> ToSettings() => Items.ToList();
+	public void Refresh(IReadOnlyList<TicketRule> stored)
+	{
+		if (Items.SequenceEqual(stored))
+		{
+			return;
+		}
+
+		var selected = SelectedItem;
+		var selectedBeforeAdding = _selectedBeforeAdding;
+		var isFormChanged = selected is { IsKnownMatch: true } && IsFormChanged(selected);
+		var form = (EditingMatch, EditingText, EditingTicket);
+
+		_isReplacing = true;
+		try
+		{
+			Items.Clear();
+			foreach (var rule in stored)
+			{
+				Items.Add(rule);
+			}
+		}
+		finally
+		{
+			_isReplacing = false;
+		}
+
+		_selectedBeforeAdding = selectedBeforeAdding == null ? null : Items.FirstOrDefault(selectedBeforeAdding.MatchesTheSameAs);
+		if (selected == null)
+		{
+			return;
+		}
+
+		var current = Items.FirstOrDefault(selected.MatchesTheSameAs);
+		if (current != null)
+		{
+			Reselect(current);
+			if (!isFormChanged)
+			{
+				ShowInForm(current);
+			}
+			else if (EditingTicket == selected.TicketId)
+			{
+				// The match and the text are the same in both, or the user has changed them
+				EditingTicket = current.TicketId;
+			}
+		}
+		else if (isFormChanged)
+		{
+			// Adding first, so the form stays open while the selection goes
+			IsAdding = true;
+			SelectedItem = null;
+			(EditingMatch, EditingText, EditingTicket) = form;
+		}
+		else
+		{
+			SelectedItem = null;
+			ClearEditingFields();
+		}
+	}
+
+	/// <summary>
+	/// The list lost its selection while it was filled again and this view model kept it. Going through
+	/// no selection makes the list take the rule even when it equals the one selected before.
+	/// </summary>
+	private void Reselect(TicketRule rule)
+	{
+		_selectedItem = null;
+		OnPropertyChanged(nameof(SelectedItem));
+		_selectedItem = rule;
+		OnPropertyChanged(nameof(SelectedItem));
+		RemoveCommand.NotifyCanExecuteChanged();
+		SaveCommand.NotifyCanExecuteChanged();
+		OnPropertyChanged(nameof(IsEditFormVisible));
+	}
+
+	private bool IsFormChanged(TicketRule rule) =>
+		EditingMatch != rule.Match || EditingText != rule.Text || EditingTicket != rule.TicketId;
 
 	private void Add()
 	{
@@ -140,52 +221,34 @@ public class TicketRulesSettingsViewModel : ViewModelBase
 
 	private void Save()
 	{
-		if (!CanSave())
+		if (!CanSave() || TicketRuleList.Create(EditingMatch, EditingText, EditingTicket) is not { } rule)
 		{
 			return;
 		}
 
-		var rule = new TicketRule
-		{
-			Match = EditingMatch,
-			Text = EditingText.Trim(),
-			TicketId = WorkEntry.NormalizeTexts(EditingTicket, null).TicketId ?? string.Empty
-		};
+		// The rule being edited; when adding, the one that already matches the same titles is replaced
+		var edited = IsAdding ? null : SelectedItem;
 
-		// The rule being edited, or when adding, the one that already matches the same titles
-		var replaced = IsAdding ? Items.FirstOrDefault(rule.MatchesTheSameAs) : SelectedItem;
-		foreach (var duplicate in Items.Where(item => item != replaced && item.MatchesTheSameAs(rule)).ToList())
+		_isReplacing = true;
+		try
 		{
-			Items.Remove(duplicate);
+			TicketRuleList.Set(Items, rule, edited);
 		}
-
-		if (replaced != null)
+		finally
 		{
-			_isReplacing = true;
-			try
-			{
-				Items[Items.IndexOf(replaced)] = rule;
-			}
-			finally
-			{
-				_isReplacing = false;
-			}
-		}
-		else
-		{
-			Items.Add(rule);
+			_isReplacing = false;
 		}
 
 		IsAdding = false;
 		SelectedItem = rule;
-		Changed?.Invoke(this, EventArgs.Empty);
+		Changed?.Invoke(this, stored => TicketRuleList.Set(stored, rule, edited));
 	}
 
 	private void CancelEdit()
 	{
 		if (IsAdding)
 		{
-			// Back to the row that was selected before; nothing else can change the list while adding
+			// Back to the row that was selected before; Refresh keeps it on the same rule
 			SelectedItem = _selectedBeforeAdding;
 		}
 
@@ -207,7 +270,8 @@ public class TicketRulesSettingsViewModel : ViewModelBase
 			return;
 		}
 
-		var index = Items.IndexOf(SelectedItem);
+		var removed = SelectedItem;
+		var index = Items.IndexOf(removed);
 		Items.RemoveAt(index);
 		if (Items.Count > 0)
 		{
@@ -219,7 +283,7 @@ public class TicketRulesSettingsViewModel : ViewModelBase
 			ClearEditingFields();
 		}
 
-		Changed?.Invoke(this, EventArgs.Empty);
+		Changed?.Invoke(this, stored => TicketRuleList.Remove(stored, removed));
 	}
 
 	private void ShowInForm(TicketRule rule)

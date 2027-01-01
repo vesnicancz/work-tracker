@@ -40,7 +40,8 @@ public class SettingsWindowLanguageSmokeTests
 			TimeProvider.System,
 			Mock.Of<IFileManagerService>(),
 			new DatabaseLocation("worktracker.db"),
-			Mock.Of<IHotkeyService>());
+			Mock.Of<IHotkeyService>(),
+			Mock.Of<IUiDispatcher>());
 	}
 
 	[Fact]

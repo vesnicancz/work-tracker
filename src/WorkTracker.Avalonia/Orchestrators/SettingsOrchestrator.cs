@@ -10,11 +10,11 @@ namespace WorkTracker.Avalonia.Orchestrators;
 public class SettingsOrchestrator : ISettingsOrchestrator
 {
 	private readonly ISettingsService _settingsService;
+	private readonly ISettingsUpdater _settingsUpdater;
 	private readonly IPluginManager _pluginManager;
 	private readonly ISecureStorage _secureStorage;
 	private readonly IPluginConfigurationSource _configurationSource;
 	private readonly IAutostartManager _autostartManager;
-	private readonly ITrayIconService _trayIconService;
 	private readonly IRemoteControlCoordinator _remoteControlCoordinator;
 	private readonly IWorkSuggestionCache _suggestionCache;
 	private readonly IActionFeedbackService _actionFeedback;
@@ -23,11 +23,11 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 
 	public SettingsOrchestrator(
 		ISettingsService settingsService,
+		ISettingsUpdater settingsUpdater,
 		IPluginManager pluginManager,
 		ISecureStorage secureStorage,
 		IPluginConfigurationSource configurationSource,
 		IAutostartManager autostartManager,
-		ITrayIconService trayIconService,
 		IRemoteControlCoordinator remoteControlCoordinator,
 		IWorkSuggestionCache suggestionCache,
 		IActionFeedbackService actionFeedback,
@@ -39,11 +39,11 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		_actionFeedback = actionFeedback;
 		_localization = localization;
 		_settingsService = settingsService;
+		_settingsUpdater = settingsUpdater;
 		_pluginManager = pluginManager;
 		_secureStorage = secureStorage;
 		_configurationSource = configurationSource;
 		_autostartManager = autostartManager;
-		_trayIconService = trayIconService;
 		_logger = logger;
 	}
 
@@ -62,36 +62,9 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 			.ToList();
 	}
 
-	public async Task UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken)
+	public Task UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken)
 	{
-		var favoritesReplaced = false;
-		var ticketRulesReplaced = false;
-
-		await _settingsService.UpdateSettingsAsync(
-			stored =>
-			{
-				var favorites = stored.FavoriteWorkItems;
-				var ticketRules = stored.TicketRules;
-				change(stored);
-				favoritesReplaced = !ReferenceEquals(favorites, stored.FavoriteWorkItems);
-				ticketRulesReplaced = !ReferenceEquals(ticketRules, stored.TicketRules);
-				stored.Appearance = AppearanceMode.Normalize(stored.Appearance);
-				stored.AccentColor = AccentColorCatalog.Normalize(stored.AccentColor);
-				// Normalize on the way in so only a valid code is ever written back to disk.
-				stored.Language = LanguageCatalog.Normalize(stored.Language);
-			},
-			cancellationToken);
-
-		if (favoritesReplaced)
-		{
-			_trayIconService.RefreshFavoritesMenu();
-		}
-
-		if (ticketRulesReplaced)
-		{
-			// What is cached got its tickets from the rules as they were before
-			_suggestionCache.Invalidate();
-		}
+		return _settingsUpdater.UpdateSettingsAsync(change, cancellationToken);
 	}
 
 	public bool HasSuggestionPlugins => _pluginManager.WorkSuggestionPlugins.Any();

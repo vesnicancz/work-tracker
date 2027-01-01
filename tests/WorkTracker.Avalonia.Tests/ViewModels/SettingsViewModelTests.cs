@@ -21,6 +21,7 @@ public class SettingsViewModelTests
 		public Mock<ILocalizationService> Localization { get; } = new();
 		public Mock<IAppearanceService> Appearance { get; } = new();
 		public Mock<IHotkeyService> Hotkeys { get; } = new();
+		public Mock<IUiDispatcher> UiDispatcher { get; } = new();
 		public ApplicationSettings SettingsModel { get; } = new();
 
 		/// <summary>
@@ -32,10 +33,8 @@ public class SettingsViewModelTests
 		{
 			Settings.SetupGet(s => s.Settings).Returns(SettingsModel);
 			Orchestrator.Setup(o => o.LoadPlugins()).Returns([]);
-			Orchestrator
-				.Setup(o => o.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
-				.Callback((Action<ApplicationSettings> change, CancellationToken _) => Changes.Add(change))
-				.Returns(Task.CompletedTask);
+			SavesFail();
+			UiDispatcher.Setup(d => d.Post(It.IsAny<Action>())).Callback((Action action) => action());
 			Orchestrator
 				.Setup(o => o.SetAutostartAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()))
 				.Returns(Task.CompletedTask);
@@ -62,17 +61,35 @@ public class SettingsViewModelTests
 
 		/// <summary>
 		/// Makes the saves fail or succeed in turn; the ones after the last entry succeed. The changes
-		/// are still recorded in <see cref="Changes"/>.
+		/// are still recorded in <see cref="Changes"/>, and as the real settings do, a save that
+		/// succeeds makes its change on the settings in use and says that they changed.
 		/// </summary>
 		public void SavesFail(params bool[] failures)
 		{
 			var calls = 0;
 			Orchestrator
 				.Setup(o => o.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
-				.Callback((Action<ApplicationSettings> change, CancellationToken _) => Changes.Add(change))
-				.Returns(() => calls < failures.Length && failures[calls++]
-					? Task.FromException(new InvalidOperationException("keyring unavailable"))
-					: Task.CompletedTask);
+				.Returns((Action<ApplicationSettings> change, CancellationToken _) =>
+				{
+					Changes.Add(change);
+					if (calls < failures.Length && failures[calls++])
+					{
+						return Task.FromException(new InvalidOperationException("keyring unavailable"));
+					}
+
+					change(SettingsModel);
+					Settings.Raise(s => s.SettingsChanged += null, Settings.Object, EventArgs.Empty);
+					return Task.CompletedTask;
+				});
+		}
+
+		/// <summary>
+		/// A change of the settings made outside the window, such as by an AI assistant over MCP.
+		/// </summary>
+		public void ChangeElsewhere(Action<ApplicationSettings> change)
+		{
+			change(SettingsModel);
+			Settings.Raise(s => s.SettingsChanged += null, Settings.Object, EventArgs.Empty);
 		}
 
 		public SettingsViewModel CreateViewModel()
@@ -88,7 +105,8 @@ public class SettingsViewModelTests
 				TimeProvider.System,
 				Mock.Of<IFileManagerService>(),
 				new DatabaseLocation("worktracker.db"),
-				Hotkeys.Object);
+				Hotkeys.Object,
+				UiDispatcher.Object);
 		}
 	}
 
@@ -713,7 +731,8 @@ public class SettingsViewModelTests
 	public void SavingAnEditedFavorite_IsStoredAsAChangeAndLeavesTheSettingsInUseAlone()
 	{
 		var harness = new Harness();
-		harness.SettingsModel.FavoriteWorkItems.Add(Favorite("Old name"));
+		var inUse = Favorite("Old name");
+		harness.SettingsModel.FavoriteWorkItems.Add(inUse);
 		var vm = harness.CreateViewModel();
 		vm.Favorites.SelectedItem = vm.Favorites.Items[0];
 
@@ -722,8 +741,7 @@ public class SettingsViewModelTests
 
 		vm.Favorites.Items[0].Name.Should().Be("New name");
 		harness.TheStoredChange().FavoriteWorkItems.Should().ContainSingle().Which.Name.Should().Be("New name");
-		harness.SettingsModel.FavoriteWorkItems[0].Name.Should()
-			.Be("Old name", "the favorite reaches the settings only through the saved change, on a copy");
+		inUse.Name.Should().Be("Old name", "the favorite reaches the settings only through the saved change, as another object");
 	}
 
 	[Fact]
@@ -785,7 +803,7 @@ public class SettingsViewModelTests
 	#region Favorites
 
 	[Fact]
-	public void FavoritesChange_ReplacesTheStoredListWithCopies()
+	public void FavoritesChange_IsStoredAsACopyOfTheOneFavorite()
 	{
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
@@ -812,9 +830,90 @@ public class SettingsViewModelTests
 
 		vm.Favorites.RemoveCommand.Execute(null);
 
-		var stored = new ApplicationSettings { FavoriteWorkItems = [Favorite("Only")] };
-		harness.Changes.Single()(stored);
-		stored.FavoriteWorkItems.Should().BeEmpty();
+		harness.Changes.Should().ContainSingle();
+		harness.SettingsModel.FavoriteWorkItems.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void FavoritesChange_IsMadeOnTheStoredList_AndKeepsAFavoriteAddedElsewhere()
+	{
+		var harness = new Harness();
+		harness.SettingsModel.FavoriteWorkItems.Add(Favorite("First"));
+		var vm = harness.CreateViewModel();
+		vm.Favorites.SelectedItem = vm.Favorites.Items[0];
+		vm.Favorites.EditingName = "First renamed";
+		harness.UiDispatcher.Setup(d => d.Post(It.IsAny<Action>()));
+		harness.ChangeElsewhere(stored => stored.FavoriteWorkItems.Add(Favorite("Added elsewhere")));
+
+		vm.Favorites.SaveCommand.Execute(null);
+
+		harness.SettingsModel.FavoriteWorkItems.Select(f => f.Name).Should().Equal("First renamed", "Added elsewhere");
+		vm.Favorites.Items.Select(f => f.Name).Should().Equal(["First renamed", "Added elsewhere"], "the save shows what is stored now");
+	}
+
+	[Fact]
+	public void FavoritesChangedElsewhere_ShowInTheOpenWindow()
+	{
+		var harness = new Harness();
+		harness.SettingsModel.FavoriteWorkItems.Add(Favorite("First"));
+		var vm = harness.CreateViewModel();
+
+		harness.ChangeElsewhere(stored => stored.FavoriteWorkItems.Add(Favorite("Added elsewhere")));
+
+		vm.Favorites.Items.Select(f => f.Name).Should().Equal("First", "Added elsewhere");
+		harness.Changes.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void FavoritesChangedElsewhere_WhileAChangeMadeHereIsNotStored_WaitForItsSave()
+	{
+		var harness = new Harness();
+		harness.SavesFail(true);
+		var vm = harness.CreateViewModel();
+		vm.Favorites.AddCommand.Execute(null);
+		vm.Favorites.EditingName = "Added here";
+		vm.Favorites.SaveCommand.Execute(null);
+
+		harness.ChangeElsewhere(stored => stored.FavoriteWorkItems.Add(Favorite("Added elsewhere")));
+
+		vm.Favorites.Items.Select(f => f.Name).Should().Equal(["Added here"], "what is stored lacks the favorite whose save failed");
+
+		vm.StartMinimized = true;
+
+		harness.SettingsModel.FavoriteWorkItems.Select(f => f.Name).Should().Equal("Added elsewhere", "Added here");
+		vm.Favorites.Items.Select(f => f.Name).Should().Equal("Added elsewhere", "Added here");
+	}
+
+	[Fact]
+	public void FavoritesChangedElsewhere_ShowOnTheUiThread_AndNotInAWindowClosedMeanwhile()
+	{
+		var harness = new Harness();
+		var posted = new List<Action>();
+		harness.UiDispatcher.Setup(d => d.Post(It.IsAny<Action>())).Callback((Action action) => posted.Add(action));
+		var vm = harness.CreateViewModel();
+		var closed = harness.CreateViewModel();
+
+		harness.ChangeElsewhere(stored => stored.FavoriteWorkItems.Add(Favorite("Added elsewhere")));
+
+		vm.Favorites.Items.Should().BeEmpty("the settings can change on any thread");
+
+		closed.OnWindowClosed();
+		posted.ForEach(action => action());
+
+		vm.Favorites.Items.Select(f => f.Name).Should().Equal("Added elsewhere");
+		closed.Favorites.Items.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void OnWindowClosed_StopsFollowingTheSettings()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.OnWindowClosed();
+		harness.ChangeElsewhere(stored => stored.FavoriteWorkItems.Add(Favorite("Added elsewhere")));
+
+		vm.Favorites.Items.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -836,7 +935,7 @@ public class SettingsViewModelTests
 	#region Ticket rules
 
 	[Fact]
-	public void TicketRulesChange_ReplacesTheStoredList()
+	public void TicketRulesChange_IsStoredAsTheOneRule()
 	{
 		var harness = new Harness();
 		var vm = harness.CreateViewModel();
@@ -848,6 +947,62 @@ public class SettingsViewModelTests
 
 		harness.TheStoredChange().TicketRules.Should().Equal(
 			new TicketRule { Match = TicketRuleMatch.Contains, Text = "Standup", TicketId = "ARCH-42" });
+	}
+
+	[Fact]
+	public void TicketRulesChange_IsMadeOnTheStoredList_AndKeepsARuleAddedElsewhere()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+		harness.UiDispatcher.Setup(d => d.Post(It.IsAny<Action>()));
+		harness.ChangeElsewhere(stored => stored.TicketRules.Add(new TicketRule { Text = "Added elsewhere", TicketId = "MO-1" }));
+
+		vm.TicketRules.AddCommand.Execute(null);
+		vm.TicketRules.EditingText = "Standup";
+		vm.TicketRules.EditingTicket = "ARCH-42";
+		vm.TicketRules.SaveCommand.Execute(null);
+
+		harness.SettingsModel.TicketRules.Select(rule => rule.Text).Should().Equal("Added elsewhere", "Standup");
+		vm.TicketRules.Items.Select(rule => rule.Text).Should().Equal(["Added elsewhere", "Standup"], "the save shows what is stored now");
+	}
+
+	[Fact]
+	public void TicketRulesChangedElsewhere_ShowInTheOpenWindow()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		harness.ChangeElsewhere(stored => stored.TicketRules.Add(new TicketRule { Text = "Added elsewhere", TicketId = "MO-1" }));
+
+		vm.TicketRules.Items.Should().ContainSingle().Which.Text.Should().Be("Added elsewhere");
+	}
+
+	[Fact]
+	public void SavesThatOverlap_MakeEachChangeOnce()
+	{
+		var harness = new Harness();
+		var first = new TaskCompletionSource();
+		var saves = 0;
+		harness.Orchestrator
+			.Setup(o => o.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.Returns((Action<ApplicationSettings> change, CancellationToken _) =>
+			{
+				harness.Changes.Add(change);
+				change(harness.SettingsModel);
+				return saves++ == 0 ? first.Task : Task.CompletedTask;
+			});
+		harness.SettingsModel.FavoriteWorkItems.AddRange([Favorite("First"), Favorite("Second"), Favorite("Third")]);
+		var vm = harness.CreateViewModel();
+		vm.Favorites.SelectedItem = vm.Favorites.Items[0];
+
+		vm.Favorites.MoveDownCommand.Execute(null);
+		vm.Favorites.MoveDownCommand.Execute(null);
+		harness.Changes.Should().ContainSingle("the second save waits for the first");
+
+		first.SetResult();
+
+		harness.Changes.Should().HaveCount(2);
+		harness.SettingsModel.FavoriteWorkItems.Select(f => f.Name).Should().Equal("Second", "Third", "First");
 	}
 
 	[Fact]

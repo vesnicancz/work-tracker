@@ -879,6 +879,36 @@
   <data name="RemotePomodoroDisabled" xml:space="preserve">
     <value>Pomodoro je v nastavení vypnuté.</value>
   </data>
+  <data name="RemoteFavoriteAdded" xml:space="preserve">
+    <value>Oblíbená položka přidána: {0}</value>
+  </data>
+  <data name="RemoteFavoriteUpdated" xml:space="preserve">
+    <value>Oblíbená položka upravena: {0}</value>
+  </data>
+  <data name="RemoteFavoriteRemoved" xml:space="preserve">
+    <value>Oblíbená položka odebrána: {0}</value>
+  </data>
+  <data name="RemoteFavoriteNotFound" xml:space="preserve">
+    <value>Oblíbená položka {0} neexistuje.</value>
+  </data>
+  <data name="RemoteFavoriteNeedsName" xml:space="preserve">
+    <value>Oblíbená položka musí mít název.</value>
+  </data>
+  <data name="RemoteFavoritePositionInvalid" xml:space="preserve">
+    <value>Pozice oblíbené položky začíná od 1.</value>
+  </data>
+  <data name="RemoteTicketRuleSet" xml:space="preserve">
+    <value>Pravidlo ticketu uloženo: {0} → {1}</value>
+  </data>
+  <data name="RemoteTicketRuleRemoved" xml:space="preserve">
+    <value>Pravidlo ticketu odebráno: {0} → {1}</value>
+  </data>
+  <data name="RemoteTicketRuleNotFound" xml:space="preserve">
+    <value>Takové pravidlo ticketu pro '{0}' neexistuje.</value>
+  </data>
+  <data name="RemoteTicketRuleIncomplete" xml:space="preserve">
+    <value>Pravidlo ticketu musí mít text a ticket.</value>
+  </data>
   <data name="PomodoroAutoStartFailed" xml:space="preserve">
     <value>Pomodoro nedokázalo spustit sledování práce: {0}</value>
   </data>

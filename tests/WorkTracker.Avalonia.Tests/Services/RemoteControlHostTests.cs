@@ -31,6 +31,8 @@ public sealed class RemoteControlHostTests : IDisposable
 	private readonly FixedTimeProvider _timeProvider = new();
 	private readonly ApplicationSettings _settings = new();
 	private readonly Mock<ISettingsService> _settingsService = new();
+	private readonly Mock<ITrayIconService> _trayIcon = new();
+	private readonly Mock<IWorkSuggestionCache> _suggestionCache = new();
 	private readonly RemoteControlHost _host;
 
 	private static CancellationToken TestToken => TestContext.Current.CancellationToken;
@@ -38,6 +40,15 @@ public sealed class RemoteControlHostTests : IDisposable
 	public RemoteControlHostTests()
 	{
 		_settingsService.Setup(s => s.Settings).Returns(_settings);
+
+		// Like the real service, an update makes the change on the settings in use
+		_settingsService
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.Returns((Action<ApplicationSettings> change, CancellationToken _) =>
+			{
+				change(_settings);
+				return Task.FromResult(_settings);
+			});
 
 		_localization.Setup(l => l[It.IsAny<string>()]).Returns((string key) => key);
 		_localization
@@ -51,6 +62,7 @@ public sealed class RemoteControlHostTests : IDisposable
 			_worklogState.Object,
 			_pomodoro.Object,
 			_settingsService.Object,
+			new SettingsUpdater(_settingsService.Object, _trayIcon.Object, _suggestionCache.Object),
 			_suggestions.Object,
 			_dialogs.Object,
 			_feedback.Object,
@@ -822,30 +834,26 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public void GetFavorites_KeepsOrderAndValues()
 	{
-		_settings.FavoriteWorkItems =
-		[
-			new FavoriteWorkItem { Name = "Support", TicketId = "PROJ-2", Description = "Helping out" },
-			new FavoriteWorkItem { Name = "Meeting", ShowAsTemplate = true }
-		];
+		var support = new FavoriteWorkItem { Name = "Support", TicketId = "PROJ-2", Description = "Helping out" };
+		var meeting = new FavoriteWorkItem { Name = "Meeting", ShowAsTemplate = true };
+		_settings.FavoriteWorkItems = [support, meeting];
 
 		_host.GetFavorites().Should().Equal(
-			new RemoteFavorite("Support", "PROJ-2", "Helping out", false),
-			new RemoteFavorite("Meeting", null, null, true));
+			new RemoteFavorite(support.Id, "Support", "PROJ-2", "Helping out", false),
+			new RemoteFavorite(meeting.Id, "Meeting", null, null, true));
 	}
 
 	[Fact]
 	public void GetFavorites_WritesTheTextsAsAnEntryDoes()
 	{
-		_settings.FavoriteWorkItems =
-		[
-			new FavoriteWorkItem { Name = "Support", TicketId = " proj-2", Description = "Helping out " },
-			new FavoriteWorkItem { Name = "Meeting", TicketId = " ", Description = "Weekly" }
-		];
+		var support = new FavoriteWorkItem { Name = "Support", TicketId = " proj-2", Description = "Helping out " };
+		var meeting = new FavoriteWorkItem { Name = "Meeting", TicketId = " ", Description = "Weekly" };
+		_settings.FavoriteWorkItems = [support, meeting];
 
 		Assert.Equal(
 			[
-				new RemoteFavorite("Support", "PROJ-2", "Helping out", false),
-				new RemoteFavorite("Meeting", null, "Weekly", false)
+				new RemoteFavorite(support.Id, "Support", "PROJ-2", "Helping out", false),
+				new RemoteFavorite(meeting.Id, "Meeting", null, "Weekly", false)
 			],
 			_host.GetFavorites());
 	}
@@ -853,9 +861,276 @@ public sealed class RemoteControlHostTests : IDisposable
 	[Fact]
 	public void GetFavorites_KeepsTheTextsOfATemplate()
 	{
-		_settings.FavoriteWorkItems = [new FavoriteWorkItem { Name = "Call", Description = "Call with ", ShowAsTemplate = true }];
+		var call = new FavoriteWorkItem { Name = "Call", Description = "Call with ", ShowAsTemplate = true };
+		_settings.FavoriteWorkItems = [call];
 
-		Assert.Equal([new RemoteFavorite("Call", null, "Call with ", true)], _host.GetFavorites());
+		Assert.Equal([new RemoteFavorite(call.Id, "Call", null, "Call with ", true)], _host.GetFavorites());
+	}
+
+	private static FavoriteWorkItem Favorite(string name, string? ticketId = null) => new() { Name = name, TicketId = ticketId };
+
+	private static TicketRule Rule(TicketRuleMatch match, string text, string ticketId) => new() { Match = match, Text = text, TicketId = ticketId };
+
+	[Fact]
+	public async Task AddFavorite_AddsItAtTheEndAndReturnsItWithItsId()
+	{
+		_settings.FavoriteWorkItems = [Favorite("Support")];
+
+		var result = await _host.AddFavoriteAsync("Standup", "arch-42", " ", false, null, TestToken);
+
+		_settings.FavoriteWorkItems.Should().HaveCount(2);
+		var added = _settings.FavoriteWorkItems[1];
+		added.Name.Should().Be("Standup");
+		added.TicketId.Should().Be("ARCH-42");
+		added.Description.Should().BeNull();
+		result.Value.Should().Be(new RemoteFavorite(added.Id, "Standup", "ARCH-42", null, false));
+		_trayIcon.Verify(t => t.RefreshFavoritesMenu(), Times.Once);
+		VerifySuccessReported("RemoteFavoriteAdded: Standup");
+		_uiDispatcher.IsInside.Should().BeFalse();
+	}
+
+	[Theory]
+	[InlineData(1, "Standup", "Support", "Review")]
+	[InlineData(2, "Support", "Standup", "Review")]
+	[InlineData(3, "Support", "Review", "Standup")]
+	[InlineData(9, "Support", "Review", "Standup")]
+	public async Task AddFavorite_AtAPosition_PutsItThere(int position, params string[] expected)
+	{
+		_settings.FavoriteWorkItems = [Favorite("Support"), Favorite("Review")];
+
+		await _host.AddFavoriteAsync("Standup", null, null, false, position, TestToken);
+
+		_settings.FavoriteWorkItems.Select(f => f.Name).Should().Equal(expected);
+	}
+
+	[Theory]
+	[InlineData(" ", 1, "RemoteFavoriteNeedsName")]
+	[InlineData("Standup", 0, "RemoteFavoritePositionInvalid")]
+	public async Task AddFavorite_WithoutANameOrBeforeTheFirstPlace_FailsAndSavesNothing(string name, int position, string error)
+	{
+		var result = await _host.AddFavoriteAsync(name, null, null, false, position, TestToken);
+
+		result.IsFailure.Should().BeTrue();
+		result.Error.Should().Be(error);
+		result.ErrorCategory.Should().Be(PluginErrorCategory.Validation);
+		_settings.FavoriteWorkItems.Should().BeEmpty();
+		_settingsService.Verify(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Never);
+		_feedback.Verify(f => f.ReportFailureAsync(error, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task UpdateFavorite_ChangesOnlyWhatIsGiven()
+	{
+		var support = new FavoriteWorkItem { Name = "Support", TicketId = "PROJ-2", Description = "Helping out", ShowAsTemplate = true };
+		_settings.FavoriteWorkItems = [Favorite("Standup"), support];
+
+		var result = await _host.UpdateFavoriteAsync(support.Id, new RemoteFavoriteChanges(TicketId: "proj-3"), TestToken);
+
+		result.Value.Should().Be(new RemoteFavorite(support.Id, "Support", "PROJ-3", "Helping out", true));
+		_settings.FavoriteWorkItems.Select(f => f.Name).Should().Equal("Standup", "Support");
+		_settings.FavoriteWorkItems[1].TicketId.Should().Be("PROJ-3");
+		_trayIcon.Verify(t => t.RefreshFavoritesMenu(), Times.Once);
+		VerifySuccessReported("RemoteFavoriteUpdated: Support");
+	}
+
+	[Fact]
+	public async Task UpdateFavorite_EmptyTexts_RemoveTheTicketAndTheDescription()
+	{
+		var support = new FavoriteWorkItem { Name = "Support", TicketId = "PROJ-2", Description = "Helping out" };
+		_settings.FavoriteWorkItems = [support];
+
+		var result = await _host.UpdateFavoriteAsync(support.Id, new RemoteFavoriteChanges(TicketId: "", Description: ""), TestToken);
+
+		result.Value.Should().Be(new RemoteFavorite(support.Id, "Support", null, null, false));
+	}
+
+	[Fact]
+	public async Task UpdateFavorite_WithAPosition_MovesIt()
+	{
+		var review = Favorite("Review");
+		_settings.FavoriteWorkItems = [Favorite("Support"), Favorite("Standup"), review];
+
+		await _host.UpdateFavoriteAsync(review.Id, new RemoteFavoriteChanges(Position: 1), TestToken);
+
+		_settings.FavoriteWorkItems.Select(f => f.Name).Should().Equal("Review", "Support", "Standup");
+	}
+
+	[Fact]
+	public async Task UpdateFavorite_BeforeTheFirstPlace_FailsAndSavesNothing()
+	{
+		var review = Favorite("Review");
+		_settings.FavoriteWorkItems = [Favorite("Support"), review];
+
+		var result = await _host.UpdateFavoriteAsync(review.Id, new RemoteFavoriteChanges(Position: 0), TestToken);
+
+		result.Error.Should().Be("RemoteFavoritePositionInvalid");
+		result.ErrorCategory.Should().Be(PluginErrorCategory.Validation);
+		_settingsService.Verify(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task TicketRuleChange_WhenSavingFails_FailsWithTheReason()
+	{
+		_settingsService
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new IOException("Disk full."));
+
+		var result = await _host.SetTicketRuleAsync(new RemoteTicketRule(RemoteTicketRuleMatch.Contains, "Standup", "ARCH-42"), TestToken);
+
+		result.Error.Should().Be("RemoteActionFailed: Disk full.");
+		result.ErrorCategory.Should().Be(PluginErrorCategory.Internal);
+		_suggestionCache.Verify(c => c.Invalidate(), Times.Never);
+	}
+
+	[Fact]
+	public async Task UpdateFavorite_EmptyName_FailsAndSavesNothing()
+	{
+		var support = Favorite("Support");
+		_settings.FavoriteWorkItems = [support];
+
+		var result = await _host.UpdateFavoriteAsync(support.Id, new RemoteFavoriteChanges(Name: " "), TestToken);
+
+		result.Error.Should().Be("RemoteFavoriteNeedsName");
+		result.ErrorCategory.Should().Be(PluginErrorCategory.Validation);
+		_settings.FavoriteWorkItems[0].Name.Should().Be("Support");
+	}
+
+	[Fact]
+	public async Task UpdateAndRemoveFavorite_UnknownId_AreNotFound()
+	{
+		_settings.FavoriteWorkItems = [Favorite("Support")];
+		var id = Guid.NewGuid();
+
+		var updated = await _host.UpdateFavoriteAsync(id, new RemoteFavoriteChanges(Name: "Other"), TestToken);
+		var removed = await _host.RemoveFavoriteAsync(id, TestToken);
+
+		updated.ErrorCategory.Should().Be(PluginErrorCategory.NotFound);
+		removed.ErrorCategory.Should().Be(PluginErrorCategory.NotFound);
+		removed.Error.Should().Be($"RemoteFavoriteNotFound: {id}");
+		_settings.FavoriteWorkItems.Should().ContainSingle();
+		_settingsService.Verify(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task RemoveFavorite_RemovesItAndReturnsItAsItWas()
+	{
+		var support = Favorite("Support", "PROJ-2");
+		_settings.FavoriteWorkItems = [Favorite("Standup"), support];
+
+		var result = await _host.RemoveFavoriteAsync(support.Id, TestToken);
+
+		result.Value.Should().Be(new RemoteFavorite(support.Id, "Support", "PROJ-2", null, false));
+		_settings.FavoriteWorkItems.Should().ContainSingle().Which.Name.Should().Be("Standup");
+		_trayIcon.Verify(t => t.RefreshFavoritesMenu(), Times.Once);
+		VerifySuccessReported("RemoteFavoriteRemoved: Support");
+	}
+
+	[Fact]
+	public async Task FavoriteChange_WhenSavingFails_FailsWithTheReason()
+	{
+		_settingsService
+			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new IOException("Disk full."));
+
+		var result = await _host.AddFavoriteAsync("Standup", null, null, false, null, TestToken);
+
+		result.IsFailure.Should().BeTrue();
+		result.Error.Should().Be("RemoteActionFailed: Disk full.");
+		result.ErrorCategory.Should().Be(PluginErrorCategory.Internal);
+		_feedback.Verify(f => f.ReportFailureAsync("RemoteActionFailed: Disk full.", It.IsAny<CancellationToken>()), Times.Once);
+		_trayIcon.Verify(t => t.RefreshFavoritesMenu(), Times.Never);
+	}
+
+	[Fact]
+	public void GetTicketRules_LeavesOutTheKindsThisVersionDoesNotKnow()
+	{
+		_settings.TicketRules =
+		[
+			Rule(TicketRuleMatch.Contains, "Standup", "ARCH-42"),
+			Rule((TicketRuleMatch)7, "^Daily", "ARCH-1"),
+			Rule(TicketRuleMatch.Exact, "New Core status", "ITO-55")
+		];
+
+		_host.GetTicketRules().Should().Equal(
+			new RemoteTicketRule(RemoteTicketRuleMatch.Contains, "Standup", "ARCH-42"),
+			new RemoteTicketRule(RemoteTicketRuleMatch.Exact, "New Core status", "ITO-55"));
+	}
+
+	[Fact]
+	public async Task SetTicketRule_AddsTheRuleTrimmedWithTheProjectCodeInUpperCase()
+	{
+		var result = await _host.SetTicketRuleAsync(new RemoteTicketRule(RemoteTicketRuleMatch.Exact, "  Standup KLOW ", " mo-3139 "), TestToken);
+
+		result.Value.Should().Be(new RemoteTicketRule(RemoteTicketRuleMatch.Exact, "Standup KLOW", "MO-3139"));
+		_settings.TicketRules.Should().Equal(Rule(TicketRuleMatch.Exact, "Standup KLOW", "MO-3139"));
+		_suggestionCache.Verify(c => c.Invalidate(), Times.Once);
+		VerifySuccessReported("RemoteTicketRuleSet: Standup KLOW, MO-3139");
+	}
+
+	[Fact]
+	public async Task SetTicketRule_SameMatchAndText_ChangesTheTicketOfThatRule()
+	{
+		var later = Rule((TicketRuleMatch)7, "standup", "ARCH-1");
+		_settings.TicketRules =
+		[
+			Rule(TicketRuleMatch.Contains, "Standup", "ARCH-42"),
+			later,
+			Rule(TicketRuleMatch.Exact, "Standup", "ITO-55")
+		];
+
+		await _host.SetTicketRuleAsync(new RemoteTicketRule(RemoteTicketRuleMatch.Contains, " standup", "MO-3139"), TestToken);
+
+		_settings.TicketRules.Should().Equal(
+			Rule(TicketRuleMatch.Contains, "standup", "MO-3139"),
+			later,
+			Rule(TicketRuleMatch.Exact, "Standup", "ITO-55"));
+	}
+
+	[Theory]
+	[InlineData(RemoteTicketRuleMatch.Contains, " ", "ARCH-42")]
+	[InlineData(RemoteTicketRuleMatch.Contains, "Standup", " ")]
+	[InlineData((RemoteTicketRuleMatch)7, "Standup", "ARCH-42")]
+	public async Task SetTicketRule_WithoutATextATicketOrAKnownMatch_FailsAndSavesNothing(RemoteTicketRuleMatch match, string text, string ticketId)
+	{
+		var result = await _host.SetTicketRuleAsync(new RemoteTicketRule(match, text, ticketId), TestToken);
+
+		result.Error.Should().Be("RemoteTicketRuleIncomplete");
+		result.ErrorCategory.Should().Be(PluginErrorCategory.Validation);
+		_settings.TicketRules.Should().BeEmpty();
+		_suggestionCache.Verify(c => c.Invalidate(), Times.Never);
+	}
+
+	[Fact]
+	public async Task RemoveTicketRule_RemovesTheRuleWithThatMatchAndText()
+	{
+		_settings.TicketRules =
+		[
+			Rule(TicketRuleMatch.Contains, "Standup", "ARCH-42"),
+			Rule(TicketRuleMatch.Exact, "Standup", "ITO-55")
+		];
+
+		var result = await _host.RemoveTicketRuleAsync(RemoteTicketRuleMatch.Exact, " STANDUP ", TestToken);
+
+		result.Value.Should().Be(new RemoteTicketRule(RemoteTicketRuleMatch.Exact, "Standup", "ITO-55"));
+		_settings.TicketRules.Should().Equal(Rule(TicketRuleMatch.Contains, "Standup", "ARCH-42"));
+		_suggestionCache.Verify(c => c.Invalidate(), Times.Once);
+		VerifySuccessReported("RemoteTicketRuleRemoved: Standup, ITO-55");
+	}
+
+	[Theory]
+	[InlineData(RemoteTicketRuleMatch.Exact, "Standup")]
+	[InlineData(RemoteTicketRuleMatch.Contains, "Daily")]
+	[InlineData((RemoteTicketRuleMatch)7, "Standup")]
+	public async Task RemoveTicketRule_NoSuchRule_IsNotFoundAndKeepsTheOthers(RemoteTicketRuleMatch match, string text)
+	{
+		_settings.TicketRules = [Rule(TicketRuleMatch.Contains, "Standup", "ARCH-42"), Rule((TicketRuleMatch)7, "Standup", "ARCH-1")];
+
+		var result = await _host.RemoveTicketRuleAsync(match, text, TestToken);
+
+		result.ErrorCategory.Should().Be(PluginErrorCategory.NotFound);
+		result.Error.Should().Be($"RemoteTicketRuleNotFound: {text}");
+		_settings.TicketRules.Should().HaveCount(2);
+		_settingsService.Verify(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]

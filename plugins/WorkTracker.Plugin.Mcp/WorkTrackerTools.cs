@@ -33,11 +33,23 @@ internal static class WorkTrackerTools
 	/// </summary>
 	private static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
 
-	public static IReadOnlyList<McpServerTool> Create(IRemoteControlHost host, bool allowWorklogSubmission, bool allowDestructiveChanges)
+	/// <summary>
+	/// Tells the model how the user can let it do what it is not offered, so it can say so when asked for it.
+	/// </summary>
+	private static string OfferedWith(string switchLabel) =>
+		$"These tools can do it once the user turns on \"{switchLabel}\" in the settings of its MCP plugin.";
+
+	public static IReadOnlyList<McpServerTool> Create(IRemoteControlHost host, bool allowWorklogSubmission, bool allowDestructiveChanges, bool allowManagingFavoritesAndRules)
 	{
 		var submitting = allowWorklogSubmission
 			? "submit_worklogs submits them."
-			: "Only the user can submit them, in the application.";
+			: $"Only the user can submit them, in the application. {OfferedWith(McpPlugin.AllowWorklogSubmissionLabel)}";
+		var managingFavorites = allowManagingFavoritesAndRules
+			? "add_favorite, update_favorite and remove_favorite change them, by the id."
+			: $"Only the user can change them, in the application. {OfferedWith(McpPlugin.AllowManagingFavoritesAndRulesLabel)}";
+		var managingTicketRules = allowManagingFavoritesAndRules
+			? "set_ticket_rule and remove_ticket_rule change them."
+			: $"Only the user can change them, in the application. {OfferedWith(McpPlugin.AllowManagingFavoritesAndRulesLabel)}";
 
 		List<McpServerTool> tools =
 		[
@@ -95,7 +107,11 @@ internal static class WorkTrackerTools
 
 			McpServerTool.Create(
 				() => host.GetFavorites(),
-				ReadOnly("get_favorites", "Gets the user's favorite work items, for start_work or add_work_entry. With showAsTemplate the ticket and the description are only a starting point: ask the user what to change before starting it.")),
+				ReadOnly("get_favorites", $"Gets the user's favorite work items in the order the application shows them, for start_work or add_work_entry. With showAsTemplate the ticket and the description are only a starting point: ask the user what to change before starting it. {managingFavorites}")),
+
+				McpServerTool.Create(
+					() => host.GetTicketRules(),
+					ReadOnly("list_ticket_rules", $"Lists the user's ticket rules. {TicketRules} get_suggestions already has the tickets filled in. {managingTicketRules}")),
 
 			McpServerTool.Create(
 				async (
@@ -188,6 +204,11 @@ internal static class WorkTrackerTools
 					openWorld: true)));
 		}
 
+		if (allowManagingFavoritesAndRules)
+		{
+			tools.AddRange(CreateFavoriteAndTicketRuleManagement(host));
+		}
+
 		foreach (var tool in tools)
 		{
 			tool.ProtocolTool.InputSchema = ArgumentCheck.RefuseOtherProperties(tool.ProtocolTool.InputSchema);
@@ -207,6 +228,82 @@ internal static class WorkTrackerTools
 	private const string EndedWork = "The entries it ended come with their new end in endedWork.";
 
 	/// <summary>
+	/// Repeated in each tool that speaks of the ticket rules: a client can load a tool without the others.
+	/// </summary>
+	private const string TicketRules = "A rule gives its ticket to the suggestions that come without one, such as calendar events, when the title contains its text or is its text, ignoring case and the spaces around. The most specific matching rule wins: one for the whole title before one for a part of it, then the longer text. Equally specific rules with different tickets give none.";
+
+	private const string FavoriteId = "The id from get_favorites.";
+	private const string FavoritePosition = "among the favorites, 1 for the first. A place past the end is the end.";
+	private const string RuleMatch = "Whether the title has to contain the text or be the text.";
+
+	/// <summary>
+	/// The favorites and the ticket rules are the user's own lists in the settings, so changing them has
+	/// a switch of its own.
+	/// </summary>
+	private static IEnumerable<McpServerTool> CreateFavoriteAndTicketRuleManagement(IRemoteControlHost host)
+	{
+		return
+		[
+			McpServerTool.Create(
+				async (
+					[Description("What the application shows for it.")] string name,
+					[Description("The ticket to work on, such as PROJ-123.")] string? ticketId = null,
+					[Description("What the work is about.")] string? description = null,
+					[Description("Whether it only fills in the new entry dialog for the user to finish, rather than starting work right away. False when omitted.")] bool showAsTemplate = false,
+					[Description($"Its place {FavoritePosition} The end when omitted.")] int? position = null,
+					CancellationToken cancellationToken = default) =>
+				{
+					return ToToolResult(await host.AddFavoriteAsync(name, ticketId, description, showAsTemplate, position, cancellationToken));
+				},
+				Writing("add_favorite", "Adds a favorite work item, which the user starts work from with one click, and returns it with its id. Calling it again adds another one.")),
+
+			McpServerTool.Create(
+				async (
+					[Description(FavoriteId)] Guid id,
+					[Description("The new name. Stays as it is when omitted or null.")] string? name = null,
+					[Description(NewTicket)] string? ticketId = null,
+					[Description(NewDescription)] string? description = null,
+					[Description("Whether it only fills in the new entry dialog rather than starting work right away. Stays as it is when omitted or null.")] bool? showAsTemplate = null,
+					[Description($"Its new place {FavoritePosition} Stays where it is when omitted or null.")] int? position = null,
+					CancellationToken cancellationToken = default) =>
+				{
+					return ToToolResult(await host.UpdateFavoriteAsync(id, new RemoteFavoriteChanges(name, ticketId, description, showAsTemplate, position), cancellationToken));
+				},
+				Writing("update_favorite", "Changes a favorite work item, moves it to another place among the favorites, or both, and returns it. Only what is passed changes.", idempotent: true, destructive: true)),
+
+			McpServerTool.Create(
+				async (
+					[Description(FavoriteId)] Guid id,
+					CancellationToken cancellationToken) =>
+				{
+					return ToToolResult(await host.RemoveFavoriteAsync(id, cancellationToken));
+				},
+				Writing("remove_favorite", "Removes a favorite work item and returns it as it was. It can only be added again, with a new id, so make sure with the user which one it is.", destructive: true)),
+
+			McpServerTool.Create(
+				async (
+					[Description(RuleMatch)] RemoteTicketRuleMatch match,
+					[Description("The text to look for in the title of a suggestion.")] string text,
+					[Description("The ticket the rule gives, such as PROJ-123.")] string ticketId,
+					CancellationToken cancellationToken) =>
+				{
+					return ToToolResult(await host.SetTicketRuleAsync(new RemoteTicketRule(match, text, ticketId), cancellationToken));
+				},
+				Writing("set_ticket_rule", "Adds a ticket rule, or changes the ticket of the rule with the same match and text, and returns it. list_ticket_rules says what a rule does. It applies from the next get_suggestions on, not to work entries that already exist.", idempotent: true, destructive: true)),
+
+			McpServerTool.Create(
+				async (
+					[Description("The match of the rule from list_ticket_rules.")] RemoteTicketRuleMatch match,
+					[Description("The text of the rule from list_ticket_rules.")] string text,
+					CancellationToken cancellationToken) =>
+				{
+					return ToToolResult(await host.RemoveTicketRuleAsync(match, text, cancellationToken));
+				},
+				Writing("remove_ticket_rule", "Removes the ticket rule with this match and text and returns it as it was. Suggestions it gave a ticket to come without one from then on.", destructive: true))
+		];
+	}
+
+	/// <summary>
 	/// Only what is passed changes, so a model that leaves out a value can't lose it. The times are offered
 	/// only with destructive changes allowed.
 	/// </summary>
@@ -223,7 +320,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.UpdateWorkEntryAsync(id, new RemoteWorkEntryChanges(ticketId, description), cancellationToken));
 				},
-				Writing(UpdateWorkEntryName, "Changes the ticket or the description of an entry and returns it. Only what is passed changes, at least a ticket or a description must remain. Only the user can change the times or delete entries, in the application.", idempotent: true, destructive: true));
+				Writing(UpdateWorkEntryName, "Changes the ticket or the description of an entry and returns it. Only what is passed changes, at least a ticket or a description must remain. Only the user can change the times or delete entries, in the application. " + OfferedWith(McpPlugin.AllowDestructiveChangesLabel), idempotent: true, destructive: true));
 		}
 
 		return McpServerTool.Create(

@@ -63,8 +63,8 @@ public class RemoteControlProtocolFixtureTests
 	{
 		var favorites = new[]
 		{
-			new RemoteFavorite("Support", "PROJ-2", null, false),
-			new RemoteFavorite("Meeting", null, "Weekly", true)
+			new RemoteFavorite(Guid.Parse("3f2504e0-4f89-41d3-9a0c-0305e82c3301"), "Support", "PROJ-2", null, false),
+			new RemoteFavorite(Guid.Parse("9a1b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d"), "Meeting", null, "Weekly", true)
 		};
 
 		ShouldMatchFixture(new RemoteResponse(4, true, null, Favorites: favorites), "favorites-result");

@@ -21,6 +21,7 @@ public static class PresentationServices
 		services.AddSingleton<IPomodoroService, PomodoroService>();
 		services.AddSingleton<ISuggestionsViewState, SuggestionsViewState>();
 		services.AddSingleton<IActionFeedbackService, ActionFeedbackService>();
+		services.AddSingleton<ISettingsUpdater, SettingsUpdater>();
 		services.AddSingleton<IRemoteControlHost, RemoteControlHost>();
 		services.AddSingleton<IRemoteControlCoordinator, RemoteControlCoordinator>();
 		services.AddSingleton<IExternalWorkChangeMonitor, ExternalWorkChangeMonitor>();
