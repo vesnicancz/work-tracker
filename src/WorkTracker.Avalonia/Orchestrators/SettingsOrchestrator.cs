@@ -65,13 +65,16 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 	public async Task UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken)
 	{
 		var favoritesReplaced = false;
+		var ticketRulesReplaced = false;
 
 		await _settingsService.UpdateSettingsAsync(
 			stored =>
 			{
 				var favorites = stored.FavoriteWorkItems;
+				var ticketRules = stored.TicketRules;
 				change(stored);
 				favoritesReplaced = !ReferenceEquals(favorites, stored.FavoriteWorkItems);
+				ticketRulesReplaced = !ReferenceEquals(ticketRules, stored.TicketRules);
 				stored.Appearance = AppearanceMode.Normalize(stored.Appearance);
 				stored.AccentColor = AccentColorCatalog.Normalize(stored.AccentColor);
 				// Normalize on the way in so only a valid code is ever written back to disk.
@@ -83,7 +86,15 @@ public class SettingsOrchestrator : ISettingsOrchestrator
 		{
 			_trayIconService.RefreshFavoritesMenu();
 		}
+
+		if (ticketRulesReplaced)
+		{
+			// What is cached got its tickets from the rules as they were before
+			_suggestionCache.Invalidate();
+		}
 	}
+
+	public bool HasSuggestionPlugins => _pluginManager.WorkSuggestionPlugins.Any();
 
 	public async Task SetAutostartAsync(bool enabled, CancellationToken cancellationToken)
 	{

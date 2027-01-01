@@ -307,14 +307,32 @@ public class SettingsServiceTests : IDisposable
 	public void Constructor_NullInPlaceOfAnObject_UsesItsDefaultAndKeepsTheRest()
 	{
 		WriteRawSettingsFile(
-			"""{"Appearance": "Dark", "Pomodoro": null, "FavoriteWorkItems": null, "SubmissionModeByProvider": null}""");
+			"""{"Appearance": "Dark", "Pomodoro": null, "FavoriteWorkItems": null, "TicketRules": null, "SubmissionModeByProvider": null}""");
 
 		var sut = CreateSut();
 
 		sut.Settings.Appearance.Should().Be(AppearanceMode.Dark);
 		sut.Settings.Pomodoro.WorkMinutes.Should().Be(new PomodoroSettings().WorkMinutes);
 		sut.Settings.FavoriteWorkItems.Should().BeEmpty();
+		sut.Settings.TicketRules.Should().BeEmpty();
 		sut.Settings.SubmissionModeByProvider.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task TicketRules_RoundTrip_AlsoOneOfAKindFromALaterVersion()
+	{
+		WriteRawSettingsFile(
+			"""{"TicketRules": [{"Match": 1, "Text": "New Core status", "TicketId": "ARCH-42"}, null, {"Match": 2, "Text": "^Standup", "TicketId": "MO-3139"}]}""");
+		var sut = CreateSut();
+
+		await sut.UpdateSettingsAsync(
+			settings => settings.TicketRules = [.. settings.TicketRules, new TicketRule { Text = "Drivers", TicketId = "ITO-55" }],
+			TestContext.Current.CancellationToken);
+
+		CreateSut().Settings.TicketRules.Should().Equal(
+			new TicketRule { Match = TicketRuleMatch.Exact, Text = "New Core status", TicketId = "ARCH-42" },
+			new TicketRule { Match = (TicketRuleMatch)2, Text = "^Standup", TicketId = "MO-3139" },
+			new TicketRule { Match = TicketRuleMatch.Contains, Text = "Drivers", TicketId = "ITO-55" });
 	}
 
 	#endregion

@@ -1494,6 +1494,12 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="12,0,0,0" />
     </Style>
+    <!-- Ticket rules: how the rule compares its text, before the text -->
+    <Style Selector="TextBlock.ruleMatch">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
     <!-- Where a dragged row will land -->
     <Style Selector="Border.dropIndicator">
         <Setter Property="Height" Value="2" />

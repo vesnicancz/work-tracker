@@ -3,7 +3,9 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using WorkTracker.Application.Plugins;
 using WorkTracker.Plugin.Abstractions;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
+using WorkTracker.Avalonia.Services;
 using WorkTracker.Tests.Common.Helpers;
 
 namespace WorkTracker.Avalonia.Tests.Orchestrators;
@@ -11,6 +13,7 @@ namespace WorkTracker.Avalonia.Tests.Orchestrators;
 public class WorkSuggestionOrchestratorTests
 {
 	private readonly Mock<IPluginManager> _mockPluginManager;
+	private readonly ApplicationSettings _settings = new();
 	private readonly WorkSuggestionOrchestrator _orchestrator;
 
 	public WorkSuggestionOrchestratorTests()
@@ -18,6 +21,7 @@ public class WorkSuggestionOrchestratorTests
 		_mockPluginManager = new Mock<IPluginManager>();
 		_orchestrator = new WorkSuggestionOrchestrator(
 			_mockPluginManager.Object,
+			Mock.Of<ISettingsService>(s => s.Settings == _settings),
 			new Mock<ILogger<WorkSuggestionOrchestrator>>().Object);
 	}
 
@@ -250,4 +254,73 @@ public class WorkSuggestionOrchestratorTests
 
 	#endregion
 
+	#region Ticket rules
+
+	[Fact]
+	public async Task GetGroupedSuggestionsAsync_SuggestionWithoutTicket_GetsTheTicketOfTheMatchingRule()
+	{
+		_settings.TicketRules.Add(new TicketRule { Match = TicketRuleMatch.Contains, Text = "Standup", TicketId = "ARCH-42" });
+		var start = new DateTime(2026, 12, 14, 9, 0, 0);
+		var plugin = MockPluginFactory.CreateSuggestionPlugin("calendar", "Calendar");
+		plugin.Setup(p => p.GetSuggestionsAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<IReadOnlyList<WorkSuggestion>>.Success(new List<WorkSuggestion>
+			{
+				new()
+				{
+					Title = "Daily standup", Description = "Room 2", StartTime = start, EndTime = start.AddMinutes(15),
+					Source = "Calendar", SourceId = "event-1", SourceUrl = "https://example.invalid/event-1"
+				},
+				new() { Title = "Lunch", Source = "Calendar", SourceId = "event-2" }
+			}));
+		_mockPluginManager.Setup(m => m.WorkSuggestionPlugins).Returns([plugin.Object]);
+
+		var result = await _orchestrator.GetGroupedSuggestionsAsync(start.Date, CancellationToken.None);
+
+		result[0].Items.Should().BeEquivalentTo(new List<WorkSuggestion>
+		{
+			new()
+			{
+				Title = "Daily standup", TicketId = "ARCH-42", Description = "Room 2", StartTime = start, EndTime = start.AddMinutes(15),
+				Source = "Calendar", SourceId = "event-1", SourceUrl = "https://example.invalid/event-1"
+			},
+			new() { Title = "Lunch", Source = "Calendar", SourceId = "event-2" }
+		});
+	}
+
+	[Fact]
+	public async Task GetGroupedSuggestionsAsync_SuggestionWithATicket_KeepsIt()
+	{
+		_settings.TicketRules.Add(new TicketRule { Match = TicketRuleMatch.Contains, Text = "Standup", TicketId = "ARCH-42" });
+		var plugin = MockPluginFactory.CreateSuggestionPlugin("jira", "Jira");
+		plugin.Setup(p => p.GetSuggestionsAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<IReadOnlyList<WorkSuggestion>>.Success(new List<WorkSuggestion>
+			{
+				new() { Title = "Prepare the standup", TicketId = "PROJ-1", Source = "Jira", SourceId = "PROJ-1" }
+			}));
+		_mockPluginManager.Setup(m => m.WorkSuggestionPlugins).Returns([plugin.Object]);
+
+		var result = await _orchestrator.GetGroupedSuggestionsAsync(DateTime.Today, CancellationToken.None);
+
+		result[0].Items.Single().TicketId.Should().Be("PROJ-1");
+	}
+
+	[Fact]
+	public async Task SearchPluginAsync_FoundWithoutTicket_GetsTheTicketOfTheMatchingRule()
+	{
+		_settings.TicketRules.Add(new TicketRule { Match = TicketRuleMatch.Exact, Text = "New Core status", TicketId = "ARCH-42" });
+		var plugin = MockPluginFactory.CreateSuggestionPlugin("calendar", "Calendar");
+		plugin.Setup(p => p.SupportsSearch).Returns(true);
+		plugin.Setup(p => p.SearchAsync("core", It.IsAny<CancellationToken>()))
+			.ReturnsAsync(PluginResult<IReadOnlyList<WorkSuggestion>>.Success(new List<WorkSuggestion>
+			{
+				new() { Title = "New Core status", Source = "Calendar", SourceId = "event-1" }
+			}));
+		_mockPluginManager.Setup(m => m.GetPlugin<IWorkSuggestionPlugin>("calendar")).Returns(plugin.Object);
+
+		var result = await _orchestrator.SearchPluginAsync("calendar", "core", DateTime.Today, CancellationToken.None);
+
+		result.Single().TicketId.Should().Be("ARCH-42");
+	}
+
+	#endregion
 }

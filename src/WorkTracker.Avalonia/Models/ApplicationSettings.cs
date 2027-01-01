@@ -171,6 +171,12 @@ public class ApplicationSettings : PluginSettings
 	public List<FavoriteWorkItem> FavoriteWorkItems { get; set; } = new();
 
 	/// <summary>
+	/// The rules that give a ticket to the suggestions without one. Their order means nothing: the most
+	/// specific rule that matches wins.
+	/// </summary>
+	public List<TicketRule> TicketRules { get; set; } = new();
+
+	/// <summary>
 	/// Light, dark, or following the operating system: one of <see cref="AppearanceMode"/>.
 	/// </summary>
 	public string Appearance { get; set; } = AppearanceMode.System;
@@ -250,6 +256,7 @@ public class ApplicationSettings : PluginSettings
 			Description = item.Description,
 			ShowAsTemplate = item.ShowAsTemplate
 		}).ToList(),
+		TicketRules = TicketRules.ToList(),
 		Appearance = Appearance,
 		AccentColor = AccentColor,
 		Language = Language,

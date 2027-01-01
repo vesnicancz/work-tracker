@@ -419,7 +419,7 @@ Aplikace se portálu představí sama přes `org.freedesktop.host.portal.Registr
 
 ### Okno Nastavení
 
-Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Na Windows a Linuxu je to dialog nad hlavním oknem, které je do jeho zavření zablokované. Na macOS je to samostatné okno: hlavní okno jde používat vedle něj, zavře ho i `⌘W` a jen odeslání worklogů počká, až Nastavení zavřeš (místo dialogu odeslání se Nastavení vrátí do popředí). Má pět stránek: **Obecné**, **Oblíbené**, **Pomodoro**, **Pluginy** a **O aplikaci**. Na Windows a Linuxu je jejich seznam v navigaci vlevo a každé nastavení je karta s ikonou, popisem a ovládacím prvkem vpravo. Na macOS jsou stránky ikonami v liště nahoře, titulek okna je název otevřené stránky, výška okna se řídí stránkou a nastavení jsou řádky ve skupinách, také s popisem pod názvem. Mezi stránkami přepínáš šipkami, když je navigace v fokusu; `Tab` projde všechny prvky stránky a `Esc` okno zavře, jen ne z textového pole, kde by se ztratilo, co právě píšeš. Na otevřené stránce pluginu (Windows a Linux) vrátí `Esc` nejdřív na seznam pluginů a okno zavře až další.
+Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. Na Windows a Linuxu je to dialog nad hlavním oknem, které je do jeho zavření zablokované. Na macOS je to samostatné okno: hlavní okno jde používat vedle něj, zavře ho i `⌘W` a jen odeslání worklogů počká, až Nastavení zavřeš (místo dialogu odeslání se Nastavení vrátí do popředí). Má pět stránek: **Obecné**, **Oblíbené**, **Pomodoro**, **Pluginy** a **O aplikaci**. Dokud běží aspoň jeden plugin návrhů, je za Oblíbenými šestá, **Pravidla ticketů**. Na Windows a Linuxu je jejich seznam v navigaci vlevo a každé nastavení je karta s ikonou, popisem a ovládacím prvkem vpravo. Na macOS jsou stránky ikonami v liště nahoře, titulek okna je název otevřené stránky, výška okna se řídí stránkou a nastavení jsou řádky ve skupinách, také s popisem pod názvem. Mezi stránkami přepínáš šipkami, když je navigace v fokusu; `Tab` projde všechny prvky stránky a `Esc` okno zavře, jen ne z textového pole, kde by se ztratilo, co právě píšeš. Na otevřené stránce pluginu (Windows a Linux) vrátí `Esc` nejdřív na seznam pluginů a okno zavře až další.
 
 **Obecné** — základní chování aplikace, na všech systémech v pěti skupinách: **Okno**, **Práce**, **Spouštění**, **Vzhled** a **Jazyk a aktualizace**:
 
@@ -445,6 +445,11 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 - **Položky** — seznam oblíbených s hvězdou, nebo s ikonou šablony, a s ticketem vpravo (bez ticketu „—“). Prázdný seznam ukáže „Zatím žádné oblíbené položky.“. Na Windows a Linuxu jsou nad seznamem ikony **Posunout nahoru**, **Posunout dolů** a **Odebrat** a tlačítko **Přidat**; na macOS je pod seznamem lišta s **+** a **−** a poznámkou o přetahování.
 - **Pořadí** — řádek přetáhni myší na nové místo; kam dopadne, ukazuje čára. `Esc` během tažení ho zruší a pouhý klik řádek jen vybere. Vybraný řádek posune i `Alt+↑`/`Alt+↓` (na macOS `⌥⌘↑`/`⌥⌘↓`). Stejné pořadí mají oblíbené v hlavním okně, v menu ikony a v rychlém panelu.
 - Přidání, odebrání i změna pořadí se uloží hned. Vybraná nebo přidávaná položka se upravuje ve formuláři pod seznamem (**Upravit · Název**, na macOS **Upravit „Název“**, u nové **Nová oblíbená položka**) s poli **Název**, **Ticket**, **Popis** a přepínačem **Zobrazit jako šablonu** — položka pak místo okamžitého spuštění otevře dialog záznamu s předvyplněnými hodnotami. Kód projektu v poli **Ticket** se při psaní mění na velká písmena. Změny ve formuláři uloží **Uložit**, **Zrušit** je zahodí. Bez výběru formulář není vidět.
+
+**Pravidla ticketů** — doplňují ticket návrhům, které ho nemají, typicky schůzkám z kalendáře (viz [Pravidla ticketů](#pravidla-ticketů)). Stránka je vidět, jen když běží aspoň jeden plugin návrhů; objeví se a zmizí hned po zapnutí nebo vypnutí pluginu.
+
+- **Pravidla** — seznam pravidel: způsob porovnání („obsahuje“ nebo „rovná se“), text a vpravo ticket. Prázdný seznam ukáže „Zatím žádná pravidla.“ s vysvětlením, k čemu pravidlo je. Na Windows a Linuxu jsou nad seznamem ikona **Odebrat** a tlačítko **Přidat**; na macOS je pod seznamem lišta s **+** a **−**. Na pořadí nezáleží, proto se řádky nepřesouvají. Pravidlo s porovnáním, které tahle verze nezná (ze souboru nastavení z novější verze), je v seznamu bez označení porovnání, nepoužívá se a jde jen odebrat.
+- Vybrané nebo přidávané pravidlo se upravuje ve formuláři pod seznamem (**Upravit · Text**, na macOS **Upravit „Text“**, u nového **Nové pravidlo**) s výběrem **Název návrhu** (**obsahuje** / **rovná se**) a poli **Text** a **Ticket**. **Uložit** je aktivní, jen když je vyplněný text i ticket; mezery kolem textu se oříznou a projekt ticketu se zapíše velkými písmeny. Pravidlo se stejným způsobem porovnání a stejným textem (bez ohledu na velikost písmen) může být jen jedno: uložené pravidlo to dosavadní nahradí. Uložení i odebrání se uloží hned a návrhy se při příštím otevření načtou znovu, už s novými pravidly.
 
 **Pomodoro**:
 
@@ -648,11 +653,21 @@ Místo seznamu se může ukázat:
 
 **Kliknutí na položku** nebo `Enter` panel zavře a otevře dialog [vytvoření záznamu](#dialog-vytvoření-a-úpravy-záznamu) s předvyplněnými poli z `WorkSuggestion`:
 
-- `TicketId` → pole Ticket
+- `TicketId` → pole Ticket. Návrh bez ticketu dostane ten, který mu přiřadí [pravidla ticketů](#pravidla-ticketů); v dialogu ho můžeš přepsat.
 - `Title` → pole Popis (`Description` návrhu se nepoužije)
 - `StartTime` / `EndTime` (pokud jsou, typicky u kalendářových eventů) → pole Začátek a Konec
 
 `WorkSuggestion` dále nese metadata: `Source` (název pluginu), `SourceId` (unikátní v rámci pluginu), `SourceUrl` (odkaz zpět — např. na Jira issue v browseru).
+
+### Pravidla ticketů
+
+Schůzka z kalendáře nemá ticket, ale odeslání do systému, který ho vyžaduje (např. Tempo), ho potřebuje. Opakované schůzky proto můžou ticket dostat samy: v **Nastavení → Pravidla ticketů** zadáš, že návrh, jehož název něco obsahuje nebo se něčemu rovná, patří na daný ticket.
+
+- Pravidla se týkají jen návrhů bez ticketu. Návrh, který ticket má (Jira issue), si ho nechá.
+- Porovnává se název návrhu bez ohledu na velikost písmen a na mezery na začátku a konci.
+- Když návrhu odpovídá víc pravidel, platí nejkonkrétnější: **rovná se** před **obsahuje**, pak delší text před kratším. „Standup KLOW“ tak vyhraje nad „Standup“, ať jsou v seznamu v jakémkoli pořadí.
+- Když stejně konkrétní pravidla vedou na různé tickety, nedoplní se žádný. Chybějící ticket je vidět, špatný by prošel bez povšimnutí.
+- Ticket se doplní do návrhu, ne do hotových záznamů: uvidíš ho předvyplněný v dialogu nového záznamu a dostane ho i klient přes MCP (`get_suggestions`). Stream Deck vkládá schůzku stiskem tlačítka bez dialogu, takže tam se ticket z pravidla uloží rovnou. Záznamy, které už existují, pravidla nemění.
 
 ---
 

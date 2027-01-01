@@ -84,6 +84,8 @@ public sealed class SettingsService : ISettingsService, IDisposable
 			// A file edited by hand can hold null where the application expects an object
 			settings.SubmissionModeByProvider ??= new();
 			settings.FavoriteWorkItems ??= new();
+			settings.TicketRules ??= new();
+			settings.TicketRules.RemoveAll(rule => rule is null);
 			settings.Pomodoro ??= new();
 			settings.Pomodoro.Normalize();
 
