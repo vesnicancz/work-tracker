@@ -33,17 +33,23 @@ internal static class WorkTrackerTools
 	/// </summary>
 	private static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
 
+	/// <summary>
+	/// Tells the model how the user can let it do what it is not offered, so it can say so when asked for it.
+	/// </summary>
+	private static string OfferedWith(string switchLabel) =>
+		$"These tools can do it once the user turns on \"{switchLabel}\" in the settings of its MCP plugin.";
+
 	public static IReadOnlyList<McpServerTool> Create(IRemoteControlHost host, bool allowWorklogSubmission, bool allowDestructiveChanges, bool allowManagingFavoritesAndRules)
 	{
 		var submitting = allowWorklogSubmission
 			? "submit_worklogs submits them."
-			: "Only the user can submit them, in the application.";
+			: $"Only the user can submit them, in the application. {OfferedWith(McpPlugin.AllowWorklogSubmissionLabel)}";
 		var managingFavorites = allowManagingFavoritesAndRules
 			? "add_favorite, update_favorite and remove_favorite change them, by the id."
-			: "Only the user can change them, in the application.";
+			: $"Only the user can change them, in the application. {OfferedWith(McpPlugin.AllowManagingFavoritesAndRulesLabel)}";
 		var managingTicketRules = allowManagingFavoritesAndRules
 			? "set_ticket_rule and remove_ticket_rule change them."
-			: "Only the user can change them, in the application.";
+			: $"Only the user can change them, in the application. {OfferedWith(McpPlugin.AllowManagingFavoritesAndRulesLabel)}";
 
 		List<McpServerTool> tools =
 		[
@@ -224,7 +230,7 @@ internal static class WorkTrackerTools
 	/// <summary>
 	/// Repeated in each tool that speaks of the ticket rules: a client can load a tool without the others.
 	/// </summary>
-	private const string TicketRules = "A rule gives its ticket to the suggestions that come without one, such as calendar events, and whose title contains its text or is its text, compared without regard to case or the spaces around. The rules have no order: the most specific one that matches wins, a rule for the whole title before one for a part of it, then the longer text. Equally specific rules with different tickets give none.";
+	private const string TicketRules = "A rule gives its ticket to the suggestions that come without one, such as calendar events, when the title contains its text or is its text, ignoring case and the spaces around. The most specific matching rule wins: one for the whole title before one for a part of it, then the longer text. Equally specific rules with different tickets give none.";
 
 	private const string FavoriteId = "The id from get_favorites.";
 	private const string FavoritePosition = "among the favorites, 1 for the first. A place past the end is the end.";
@@ -249,7 +255,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.AddFavoriteAsync(name, ticketId, description, showAsTemplate, position, cancellationToken));
 				},
-				Writing("add_favorite", "Adds a favorite work item and returns it with its id. The application shows the favorites in its window and in the menu of its icon, for starting work with one click. Calling it again adds another one.")),
+				Writing("add_favorite", "Adds a favorite work item, which the user starts work from with one click, and returns it with its id. Calling it again adds another one.")),
 
 			McpServerTool.Create(
 				async (
@@ -283,7 +289,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.SetTicketRuleAsync(new RemoteTicketRule(match, text, ticketId), cancellationToken));
 				},
-				Writing("set_ticket_rule", $"Adds a ticket rule, or changes the ticket of the rule with the same match and text, and returns it. {TicketRules} The new rule applies to the suggestions from the next get_suggestions on, and not to work entries that already exist.", idempotent: true, destructive: true)),
+				Writing("set_ticket_rule", "Adds a ticket rule, or changes the ticket of the rule with the same match and text, and returns it. list_ticket_rules says what a rule does. It applies from the next get_suggestions on, not to work entries that already exist.", idempotent: true, destructive: true)),
 
 			McpServerTool.Create(
 				async (
@@ -314,7 +320,7 @@ internal static class WorkTrackerTools
 				{
 					return ToToolResult(await host.UpdateWorkEntryAsync(id, new RemoteWorkEntryChanges(ticketId, description), cancellationToken));
 				},
-				Writing(UpdateWorkEntryName, "Changes the ticket or the description of an entry and returns it. Only what is passed changes, at least a ticket or a description must remain. Only the user can change the times or delete entries, in the application.", idempotent: true, destructive: true));
+				Writing(UpdateWorkEntryName, "Changes the ticket or the description of an entry and returns it. Only what is passed changes, at least a ticket or a description must remain. Only the user can change the times or delete entries, in the application. " + OfferedWith(McpPlugin.AllowDestructiveChangesLabel), idempotent: true, destructive: true));
 		}
 
 		return McpServerTool.Create(

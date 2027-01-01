@@ -270,7 +270,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Theory]
-	[InlineData(false, "Only the user can change them")]
+	[InlineData(false, "once the user turns on \"Allow managing favorites and ticket rules\" in the settings of its MCP plugin")]
 	[InlineData(true, "update_favorite")]
 	public async Task GetFavorites_SaysHowFavoritesChange(bool allowed, string expected)
 	{
@@ -283,7 +283,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Theory]
-	[InlineData(false, "Only the user can change them")]
+	[InlineData(false, "once the user turns on \"Allow managing favorites and ticket rules\" in the settings of its MCP plugin")]
 	[InlineData(true, "set_ticket_rule and remove_ticket_rule change them")]
 	public async Task ListTicketRules_SaysHowRulesChange(bool allowed, string expected)
 	{
@@ -471,7 +471,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Theory]
-	[InlineData(false, "Only the user can submit them")]
+	[InlineData(false, "Only the user can submit them, in the application. These tools can do it once the user turns on \"Allow submitting worklogs\"")]
 	[InlineData(true, "submit_worklogs submits them")]
 	public async Task WorklogTools_SayHowWorklogsAreSubmitted(bool allowed, string expected)
 	{
@@ -485,7 +485,7 @@ public sealed class McpPluginTests : IAsyncLifetime
 	}
 
 	[Theory]
-	[InlineData(false, "Only the user can change the times or delete entries")]
+	[InlineData(false, "Only the user can change the times or delete entries, in the application. These tools can do it once the user turns on \"Allow destructive changes\"")]
 	[InlineData(true, "Changes the ticket, the description or the times")]
 	public async Task UpdateWorkEntry_SaysHowTimesChange(bool allowed, string expected)
 	{

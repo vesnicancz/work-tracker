@@ -51,6 +51,8 @@ Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovlada
 | Allow destructive changes | `allow_destructive_changes` | vypnuto | Bez něj `update_work_entry` nemění časy a `delete_work_entry` se klientovi vůbec nenabídne |
 | Allow managing favorites and ticket rules | `allow_managing_favorites_and_rules` | vypnuto | Bez něj se `add_favorite`, `update_favorite`, `remove_favorite`, `set_ticket_rule` a `remove_ticket_rule` klientovi vůbec nenabídnou. Číst oblíbené a pravidla jde vždy. Na **Allow destructive changes** nezávisí |
 
+U vypnutého přepínače se klient z popisu ostatních nástrojů dozví, že to smí jen uživatel v aplikaci a kterým přepínačem mu to může povolit, takže ti to umí poradit.
+
 Když je port obsazený, WorkTracker při startu nebo uložení nastavení ukáže chybu. Změň port a uprav adresu i v klientovi.
 
 ## Připojení klienta
