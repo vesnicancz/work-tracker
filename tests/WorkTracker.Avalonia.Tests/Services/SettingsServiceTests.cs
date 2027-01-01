@@ -335,6 +335,30 @@ public class SettingsServiceTests : IDisposable
 			new TicketRule { Match = TicketRuleMatch.Contains, Text = "Drivers", TicketId = "ITO-55" });
 	}
 
+	[Fact]
+	public async Task Constructor_NullAmongTheFavorites_IsLeftOut()
+	{
+		WriteRawSettingsFile("""{"FavoriteWorkItems": [{"Name": "Standup"}, null, {"Name": "Support"}]}""");
+		var sut = CreateSut();
+
+		sut.Settings.FavoriteWorkItems.Select(favorite => favorite.Name).Should().Equal("Standup", "Support");
+
+		await sut.UpdateSettingsAsync(settings => settings.StartMinimized = true, TestContext.Current.CancellationToken);
+
+		CreateSut().Settings.FavoriteWorkItems.Select(favorite => favorite.Name).Should().Equal("Standup", "Support");
+	}
+
+	[Fact]
+	public void Constructor_TheSameTicketRuleTwice_IsKeptOnce()
+	{
+		WriteRawSettingsFile(
+			"""{"TicketRules": [{"Match": 0, "Text": "Standup", "TicketId": "ARCH-42"}, {"Match": 1, "Text": "Standup", "TicketId": "ARCH-42"}, {"Match": 0, "Text": "Standup", "TicketId": "ARCH-42"}]}""");
+
+		CreateSut().Settings.TicketRules.Should().Equal(
+			new TicketRule { Match = TicketRuleMatch.Contains, Text = "Standup", TicketId = "ARCH-42" },
+			new TicketRule { Match = TicketRuleMatch.Exact, Text = "Standup", TicketId = "ARCH-42" });
+	}
+
 	#endregion
 
 	#region Tray icon click

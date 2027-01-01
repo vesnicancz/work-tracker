@@ -240,7 +240,9 @@ public class TicketRulesSettingsViewModel : ViewModelBase
 		}
 
 		IsAdding = false;
-		SelectedItem = rule;
+		// Not by the property: a rule saved as it was equals the one selected before, which is no change to tell the list about
+		Reselect(rule);
+		ShowInForm(rule);
 		Changed?.Invoke(this, stored => TicketRuleList.Set(stored, rule, edited));
 	}
 
