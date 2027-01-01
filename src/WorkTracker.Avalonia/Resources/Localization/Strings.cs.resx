@@ -1356,4 +1356,34 @@
   <data name="RecordShortcutHint_MacOS" xml:space="preserve">
     <value>Esc zkratku ponechá, ⌫ ji odebere.</value>
   </data>
+  <data name="TicketRules" xml:space="preserve">
+    <value>Pravidla ticketů</value>
+  </data>
+  <data name="TicketRules_MacOS" xml:space="preserve">
+    <value>Pravidla</value>
+  </data>
+  <data name="TicketRulesItems" xml:space="preserve">
+    <value>Pravidla</value>
+  </data>
+  <data name="TicketRulesEmpty" xml:space="preserve">
+    <value>Zatím žádná pravidla. Pravidlo doplní ticket návrhům, které ho nemají, třeba schůzkám z kalendáře.</value>
+  </data>
+  <data name="NewTicketRule" xml:space="preserve">
+    <value>Nové pravidlo</value>
+  </data>
+  <data name="TicketRuleMatch" xml:space="preserve">
+    <value>Název návrhu</value>
+  </data>
+  <data name="TicketRuleMatchDesc" xml:space="preserve">
+    <value>Když odpovídá víc pravidel, platí nejkonkrétnější: celý název před částí názvu, delší text před kratším.</value>
+  </data>
+  <data name="TicketRuleContains" xml:space="preserve">
+    <value>obsahuje</value>
+  </data>
+  <data name="TicketRuleExact" xml:space="preserve">
+    <value>rovná se</value>
+  </data>
+  <data name="TicketRuleText" xml:space="preserve">
+    <value>Text</value>
+  </data>
 </root>

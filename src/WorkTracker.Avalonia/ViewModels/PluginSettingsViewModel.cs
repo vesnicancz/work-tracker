@@ -264,6 +264,11 @@ public class PluginSettingsViewModel : ViewModelBase
 		while (last != _lastApply);
 	}
 
+	/// <summary>
+	/// Raised when a plugin was started, restarted or stopped with what the user applied.
+	/// </summary>
+	public event EventHandler? Applied;
+
 	private Task ApplyAsync(PluginViewModel plugin, bool switched)
 	{
 		_lastApply = ApplyCoreAsync(plugin, switched, _lastApply);
@@ -289,6 +294,7 @@ public class PluginSettingsViewModel : ViewModelBase
 			if (errors.Count == 0)
 			{
 				plugin.MarkApplied(entry);
+				Applied?.Invoke(this, EventArgs.Empty);
 			}
 			else
 			{

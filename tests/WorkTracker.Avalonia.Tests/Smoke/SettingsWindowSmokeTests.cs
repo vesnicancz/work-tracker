@@ -139,6 +139,43 @@ public class SettingsWindowSmokeTests
 	});
 
 	[Fact]
+	public Task TicketRules_AppearOnceAPluginSuggestsWork_AndListTheRules() => InWindow((window, viewModel, context) =>
+	{
+		var nav = window.FindControl<ListBoxItem>("NavTicketRules")!;
+		nav.IsVisible.Should().BeFalse("no plugin suggests work yet");
+
+		context.Orchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(true);
+		viewModel.Plugins.Items[0].IsEnabled = true;
+		nav.IsVisible.Should().BeTrue();
+
+		nav.IsSelected = true;
+		window.UpdateLayout();
+		var list = window.FindControl<ListBox>("TicketRulesList")!;
+		IEnumerable<string?> RowTexts(int index) => global::Avalonia.VisualTree.VisualExtensions
+			.GetVisualDescendants(list.ContainerFromIndex(index)!)
+			.OfType<TextBlock>()
+			.Where(text => text.IsEffectivelyVisible)
+			.Select(text => text.Text);
+
+		RowTexts(0).Should().Equal("contains", "Standup", "ARCH-42");
+		RowTexts(1).Should().Equal("equals", "New Core status", "ITO-55");
+
+		// The page goes when the last plugin that suggests work is turned off
+		context.Orchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(false);
+		viewModel.Plugins.Items[0].IsEnabled = false;
+		nav.IsVisible.Should().BeFalse();
+		nav.IsSelected.Should().BeFalse();
+		window.FindControl<ListBoxItem>("NavPlugins")!.IsSelected.Should().BeTrue();
+	}, new ApplicationSettings
+	{
+		TicketRules =
+		[
+			new TicketRule { Match = TicketRuleMatch.Contains, Text = "Standup", TicketId = "ARCH-42" },
+			new TicketRule { Match = TicketRuleMatch.Exact, Text = "New Core status", TicketId = "ITO-55" }
+		]
+	});
+
+	[Fact]
 	public Task GlobalShortcut_TakesTheKeysPressedAfterChange() => InWindow((window, viewModel, context) =>
 	{
 		context.Hotkeys.SetupGet(h => h.CanChange).Returns(true);

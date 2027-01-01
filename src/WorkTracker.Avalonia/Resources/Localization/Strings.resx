@@ -1356,4 +1356,34 @@
   <data name="RecordShortcutHint_MacOS" xml:space="preserve">
     <value>Esc keeps the shortcut, ⌫ removes it.</value>
   </data>
+  <data name="TicketRules" xml:space="preserve">
+    <value>Ticket rules</value>
+  </data>
+  <data name="TicketRules_MacOS" xml:space="preserve">
+    <value>Ticket rules</value>
+  </data>
+  <data name="TicketRulesItems" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="TicketRulesEmpty" xml:space="preserve">
+    <value>No rules yet. A rule gives a ticket to the suggestions that come without one, such as calendar events.</value>
+  </data>
+  <data name="NewTicketRule" xml:space="preserve">
+    <value>New rule</value>
+  </data>
+  <data name="TicketRuleMatch" xml:space="preserve">
+    <value>Suggestion title</value>
+  </data>
+  <data name="TicketRuleMatchDesc" xml:space="preserve">
+    <value>When several rules match, the most specific one applies: the whole title before a part of it, a longer text before a shorter one.</value>
+  </data>
+  <data name="TicketRuleContains" xml:space="preserve">
+    <value>contains</value>
+  </data>
+  <data name="TicketRuleExact" xml:space="preserve">
+    <value>equals</value>
+  </data>
+  <data name="TicketRuleText" xml:space="preserve">
+    <value>Text</value>
+  </data>
 </root>

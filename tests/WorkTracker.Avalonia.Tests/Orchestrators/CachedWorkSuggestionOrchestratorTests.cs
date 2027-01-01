@@ -4,13 +4,16 @@ using Moq;
 using WorkTracker.Application.Plugins;
 using WorkTracker.Plugin.Abstractions;
 using WorkTracker.Tests.Common.Helpers;
+using WorkTracker.Avalonia.Models;
 using WorkTracker.Avalonia.Orchestrators;
+using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Tests.Orchestrators;
 
 public class CachedWorkSuggestionOrchestratorTests
 {
 	private readonly Mock<IPluginManager> _mockPluginManager;
+	private readonly ApplicationSettings _settings = new();
 	private readonly WorkSuggestionOrchestrator _inner;
 	private readonly TestTimeProvider _time;
 	private readonly CachedWorkSuggestionOrchestrator _cached;
@@ -20,6 +23,7 @@ public class CachedWorkSuggestionOrchestratorTests
 		_mockPluginManager = new Mock<IPluginManager>();
 		_inner = new WorkSuggestionOrchestrator(
 			_mockPluginManager.Object,
+			Mock.Of<ISettingsService>(s => s.Settings == _settings),
 			new Mock<ILogger<WorkSuggestionOrchestrator>>().Object);
 		_time = new TestTimeProvider(DateTimeOffset.UtcNow);
 		_cached = new CachedWorkSuggestionOrchestrator(_inner, _time);

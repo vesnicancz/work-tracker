@@ -833,6 +833,44 @@ public class SettingsViewModelTests
 
 	#endregion
 
+	#region Ticket rules
+
+	[Fact]
+	public void TicketRulesChange_ReplacesTheStoredList()
+	{
+		var harness = new Harness();
+		var vm = harness.CreateViewModel();
+
+		vm.TicketRules.AddCommand.Execute(null);
+		vm.TicketRules.EditingText = "Standup";
+		vm.TicketRules.EditingTicket = "ARCH-42";
+		vm.TicketRules.SaveCommand.Execute(null);
+
+		harness.TheStoredChange().TicketRules.Should().Equal(
+			new TicketRule { Match = TicketRuleMatch.Contains, Text = "Standup", TicketId = "ARCH-42" });
+	}
+
+	[Fact]
+	public async Task ShowTicketRules_FollowsWhetherAPluginSuggestsWork()
+	{
+		var harness = new Harness();
+		harness.Orchestrator.Setup(o => o.LoadPlugins()).Returns([Plugin<IWorkSuggestionPlugin>(isEnabled: false)]);
+		var vm = harness.CreateViewModel();
+		var notified = new List<string?>();
+		vm.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+
+		vm.ShowTicketRules.Should().BeFalse();
+
+		harness.Orchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(true);
+		vm.Plugins.Items[0].IsEnabled = true;
+		await vm.Plugins.WhenAppliedAsync();
+
+		notified.Should().Contain(nameof(SettingsViewModel.ShowTicketRules));
+		vm.ShowTicketRules.Should().BeTrue();
+	}
+
+	#endregion
+
 	#region Timeline
 
 	[Fact]

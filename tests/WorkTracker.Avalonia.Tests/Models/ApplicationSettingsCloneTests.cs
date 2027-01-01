@@ -41,6 +41,7 @@ public class ApplicationSettingsCloneTests
 		[
 			new FavoriteWorkItem { Name = "Standup", TicketId = "PROJ-1", Description = "Daily", ShowAsTemplate = true }
 		],
+		TicketRules = [new TicketRule { Match = TicketRuleMatch.Exact, Text = "Standup", TicketId = "PROJ-1" }],
 		Appearance = AppearanceMode.Dark,
 		AccentColor = "Purple",
 		Language = "cs",
@@ -98,6 +99,7 @@ public class ApplicationSettingsCloneTests
 		clone.Pomodoro.WorkMinutes = 15;
 		clone.FavoriteWorkItems[0].Name = "Renamed";
 		clone.FavoriteWorkItems.Add(new FavoriteWorkItem { Name = "Extra" });
+		clone.TicketRules.Clear();
 		clone.PluginConfigurations["tempo"]["Url"] = "https://changed.invalid";
 		clone.EnabledPlugins["tempo"] = false;
 		clone.SubmissionModeByProvider["tempo"] = WorklogSubmissionMode.Aggregated;
@@ -105,6 +107,7 @@ public class ApplicationSettingsCloneTests
 
 		original.Pomodoro.WorkMinutes.Should().Be(50);
 		original.FavoriteWorkItems.Should().ContainSingle().Which.Name.Should().Be("Standup");
+		original.TicketRules.Should().ContainSingle();
 		original.PluginConfigurations["tempo"]["Url"].Should().Be("https://example.invalid");
 		original.EnabledPlugins["tempo"].Should().BeTrue();
 		original.SubmissionModeByProvider["tempo"].Should().Be(WorklogSubmissionMode.Timed);

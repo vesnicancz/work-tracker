@@ -96,6 +96,14 @@ public partial class SettingsWindow : Window
 
 		if (DataContext is SettingsViewModel settings)
 		{
+			// The page of the ticket rules goes with its item in the navigation, also while it is open
+			settings.PropertyChanged += (_, args) =>
+			{
+				if (args.PropertyName == nameof(SettingsViewModel.ShowTicketRules) && !settings.ShowTicketRules && NavTicketRules.IsSelected)
+				{
+					NavPlugins.IsSelected = true;
+				}
+			};
 			settings.About.LicensesRequested += (_, _) => ShowDialog(
 				new ThirdPartyLicensesView { DataContext = new ThirdPartyLicensesViewModel(LocalizationService.Instance) });
 			settings.About.AppLicenseRequested += (_, _) => ShowDialog(new AppLicenseView { DataContext = AboutInfo.LicenseText });

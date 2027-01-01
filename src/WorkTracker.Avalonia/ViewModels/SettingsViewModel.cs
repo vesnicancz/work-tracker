@@ -70,6 +70,12 @@ public class SettingsViewModel : ViewModelBase
 			var favorites = Favorites.ToSettings();
 			Persist(stored => stored.FavoriteWorkItems = favorites);
 		};
+		TicketRules = new TicketRulesSettingsViewModel(settings.TicketRules);
+		TicketRules.Changed += (_, _) =>
+		{
+			var rules = TicketRules.ToSettings();
+			Persist(stored => stored.TicketRules = rules);
+		};
 		Timeline = new TimelineSettingsViewModel(settings.Timeline);
 		Timeline.Changed += (_, _) =>
 		{
@@ -89,11 +95,18 @@ public class SettingsViewModel : ViewModelBase
 		};
 		var clipboardCopy = new ClipboardCopy(clipboard, timeProvider, logger);
 		Plugins = new PluginSettingsViewModel(orchestrator, localization, clipboardCopy, logger);
+		Plugins.Applied += (_, _) => OnPropertyChanged(nameof(ShowTicketRules));
 		About = new AboutSettingsViewModel(AboutInfo.Current, DataLocations.Current(database), localization, clipboardCopy, fileManager);
 	}
 
 	public AppearanceSettingsViewModel Appearance { get; }
 	public FavoritesSettingsViewModel Favorites { get; }
+	public TicketRulesSettingsViewModel TicketRules { get; }
+
+	/// <summary>
+	/// The rules give tickets to suggestions, so their tab is there only while a plugin suggests work.
+	/// </summary>
+	public bool ShowTicketRules => _orchestrator.HasSuggestionPlugins;
 	public TimelineSettingsViewModel Timeline { get; }
 	public PomodoroSettingsViewModel Pomodoro { get; }
 	public PluginSettingsViewModel Plugins { get; }

@@ -1,20 +1,27 @@
 using Microsoft.Extensions.Logging;
 using WorkTracker.Application.Plugins;
 using WorkTracker.Plugin.Abstractions;
+using WorkTracker.Avalonia.Helpers;
+using WorkTracker.Avalonia.Models;
+using WorkTracker.Avalonia.Services;
 
 namespace WorkTracker.Avalonia.Orchestrators;
 
 /// <summary>
-/// Orchestrator for fetching and presenting work suggestions from external sources
+/// Orchestrator for fetching and presenting work suggestions from external sources. A suggestion
+/// that comes without a ticket, such as a calendar event, gets the one the user's ticket rules give
+/// to its title.
 /// </summary>
 public class WorkSuggestionOrchestrator : IWorkSuggestionOrchestrator
 {
 	private readonly IPluginManager _pluginManager;
+	private readonly ISettingsService _settingsService;
 	private readonly ILogger<WorkSuggestionOrchestrator> _logger;
 
-	public WorkSuggestionOrchestrator(IPluginManager pluginManager, ILogger<WorkSuggestionOrchestrator> logger)
+	public WorkSuggestionOrchestrator(IPluginManager pluginManager, ISettingsService settingsService, ILogger<WorkSuggestionOrchestrator> logger)
 	{
 		_pluginManager = pluginManager;
+		_settingsService = settingsService;
 		_logger = logger;
 	}
 
@@ -108,11 +115,34 @@ public class WorkSuggestionOrchestrator : IWorkSuggestionOrchestrator
 		}
 	}
 
-	private static List<WorkSuggestion> Sort(IEnumerable<WorkSuggestion>? suggestions)
+	private List<WorkSuggestion> Sort(IEnumerable<WorkSuggestion>? suggestions)
 	{
+		var rules = _settingsService.Settings.TicketRules;
+
 		return (suggestions ?? [])
+			.Select(suggestion => WithTicketFromRules(suggestion, rules))
 			.OrderBy(s => s.StartTime ?? DateTime.MaxValue)
 			.ThenBy(s => s.Title)
 			.ToList();
+	}
+
+	private static WorkSuggestion WithTicketFromRules(WorkSuggestion suggestion, IReadOnlyList<TicketRule> rules)
+	{
+		if (!string.IsNullOrWhiteSpace(suggestion.TicketId) || TicketRuleMatcher.FindTicket(rules, suggestion.Title) is not { } ticketId)
+		{
+			return suggestion;
+		}
+
+		return new WorkSuggestion
+		{
+			Title = suggestion.Title,
+			TicketId = ticketId,
+			Description = suggestion.Description,
+			StartTime = suggestion.StartTime,
+			EndTime = suggestion.EndTime,
+			Source = suggestion.Source,
+			SourceId = suggestion.SourceId,
+			SourceUrl = suggestion.SourceUrl
+		};
 	}
 }

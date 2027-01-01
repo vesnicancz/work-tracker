@@ -188,6 +188,24 @@ public class SettingsOrchestratorTests
 	}
 
 	[Fact]
+	public async Task UpdateSettingsAsync_TicketRulesReplaced_DropsTheCachedSuggestions()
+	{
+		await _orchestrator.UpdateSettingsAsync(
+			stored => stored.TicketRules = [new TicketRule { Text = "Standup", TicketId = "ARCH-42" }],
+			TestContext.Current.CancellationToken);
+
+		_mockSuggestionCache.Verify(c => c.Invalidate(), Times.Once);
+	}
+
+	[Fact]
+	public async Task UpdateSettingsAsync_OtherChange_KeepsTheCachedSuggestions()
+	{
+		await _orchestrator.UpdateSettingsAsync(stored => stored.StartMinimized = true, TestContext.Current.CancellationToken);
+
+		_mockSuggestionCache.Verify(c => c.Invalidate(), Times.Never);
+	}
+
+	[Fact]
 	public async Task UpdateSettingsAsync_OtherChange_LeavesTheTrayMenuAlone()
 	{
 		await _orchestrator.UpdateSettingsAsync(stored => stored.StartMinimized = true, TestContext.Current.CancellationToken);

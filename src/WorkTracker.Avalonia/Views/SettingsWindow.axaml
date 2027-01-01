@@ -55,6 +55,14 @@
                     <TextBlock Text="{markup:Localize Favorites}" />
                 </StackPanel>
             </ListBoxItem>
+            <!-- Only while a plugin suggests work: the rules give tickets to its suggestions -->
+            <ListBoxItem x:Name="NavTicketRules" Tag="{markup:Localize TicketRules}"
+                         IsVisible="{Binding ShowTicketRules}">
+                <StackPanel Classes="navItem">
+                    <wt:Icon Symbol="ticket" />
+                    <TextBlock Text="{markup:Localize TicketRules}" />
+                </StackPanel>
+            </ListBoxItem>
             <ListBoxItem x:Name="NavPomodoro" Tag="{markup:Localize Pomodoro}">
                 <StackPanel Classes="navItem">
                     <wt:Icon Symbol="timer" />
@@ -557,6 +565,142 @@
                                             Command="{Binding Favorites.SaveCommand}" />
                                     <Button Classes="settingButton" Content="{markup:Localize Cancel}"
                                             Command="{Binding Favorites.CancelEditCommand}" />
+                                </wt:DialogButtonPanel>
+                            </StackPanel>
+
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ===== Ticket rules ===== -->
+                    <ScrollViewer IsVisible="{Binding #NavTicketRules.IsSelected}"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Classes="settingsPage">
+
+                            <!-- Windows: the actions above the list; macOS has them in a bar under it -->
+                            <Grid Classes="groupHeader first" ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="sectionLabel" Text="{markup:Localize TicketRulesItems}" VerticalAlignment="Bottom" />
+                                <StackPanel Grid.Column="1" Classes="listActions winOnly">
+                                    <Button Classes="flat icon listAction" Command="{Binding TicketRules.RemoveCommand}"
+                                            ToolTip.Tip="{markup:Localize RemoveFavorite}"
+                                            AutomationProperties.Name="{markup:Localize RemoveFavorite}">
+                                        <wt:Icon Symbol="delete" Size="16" />
+                                    </Button>
+                                    <Button Classes="accent settingButton addFavorite" Command="{Binding TicketRules.AddCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <wt:Icon Symbol="plus" Size="16" VerticalAlignment="Center" />
+                                            <TextBlock Text="{markup:Localize AddFavorite}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- The list is stored as soon as it changes. Its order means nothing: the most
+                                 specific rule that matches a suggestion wins. -->
+                            <Border Classes="listGroup">
+                                <StackPanel>
+                                    <Panel>
+                                        <ListBox x:Name="TicketRulesList" Classes="favorites"
+                                                 ItemsSource="{Binding TicketRules.Items}"
+                                                 SelectedItem="{Binding TicketRules.SelectedItem}"
+                                                 IsVisible="{Binding !!#TicketRulesList.ItemCount}"
+                                                 AutomationProperties.Name="{markup:Localize TicketRules}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate x:DataType="models:TicketRule">
+                                                    <Grid Classes="favoriteRow" ColumnDefinitions="Auto,*,Auto">
+                                                        <Panel>
+                                                            <TextBlock Classes="ruleMatch" Text="{markup:Localize TicketRuleContains}"
+                                                                       IsVisible="{Binding IsContains}" />
+                                                            <TextBlock Classes="ruleMatch" Text="{markup:Localize TicketRuleExact}"
+                                                                       IsVisible="{Binding IsExact}" />
+                                                        </Panel>
+                                                        <TextBlock Grid.Column="1" Classes="favoriteName" Text="{Binding Text}" />
+                                                        <TextBlock Grid.Column="2" Classes="favoriteTicket" Text="{Binding TicketId}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <TextBlock Classes="listEmpty" Text="{markup:Localize TicketRulesEmpty}"
+                                                   IsVisible="{Binding !#TicketRulesList.ItemCount}" />
+                                    </Panel>
+                                    <!-- macOS: add and remove in a bar under the list -->
+                                    <Border Classes="listBar macOnly">
+                                        <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+                                            <Button Classes="flat listBarButton" Command="{Binding TicketRules.AddCommand}"
+                                                    ToolTip.Tip="{markup:Localize AddFavorite}"
+                                                    AutomationProperties.Name="{markup:Localize AddFavorite}">
+                                                <wt:Icon Symbol="plus" />
+                                            </Button>
+                                            <Border Grid.Column="1" Classes="listBarSeparator" />
+                                            <Button Grid.Column="2" Classes="flat listBarButton" Command="{Binding TicketRules.RemoveCommand}"
+                                                    ToolTip.Tip="{markup:Localize RemoveFavorite}"
+                                                    AutomationProperties.Name="{markup:Localize RemoveFavorite}">
+                                                <wt:Icon Symbol="minus" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- The form of the rule being edited or added, only while there is one -->
+                            <Panel Classes="groupHeader" IsVisible="{Binding TicketRules.IsEditFormVisible}">
+                                <TextBlock Classes="sectionLabel" IsVisible="{Binding !TicketRules.IsAdding}">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{x:Static converters:StringFormatConverter.Instance}">
+                                            <markup:Localize Key="EditFavoriteTitle" />
+                                            <Binding Path="TicketRules.SelectedItem.Text" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                                <TextBlock Classes="sectionLabel" Text="{markup:Localize NewTicketRule}"
+                                           IsVisible="{Binding TicketRules.IsAdding}" />
+                            </Panel>
+                            <StackPanel Classes="favoriteEditor" IsVisible="{Binding TicketRules.IsEditFormVisible}">
+                                <Border Classes="formGroup settings">
+                                    <StackPanel Classes="formRows settings">
+                                        <Border Classes="formRow setting">
+                                            <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="lightbulb" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Classes="settingTitle" Text="{markup:Localize TicketRuleMatch}" />
+                                                    <TextBlock Classes="settingDescription" Text="{markup:Localize TicketRuleMatchDesc}" />
+                                                </StackPanel>
+                                                <ComboBox Grid.Column="2" Classes="settingControl"
+                                                          SelectedIndex="{Binding TicketRules.EditingMatch}"
+                                                          AutomationProperties.Name="{markup:Localize TicketRuleMatch}">
+                                                    <ComboBoxItem Content="{markup:Localize TicketRuleContains}" />
+                                                    <ComboBoxItem Content="{markup:Localize TicketRuleExact}" />
+                                                </ComboBox>
+                                            </Grid>
+                                        </Border>
+                                        <Border Classes="formRow setting">
+                                            <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="label" />
+                                                <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize TicketRuleText}"
+                                                           VerticalAlignment="Center" />
+                                                <TextBox Grid.Column="2" Classes="settingControl favoriteField"
+                                                         Text="{Binding TicketRules.EditingText, Mode=TwoWay}"
+                                                         AutomationProperties.Name="{markup:Localize TicketRuleText}" />
+                                            </Grid>
+                                        </Border>
+                                        <Border Classes="formRow setting">
+                                            <Grid Classes="setting" ColumnDefinitions="Auto,*,Auto">
+                                                <wt:Icon Symbol="ticket" />
+                                                <TextBlock Grid.Column="1" Classes="settingTitle" Text="{markup:Localize FavoriteTicket}"
+                                                           VerticalAlignment="Center" />
+                                                <TextBox Grid.Column="2" Classes="settingControl favoriteField ticket"
+                                                         wt:TicketInput.UpperCaseProject="True"
+                                                         Text="{Binding TicketRules.EditingTicket, Mode=TwoWay}"
+                                                         AutomationProperties.Name="{markup:Localize FavoriteTicket}" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                                <!-- The edited rule is stored by Save, the list as soon as it changes -->
+                                <wt:DialogButtonPanel Classes="editorButtons">
+                                    <Button Classes="accent settingButton" Content="{markup:Localize Save}"
+                                            Command="{Binding TicketRules.SaveCommand}" />
+                                    <Button Classes="settingButton" Content="{markup:Localize Cancel}"
+                                            Command="{Binding TicketRules.CancelEditCommand}" />
                                 </wt:DialogButtonPanel>
                             </StackPanel>
 

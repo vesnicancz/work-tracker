@@ -12,9 +12,15 @@ public interface ISettingsOrchestrator
 
 	/// <summary>
 	/// Makes <paramref name="change"/> on the stored settings, saves them and carries out what follows
-	/// from it (the favorites in the tray menu). Calls are applied one after another.
+	/// from it (the favorites in the tray menu, the tickets of the suggestions). Calls are applied one
+	/// after another.
 	/// </summary>
 	Task UpdateSettingsAsync(Action<ApplicationSettings> change, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Whether a plugin that suggests work runs. Only then do the ticket rules have anything to work on.
+	/// </summary>
+	bool HasSuggestionPlugins { get; }
 
 	/// <summary>
 	/// Stores whether the application starts with the system and registers or unregisters it there.
