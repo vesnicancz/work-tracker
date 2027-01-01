@@ -22,6 +22,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 		public const string AccessToken = "access_token";
 		public const string AllowWorklogSubmission = "allow_worklog_submission";
 		public const string AllowDestructiveChanges = "allow_destructive_changes";
+		public const string AllowManagingFavoritesAndRules = "allow_managing_favorites_and_rules";
 	}
 
 	private readonly ILoggerFactory? _loggerFactory;
@@ -31,6 +32,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 	private string _accessToken = "";
 	private bool _allowWorklogSubmission;
 	private bool _allowDestructiveChanges;
+	private bool _allowManagingFavoritesAndRules;
 
 	public McpPlugin(ILogger<McpPlugin> logger)
 		: this(logger, null)
@@ -98,6 +100,14 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 				Description = "Lets the MCP client delete entries and change their times.",
 				Type = PluginConfigurationFieldType.Checkbox,
 				DefaultValue = "false"
+			},
+			new PluginConfigurationField
+			{
+				Key = ConfigKeys.AllowManagingFavoritesAndRules,
+				Label = "Allow managing favorites and ticket rules",
+				Description = "Lets the MCP client add, change and remove favorites and ticket rules. It can read them either way.",
+				Type = PluginConfigurationFieldType.Checkbox,
+				DefaultValue = "false"
 			}
 		];
 	}
@@ -128,6 +138,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 		_accessToken = GetConfigValue(ConfigKeys.AccessToken) ?? "";
 		_allowWorklogSubmission = bool.TryParse(GetConfigValue(ConfigKeys.AllowWorklogSubmission), out var allowSubmission) && allowSubmission;
 		_allowDestructiveChanges = bool.TryParse(GetConfigValue(ConfigKeys.AllowDestructiveChanges), out var allowDestructive) && allowDestructive;
+		_allowManagingFavoritesAndRules = bool.TryParse(GetConfigValue(ConfigKeys.AllowManagingFavoritesAndRules), out var allowManaging) && allowManaging;
 
 		return Task.FromResult(_accessToken.Length > 0);
 	}
@@ -142,7 +153,7 @@ public sealed class McpPlugin : RemoteControlPluginBase, IConnectionDetailsProvi
 				return;
 			}
 
-			var tools = WorkTrackerTools.Create(host, _allowWorklogSubmission, _allowDestructiveChanges);
+			var tools = WorkTrackerTools.Create(host, _allowWorklogSubmission, _allowDestructiveChanges, _allowManagingFavoritesAndRules);
 			var options = new McpServerOptions
 			{
 				ServerInfo = new Implementation { Name = "WorkTracker", Version = Metadata.Version.ToString() },

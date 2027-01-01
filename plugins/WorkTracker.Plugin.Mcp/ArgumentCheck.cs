@@ -74,6 +74,11 @@ internal static class ArgumentCheck
 			return value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _) ? null : $"'{name}' must be a whole number.";
 		}
 
+		if (types.Contains("boolean"))
+		{
+			return value.ValueKind is JsonValueKind.True or JsonValueKind.False ? null : $"'{name}' must be true or false.";
+		}
+
 		if (property.TryGetProperty("enum", out var allowed))
 		{
 			var values = allowed.EnumerateArray().Select(a => a.GetString()!).ToList();
@@ -107,15 +112,21 @@ internal static class ArgumentCheck
 
 					// Binding would take a date alone as its midnight
 					return value.GetString()!.Contains('T') ? null : $"'{name}' must be a date and time, not only a date.";
+				case "uuid":
+					value.Deserialize<Guid>();
+					return null;
 				default:
 					return null;
 			}
 		}
 		catch (JsonException)
 		{
-			return format == "date"
-				? $"'{name}' must be a date, yyyy-MM-dd."
-				: $"'{name}' must be a date and time, ISO 8601 with an offset.";
+			return format switch
+			{
+				"date" => $"'{name}' must be a date, yyyy-MM-dd.",
+				"uuid" => $"'{name}' must be an id as the tools return it, such as 3f2504e0-4f89-41d3-9a0c-0305e82c3301.",
+				_ => $"'{name}' must be a date and time, ISO 8601 with an offset."
+			};
 		}
 	}
 }

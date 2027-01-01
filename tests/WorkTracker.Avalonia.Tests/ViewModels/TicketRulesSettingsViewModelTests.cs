@@ -126,7 +126,7 @@ public class TicketRulesSettingsViewModelTests
 		vm.IsEditFormVisible.Should().BeFalse();
 		vm.SaveCommand.CanExecute(null).Should().BeFalse();
 		vm.SaveCommand.Execute(null);
-		vm.ToSettings().Should().Equal(later);
+		vm.Items.Should().Equal(later);
 		vm.RemoveCommand.CanExecute(null).Should().BeTrue();
 	}
 
@@ -209,15 +209,169 @@ public class TicketRulesSettingsViewModelTests
 		vm.RemoveCommand.CanExecute(null).Should().BeFalse();
 	}
 
-	[Fact]
-	public void ToSettings_IsAListOfItsOwn()
+	/// <summary>
+	/// The stored rules take each change the view model raises, as the settings do.
+	/// </summary>
+	private static (TicketRulesSettingsViewModel Vm, List<TicketRule> Stored) CreateStored(params TicketRule[] rules)
 	{
-		var (vm, _) = Create(Rule("First"));
+		var stored = rules.ToList();
+		var vm = new TicketRulesSettingsViewModel(stored);
+		vm.Changed += (_, change) => change(stored);
 
-		var stored = vm.ToSettings();
+		return (vm, stored);
+	}
+
+	[Fact]
+	public void Changes_AreMadeOnTheStoredRulesOneAtATime_AndKeepWhatWasAddedElsewhere()
+	{
+		var (vm, stored) = CreateStored(Rule("First"), Rule("Second"));
+		stored.Add(Rule("Added elsewhere"));
+
+		vm.AddCommand.Execute(null);
+		vm.EditingText = "Third";
+		vm.EditingTicket = "mo-3";
+		vm.SaveCommand.Execute(null);
+		stored.Should().Equal(Rule("First"), Rule("Second"), Rule("Added elsewhere"), Rule("Third", "MO-3"));
+
 		vm.SelectedItem = vm.Items[0];
+		vm.EditingText = "First renamed";
+		vm.SaveCommand.Execute(null);
+		stored.Should().Equal(Rule("First renamed"), Rule("Second"), Rule("Added elsewhere"), Rule("Third", "MO-3"));
+
+		vm.RemoveCommand.Execute(null);
+		stored.Should().Equal(Rule("Second"), Rule("Added elsewhere"), Rule("Third", "MO-3"));
+	}
+
+	[Fact]
+	public void Save_OfARuleWhoseTicketChangedElsewhere_ReplacesThatRule()
+	{
+		var (vm, stored) = CreateStored(Rule("First"), Rule("Second"));
+		vm.SelectedItem = vm.Items[0];
+		stored[0] = Rule("First", "MO-1");
+
+		vm.EditingText = "First renamed";
+		vm.SaveCommand.Execute(null);
+
+		stored.Should().Equal(Rule("First renamed"), Rule("Second"));
+	}
+
+	[Fact]
+	public void Remove_OfARuleOfAKindFromALaterVersion_RemovesItFromTheStoredRules()
+	{
+		var later = new TicketRule { Match = (TicketRuleMatch)2, Text = "Standup", TicketId = "ARCH-42" };
+		var (vm, stored) = CreateStored(Rule("Standup"), later);
+		vm.SelectedItem = vm.Items[1];
+
 		vm.RemoveCommand.Execute(null);
 
-		stored.Should().ContainSingle();
+		stored.Should().Equal(Rule("Standup"));
+	}
+
+	[Fact]
+	public void Refresh_ShowsWhatChangedElsewhereAndKeepsTheSelection()
+	{
+		var (vm, stored) = CreateStored(Rule("First"), Rule("Second"));
+		vm.SelectedItem = vm.Items[1];
+		var notified = new List<string?>();
+		vm.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+		stored.Insert(0, Rule("Added elsewhere"));
+
+		vm.Refresh(stored);
+
+		vm.Items.Should().Equal(Rule("Added elsewhere"), Rule("First"), Rule("Second"));
+		vm.SelectedItem.Should().BeSameAs(vm.Items[2]);
+		notified.Should().Contain(nameof(vm.SelectedItem), "the list lost its selection and has to take it again");
+	}
+
+	[Fact]
+	public void Refresh_OfTheSelectedRule_ShowsItsNewTicketInAnUnchangedForm()
+	{
+		var (vm, stored) = CreateStored(Rule("First"));
+		vm.SelectedItem = vm.Items[0];
+		stored[0] = Rule("First", "MO-1");
+
+		vm.Refresh(stored);
+
+		vm.SelectedItem.Should().Be(Rule("First", "MO-1"));
+		vm.EditingTicket.Should().Be("MO-1");
+	}
+
+	[Fact]
+	public void Refresh_KeepsTheFormOpenWithWhatTheUserTyped()
+	{
+		var (vm, stored) = CreateStored(Rule("First"), Rule("Second"));
+		vm.SelectedItem = vm.Items[0];
+		vm.EditingTicket = "MO-9";
+		// As the list box does when its items go
+		vm.Items.CollectionChanged += (_, e) =>
+		{
+			if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+			{
+				vm.SelectedItem = null;
+			}
+		};
+		var formClosed = false;
+		vm.PropertyChanged += (_, e) => formClosed |= e.PropertyName == nameof(vm.IsEditFormVisible) && !vm.IsEditFormVisible;
+		stored.Add(Rule("Added elsewhere"));
+
+		vm.Refresh(stored);
+
+		formClosed.Should().BeFalse();
+		vm.SelectedItem.Should().BeSameAs(vm.Items[0]);
+		vm.EditingTicket.Should().Be("MO-9");
+	}
+
+	[Fact]
+	public void Refresh_OfTheSelectedRule_ShowsItsNewTicketNextToATextTheUserIsChanging()
+	{
+		var (vm, stored) = CreateStored(Rule("Standup"));
+		vm.SelectedItem = vm.Items[0];
+		vm.EditingText = "Daily standup";
+		stored[0] = Rule("Standup", "MO-9");
+
+		vm.Refresh(stored);
+
+		vm.EditingText.Should().Be("Daily standup");
+		vm.EditingTicket.Should().Be("MO-9", "the user has not touched the ticket");
+
+		vm.SaveCommand.Execute(null);
+		stored.Should().Equal(Rule("Daily standup", "MO-9"));
+	}
+
+	[Fact]
+	public void Refresh_WhileAdding_KeepsTheNewRuleInTheForm()
+	{
+		var (vm, stored) = CreateStored(Rule("First"));
+		vm.AddCommand.Execute(null);
+		vm.EditingText = "Being added";
+		stored.Add(Rule("Added elsewhere"));
+
+		vm.Refresh(stored);
+
+		vm.IsAdding.Should().BeTrue();
+		vm.EditingText.Should().Be("Being added");
+		vm.Items.Should().HaveCount(2);
+	}
+
+	[Fact]
+	public void Refresh_SelectedRuleRemovedElsewhere_ClosesAnUnchangedFormAndTurnsAChangedOneIntoANewRule()
+	{
+		var (unchanged, stored) = CreateStored(Rule("First"), Rule("Second"));
+		unchanged.SelectedItem = unchanged.Items[0];
+		var changed = new TicketRulesSettingsViewModel(stored);
+		changed.SelectedItem = changed.Items[0];
+		changed.EditingTicket = "MO-9";
+		stored.RemoveAt(0);
+
+		unchanged.Refresh(stored);
+		changed.Refresh(stored);
+
+		unchanged.SelectedItem.Should().BeNull();
+		unchanged.IsEditFormVisible.Should().BeFalse();
+		unchanged.EditingText.Should().BeEmpty();
+		changed.SelectedItem.Should().BeNull();
+		changed.IsAdding.Should().BeTrue();
+		changed.EditingText.Should().Be("First");
+		changed.EditingTicket.Should().Be("MO-9");
 	}
 }

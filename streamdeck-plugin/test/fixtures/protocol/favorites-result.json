@@ -5,8 +5,8 @@
 	"error": null,
 	"suggestions": null,
 	"favorites": [
-		{ "name": "Support", "ticketId": "PROJ-2", "description": null, "showAsTemplate": false },
-		{ "name": "Meeting", "ticketId": null, "description": "Weekly", "showAsTemplate": true }
+		{ "id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301", "name": "Support", "ticketId": "PROJ-2", "description": null, "showAsTemplate": false },
+		{ "id": "9a1b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d", "name": "Meeting", "ticketId": null, "description": "Weekly", "showAsTemplate": true }
 	],
 	"workedTime": null
 }

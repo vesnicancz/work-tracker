@@ -64,6 +64,7 @@ public class SettingsWindowSmokeTests
 		public Mock<IClipboardService> Clipboard { get; } = new();
 		public Mock<IFileManagerService> FileManager { get; } = new();
 		public Mock<IHotkeyService> Hotkeys { get; } = new();
+		public Mock<ISettingsService> Settings { get; } = new();
 
 		/// <summary>
 		/// Every setting, autostart change and plugin the view model asked to store, in order.
@@ -79,7 +80,12 @@ public class SettingsWindowSmokeTests
 			]);
 			Orchestrator
 				.Setup(o => o.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
-				.Callback(() => Stored.Add("settings"))
+				.Callback((Action<ApplicationSettings> change, CancellationToken _) =>
+				{
+					// As the real settings do: the view model shows its lists as they are stored after a save
+					Stored.Add("settings");
+					change(Settings.Object.Settings);
+				})
 				.Returns(Task.CompletedTask);
 			Orchestrator
 				.Setup(o => o.SetAutostartAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()))
@@ -93,12 +99,13 @@ public class SettingsWindowSmokeTests
 
 		public SettingsViewModel CreateViewModel(ILocalizationService localization, ApplicationSettings settings)
 		{
-			var settingsService = new Mock<ISettingsService>();
-			settingsService.SetupGet(s => s.Settings).Returns(settings);
+			Settings.SetupGet(s => s.Settings).Returns(settings);
+			var uiDispatcher = new Mock<IUiDispatcher>();
+			uiDispatcher.Setup(d => d.Post(It.IsAny<Action>())).Callback((Action action) => action());
 
 			return new SettingsViewModel(
 				Orchestrator.Object,
-				settingsService.Object,
+				Settings.Object,
 				NullLogger<SettingsViewModel>.Instance,
 				new Mock<IAutostartManager>().Object,
 				localization,
@@ -107,7 +114,8 @@ public class SettingsWindowSmokeTests
 				TimeProvider.System,
 				FileManager.Object,
 				new DatabaseLocation("worktracker.db"),
-				Hotkeys.Object);
+				Hotkeys.Object,
+				uiDispatcher.Object);
 		}
 	}
 
@@ -525,6 +533,51 @@ public class SettingsWindowSmokeTests
 	}
 
 	[Fact]
+	public Task FavoritesChangedElsewhere_ShowInTheList_WhichKeepsItsSelectionAndTheOpenForm() => InWindow((window, viewModel, context) =>
+	{
+		var list = FavoritesList(window);
+		list.SelectedIndex = 1;
+		viewModel.Favorites.EditingName = "Being renamed";
+		var settings = context.Settings.Object.Settings;
+
+		settings.FavoriteWorkItems.Insert(0, new FavoriteWorkItem { Name = "Added elsewhere" });
+		context.Settings.Raise(s => s.SettingsChanged += null, context.Settings.Object, EventArgs.Empty);
+		window.UpdateLayout();
+
+		Names(viewModel).Should().Equal("Added elsewhere", "First", "Second", "Third");
+		list.ItemCount.Should().Be(4);
+		list.SelectedIndex.Should().Be(2);
+		list.SelectedItem.Should().BeSameAs(viewModel.Favorites.SelectedItem);
+		viewModel.Favorites.IsEditFormVisible.Should().BeTrue();
+		viewModel.Favorites.EditingName.Should().Be("Being renamed");
+	}, ThreeFavorites());
+
+	[Fact]
+	public Task TicketRulesChangedElsewhere_ShowInTheList_WhichKeepsItsSelection() => InWindow((window, viewModel, context) =>
+	{
+		context.Orchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(true);
+		viewModel.Plugins.Items[0].IsEnabled = true;
+		window.FindControl<ListBoxItem>("NavTicketRules")!.IsSelected = true;
+		window.UpdateLayout();
+		var list = window.FindControl<ListBox>("TicketRulesList")!;
+		list.SelectedIndex = 0;
+		var settings = context.Settings.Object.Settings;
+
+		// The selected rule stays as it is, so the one selected after equals the one selected before
+		settings.TicketRules.Insert(0, new TicketRule { Match = TicketRuleMatch.Exact, Text = "Added elsewhere", TicketId = "MO-1" });
+		context.Settings.Raise(s => s.SettingsChanged += null, context.Settings.Object, EventArgs.Empty);
+		window.UpdateLayout();
+
+		list.ItemCount.Should().Be(2);
+		list.SelectedIndex.Should().Be(1);
+		viewModel.TicketRules.SelectedItem!.Text.Should().Be("Standup");
+		viewModel.TicketRules.IsEditFormVisible.Should().BeTrue();
+	}, new ApplicationSettings
+	{
+		TicketRules = [new TicketRule { Match = TicketRuleMatch.Contains, Text = "Standup", TicketId = "ARCH-42" }]
+	});
+
+	[Fact]
 	public Task DraggingARow_MovesItWhereTheLineShows_AndStoresTheList() => InWindow((window, viewModel, context) =>
 	{
 		var list = FavoritesList(window);
@@ -540,6 +593,24 @@ public class SettingsWindowSmokeTests
 		viewModel.Favorites.SelectedItem.Should().BeSameAs(first, "the dragged row stays selected");
 		list.SelectedIndex.Should().Be(2);
 		context.Stored.Should().Contain("settings");
+	}, ThreeFavorites());
+
+	[Fact]
+	public Task FavoritesChangedElsewhere_DuringADrag_CancelIt() => InWindow((window, viewModel) =>
+	{
+		var list = FavoritesList(window);
+		var start = OnRow(window, list, 0, 0.5);
+
+		window.MouseDown(start, MouseButton.Left);
+		window.MouseMove(start + new Vector(0, 10));
+		var stored = viewModel.Favorites.Items.ToList();
+		stored.Insert(0, new FavoriteWorkItem { Name = "Added elsewhere" });
+		viewModel.Favorites.Refresh(stored);
+		Dispatcher.UIThread.RunJobs();
+		window.MouseMove(OnRow(window, list, 3, 0.8));
+		window.MouseUp(OnRow(window, list, 3, 0.8), MouseButton.Left);
+
+		Names(viewModel).Should().Equal(["Added elsewhere", "First", "Second", "Third"], "the row under the pointer is not the one that was pressed");
 	}, ThreeFavorites());
 
 	[Fact]

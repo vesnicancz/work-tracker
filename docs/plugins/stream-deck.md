@@ -131,7 +131,7 @@ Načítání návrhů běží mimo čtení příkazů, takže stisk ovladače na
 | `shiftStart` | `minutes` | Posune začátek běžící práce, kolize s jiným záznamem skončí chybou |
 | `addWork` | `ticketId`, `description`, `startTime`, `endTime` | Vloží záznam s daným časem (`startTime` je povinný, bez `endTime` práce běží dál), běžící práce začatá před ním skončí na jeho začátku, každá jiná kolize skončí chybou |
 | `getSuggestions` | | Vrátí dnešní návrhy v poli `suggestions` odpovědi |
-| `getFavorites` | | Vrátí oblíbené položky v poli `favorites` odpovědi |
+| `getFavorites` | | Vrátí oblíbené položky v poli `favorites` odpovědi. Položka má i `id`, které doplněk nepoužívá a starší WorkTracker ho neposílá |
 | `getWorkedTime` | `date` (`2026-11-16`), `period` (`day`, `week`) | Vrátí odpracovaný čas dne nebo týdne od pondělí, do kterého den patří, v poli `workedTime` odpovědi: `firstDay`, `lastDay`, `seconds` a `targetSeconds` s cílem období. Počítá se stejně jako `workedTime` ve stavu, u dneška a tohoto týdne do teď |
 | `showNewWorkDialog` | `ticketId`, `description` | Otevře v aplikaci dialog nového záznamu s těmito hodnotami, odpověď nečeká na jeho zavření |
 | `startPomodoro`, `stopPomodoro`, `skipPomodoro` | | Ovládá Pomodoro, start selže, když je Pomodoro v Nastavení vypnuté |

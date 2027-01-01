@@ -60,11 +60,11 @@ public class SettingsOrchestratorTests
 
 		_orchestrator = new SettingsOrchestrator(
 			_mockSettingsService.Object,
+			new SettingsUpdater(_mockSettingsService.Object, _mockTrayIconService.Object, _mockSuggestionCache.Object),
 			_mockPluginManager.Object,
 			_mockSecureStorage.Object,
 			_mockConfigurationSource.Object,
 			_mockAutostartManager.Object,
-			_mockTrayIconService.Object,
 			_mockRemoteControlCoordinator.Object,
 			_mockSuggestionCache.Object,
 			_mockActionFeedback.Object,
@@ -166,119 +166,21 @@ public class SettingsOrchestratorTests
 	#region UpdateSettingsAsync
 
 	[Fact]
-	public async Task UpdateSettingsAsync_MakesTheChangeOnTheStoredSettings()
+	public async Task UpdateSettingsAsync_GoesThroughTheSettingsUpdater()
 	{
 		var settings = new ApplicationSettings();
 		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
 
-		await _orchestrator.UpdateSettingsAsync(stored => stored.StartMinimized = true, TestContext.Current.CancellationToken);
+		await _orchestrator.UpdateSettingsAsync(
+			stored =>
+			{
+				stored.StartMinimized = true;
+				stored.FavoriteWorkItems.Add(new FavoriteWorkItem { Name = "Standup" });
+			},
+			TestContext.Current.CancellationToken);
 
 		settings.StartMinimized.Should().BeTrue();
-		_mockSettingsService.Verify(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()), Times.Once);
-	}
-
-	[Fact]
-	public async Task UpdateSettingsAsync_FavoritesReplaced_RefreshesTheTrayMenu()
-	{
-		await _orchestrator.UpdateSettingsAsync(
-			stored => stored.FavoriteWorkItems = [new FavoriteWorkItem { Name = "Standup" }],
-			TestContext.Current.CancellationToken);
-
 		_mockTrayIconService.Verify(t => t.RefreshFavoritesMenu(), Times.Once);
-	}
-
-	[Fact]
-	public async Task UpdateSettingsAsync_TicketRulesReplaced_DropsTheCachedSuggestions()
-	{
-		await _orchestrator.UpdateSettingsAsync(
-			stored => stored.TicketRules = [new TicketRule { Text = "Standup", TicketId = "ARCH-42" }],
-			TestContext.Current.CancellationToken);
-
-		_mockSuggestionCache.Verify(c => c.Invalidate(), Times.Once);
-	}
-
-	[Fact]
-	public async Task UpdateSettingsAsync_OtherChange_KeepsTheCachedSuggestions()
-	{
-		await _orchestrator.UpdateSettingsAsync(stored => stored.StartMinimized = true, TestContext.Current.CancellationToken);
-
-		_mockSuggestionCache.Verify(c => c.Invalidate(), Times.Never);
-	}
-
-	[Fact]
-	public async Task UpdateSettingsAsync_OtherChange_LeavesTheTrayMenuAlone()
-	{
-		await _orchestrator.UpdateSettingsAsync(stored => stored.StartMinimized = true, TestContext.Current.CancellationToken);
-
-		_mockTrayIconService.Verify(t => t.RefreshFavoritesMenu(), Times.Never);
-	}
-
-	[Fact]
-	public async Task UpdateSettingsAsync_SavingFails_DoesNotRefreshTheTrayMenu()
-	{
-		_mockSettingsService
-			.Setup(s => s.UpdateSettingsAsync(It.IsAny<Action<ApplicationSettings>>(), It.IsAny<CancellationToken>()))
-			.ThrowsAsync(new IOException("disk full"));
-
-		var act = () => _orchestrator.UpdateSettingsAsync(
-			stored => stored.FavoriteWorkItems = [new FavoriteWorkItem { Name = "Standup" }],
-			TestContext.Current.CancellationToken);
-
-		await act.Should().ThrowAsync<IOException>();
-		_mockTrayIconService.Verify(t => t.RefreshFavoritesMenu(), Times.Never);
-	}
-
-	[Fact]
-	public async Task UpdateSettingsAsync_KeepsValidAppearanceAccentColorAndLanguage()
-	{
-		var settings = new ApplicationSettings();
-		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
-
-		await _orchestrator.UpdateSettingsAsync(
-			stored =>
-			{
-				stored.Appearance = AppearanceMode.Light;
-				stored.AccentColor = "Orange";
-				stored.Language = "cs";
-			},
-			TestContext.Current.CancellationToken);
-
-		settings.Appearance.Should().Be(AppearanceMode.Light);
-		settings.AccentColor.Should().Be("Orange");
-		settings.Language.Should().Be("cs");
-	}
-
-	[Fact]
-	public async Task UpdateSettingsAsync_UnknownAppearanceAccentColorAndLanguage_FallBackToSystem()
-	{
-		var settings = new ApplicationSettings();
-		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
-
-		await _orchestrator.UpdateSettingsAsync(
-			stored =>
-			{
-				stored.Appearance = "Sepia";
-				stored.AccentColor = "Chartreuse";
-				stored.Language = "klingon";
-			},
-			TestContext.Current.CancellationToken);
-
-		settings.Appearance.Should().Be(AppearanceMode.System);
-		settings.AccentColor.Should().Be(AccentColorCatalog.System);
-		settings.Language.Should().Be(LanguageCatalog.SystemLanguage);
-	}
-
-	[Fact]
-	public async Task UpdateSettingsAsync_UnrelatedChange_KeepsTheStoredAppearanceAccentColorAndLanguage()
-	{
-		var settings = new ApplicationSettings { Appearance = AppearanceMode.Light, AccentColor = "Green", Language = "en" };
-		_mockSettingsService.Setup(s => s.Settings).Returns(settings);
-
-		await _orchestrator.UpdateSettingsAsync(stored => stored.StartMinimized = true, TestContext.Current.CancellationToken);
-
-		settings.Appearance.Should().Be(AppearanceMode.Light);
-		settings.AccentColor.Should().Be("Green");
-		settings.Language.Should().Be("en");
 	}
 
 	#endregion UpdateSettingsAsync
@@ -839,11 +741,11 @@ public class SettingsOrchestratorTests
 
 			var orchestrator = new SettingsOrchestrator(
 				settingsService,
+				new SettingsUpdater(settingsService, _mockTrayIconService.Object, _mockSuggestionCache.Object),
 				_mockPluginManager.Object,
 				secureStorage.Object,
 				_mockConfigurationSource.Object,
 				_mockAutostartManager.Object,
-				_mockTrayIconService.Object,
 				_mockRemoteControlCoordinator.Object,
 				_mockSuggestionCache.Object,
 				_mockActionFeedback.Object,
@@ -898,11 +800,11 @@ public class SettingsOrchestratorTests
 			using var settingsService = new SettingsService(new Mock<ILogger<SettingsService>>().Object, secureStorage.Object, directory);
 			var orchestrator = new SettingsOrchestrator(
 				settingsService,
+				new SettingsUpdater(settingsService, _mockTrayIconService.Object, _mockSuggestionCache.Object),
 				_mockPluginManager.Object,
 				secureStorage.Object,
 				_mockConfigurationSource.Object,
 				_mockAutostartManager.Object,
-				_mockTrayIconService.Object,
 				_mockRemoteControlCoordinator.Object,
 				_mockSuggestionCache.Object,
 				_mockActionFeedback.Object,
