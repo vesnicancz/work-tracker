@@ -553,6 +553,26 @@ public class SettingsWindowSmokeTests
 	}, ThreeFavorites());
 
 	[Fact]
+	public Task SavingATicketRuleAsItIs_KeepsItsRowSelected() => InWindow((window, viewModel, context) =>
+	{
+		context.Orchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(true);
+		viewModel.Plugins.Items[0].IsEnabled = true;
+		window.FindControl<ListBoxItem>("NavTicketRules")!.IsSelected = true;
+		window.UpdateLayout();
+		var list = window.FindControl<ListBox>("TicketRulesList")!;
+		list.SelectedIndex = 0;
+
+		viewModel.TicketRules.SaveCommand.Execute(null);
+		window.UpdateLayout();
+
+		list.SelectedIndex.Should().Be(0);
+		viewModel.TicketRules.IsEditFormVisible.Should().BeTrue();
+	}, new ApplicationSettings
+	{
+		TicketRules = [new TicketRule { Match = TicketRuleMatch.Contains, Text = "Standup", TicketId = "ARCH-42" }]
+	});
+
+	[Fact]
 	public Task TicketRulesChangedElsewhere_ShowInTheList_WhichKeepsItsSelection() => InWindow((window, viewModel, context) =>
 	{
 		context.Orchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(true);
