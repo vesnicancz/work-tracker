@@ -1359,6 +1359,9 @@
   <data name="TicketRules" xml:space="preserve">
     <value>Ticket rules</value>
   </data>
+  <data name="TicketRules_MacOS" xml:space="preserve">
+    <value>Ticket rules</value>
+  </data>
   <data name="TicketRulesItems" xml:space="preserve">
     <value>Rules</value>
   </data>
