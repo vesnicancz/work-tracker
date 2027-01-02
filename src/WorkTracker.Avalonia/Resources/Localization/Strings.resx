@@ -662,6 +662,9 @@
   <data name="Pomodoro" xml:space="preserve">
     <value>Pomodoro</value>
   </data>
+  <data name="PomodoroNote" xml:space="preserve">
+    <value>A timer that alternates focused work with breaks and tells you when each one ends. It can also start and stop work tracking with them.</value>
+  </data>
   <data name="PomodoroEnabled" xml:space="preserve">
     <value>Enable Pomodoro timer</value>
   </data>
@@ -1106,6 +1109,15 @@
   <data name="AccentColorDesc" xml:space="preserve">
     <value>Color of buttons, switches and selection</value>
   </data>
+  <data name="FavoritesNote" xml:space="preserve">
+    <value>Work you do often. Start it with one click from the main window or from the icon in the notification area.</value>
+  </data>
+  <data name="FavoritesNote_MacOS" xml:space="preserve">
+    <value>Work you do often. Start it with one click from the main window or from the menu bar icon.</value>
+  </data>
+  <data name="TicketRulesNote" xml:space="preserve">
+    <value>A rule gives a ticket to the suggestions that come without one, such as calendar events. When several rules match, the most specific one wins.</value>
+  </data>
   <data name="FavoritesItems" xml:space="preserve">
     <value>Items</value>
   </data>
@@ -1393,10 +1405,10 @@
     <value>Ticket rules</value>
   </data>
   <data name="TicketRulesItems" xml:space="preserve">
-    <value>Rules</value>
+    <value>Items</value>
   </data>
   <data name="TicketRulesEmpty" xml:space="preserve">
-    <value>No rules yet. A rule gives a ticket to the suggestions that come without one, such as calendar events.</value>
+    <value>No rules yet.</value>
   </data>
   <data name="CreateTicketRule" xml:space="preserve">
     <value>Create a ticket rule…</value>
