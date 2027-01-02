@@ -218,7 +218,7 @@ Otevře se tlačítkem **Odeslat worklogy** v levém panelu.
 #### Časový vs. Agregovaný mód
 
 - **Časový** (výchozí) — každý záznam se odešle jako samostatný worklog s přesným začátkem a koncem.
-- **Agregovaný** — záznamy se po dnech seskupí podle ticketu a popisu a odešlou se jako jeden worklog se součtem trvání, bez času začátku. Používej, když nechceš, aby byly v Tempu/Jiře vidět jednotlivé pauzy v rámci stejné úlohy. Podporuje ho jen **Tempo Timesheets**, GoranG3 umí jen časový mód.
+- **Agregovaný** — záznamy se po dnech seskupí podle ticketu a popisu a odešlou se jako jeden worklog se součtem trvání, bez času začátku. Používej, když nechceš, aby byly v Tempu/Jiře vidět jednotlivé pauzy v rámci stejné úlohy. Podporuje ho jen **Tempo Timesheets**, Goran G3 umí jen časový mód.
 
 **Tabulka záznamů** je editovatelná: ticket, popis a časy (v agregovaném módu trvání, např. `1 h 30 min`, `1:30` nebo počet minut) můžeš před odesláním upravit. Odškrtnutý řádek se neodešle; klik na ikonu v hlavičce sloupce výběr invertuje, dvojklik označí vše. Do náhledu se dostanou jen ukončené záznamy.
 
@@ -414,6 +414,10 @@ Pluginy, které se přihlašují přes Microsoft Entra ID (**Office 365 Calendar
 1. V **Nastavení → Pluginy** otevři plugin a klikni na **Otestovat připojení**.
 2. Aplikace otevře přihlašovací stránku Microsoftu ve výchozím prohlížeči. Po přihlášení prohlížeč ukáže „Sign-in complete“ a okno můžeš zavřít.
 3. Token se uloží šifrovaně (Windows: `keys/`, macOS: Keychain, Linux: keyring; bez keyringu nešifrovaně do `keys/`) a při vypršení se obnoví sám.
+
+### Předvyplnění v `appsettings.json`
+
+Když aplikaci chystáš pro víc lidí, můžeš pole pluginů předvyplnit v `appsettings.json` v sekci `Plugins` pod Id pluginu (kde soubor leží, viz [Přepis cesty k databázi](#přepis-cesty-k-databázi); na macOS jeho úprava naruší podpis bundlu). Hodnoty se ukážou ve formuláři v Nastavení a platí, dokud konfiguraci pluginu neuložíš v Nastavení; potom se jeho sekce celá ignoruje. Plugin se tím nezapne. Hesla a tokeny sem nepatří, zadávají se v Nastavení, a přihlášení v prohlížeči to nenahradí. Klíče polí jsou v příručkách jednotlivých pluginů.
 
 Detaily pro jednotlivé pluginy viz [plugins/](plugins/).
 

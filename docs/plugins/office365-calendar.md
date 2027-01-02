@@ -89,7 +89,7 @@ Nebo rovnou smaž celou složku `keys/` (a položky v Keychainu / keyringu) — 
 
 ## Předvyplnění v `appsettings.json`
 
-Pole jde předvyplnit v `appsettings.json` (kde soubor leží, viz [Přepis cesty k databázi](../user-guide.md#přepis-cesty-k-databázi)), například když aplikaci chystáš pro víc lidí. Hodnoty se ukážou ve formuláři v Nastavení a platí, dokud konfiguraci pluginu neuložíš v Nastavení; potom se jeho sekce celá ignoruje. Plugin se tím nezapne a přihlášení v prohlížeči to nenahradí.
+Jak předvyplnění funguje, popisuje [uživatelská příručka](../user-guide.md#předvyplnění-v-appsettingsjson). Klíče polí:
 
 ```json
 {

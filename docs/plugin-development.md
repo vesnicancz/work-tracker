@@ -8,16 +8,16 @@ Průvodce pro autory pluginů. Pokud tě zajímá **jak plugin systém funguje i
 
 1. [Co je plugin](#co-je-plugin)
 2. [Čtyři typy pluginů](#čtyři-typy-pluginů)
-3. [Quick start: minimální plugin](#quick-start-minimální-plugin)
-4. [PluginBase a base classes](#pluginbase-a-base-classes)
+3. [Rychlý start: minimální plugin](#rychlý-start-minimální-plugin)
+4. [PluginBase a bázové třídy](#pluginbase-a-bázové-třídy)
 5. [Životní cyklus](#životní-cyklus)
 6. [Metadata](#metadata)
 7. [Konfigurace](#konfigurace)
-8. [ITestablePlugin a test connection](#itestableplugin-a-test-connection)
-9. [Plugin result a kategorizace chyb](#plugin-result-a-kategorizace-chyb)
+8. [Test připojení (ITestablePlugin)](#test-připojení-itestableplugin)
+9. [Výsledek a kategorie chyb](#výsledek-a-kategorie-chyb)
 10. [Autentizace: ITokenProviderFactory a interaktivní přihlášení](#autentizace-itokenproviderfactory-a-interaktivní-přihlášení)
 11. [Dependency injection v pluginech](#dependency-injection-v-pluginech)
-12. [Balení a deployment](#balení-a-deployment)
+12. [Balení a nasazení](#balení-a-nasazení)
 13. [Testování pluginu](#testování-pluginu)
 14. [Referenční pluginy](#referenční-pluginy)
 
@@ -32,7 +32,7 @@ Plugin je samostatná .NET knihovna (`.dll`), která implementuje jedno nebo ví
 - Ovládání fyzických indikátorů (LED, status tabule)
 - Ovládání běžící aplikace z externího zařízení nebo programu (Stream Deck, MCP)
 
-Plugin žije ve své vlastní izolované assembly a nese si své závislosti, takže jde vydávat nezávisle na aplikaci. Aplikace ho načte při startu z adresáře pluginů (viz [§ Balení a deployment](#balení-a-deployment)); výměna DLL proto vyžaduje restart.
+Plugin žije ve své vlastní izolované assembly a nese si své závislosti, takže jde vydávat nezávisle na aplikaci. Aplikace ho načte při startu z adresáře pluginů (viz [§ Balení a nasazení](#balení-a-nasazení)); výměna DLL proto vyžaduje restart.
 
 Nově nalezený plugin je **ve výchozím stavu vypnutý** — uživatel ho musí povolit v **Nastavení → Pluginy**.
 
@@ -51,7 +51,7 @@ Jedna třída může implementovat **víc** rozhraní (např. Luxafor: `StatusIn
 
 ---
 
-## Quick start: minimální plugin
+## Rychlý start: minimální plugin
 
 Vytvoříme jednoduchý worklog upload plugin, který „odešle“ záznamy do souboru na disku. Hotový je v repu jako `plugins/WorkTracker.Plugin.FileDump` a hodí se i k vyzkoušení odeslání bez skutečného cílového systému; v Debug buildu ho aplikace načítá, s vydáním se nedodává.
 
@@ -80,7 +80,7 @@ V `.csproj`:
 
 Tenhle základ mají csproj všech referenčních pluginů, některé k němu přidávají vlastní závislosti a `InternalsVisibleTo`. `TargetFramework` (`net10.0`), `Nullable` a `ImplicitUsings` dodá v repu `Directory.Build.props`, verze balíčků `Directory.Packages.props`; mimo repo si je doplň sám. `Microsoft.Extensions.Logging.Abstractions` přijde tranzitivně přes `WorkTracker.Plugin.Abstractions`.
 
-> **Kopie `WorkTracker.Plugin.Abstractions.dll` vedle pluginu nevadí.** Loader ji při hledání pluginů přeskočí a plugin vždy dostane tu, kterou má načtenou aplikace (viz [§ Balení a deployment](#balení-a-deployment)). `<Private>false</Private>` na referenci by jen zmenšilo balíček.
+> **Kopie `WorkTracker.Plugin.Abstractions.dll` vedle pluginu nevadí.** Loader ji při hledání pluginů přeskočí a plugin vždy dostane tu, kterou má načtenou aplikace (viz [§ Balení a nasazení](#balení-a-nasazení)). `<Private>false</Private>` na referenci by jen zmenšilo balíček.
 
 ### 2. Třída pluginu
 
@@ -196,7 +196,7 @@ Při ladění z IDE nastav Avalonia jako startup projekt. Plugin se načítá z 
 
 ---
 
-## PluginBase a base classes
+## PluginBase a bázové třídy
 
 Neimplementuj `IPlugin` přímo. Použij **base class** — ušetří ti práci s validací, stavem, disposením a loggingem.
 
@@ -245,7 +245,7 @@ Virtuální metoda `UploadWorklogsAsync(IEnumerable<PluginWorklogEntry>, Worklog
 
 #### `SupportedModes`
 
-Virtuální property `WorklogSubmissionMode SupportedModes` říká, které módy odeslání plugin umí. **Výchozí hodnota je `Timed`**; plugin, který zvládá i agregované záznamy (seskupené podle kódu a popisu za den, bez reálného intervalu), ji přepíše na `Timed | Aggregated` jako v [quick startu](#quick-start-minimální-plugin).
+Virtuální property `WorklogSubmissionMode SupportedModes` říká, které módy odeslání plugin umí. **Výchozí hodnota je `Timed`**; plugin, který zvládá i agregované záznamy (seskupené podle kódu a popisu za den, bez reálného intervalu), ji přepíše na `Timed | Aggregated` jako v [rychlém startu](#rychlý-start-minimální-plugin).
 
 V **Aggregated** módu plugin dostává `PluginWorklogEntry`, kde:
 - `StartTime` je reprezentativní timestamp (nejstarší start skupiny), ne reálný interval.
@@ -455,7 +455,7 @@ protected override Task<PluginValidationResult> OnValidateConfigurationAsync(
 
 ---
 
-## ITestablePlugin a test connection
+## Test připojení (ITestablePlugin)
 
 `IWorklogUploadPlugin` a `IWorkSuggestionPlugin` dědí `ITestablePlugin`, který vyžaduje:
 
@@ -472,11 +472,11 @@ Pravidla:
 - Do **`IProgress<string>`** hlas uživateli, na co se čeká; u interaktivního přihlášení ho předej token provideru. `progress` může být `null`.
 - Nastavení dnes předává `CancellationToken.None`, takže uživatel test zrušit nemůže.
 
-Jednoduchý test je v [quick startu](#quick-start-minimální-plugin), test s interaktivním přihlášením v [§ Autentizace](#autentizace-itokenproviderfactory-a-interaktivní-přihlášení).
+Jednoduchý test je v [rychlém startu](#rychlý-start-minimální-plugin), test s interaktivním přihlášením v [§ Autentizace](#autentizace-itokenproviderfactory-a-interaktivní-přihlášení).
 
 ---
 
-## Plugin result a kategorizace chyb
+## Výsledek a kategorie chyb
 
 `PluginResult<T>` je Result pattern pro pluginy. Dědí negenerický `PluginResult`, který slouží pro operace bez návratové hodnoty:
 
@@ -634,7 +634,7 @@ Jiné služby plugin nedostane a vlastní do kontejneru registrovat nemůže. T�
 
 ---
 
-## Balení a deployment
+## Balení a nasazení
 
 ### Adresářová struktura
 
@@ -754,7 +754,7 @@ Nejjistější zdroj inspirace jsou **existující pluginy v adresáři `plugins
 
 | Plugin | Čti ho jako ukázku | Nastavení pro uživatele |
 |--------|--------------------|-------------------------|
-| `WorkTracker.Plugin.FileDump` | Nejmenší úplný worklog plugin z [quick startu](#quick-start-minimální-plugin) a jeho testy. Jen pro vývoj, s vydáním se nedodává. | — |
+| `WorkTracker.Plugin.FileDump` | Nejmenší úplný worklog plugin z [rychlého startu](#rychlý-start-minimální-plugin) a jeho testy. Jen pro vývoj, s vydáním se nedodává. | — |
 | `WorkTracker.Plugin.Atlassian` | Dvě třídy pluginů v jedné DLL se společným `JiraClient`. Tempo: `RequiredFields`, přepsaný `UploadWorklogsAsync` s payloadem podle módu, retry jen tam, kde je opakování bezpečné. Jira: `SupportsSearch` a `SearchAsync`. | [atlassian.md](plugins/atlassian.md) |
 | `WorkTracker.Plugin.Office365Calendar` | `ITokenProviderFactory` s přihlášením v systémovém prohlížeči, `IHttpClientFactory`, checkbox v konfiguraci. | [office365-calendar.md](plugins/office365-calendar.md) |
 | `WorkTracker.Plugin.GoranG3` | Redirect URI s cestou, vlastní `DelegatingHandler` (`TokenInjectingHandler`), který do requestů vkládá token ze silent přihlášení, ručně spravovaný `HttpClient`, protokol MCP místo RESTu. | [goran-g3.md](plugins/goran-g3.md) |
