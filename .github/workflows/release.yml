@@ -70,8 +70,9 @@ jobs:
       # the cancellation rather than the one job that actually failed.
       fail-fast: false
       # Same RID set as publish-avalonia, so a platform that gets the GUI also gets the CLI.
-      # Intel Macs are not built for: every Mac shipped since 2020 is Apple Silicon, and Rosetta
-      # runs the osx-arm64 build's .NET host for the rest.
+      # Intel Macs are not built for: Apple has sold Apple Silicon Macs since 2020, and the
+      # osx-arm64 build does not run on an Intel Mac (Rosetta only translates x64 for Apple
+      # Silicon). Their owners build osx-x64 from source.
       matrix:
         include:
           - rid: win-x64

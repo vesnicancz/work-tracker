@@ -10,15 +10,16 @@ Průvodce pro autory pluginů. Pokud tě zajímá **jak plugin systém funguje i
 2. [Čtyři typy pluginů](#čtyři-typy-pluginů)
 3. [Quick start: minimální plugin](#quick-start-minimální-plugin)
 4. [PluginBase a base classes](#pluginbase-a-base-classes)
-5. [Metadata](#metadata)
-6. [Konfigurace](#konfigurace)
-7. [ITestablePlugin a test connection](#itestableplugin-a-test-connection)
-8. [Plugin result a kategorizace chyb](#plugin-result-a-kategorizace-chyb)
-9. [Autentizace: ITokenProviderFactory a interaktivní přihlášení](#autentizace-itokenproviderfactory-a-interaktivní-přihlášení)
-10. [Dependency injection v pluginech](#dependency-injection-v-pluginech)
-11. [Balení a deployment](#balení-a-deployment)
-12. [Testování pluginu](#testování-pluginu)
-13. [Referenční pluginy](#referenční-pluginy)
+5. [Životní cyklus](#životní-cyklus)
+6. [Metadata](#metadata)
+7. [Konfigurace](#konfigurace)
+8. [ITestablePlugin a test connection](#itestableplugin-a-test-connection)
+9. [Plugin result a kategorizace chyb](#plugin-result-a-kategorizace-chyb)
+10. [Autentizace: ITokenProviderFactory a interaktivní přihlášení](#autentizace-itokenproviderfactory-a-interaktivní-přihlášení)
+11. [Dependency injection v pluginech](#dependency-injection-v-pluginech)
+12. [Balení a deployment](#balení-a-deployment)
+13. [Testování pluginu](#testování-pluginu)
+14. [Referenční pluginy](#referenční-pluginy)
 
 ---
 
@@ -27,18 +28,11 @@ Průvodce pro autory pluginů. Pokud tě zajímá **jak plugin systém funguje i
 Plugin je samostatná .NET knihovna (`.dll`), která implementuje jedno nebo více rozhraní z `WorkTracker.Plugin.Abstractions` a přidává do aplikace nové schopnosti:
 
 - Odesílání worklogů do externího systému (Tempo, Goran G3, jiný ERP)
-- Návrhy úkolů z externího zdroje (Jira, kalendář, ticketing systém)
+- Návrhy práce z externího zdroje (Jira, kalendář, ticketing systém)
 - Ovládání fyzických indikátorů (LED, status tabule)
 - Ovládání běžící aplikace z externího zařízení nebo programu (Stream Deck, MCP)
 
-Plugin žije ve své vlastní izolované assembly, aby:
-
-- **Neznečišťoval** hlavní aplikaci závislostmi (např. Atlassian plugin nese svůj HTTP klient, Luxafor svou HID knihovnu).
-- **Šlo updatovat nezávisle** na jádru aplikace.
-- **Šel uvolnit z paměti** — `AssemblyLoadContext` pluginu je collectible a `IPluginManager.UnloadPluginAsync` existuje. Aplikace ho ale zatím volá jen při ukončení; vypnutí pluginu v Nastavení ukončí jeho běžící instanci, ale assembly zůstane načtená a výměna DLL vyžaduje restart.
-- **Neshazoval** hlavní aplikaci svými chybami.
-
-Pluginy se při startu načtou z adresářů v `Plugins:Directories` (`appsettings.json`). Výchozí je `plugins/` vedle binárky hlavní aplikace; uvnitř macOS `.app` bundlu je to `~/Library/Application Support/WorkTracker/plugins/`, protože do podepsaného bundlu se nezapisuje. V Debug buildu (Development) se navíc načítají pluginy z repa přímo z jejich `bin/Debug/net10.0` (viz `appsettings.Development.json`).
+Plugin žije ve své vlastní izolované assembly a nese si své závislosti, takže jde vydávat nezávisle na aplikaci. Aplikace ho načte při startu z adresáře pluginů (viz [§ Balení a deployment](#balení-a-deployment)); výměna DLL proto vyžaduje restart.
 
 Nově nalezený plugin je **ve výchozím stavu vypnutý** — uživatel ho musí povolit v **Nastavení → Pluginy**.
 
@@ -48,12 +42,12 @@ Nově nalezený plugin je **ve výchozím stavu vypnutý** — uživatel ho mus�
 
 | Typ | Rozhraní | Base class | Kdy použít |
 |-----|----------|------------|------------|
-| **Worklog Upload** | `IWorklogUploadPlugin` | `WorklogUploadPluginBase` | Chceš odesílat / číst worklogy z externího systému. |
-| **Work Suggestion** | `IWorkSuggestionPlugin` | `WorkSuggestionPluginBase` | Chceš aplikaci dodat seznam úkolů k zobrazení v Suggestions dialogu. |
+| **Worklog Upload** | `IWorklogUploadPlugin` | `WorklogUploadPluginBase` | Chceš odesílat worklogy do externího systému. |
+| **Work Suggestion** | `IWorkSuggestionPlugin` | `WorkSuggestionPluginBase` | Chceš aplikaci dodat návrhy práce do panelu návrhů. |
 | **Status Indicator** | `IStatusIndicatorPlugin` | `StatusIndicatorPluginBase` | Chceš reagovat na Pomodoro fáze ovládáním externího zařízení. |
 | **Remote Control** | `IRemoteControlPlugin` | `RemoteControlPluginBase` | Chceš běžící aplikaci číst a ovládat z externího zařízení. |
 
-Jedna třída může implementovat **víc** rozhraní (např. Luxafor: `StatusIndicatorPluginBase` + `ITestablePlugin`) a jedna DLL může obsahovat **víc** pluginových tříd — loader instanciuje každou neabstraktní třídu implementující `IPlugin`. Každá je pak samostatný plugin s vlastním `Id` (např. `Plugin.Atlassian` obsahuje `TempoWorklogPlugin` a `JiraSuggestionsPlugin`, které sdílí `JiraClient`).
+Jedna třída může implementovat **víc** rozhraní (např. Luxafor: `StatusIndicatorPluginBase` + `ITestablePlugin`) a jedna DLL může obsahovat **víc** pluginových tříd — loader instanciuje každou neabstraktní třídu implementující `IPlugin`. Každá je pak samostatný plugin s vlastním `Id` (např. `Plugin.Atlassian` obsahuje `TempoWorklogPlugin` a `JiraSuggestionsPlugin`, které používají společnou třídu `JiraClient`).
 
 ---
 
@@ -86,7 +80,7 @@ V `.csproj`:
 
 Tenhle základ mají csproj všech referenčních pluginů, některé k němu přidávají vlastní závislosti a `InternalsVisibleTo`. `TargetFramework` (`net10.0`), `Nullable` a `ImplicitUsings` dodá v repu `Directory.Build.props`, verze balíčků `Directory.Packages.props`; mimo repo si je doplň sám. `Microsoft.Extensions.Logging.Abstractions` přijde tranzitivně přes `WorkTracker.Plugin.Abstractions`.
 
-> **Kopie `WorkTracker.Plugin.Abstractions.dll` vedle pluginu nevadí.** Loader ji při hledání pluginů přeskočí a `PluginLoadContext` vezme každou assembly, kterou už má načtenou hlavní aplikace, z Default kontextu — `IPlugin` z pluginu je tak vždy ten samý typ jako v aplikaci (viz [§ Balení a deployment](#balení-a-deployment)). `<Private>false</Private>` na referenci by jen zmenšilo balíček.
+> **Kopie `WorkTracker.Plugin.Abstractions.dll` vedle pluginu nevadí.** Loader ji při hledání pluginů přeskočí a plugin vždy dostane tu, kterou má načtenou aplikace (viz [§ Balení a deployment](#balení-a-deployment)). `<Private>false</Private>` na referenci by jen zmenšilo balíček.
 
 ### 2. Třída pluginu
 
@@ -112,6 +106,8 @@ public sealed class FileDumpWorklogPlugin(ILogger<FileDumpWorklogPlugin> logger)
         Version = new Version(1, 0, 0),
         Author = "WorkTracker Team",
         Description = "Appends worklogs to a file, one JSON object per line. For trying out a submission without a real target system.",
+        IconName = "file-json",
+        IconColor = "#8E8E93",
         Tags = ["file", "export", "worklog"]
     };
 
@@ -177,7 +173,7 @@ public sealed class FileDumpWorklogPlugin(ILogger<FileDumpWorklogPlugin> logger)
 
 ### 3. Build a nasazení
 
-V Debug buildu načítá Avalonia pluginy z adresářů v `src/WorkTracker.Avalonia/appsettings.Development.json` (`Plugins:Directories`). Přidej tam výstup nového pluginu (File Dump tam už je) a stačí ho buildnout:
+V Debug buildu načítá Avalonia pluginy z adresářů v `src/WorkTracker.Avalonia/appsettings.Development.json` (`Plugins:Directories`); CLI má vlastní seznam v `src/WorkTracker.CLI/appsettings.Development.json`. Přidej tam výstup nového pluginu (File Dump tam už je; aby se plugin sestavoval s aplikací, viz [developer-guide.md](developer-guide.md#pluginy-při-vývoji)) a stačí ho buildnout:
 
 ```json
 "../../../../../plugins/WorkTracker.Plugin.FileDump/bin/Debug/net10.0"
@@ -187,7 +183,7 @@ V Debug buildu načítá Avalonia pluginy z adresářů v `src/WorkTracker.Avalo
 dotnet build plugins/WorkTracker.Plugin.FileDump
 ```
 
-Druhá možnost je publikovat plugin do `plugins/` vedle binárky aplikace:
+Druhá možnost, místo záznamu v `appsettings.Development.json` (dvě kopie se stejným `Id` se perou a načte se jen první), je publikovat plugin do `plugins/` vedle binárky aplikace:
 
 ```bash
 dotnet publish plugins/WorkTracker.Plugin.FileDump -c Debug \
@@ -195,6 +191,8 @@ dotnet publish plugins/WorkTracker.Plugin.FileDump -c Debug \
 ```
 
 Spusť Avalonia aplikaci — plugin se objeví v **Nastavení → Pluginy** jako „File Dump“, zatím vypnutý. Otevři ho, zapni jeho přepínač, zadej cestu k souboru, klikni na **Otestovat připojení** (test běží s neuloženými hodnotami z formuláře) a pak na **Použít**. Pak v hlavním okně klikni na **Odeslat worklogy**, vyber „File Dump“ a odešli.
+
+Při ladění z IDE nastav Avalonia jako startup projekt. Plugin se načítá z `bin/Debug` i s `.pdb`, takže breakpointy v něm fungují.
 
 ---
 
@@ -204,7 +202,7 @@ Neimplementuj `IPlugin` přímo. Použij **base class** — ušetří ti práci 
 
 ### `PluginBase`
 
-Abstraktní třída pro **všechny** pluginy. `IPlugin` dědí `IAsyncDisposable` a `PluginBase` ho implementuje za tebe, vlastní úklid patří do `OnDisposeAsync`. Klíčové members:
+Abstraktní třída pro **všechny** pluginy. `IPlugin` dědí `IAsyncDisposable` a `PluginBase` ho implementuje za tebe, vlastní úklid patří do `OnDisposeAsync`. Klíčové členy:
 
 ```csharp
 public abstract class PluginBase(ILogger logger) : IPlugin
@@ -224,7 +222,7 @@ public abstract class PluginBase(ILogger logger) : IPlugin
     protected virtual Task OnShutdownAsync() => Task.CompletedTask;
     protected virtual Task<PluginValidationResult> OnValidateConfigurationAsync(
         IDictionary<string, string> configuration,
-        CancellationToken cancellationToken) => /* default: vrací Success(); hook pro dodatečná pravidla nad rámec základní validace (IsRequired, typ pole, regex), kterou dělá ValidateConfigurationAsync před zavoláním tohoto hooku */;
+        CancellationToken cancellationToken) => Task.FromResult(PluginValidationResult.Success());
     protected virtual ValueTask OnDisposeAsync() => ValueTask.CompletedTask;
 
     // Helpery:
@@ -234,17 +232,7 @@ public abstract class PluginBase(ILogger logger) : IPlugin
 }
 ```
 
-> `OnInitializeAsync` dostává `configuration` dict jako parametr. V rámci hooků můžeš použít buď tento parametr, nebo `base.Configuration` (jsou identické — base class si dict uloží před voláním hooku). Používej `GetRequiredConfigValue` / `GetConfigValue`, které čtou z `Configuration` a dávají konzistentní error reporting.
-
-**Výchozí validace** (`ValidateConfigurationAsync`) běží při každé `InitializeAsync`, před uložením Nastavení (u povolených pluginů) a před testem připojení. Prochází všechna pole:
-- povinné pole (`IsRequired = true`) musí mít neprázdnou hodnotu,
-- prázdné nepovinné pole se dál nekontroluje,
-- vyplněná hodnota musí odpovídat typu pole (`Url` = absolutní http/https URL, `Email` = e‑mailová adresa, `Number` = číslo v invariantní kultuře, `Checkbox` = `true`/`false`),
-- pokud má pole `ValidationPattern`, vyplněná hodnota mu musí odpovídat (regex s timeoutem 1 s); chybová hláška je z `ValidationMessage`.
-
-Nastavení s chybou neuloží a chyby ukáže v dialogu, test připojení je vypíše místo výsledku. Pravidla, která typ ani regex nevyjádří, patří do `OnValidateConfigurationAsync` (viz [§ Vlastní validace](#vlastní-validace)).
-
-**Životní cyklus:** instance běží na jedné konfiguraci po celý život. `InitializeAsync` a s ním `OnInitializeAsync` proběhne na instanci nejvýš jednou, druhé volání vyhodí výjimku. Když se po uložení Nastavení změní konfigurace, aplikace spustí novou instanci a starou ukončí, a když se plugin vypne, ukončí ji taky. Hook proto nemusí řešit výměnu klientů ani návrat k předchozímu stavu. Aplikace navíc drží jednu instanci, kterou nikdy neinicializuje, jen kvůli metadatům, polím konfigurace a validaci, takže **konstruktor se nesmí nikam připojovat**. Při stejné konfiguraci aplikace běžící instanci nechá být. Když inicializace vrátí `false` nebo vyhodí výjimku, aplikace to oznámí uživateli, instanci ukončí (`ShutdownAsync` tedy musí zvládnout i nedokončenou inicializaci) a při dalším uložení to zkusí znovu. Dokud se nová konfigurace nepovede spustit, běží dál instance se starou. `ShutdownAsync` volá postupně `OnShutdownAsync`, nastaví `IsInitialized = false` a zavolá `DisposeAsync`, který spustí `OnDisposeAsync`. `OnDisposeAsync` může proběhnout víckrát, musí být idempotentní.
+`GetConfigValue` a `GetRequiredConfigValue` čtou z `Configuration`, tedy ze stejného slovníku, jaký dostane `OnInitializeAsync` parametrem. Co a kdy se validuje, popisuje [§ Konfigurace](#konfigurace), pořadí volání hooků [§ Životní cyklus](#životní-cyklus).
 
 ### `WorklogUploadPluginBase`
 
@@ -253,44 +241,39 @@ Dědí `PluginBase` a implementuje `IWorklogUploadPlugin`. Definuje abstraktní 
 - `TestConnectionAsync(IProgress<string>?, CancellationToken)`
 - `UploadWorklogAsync(PluginWorklogEntry, CancellationToken)`
 
-Virtual metoda `UploadWorklogsAsync(IEnumerable<PluginWorklogEntry>, WorklogSubmissionMode, CancellationToken)` má **výchozí implementaci**, která prochází záznamy jeden po druhém, volá `UploadWorklogAsync` a sbírá chyby do `WorklogSubmissionResult`. Stačí přepsat, jen pokud chceš hromadné API nebo potřebuješ jiný payload podle módu (např. Tempo v Aggregated vynechává `startTime`). Přepsaná metoda hlásí selhání přes `WorklogSubmissionError.WorklogIndex`, tedy pozici záznamu v předaném seznamu. Podle ní aplikace označí správný řádek, i když vypadají dva záznamy stejně.
+Virtuální metoda `UploadWorklogsAsync(IEnumerable<PluginWorklogEntry>, WorklogSubmissionMode, CancellationToken)` má **výchozí implementaci**, která prochází záznamy jeden po druhém, volá `UploadWorklogAsync` a sbírá chyby do `WorklogSubmissionResult`. Stačí přepsat, jen pokud chceš hromadné API nebo potřebuješ jiný payload podle módu (např. Tempo v Aggregated vynechává `startTime`). Přepsaná metoda hlásí selhání přes `WorklogSubmissionError.WorklogIndex`, tedy pozici záznamu v předaném seznamu. Podle ní aplikace označí správný řádek, i když vypadají dva záznamy stejně.
 
 #### `SupportedModes`
 
-Virtual property `WorklogSubmissionMode SupportedModes` inzeruje, které submission módy plugin umí. **Výchozí hodnota je `Timed`** — pokud plugin zvládá i agregované záznamy (grupování podle kódu+popisu per den bez reálného intervalu), override na `Timed | Aggregated`:
-
-```csharp
-public override WorklogSubmissionMode SupportedModes =>
-    WorklogSubmissionMode.Timed | WorklogSubmissionMode.Aggregated;
-```
+Virtuální property `WorklogSubmissionMode SupportedModes` říká, které módy odeslání plugin umí. **Výchozí hodnota je `Timed`**; plugin, který zvládá i agregované záznamy (seskupené podle kódu a popisu za den, bez reálného intervalu), ji přepíše na `Timed | Aggregated` jako v [quick startu](#quick-start-minimální-plugin).
 
 V **Aggregated** módu plugin dostává `PluginWorklogEntry`, kde:
 - `StartTime` je reprezentativní timestamp (nejstarší start skupiny), ne reálný interval.
 - `EndTime == StartTime` (není smysluplný).
 - `DurationMinutes` = součet trvání všech záznamů ve skupině (autoritativní zdroj pravdy pro čas).
 
-Submission service i base class validují, že předaný `mode` je jedna konkrétní hodnota (ne 0 ani combined flags), takže plugin se tím obvykle nemusí zabývat. Dialog odesílání nabízí vždy všechny providery; módy, které vybraný provider nepodporuje (podle `SupportedModes`), jsou v dialogu zakázané, takže do pluginu nedoteče mode, který nepodporuje.
+Mód, který plugin nepodporuje, do něj nedoteče: dialog odesílání ho u vybraného provideru zakáže a výchozí `UploadWorklogsAsync` ho odmítne. Předaný `mode` je vždy právě jedna hodnota, nikdy kombinace flagů.
 
 #### `RequiredFields`
 
-Virtual property `WorklogFields RequiredFields` říká, která pole musí mít každý worklog, aby ho cílový systém přijal. `WorklogFields` je `[Flags]` výčet, dnes s jedinou hodnotou `Ticket`. **Výchozí hodnota je `None`**; plugin, jehož systém worklog bez ticketu odmítne, ji přepíše (tak to dělá Tempo, Goran G3 ne):
+Virtuální property `WorklogFields RequiredFields` říká, která pole musí mít každý worklog, aby ho cílový systém přijal. `WorklogFields` je `[Flags]` výčet, dnes s jedinou hodnotou `Ticket`. **Výchozí hodnota je `None`**; plugin, jehož systém worklog bez ticketu odmítne, ji přepíše (tak to dělá Tempo, Goran G3 ne):
 
 ```csharp
 public override WorklogFields RequiredFields => WorklogFields.Ticket;
 ```
 
-Submission service worklog, kterému povinné pole chybí (ticket je `null` nebo jen mezery), pluginu nepošle a vrátí ho jako neúspěšný s chybou `WorklogErrors.MissingTicket`; ostatní worklogy dávky odejdou. Platí to pro GUI, CLI `send` i odesílání přes MCP (`submit_worklogs`), které v seznamu providerů povinná pole taky vidí. Dialog odesílání takový řádek ukáže jako chybný už v náhledu a nedovolí ho zaškrtnout. Vlastní kontrolu si plugin může a má nechat, aplikace ji jen předbíhá.
+Worklog, kterému povinné pole chybí (ticket je `null` nebo jen mezery), aplikace pluginu nepošle a vrátí ho jako neúspěšný; ostatní worklogy dávky odejdou. Platí to pro každou cestu odeslání (GUI, CLI i MCP). Vlastní kontrolu si plugin může a má nechat, aplikace ji jen předbíhá.
 
 ### `WorkSuggestionPluginBase`
 
-Pro pluginy s návrhy úkolů:
+Pro pluginy s návrhy práce:
 
 - `TestConnectionAsync(...)`
 - `GetSuggestionsAsync(DateTime date, CancellationToken)` — vrať návrhy pro daný den
 - `virtual bool SupportsSearch => false` — přepiš na `true`, pokud plugin zvládá textové vyhledávání
 - `virtual SearchAsync(string query, CancellationToken)` — výchozí vrací failure; přepiš, pokud `SupportsSearch => true`
 
-V `WorkSuggestion` jsou povinné `Title`, `Source` a `SourceId`. `SourceId` je identifikátor v rámci zdroje, podle kontraktu určený k deduplikaci. Aplikace ho zatím nevyhodnocuje. `TicketId`, `Description`, `StartTime` a `EndTime` jsou volitelné.
+V `WorkSuggestion` jsou povinné `Title`, `Source` a `SourceId`. `SourceId` je identifikátor v rámci zdroje, podle kontraktu určený k deduplikaci. Aplikace ho zatím nevyhodnocuje. `TicketId`, `Description`, `StartTime`, `EndTime` a `SourceUrl` jsou volitelné.
 
 ### `StatusIndicatorPluginBase`
 
@@ -299,6 +282,41 @@ Pro fyzické indikátory:
 - `abstract SetStateAsync(StatusIndicatorState state, CancellationToken)` — nastav LED/displej podle fáze
 
 `StatusIndicatorState` je enum: `Idle`, `Work`, `ShortBreak`, `LongBreak`.
+
+`SetStateAsync` volá Pomodoro při každém přechodu fáze a při zastavení. `StatusIndicatorPluginBase` test připojení nevyžaduje, ale plugin si `ITestablePlugin` může přidat sám (tak to dělá Luxafor) a v Nastavení se pak objeví **Otestovat připojení**. Zařízení drží vždy jen jedna instance, viz [§ Životní cyklus](#životní-cyklus).
+
+### `RemoteControlPluginBase`
+
+Pro ovladače běžící aplikace:
+
+- `abstract AttachAsync(IRemoteControlHost host, CancellationToken)` — připoj se k aplikaci
+
+Pravidla, která z typů nevyčteš:
+
+- **`IRemoteControlHost` nepřijde z DI, ale až v `AttachAsync`.** Volá ho jen GUI na běžících instancích; CLI plugin načte, ale nepřipojí. Plugin proto nesmí začít poslouchat už v `OnInitializeAsync`.
+- **`AttachAsync` musí být idempotentní** — volá se znovu při každém uložení nastavení kteréhokoli pluginu. Odpojení patří do `OnShutdownAsync`. Změna konfigurace pluginu znamená novou instanci a tím i nové spojení, klient se proto musí umět znovu připojit.
+- **Výjimku z `AttachAsync`** aplikace zaloguje a její text ukáže uživateli, takže má být srozumitelný (např. obsazený port).
+- **Vlákna řešit nemusíš.** Metody hostitele jde volat z libovolného vlákna, na UI vlákno si je hostitel převede sám. `StateChanged` ale může přijít také z libovolného vlákna.
+- **Výsledek příkazu oznamuje uživateli hostitel** (potvrzení nebo chybu), plugin vlastní notifikace nezobrazuje. Text chyb hostitele je lokalizovaný, plugin ho proto nemá vyhodnocovat; k tomu slouží `PluginErrorCategory`.
+- **Hostitel nehlídá, co klient smí.** Co plugin nemá nabízet, musí vynechat sám (MCP plugin podle přepínačů v konfiguraci nástroj do seznamu vůbec nedá).
+
+Co hostitel nabízí (stav a událost `StateChanged`, práci se záznamy, odpracovaný čas, odesílání worklogů, návrhy, oblíbené položky, pravidla ticketů, dialog nového záznamu a Pomodoro), najdeš v `IRemoteControlHost.cs`.
+
+Plugin, ke kterému se připojují jiné programy, může navíc implementovat `IConnectionDetailsProvider`. Nastavení pak ukáže údaje pro připojení (adresa, hlavička s tokenem) ke zkopírování. `GetConnectionDetails` se volá při každé úpravě formuláře na neinicializované instanci, takže pracuje jen s předanou konfigurací, musí být rychlá a nesmí vyhazovat výjimky.
+
+---
+
+## Životní cyklus
+
+Instance běží na jedné konfiguraci po celý život. Z toho plynou pravidla:
+
+- **`InitializeAsync` proběhne na instanci nejvýš jednou**; po úspěšné inicializaci vyhodí další volání `InvalidOperationException`. Když se po uložení Nastavení změní konfigurace, aplikace spustí novou instanci a starou ukončí, a když se plugin vypne, ukončí ji taky. Při stejné konfiguraci nechá běžící instanci být. `OnInitializeAsync` proto nemusí řešit výměnu klientů ani návrat k předchozímu stavu.
+- **Konstruktor se nesmí nikam připojovat.** Aplikace drží jednu instanci, kterou nikdy neinicializuje, jen kvůli metadatům, polím konfigurace a validaci. `Metadata`, `GetConfigurationFields` a `OnValidateConfigurationAsync` tedy běží i na ní: nesmí spoléhat na stav z `OnInitializeAsync` a validace pracuje s konfigurací z parametru, ne s `Configuration`.
+- **Inicializace:** `InitializeAsync` uloží konfiguraci, spustí validaci a až po úspěšné zavolá `OnInitializeAsync`. `IsInitialized` je `true` teprve po jeho úspěchu.
+- **Neúspěšná inicializace** (`false` nebo výjimka): aplikace to oznámí uživateli, instanci ukončí a při dalším uložení to zkusí znovu. `OnShutdownAsync` a `OnDisposeAsync` tedy musí zvládnout i nedokončenou inicializaci. Dokud se nová konfigurace nepovede spustit, běží dál instance se starou.
+- **Ukončení:** `ShutdownAsync` zavolá `OnShutdownAsync`, nastaví `IsInitialized = false` a zavolá `DisposeAsync`, který spustí `OnDisposeAsync`. `OnDisposeAsync` může proběhnout víckrát, musí být idempotentní.
+- **Test připojení běží na samostatné instanci** inicializované s neuloženými hodnotami z formuláře, kterou aplikace po testu ukončí. Běžícího pluginu se nedotkne, takže stav mezi instancemi sdílej jen přes `ITokenProviderFactory` (token z přihlášení při testu tak může použít i běžící instance).
+- **Status indicator je výjimka**, protože zařízení může držet jen jedna instance. Při změně konfigurace aplikace starou instanci ukončí dřív, než spustí novou. Na dobu testu připojení běžící instanci taky ukončí a pak spustí novou na uložené konfiguraci, takže LED krátce problikne a Pomodoro jí znovu nastaví aktuální fázi.
 
 ---
 
@@ -309,27 +327,27 @@ Každý plugin musí vystavit `PluginMetadata`:
 ```csharp
 public override PluginMetadata Metadata => new()
 {
-    Id = "author.pluginname",             // unikátní; formát [a-z0-9.-] je konvence, nevaliduje se
-    Name = "Display Name",                 // pro GUI
-    Version = new Version(1, 2, 3),
-    Author = "Tvé jméno nebo tým",
-    Description = "Krátký popis v češtině.",
+    Id = "author.pluginname",             // povinné; unikátní, formát [a-z0-9.-] je konvence, nevaliduje se
+    Name = "Display Name",                 // povinné; jméno v GUI
+    Version = new Version(1, 2, 3),        // povinné
+    Author = "Tvé jméno nebo tým",         // povinné
+    Description = "Krátký popis.",
     Website = "https://github.com/user/repo",
-    IconName = "calendar",                 // ikona Lucide na dlaždici pluginu (volitelné)
-    IconColor = "#E8590C",                 // barva dlaždice, "#RRGGBB" nebo "#RGB" (volitelné)
+    IconName = "calendar",                 // ikona na dlaždici pluginu
+    IconColor = "#E8590C",                 // barva dlaždice, "#RRGGBB" nebo "#RGB"
     Tags = ["tag1", "tag2"],
 };
 ```
 
-**`Id` je kritický** — používá se pro persistenci konfigurace, enabled state, reference z UI. Jakmile plugin vydáš, **nezměň Id** — uživatelé by ztratili konfiguraci. Vhodná konvence: `{doména}.{funkce}`, např. `tempo.worklog`, `jira.suggestions`.
+**`Id` je kritický** — používá se pro persistenci konfigurace, enabled state, reference z UI. Jakmile plugin vydáš, **nezměň Id** — uživatelé by ztratili konfiguraci. Plugin s `Id`, které už má jiný načtený plugin, aplikace přeskočí. Vhodná konvence: `{doména}.{funkce}`, např. `tempo.worklog`, `jira.suggestions`.
 
-**`IconName`** a **`IconColor`** dávají pluginu dlaždici v **Nastavení → Pluginy**: bílou ikonu na barevném čtverci se zaoblením. `IconName` je název z registru ikon GUI (`Icon` v `src/WorkTracker.Avalonia/Controls/Icon.cs`), u dodávaných pluginů přímo název ikony [Lucide](https://lucide.dev) (`clock-arrow-up`, `calendar`, `lightbulb`, `bot`…). Registr zná jen ikony, které aplikace přibalí; neznámý nebo chybějící název nakreslí skládačku (`puzzle`). `IconColor` je neprůhledná barva `#RRGGBB` nebo `#RGB`; chybějící, pojmenovaná nebo průhledná barva dá šedou dlaždici. Suggestion pluginy mají `IconName` i na své záložce v panelu Návrhy (bez něj žárovka). `Plugin.Abstractions` dává pluginu aplikace, takže plugin, který `IconColor` nastavuje, potřebuje aplikaci, jejíž abstrakce tu vlastnost už mají; ve starší selže už čtení jeho metadat.
+**`IconName`** a **`IconColor`** dávají pluginu dlaždici v **Nastavení → Pluginy**: bílou ikonu na barevném čtverci. `IconName` je název z registru ikon GUI (`src/WorkTracker.Avalonia/Controls/Icon.cs`), u dodávaných pluginů přímo název ikony [Lucide](https://lucide.dev) (`calendar`, `file-json`, `lightbulb`…). Registr zná jen ikony, které aplikace přibalí; neznámý nebo chybějící název nakreslí skládačku. `IconColor` je neprůhledná barva `#RRGGBB` nebo `#RGB`; chybějící, pojmenovaná nebo průhledná barva dá šedou dlaždici. Suggestion pluginy mají `IconName` i na své záložce v panelu Návrhy (bez něj žárovka).
 
 ---
 
 ## Konfigurace
 
-Plugin popisuje svou konfiguraci deklarativně přes `PluginConfigurationField`. Nastavení z toho vygeneruje formulář; validaci dělá `PluginBase` při inicializaci (viz [§ PluginBase](#pluginbase)).
+Plugin popisuje svou konfiguraci deklarativně přes `PluginConfigurationField` (povinné jsou `Key` a `Label`). Nastavení z toho vygeneruje formulář a `PluginBase` podle toho hodnoty validuje.
 
 ### Typy polí
 
@@ -345,9 +363,20 @@ Textové pole má v Nastavení popisek (`Label`) a placeholder (`Placeholder`), 
 | `MultilineText` | Víceřádkový textbox (Enter = nový řádek, zalamuje) | — |
 | `Checkbox` | Checkbox | `true` / `false`; ukládá se jako `"true"` / `"false"` |
 
+### Výchozí validace
+
+`ValidateConfigurationAsync` běží při každé `InitializeAsync`, před uložením Nastavení (u povolených pluginů) a před testem připojení. Prochází všechna pole:
+
+- povinné pole (`IsRequired = true`) musí mít neprázdnou hodnotu,
+- prázdné nepovinné pole se dál nekontroluje,
+- vyplněná hodnota musí odpovídat typu pole (tabulka výš),
+- pokud má pole `ValidationPattern`, vyplněná hodnota mu musí odpovídat (regex s timeoutem 1 s); chybová hláška je z `ValidationMessage`.
+
+Nastavení s chybou neuloží a chyby ukáže na kartě pluginu, test připojení je vypíše místo výsledku. `DefaultValue` jen předvyplní formulář; s prázdnou hodnotou nepovinného pole musí plugin počítat dál.
+
 ### Příklad: konfigurace ve stylu Jira pluginu
 
-Klíče jsou zjednodušené; skutečný Atlassian plugin používá `JiraBaseUrl`, `JiraEmail` a `JiraApiToken` (`JiraConfigFields.cs`).
+Klíče jsou zjednodušené; skutečný Atlassian plugin má pole v `JiraConfigFields.cs`.
 
 ```csharp
 public override IReadOnlyList<PluginConfigurationField> GetConfigurationFields() =>
@@ -364,26 +393,11 @@ public override IReadOnlyList<PluginConfigurationField> GetConfigurationFields()
     },
     new PluginConfigurationField
     {
-        Key = "Email",
-        Label = "Login email",
-        Type = PluginConfigurationFieldType.Email,
-        IsRequired = true,
-    },
-    new PluginConfigurationField
-    {
         Key = "ApiToken",
         Label = "API Token",
         Type = PluginConfigurationFieldType.Password,  // secure storage
         IsRequired = true,
         Placeholder = "Token z id.atlassian.com → Security → API tokens",
-    },
-    new PluginConfigurationField
-    {
-        Key = "JqlFilter",
-        Label = "JQL filtr",
-        Type = PluginConfigurationFieldType.MultilineText,
-        IsRequired = false,
-        DefaultValue = "assignee = currentUser() AND status != Done ORDER BY updated DESC",
     },
     new PluginConfigurationField
     {
@@ -404,33 +418,26 @@ protected override Task<bool> OnInitializeAsync(
     IDictionary<string, string> configuration,
     CancellationToken cancellationToken)
 {
-    var baseUrl = GetRequiredConfigValue("BaseUrl");       // throws, pokud chybí
-    var email = GetRequiredConfigValue("Email");
-    var token = GetRequiredConfigValue("ApiToken");        // plaintext, už unwrapovaný
-    var jql = GetConfigValue("JqlFilter") ?? DefaultJql;
-    var maxResults = int.Parse(GetConfigValue("MaxResults") ?? "20");
+    var baseUrl = GetRequiredConfigValue("BaseUrl");       // throws, pokud chybí nebo je prázdná
+    var token = GetRequiredConfigValue("ApiToken");        // typ Password: už rozbalený plaintext
+    // Nepovinné pole: GetConfigValue vrátí null nebo prázdný řetězec, když není vyplněné
+    var maxResults = int.TryParse(GetConfigValue("MaxResults"), out var parsed) ? parsed : 20;
 
     // …použij je k inicializaci HTTP klienta…
     return Task.FromResult(true);
 }
 ```
 
-> **Plugin nevidí secure storage.** Hodnoty typu `Password` jsou už rozbalené (`Unprotect`) na plaintext v `Configuration`. Plugin se o šifrování nestará.
+> **Plugin nevidí secure storage.** Hodnoty typu `Password` ukládá aplikace šifrovaně a do `Configuration` je předá už rozbalené. Plugin se o šifrování nestará.
 
 ### Vlastní validace
 
-Pokud výchozí validace nestačí (typicky pravidlo, které typ pole ani regex nevyjádří — rozsah čísla, závislost mezi poli), přepiš `OnValidateConfigurationAsync`. Volá se až po úspěšné výchozí validaci:
+Pravidlo, které typ pole ani regex nevyjádří (rozsah čísla, závislost mezi poli), patří do `OnValidateConfigurationAsync`. Volá se až po úspěšné výchozí validaci, a to i na neinicializované instanci (viz [§ Životní cyklus](#životní-cyklus)), proto pracuj jen s konfigurací z parametru:
 
 ```csharp
-protected override async Task<PluginValidationResult> OnValidateConfigurationAsync(
+protected override Task<PluginValidationResult> OnValidateConfigurationAsync(
     IDictionary<string, string> config, CancellationToken ct)
 {
-    var baseResult = await base.OnValidateConfigurationAsync(config, ct);
-    if (!baseResult.IsValid)
-    {
-        return baseResult;
-    }
-
     var errors = new List<string>();
 
     if (config.TryGetValue("MaxResults", out var maxResults)
@@ -440,9 +447,9 @@ protected override async Task<PluginValidationResult> OnValidateConfigurationAsy
         errors.Add("Maximum výsledků musí být kladné celé číslo.");
     }
 
-    return errors.Count == 0
+    return Task.FromResult(errors.Count == 0
         ? PluginValidationResult.Success()
-        : PluginValidationResult.Failure(errors.ToArray());
+        : PluginValidationResult.Failure(errors.ToArray()));
 }
 ```
 
@@ -457,62 +464,15 @@ Task<PluginResult<bool>> TestConnectionAsync(
     IProgress<string>? progress, CancellationToken ct);
 ```
 
-Tato metoda:
+Pravidla:
 
-- Je volaná **ručně** z UI (tlačítko **Otestovat připojení** v Nastavení → Pluginy). Test běží na **samostatné instanci** pluginu inicializované s neuloženými hodnotami z formuláře, kterou aplikace po testu ukončí. Běžící plugin se ho nedotkne, takže stav mezi instancemi sdílej jen přes `ITokenProviderFactory` (token z přihlášení při testu tak může použít i běžící instance). U `IStatusIndicatorPlugin` drží zařízení vždy jen jedna instance: aplikace běžící instanci na dobu testu ukončí a pak spustí novou na uložené konfiguraci, takže LED krátce problikne a `PomodoroService` jí znovu nastaví aktuální fázi.
-- Má **pravdivě ověřit**, že plugin se dokáže připojit k externímu systému s aktuální konfigurací — ne jen „plugin je nainstalovaný“.
-- Pro OAuth pluginy obvykle **spouští interaktivní přihlášení** (pokud není platný cached token).
-- Má **`IProgress<string>` pro hlášení stavu uživateli** — na co se čeká, co se děje. Bez toho uživatel u interaktivního přihlášení netuší, co se děje.
+- Volá se **ručně** z UI (tlačítko **Otestovat připojení** v Nastavení → Pluginy), na samostatné instanci s neuloženými hodnotami z formuláře (viz [§ Životní cyklus](#životní-cyklus)).
+- Má **pravdivě ověřit**, že se plugin dokáže připojit k externímu systému s danou konfigurací — ne jen „plugin je nainstalovaný“.
+- U OAuth pluginů je to místo, kde se **spouští interaktivní přihlášení** (pokud není platný token v cache). Běžná volání API ho spouštět nemají.
+- Do **`IProgress<string>`** hlas uživateli, na co se čeká; u interaktivního přihlášení ho předej token provideru. `progress` může být `null`.
+- Nastavení dnes předává `CancellationToken.None`, takže uživatel test zrušit nemůže.
 
-### Příklad: test connection s interaktivním přihlášením
-
-```csharp
-public override async Task<PluginResult<bool>> TestConnectionAsync(
-    IProgress<string>? progress, CancellationToken ct)
-{
-    EnsureInitialized();
-    try
-    {
-        progress?.Report("Získávám token…");
-
-        // Zkusí nejdřív token z cache; interaktivní přihlášení spustí, jen když tam není.
-        var token = await _tokenProvider!.AcquireTokenInteractiveAsync(progress, ct);
-        if (token is null)
-        {
-            return PluginResult<bool>.Failure(
-                "Získání tokenu selhalo.",
-                PluginErrorCategory.Authentication);
-        }
-
-        progress?.Report("Testuji volání API…");
-        using var request = new HttpRequestMessage(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        using var response = await _httpClient.SendAsync(request, ct);
-        if (!response.IsSuccessStatusCode)
-        {
-            return PluginResult<bool>.Failure(
-                $"API vrátilo {response.StatusCode}",
-                PluginErrorCategory.Network);
-        }
-
-        progress?.Report("Připojení v pořádku.");
-        return PluginResult<bool>.Success(true);
-    }
-    catch (OperationCanceledException) when (ct.IsCancellationRequested)
-    {
-        // Sem doletí jen zrušení HTTP volání. Token provider zrušení ani chyby MSAL nevyhazuje —
-        // zaloguje je a vrátí null (větev „Získání tokenu selhalo“ výš). Nastavení dnes předává
-        // CancellationToken.None, takže uživatel test zrušit nemůže.
-        return PluginResult<bool>.Failure("Test byl zrušen.", PluginErrorCategory.Internal);
-    }
-    catch (Exception ex)
-    {
-        Logger.LogError(ex, "Test connection selhal");
-        return PluginResult<bool>.Failure(ex.Message, PluginErrorCategory.Internal);
-    }
-}
-```
+Jednoduchý test je v [quick startu](#quick-start-minimální-plugin), test s interaktivním přihlášením v [§ Autentizace](#autentizace-itokenproviderfactory-a-interaktivní-přihlášení).
 
 ---
 
@@ -570,64 +530,81 @@ Microsoft doporučuje device code flow v tenantech blokovat přes Conditional Ac
 
 Když má Entra registrace redirect URI s cestou (Goran G3: `http://localhost/callback`), předej ji jako poslední parametr `CreateAsync(..., InteractiveAuthFlow.SystemBrowser, "/callback")`. Bez něj se použije `http://localhost:<port>` bez cesty.
 
-### Získání factory
+### Ukázka
+
+Token provider vzniká v `OnInitializeAsync`, interaktivní přihlášení spouští jen test připojení. Zkráceno podle `Office365CalendarPlugin`; `Metadata`, `GetConfigurationFields` a `GetSuggestionsAsync` jsou vynechané:
 
 ```csharp
-public class MyPlugin : WorkSuggestionPluginBase
-{
-    private readonly ITokenProviderFactory _tokenProviderFactory;
-    private ITokenProvider? _tokenProvider;
+using System.Net.Http.Headers;
+using Microsoft.Extensions.Logging;
+using WorkTracker.Plugin.Abstractions;
 
-    public MyPlugin(
-        ILogger<MyPlugin> logger,
-        ITokenProviderFactory tokenProviderFactory)
-        : base(logger)
-    {
-        _tokenProviderFactory = tokenProviderFactory;
-    }
+public sealed class MyPlugin(
+    ILogger<MyPlugin> logger,
+    IHttpClientFactory httpClientFactory,
+    ITokenProviderFactory tokenProviderFactory)
+    : WorkSuggestionPluginBase(logger)
+{
+    private static readonly string[] Scopes = ["Calendars.Read", "User.Read"];
+
+    private ITokenProvider? _tokenProvider;
+    private HttpClient? _httpClient;
 
     protected override async Task<bool> OnInitializeAsync(
-        IDictionary<string, string> configuration,
-        CancellationToken cancellationToken)
+        IDictionary<string, string> configuration, CancellationToken cancellationToken)
     {
         var tenantId = GetRequiredConfigValue("TenantId");
         var clientId = GetRequiredConfigValue("ClientId");
-        var scopes = new[] { "Calendars.Read", "User.Read" };
 
-        _tokenProvider = await _tokenProviderFactory.CreateAsync(tenantId, clientId, scopes, InteractiveAuthFlow.SystemBrowser);
+        _tokenProvider = await tokenProviderFactory.CreateAsync(tenantId, clientId, Scopes, InteractiveAuthFlow.SystemBrowser);
+
+        _httpClient = httpClientFactory.CreateClient();
+        _httpClient.Timeout = TimeSpan.FromSeconds(30);
         return true;
     }
-}
-```
 
-### Získání tokenu
-
-```csharp
-private async Task<string?> AcquireTokenAsync(IProgress<string>? progress, CancellationToken ct)
-{
-    // Silent nejdřív — cached token
-    var token = await _tokenProvider!.AcquireTokenSilentAsync(ct);
-    if (token is not null)
+    protected override ValueTask OnDisposeAsync()
     {
-        return token;
+        _httpClient?.Dispose();
+        return ValueTask.CompletedTask;
     }
 
-    // Silent selhalo → interaktivní přihlášení
-    progress?.Report("Nutné nové přihlášení přes Microsoft.");
-    return await _tokenProvider.AcquireTokenInteractiveAsync(progress, ct);
+    public override async Task<PluginResult<bool>> TestConnectionAsync(
+        IProgress<string>? progress, CancellationToken cancellationToken)
+    {
+        EnsureInitialized();
+        try
+        {
+            // Zkusí nejdřív token z cache; interaktivní přihlášení spustí, jen když tam není
+            var token = await _tokenProvider!.AcquireTokenInteractiveAsync(progress, cancellationToken);
+            if (token is null)
+            {
+                return PluginResult<bool>.Failure("Získání tokenu selhalo.", PluginErrorCategory.Authentication);
+            }
+
+            progress?.Report("Testuji volání API…");
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using var response = await _httpClient!.SendAsync(request, cancellationToken);
+            return response.IsSuccessStatusCode
+                ? PluginResult<bool>.Success(true)
+                : PluginResult<bool>.Failure($"API vrátilo {(int)response.StatusCode}.", PluginErrorCategory.Network);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            Logger.LogError(ex, "Test connection failed");
+            return PluginResult<bool>.Failure(ex.Message, PluginErrorCategory.Network);
+        }
+    }
 }
 ```
 
-Explicitní silent pokus v ukázce je jen pro názornost — `AcquireTokenInteractiveAsync` ho dělá sám. Samotné `AcquireTokenSilentAsync` volej tam, kde interaktivní přihlášení spustit nechceš (běžná volání API mimo test připojení).
+Chování token provideru:
 
-`AcquireTokenInteractiveAsync` zavnitřně:
-
-1. Zkusí `AcquireTokenSilentAsync`; když je token v cache, rovnou ho vrátí.
-2. Podle zvoleného flow:
-   - **`SystemBrowser`** — reportne do `progress` `⏳ Complete the sign-in in your browser…`, otevře přihlašovací stránku v systémovém prohlížeči a čeká na redirect na `http://localhost:<port>` (nejdéle 5 minut). Pokud se prohlížeč otevřít nepodaří, reportne celou adresu k ručnímu otevření.
-   - **`DeviceCode`** — zavolá MSAL `AcquireTokenWithDeviceCode`, reportne do `progress` `⏳ Open browser and enter code: {kód}` a na dalším řádku verification URL, kterou se zároveň pokusí otevřít přes `Process.Start`.
-3. Čeká, dokud uživatel nepotvrdí přihlášení (nebo dokud není `ct` cancelled).
-4. Vrátí access token. Při chybě nebo zrušení ji zaloguje a vrátí `null`.
+- **`AcquireTokenInteractiveAsync`** nejdřív zkusí token z cache a přihlášení spustí, jen když tam není. Průběh hlásí do `progress`: u `SystemBrowser` výzvu k dokončení přihlášení v prohlížeči (a celou adresu k ručnímu otevření, když se prohlížeč otevřít nepodaří), u `DeviceCode` kód a adresu, kam ho zadat. Na přihlášení v prohlížeči čeká nejdéle 5 minut.
+- **`AcquireTokenSilentAsync`** přihlášení nikdy nespustí. Volej ho tam, kde interaktivní přihlášení spustit nechceš (běžná volání API mimo test připojení); když vrátí `null`, vrať chybu kategorie `Authentication`.
+- Obě metody chyby ani zrušení **nevyhazují** — zalogují je a vrátí `null`.
 
 ### Entra registrace
 
@@ -642,47 +619,18 @@ Aplikační registrace v Entra (Azure Portal → App registrations) musí:
 
 ## Dependency injection v pluginech
 
-Plugin se instanciuje přes `ActivatorUtilities.CreateInstance` z plugin `ServiceProvider`u, který si `PluginManager` postaví z vlastní `ServiceCollection` (jeden pro všechny pluginy, oddělený od DI hlavní aplikace). **Konstruktor může brát libovolnou kombinaci** následujících služeb:
+Plugin vytváří aplikace přes `ActivatorUtilities.CreateInstance` z kontejneru vyhrazeného pluginům, odděleného od DI hlavní aplikace. **Konstruktor může brát libovolnou kombinaci** následujících služeb:
 
 | Služba | Popis |
 |--------|-------|
 | `ILogger<T>` | Typed logger pro plugin třídu |
 | `ILoggerFactory` | Když potřebuješ loggery pro podkomponenty |
-| `IHttpClientFactory` | Preferuj tuto factory pro běžné HTTP požadavky — stará se o poolování `HttpMessageHandler`. Pro speciální scénáře (custom `DelegatingHandler`, vlastní transport, knihovny, které přijímají `HttpClient` konstruktorem) je v pořádku vytvořit `new HttpClient(handler, disposeHandler: false)` a spravovat jeho lifetime ručně — viz `GoranG3WorklogPlugin` pro ukázku. |
-| `ITokenProviderFactory` | MSAL token provider (system browser nebo device code flow) |
+| `IHttpClientFactory` | HTTP klienti s poolovanými `HttpMessageHandler`y. Plugin, který ji používá, potřebuje `PackageReference` na `Microsoft.Extensions.Http`. |
+| `ITokenProviderFactory` | Token provider pro Microsoft Entra ID, viz [§ Autentizace](#autentizace-itokenproviderfactory-a-interaktivní-přihlášení) |
 
-Plugin je vždy instancovaný přes `ActivatorUtilities.CreateInstance`, takže všechny parametry konstruktoru musí být resolvovatelné ze service provideru. Bezparametrický konstruktor technicky funguje (pokud plugin žádné služby nepotřebuje), ale obvykle je vhodnější používat explicitní DI konstruktor — budeš aspoň mít přístup k loggeru.
+Jiné služby plugin nedostane a vlastní do kontejneru registrovat nemůže. Třídu, jejíž konstruktor chce parametr bez výchozí hodnoty, který kontejner nezná, aplikace nenačte (chyba je v logu). Bezparametrický konstruktor technicky funguje, ale přijdeš o logger.
 
-### Správné použití HttpClient
-
-```csharp
-public class MyPlugin : WorklogUploadPluginBase
-{
-    private readonly IHttpClientFactory _httpClientFactory;
-
-    public MyPlugin(
-        ILogger<MyPlugin> logger,
-        IHttpClientFactory httpClientFactory)
-        : base(logger)
-    {
-        _httpClientFactory = httpClientFactory;
-    }
-
-    public override async Task<PluginResult<bool>> UploadWorklogAsync(
-        PluginWorklogEntry worklog, CancellationToken ct)
-    {
-        using var client = _httpClientFactory.CreateClient();
-        client.Timeout = TimeSpan.FromSeconds(30);
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", _token);
-
-        using var response = await client.PostAsJsonAsync(_endpoint, worklog, ct);
-        // …
-    }
-}
-```
-
-`IHttpClientFactory` zajišťuje správné poolování a recyklaci `HttpMessageHandler`ů (jinak vznikají socket leaks).
+`HttpClient` ber z `IHttpClientFactory`. Vlastní `new HttpClient(handler, disposeHandler: false)` s ručně spravovanou životností má smysl jen ve speciálních případech (custom `DelegatingHandler`, knihovna, která přijímá `HttpClient` konstruktorem) — viz `GoranG3WorklogPlugin`.
 
 ---
 
@@ -690,7 +638,7 @@ public class MyPlugin : WorklogUploadPluginBase
 
 ### Adresářová struktura
 
-Výstup `dotnet publish` pluginu patří do vlastní podsložky v plugin adresáři — výchozí je `plugins/` vedle binárky hlavní aplikace, na macOS `~/Library/Application Support/WorkTracker/plugins/` (viz [§ Co je plugin](#co-je-plugin)). Release zipy pluginů obsahují přesně takovou podsložku:
+Aplikace hledá pluginy v adresářích z `Plugins:Directories` (`appsettings.json`). Výchozí je `plugins/` vedle binárky hlavní aplikace; uvnitř macOS `.app` bundlu je to `~/Library/Application Support/WorkTracker/plugins/`, protože do podepsaného bundlu se nezapisuje. Výstup `dotnet publish` pluginu patří do vlastní podsložky — release zipy pluginů obsahují přesně takovou:
 
 ```
 <install-dir>/
@@ -701,10 +649,10 @@ Výstup `dotnet publish` pluginu patří do vlastní podsložky v plugin adresá
     │   └── (tvé závislosti .dll, NuGety, …)
     └── WorkTracker.Plugin.Atlassian/
         ├── WorkTracker.Plugin.Atlassian.dll
-        └── (Jira client knihovny atd.)
+        └── (závislosti pluginu)
 ```
 
-Každý plugin **ve vlastní podsložce**. `PluginLoader` projde plugin adresáře rekurzivně a hledá soubory `WorkTracker.Plugin.*.dll` (kromě `WorkTracker.Plugin.Abstractions.dll`) — jakmile narazí na soubor, který se *jmenuje* tímto vzorem, zkusí ho načíst.
+Každý plugin **ve vlastní podsložce**. `PluginLoader` projde plugin adresáře rekurzivně a hledá soubory `WorkTracker.Plugin.*.dll` (kromě `WorkTracker.Plugin.Abstractions.dll`) a každý takový zkusí načíst.
 
 Ještě před načtením ověří, že plugin byl sestavený proti stejné **major** verzi `WorkTracker.Plugin.Abstractions`, jakou má aplikace. Jiný nenačte a uživateli oznámí, že má aktualizovat plugin (nebo aplikaci, když je plugin novější). S novou major verzí aplikace je proto potřeba plugin znovu sestavit a vydat. Build bez git tagů má verzi 0.0.0, takže k němu patří plugin sestavený také bez tagů.
 
@@ -714,105 +662,89 @@ Ještě před načtením ověří, že plugin byl sestavený proti stejné **maj
 - Jmenný prostor třídy není omezený, ale konvence je `WorkTracker.Plugin.{Name}`.
 - Třída pluginu **nesmí být abstraktní** a musí implementovat `IPlugin` (v praxi přes některou z base class).
 
-### Closed‑box closed‑world
+### Závislosti
 
-Plugin nese **všechny své závislosti** vedle sebe (`CopyLocalLockFileAssemblies`). Při načítání se ale `PluginLoadContext` pro každou závislost nejdřív podívá do Default `AssemblyLoadContext`u: je‑li tam už načtená assembly **stejného jména**, plugin dostane tu hostitelovu. Sdílí se tak `WorkTracker.Plugin.Abstractions` a `Microsoft.Extensions.*`. Lokální kopie se použije jen pro assembly, které hostitel nenačetl. Co je „načtené v hostiteli“, závisí na tom, co aplikace stihla načíst do okamžiku načtení pluginu — pevný seznam neexistuje.
+Plugin nese **všechny své závislosti** vedle sebe (`CopyLocalLockFileAssemblies`). Při načítání ale platí: má‑li hostitel už načtenou assembly **stejného jména**, plugin dostane tu hostitelovu. Sdílí se tak `WorkTracker.Plugin.Abstractions` a `Microsoft.Extensions.*`. Lokální kopie se použije jen pro assembly, které hostitel nenačetl. Co je „načtené v hostiteli“, závisí na tom, co aplikace stihla načíst do okamžiku načtení pluginu — pevný seznam neexistuje.
 
 Kromě major verze `WorkTracker.Plugin.Abstractions` (viz [Adresářová struktura](#adresářová-struktura)) se verze neporovnávají, takže plugin **nemůže přebít** verzi závislosti, kterou má načtenou i hostitel — dostane hostitelovu. Vlastní verzi si plugin může přinést jen u závislostí, které hostitel nemá (HID knihovna, MCP klient, …).
+
+I v rámci stejné major verze dostane plugin `WorkTracker.Plugin.Abstractions` aplikace. Když použije člen, který starší aplikace ještě nemá (např. `PluginMetadata.IconColor`), selže v ní už čtení jeho metadat.
 
 ---
 
 ## Testování pluginu
 
-Plugin testy jsou samostatný projekt v `tests/`, například `tests/WorkTracker.Plugin.FileDump.Tests/`. Šablona `dotnet new xunit` se nehodí: vytvoří projekt pro xUnit v2 s verzemi přímo v `PackageReference`, zatímco repo používá xUnit v3 přes Microsoft.Testing.Platform (`global.json`) a Central Package Management. Zkopíruj radši csproj existujícího testovacího projektu (např. `tests/WorkTracker.Plugin.Luxafor.Tests`) a uprav referenci:
+Plugin testy jsou samostatný projekt v `tests/`, například `tests/WorkTracker.Plugin.MujPlugin.Tests/`. Šablona `dotnet new xunit` se nehodí: vytvoří projekt pro xUnit v2 s verzemi přímo v `PackageReference`, zatímco repo používá xUnit v3 přes Microsoft.Testing.Platform (`global.json`) a Central Package Management. Zkopíruj radši csproj existujícího testovacího projektu (např. `tests/WorkTracker.Plugin.FileDump.Tests`) a uprav v něm `ProjectReference` na svůj plugin.
 
-```xml
-<Project Sdk="Microsoft.NET.Sdk">
+Projekt přidej do solution (`dotnet sln WorkTracker.slnx add tests/WorkTracker.Plugin.MujPlugin.Tests`) a spusť `dotnet test --project tests/WorkTracker.Plugin.MujPlugin.Tests`.
 
-  <PropertyGroup>
-    <IsPackable>false</IsPackable>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="FluentAssertions" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="Moq" />
-    <PackageReference Include="xunit.runner.visualstudio">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="xunit.v3" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="Xunit" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\plugins\WorkTracker.Plugin.FileDump\WorkTracker.Plugin.FileDump.csproj" />
-  </ItemGroup>
-
-</Project>
-```
-
-Projekt přidej do solution (`dotnet sln WorkTracker.slnx add tests/WorkTracker.Plugin.FileDump.Tests`) a spusť `dotnet test --project tests/WorkTracker.Plugin.FileDump.Tests`.
+Interní typy pluginu zpřístupníš testům přes `<InternalsVisibleTo Include="WorkTracker.Plugin.MujPlugin.Tests" />` v csproj pluginu.
 
 ### Příklad testu
 
+Zkráceno z `tests/WorkTracker.Plugin.FileDump.Tests/FileDumpWorklogPluginTests.cs`:
+
 ```csharp
-public class FileDumpWorklogPluginTests
+using System.Text.Json;
+using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using WorkTracker.Plugin.Abstractions;
+
+namespace WorkTracker.Plugin.FileDump.Tests;
+
+public sealed class FileDumpWorklogPluginTests : IDisposable
 {
-    private readonly Mock<ILogger<FileDumpWorklogPlugin>> _loggerMock = new();
-    private readonly FileDumpWorklogPlugin _sut;
-    private readonly string _tempFile;
+    private readonly string _directory = Directory.CreateTempSubdirectory("filedump-tests").FullName;
 
-    public FileDumpWorklogPluginTests()
+    public void Dispose() => Directory.Delete(_directory, recursive: true);
+
+    private async Task<FileDumpWorklogPlugin> StartAsync(string outputPath)
     {
-        _sut = new FileDumpWorklogPlugin(_loggerMock.Object);
-        _tempFile = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.json");
+        var plugin = new FileDumpWorklogPlugin(NullLogger<FileDumpWorklogPlugin>.Instance);
+        var initialized = await plugin.InitializeAsync(
+            new Dictionary<string, string> { ["OutputPath"] = outputPath }, TestContext.Current.CancellationToken);
+        initialized.Should().BeTrue();
+        return plugin;
     }
 
-    [Fact]
-    public async Task InitializeAsync_WithMissingOutputPath_ReturnsFailure()
+    private static PluginWorklogEntry Worklog(string? ticket, int minutes) => new()
     {
-        var result = await _sut.InitializeAsync(
-            new Dictionary<string, string>(),
-            CancellationToken.None);
-
-        result.Should().BeFalse();
-    }
+        TicketId = ticket,
+        Description = "Work",
+        StartTime = new DateTime(2025, 1, 15, 9, 0, 0),
+        EndTime = new DateTime(2025, 1, 15, 9, 0, 0).AddMinutes(minutes),
+        DurationMinutes = minutes
+    };
 
     [Fact]
-    public async Task UploadWorklogAsync_AppendsJsonLineToFile()
+    public async Task UploadWorklogsAsync_AppendsOneJsonObjectPerWorklog()
     {
-        await _sut.InitializeAsync(
-            new Dictionary<string, string> { ["OutputPath"] = _tempFile },
-            CancellationToken.None);
+        var path = Path.Combine(_directory, "worklogs.ndjson");
+        await using var plugin = await StartAsync(path);
+        await plugin.UploadWorklogAsync(Worklog("PROJ-1", 30), TestContext.Current.CancellationToken);
 
-        var worklog = new PluginWorklogEntry
-        {
-            TicketId = "PROJ-123",
-            StartTime = new DateTime(2026, 4, 9, 9, 0, 0),
-            EndTime = new DateTime(2026, 4, 9, 10, 0, 0),
-            DurationMinutes = 60,
-        };
-
-        var result = await _sut.UploadWorklogAsync(worklog, CancellationToken.None);
+        var result = await plugin.UploadWorklogsAsync(
+            [Worklog("PROJ-2", 45), Worklog(null, 15)], WorklogSubmissionMode.Aggregated, TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
-        var content = await File.ReadAllTextAsync(_tempFile);
-        content.Should().Contain("PROJ-123");
+        result.Value!.SuccessfulEntries.Should().Be(2);
+        var written = (await File.ReadAllLinesAsync(path, TestContext.Current.CancellationToken))
+            .Select(line => JsonSerializer.Deserialize<PluginWorklogEntry>(line)!)
+            .ToList();
+        written.Select(w => (w.TicketId, w.DurationMinutes)).Should().Equal(("PROJ-1", 30), ("PROJ-2", 45), (null, 15));
     }
 }
 ```
 
+`CancellationToken` ber z `TestContext.Current.CancellationToken`: analyzátor xUnit v3 jinak hlásí varování a to je v repu chyba buildu (`TreatWarningsAsErrors`).
+
 ### Co testovat
 
 - **Validace konfigurace** — scénáře s chybějícími nebo neplatnými poli.
-- **Happy path upload/suggestions** — s mock HTTP nebo in‑memory úložištěm.
-- **Chybové stavy** — 401, 500, síťové chyby. `HttpMessageHandler` mocky jsou velmi efektivní pro to.
-- **Kategorizace chyb** — že plugin vrací správný `PluginErrorCategory` pro různé HTTP kódy.
-- **Retry logika** (pokud máš) — že retry skutečně retryne a po limitu se vzdá.
+- **Happy path upload/suggestions** — s mock `HttpMessageHandler` nebo in‑memory úložištěm.
+- **Chybové stavy a jejich kategorie** — 401, 404, 500, síťové chyby; že plugin vrací správný `PluginErrorCategory`.
+- **Životní cyklus** — `ShutdownAsync` po neúspěšné inicializaci a opakovaný `DisposeAsync` nesmí spadnout.
+- **Retry logika** (pokud máš) — že se opakování opravdu provede a po limitu skončí.
 
 ---
 
@@ -820,77 +752,12 @@ public class FileDumpWorklogPluginTests
 
 Nejjistější zdroj inspirace jsou **existující pluginy v adresáři `plugins/`**. Každý ukazuje jinou část API:
 
-### `WorkTracker.Plugin.Atlassian`
-
-- **Dvě třídy v jednom projektu**: `TempoWorklogPlugin` (upload) a `JiraSuggestionsPlugin` (suggestions).
-- **Sdílený `JiraClient`** mezi oběma třídami — ukazuje, jak v jednom plugin projektu sdílet kód mezi víc plugin instancemi.
-- **Issue key caching** (`ConcurrentDictionary` s TTL 1 hodina) pro Tempo ID lookupy.
-- **Retry logika** v Tempo uploadu: až 2 opakování (3 pokusy celkem) s backoffem 2 s a 4 s na 429/503. Vytvoření worklogu není idempotentní, takže stavy, po kterých už může existovat (408/500/502/504), se neopakují.
-- **`SupportsSearch => true`** v Jira suggestions, včetně JQL template se `{query}` placeholderem.
-
-Dokumentace: [plugins/atlassian.md](plugins/atlassian.md).
-
-### `WorkTracker.Plugin.Office365Calendar`
-
-- **MSAL přihlášení v systémovém prohlížeči** (`InteractiveAuthFlow.SystemBrowser`) přes `ITokenProviderFactory`.
-- **Microsoft Graph API** — `TestConnectionAsync` ověřuje připojení a identitu přes `GET /me`; samotné načítání eventů v `GetSuggestionsAsync` pak volá `GET /me/calendarView`.
-- **Filtrace all‑day eventů** konfigurovatelná přes checkbox.
-- Ukazuje, jak propagovat `IProgress<string>` z `TestConnectionAsync` až do MSAL callbacku.
-
-Dokumentace: [plugins/office365-calendar.md](plugins/office365-calendar.md).
-
-### `WorkTracker.Plugin.FileDump`
-
-- Plugin z [quick startu](#quick-start-minimální-plugin): worklogy připisuje do souboru, jeden JSON objekt na řádek.
-- Přijímá časový i agregovaný mód a nevyžaduje žádné pole, takže se na něm dá vyzkoušet celé odeslání bez účtu v cílovém systému.
-- Jen pro vývoj: Debug build ho načítá z `bin/Debug`, mezi balíčky vydání není.
-
-### `WorkTracker.Plugin.GoranG3`
-
-- **Entra ID autentizace** + MCP client.
-- **`TokenInjectingHandler`** — vlastní `DelegatingHandler` pro HttpClient, který do requestů vkládá Bearer token přes `AcquireTokenSilentAsync`. Interaktivní získání tokenu uvnitř handleru **neprobíhá** — pokud silent auth selže, handler vyhodí výjimku a uživatel musí spustit **Test connection** v Settings, kde se interaktivní přihlášení rozběhne.
-- **`ITestablePlugin`** implementace, která po připojení k MCP serveru listuje dostupné tools a kontroluje přítomnost očekávaného toolu (`create_my_timesheet_item`).
-- Ukazuje, jak plugin může komunikovat s nestandardním protokolem (MCP), ne jen REST.
-
-Dokumentace: [plugins/goran-g3.md](plugins/goran-g3.md).
-
-### `WorkTracker.Plugin.Luxafor`
-
-- **`IStatusIndicatorPlugin`** (ne worklog).
-- **Komunikace se zařízením** přes knihovnu **`DotLuxafor`** (lokální NuGet feed `packages/`), která poskytuje `ILuxaforDeviceManager` / `ILuxaforDevice` API s metodami jako `SetColorAsync` a `TurnOffAsync`.
-- **Lazy device open** — `OnInitializeAsync` jen naparsuje barvy z konfigurace, zařízení se otevírá až při prvním `SetStateAsync` nebo testu připojení. Výjimka: se zapnutým `turn_off_on_startup` pošle inicializace `Idle`, takže zařízení otevře hned.
-- **`ITestablePlugin`** i pro status indicator plugin — `StatusIndicatorPluginBase` ho nevyžaduje, ale plugin si ho přidá sám, takže se v Nastavení objeví **Otestovat připojení**, které rozsvítí LED a při neúspěchu řekne důvod (chybí udev pravidlo, zařízení drží jiná aplikace, …).
-- **Reopen po odpojení** — `IsConnected` u HID zařízení znamená jen „handle jsme nezavřeli", takže plugin po `LuxaforDeviceDisconnectedException` zařízení jednou znovu otevře (přes `ex.Descriptor`, s fallbackem na `Open()`) a příkaz zopakuje. Užitečný vzor pro každý plugin ovládající hardware.
-- **Konfigurovatelné barvy per Pomodoro fázi** — nepovinná hex color pole s `ValidationPattern` `^#[0-9A-Fa-f]{6}$`. Prázdné pole použije výchozí barvu, vyplněné musí regexu odpovídat.
-- **Thread‑safe** s `SemaphoreSlim` — hlídá stav pluginu (otevírání a zavírání zařízení, poslední stav), aby se souběžná volání nepraly o handle.
-
-Dokumentace: [plugins/luxafor.md](plugins/luxafor.md).
-
-### `WorkTracker.Plugin.StreamDeck`
-
-- **`IRemoteControlPlugin`** — `IRemoteControlHost` nedostává z DI, ale v `AttachAsync`, protože jeho implementace žije v projektu Avalonia. `AttachAsync` volá `IRemoteControlCoordinator` na běžících instancích a vypnutý plugin aplikace ukončí, takže pipe existuje jen v GUI a jen se zapnutým pluginem. CLI plugin sice načte, ale nepřipojí, a proto plugin nesmí začít poslouchat už v `OnInitializeAsync`.
-- **`AttachAsync` musí být idempotentní** — volá se znovu při každém uložení Nastavení. Odpojení patří do `OnShutdownAsync`. Změna konfigurace pluginu znamená novou instanci a tím i nové spojení, klient se proto musí umět znovu připojit.
-- **`IRemoteControlHost`** — nabízí stav (`GetStateAsync`, událost `StateChanged`), práci se záznamy (`StartWorkAsync`, `StopWorkAsync`, `ResumeLastWorkAsync`, `ShiftActiveWorkStartAsync`, `AddWorkEntryAsync`, `GetWorkEntriesAsync`, `UpdateWorkEntryAsync`, `DeleteWorkEntryAsync`), odpracovaný čas (`GetWorkedTimeAsync`), odesílání worklogů (`GetWorklogProviders`, `PreviewWorklogsAsync`, `SubmitWorklogsAsync`), návrhy (`GetSuggestionsAsync`), oblíbené položky (`GetFavorites`, `AddFavoriteAsync`, `UpdateFavoriteAsync`, `RemoveFavoriteAsync`), pravidla ticketů (`GetTicketRules`, `SetTicketRuleAsync`, `RemoveTicketRuleAsync`), dialog nového záznamu (`ShowNewWorkEntryDialogAsync`) a Pomodoro (`StartPomodoroAsync`, `StopPomodoroAsync`, `SkipPomodoroPhaseAsync`).
-- **Příkazy běží na UI vlákně** (kromě odesílání worklogů) — zajišťuje to `RemoteControlHost` přes `IUiDispatcher`, plugin to řešit nemusí. Metody hostitele jde volat z libovolného vlákna a `StateChanged` může přijít také z libovolného vlákna.
-- **Výsledek příkazu oznamuje hostitel** — `RemoteControlHost` ukáže uživateli potvrzení nebo chybu přes `IActionFeedbackService`, plugin vlastní notifikace nezobrazuje. Potvrzení uživatel vypíná v nastavení přepínačem **Akce mimo okno**, chyby se ukazují vždy. Bez potvrzení zůstává `ShiftActiveWorkStartAsync`, `SkipPomodoroPhaseAsync` (oznámí ho přechod fáze) a `ShowNewWorkEntryDialogAsync`. Text chyb hostitele je lokalizovaný, plugin ho proto nemá vyhodnocovat; k tomu slouží `PluginErrorCategory`.
-- **Druhá polovina je mimo .NET** — Stream Deck plugin v `streamdeck-plugin/` je TypeScript a s tímhle pluginem mluví přes named pipe.
-
-Dokumentace: [plugins/stream-deck.md](plugins/stream-deck.md).
-
-### `WorkTracker.Plugin.Mcp`
-
-- **`IRemoteControlPlugin`** jako Stream Deck, nástroje jsou tenká volání `IRemoteControlHost`.
-- **Přepínače** — co klient nesmí, to mu plugin vůbec nenabídne: nástroj se podle konfigurace (`allow_worklog_submission`, `allow_destructive_changes`, `allow_managing_favorites_and_rules`) do seznamu nedostane. Host sám nic nehlídá.
-- **HTTP server bez ASP.NET Core** — sdílený framework `Microsoft.AspNetCore.App` GUI nenačítá a plugin si ho přinést nemůže. Server proto stojí na `HttpListener` a transportu z `ModelContextProtocol.Core`.
-- **`IConnectionDetailsProvider`** — vrací údaje pro připojení klienta (adresa, hlavička s tokenem), které Nastavení ukáže ke zkopírování. Volá se při každé úpravě formuláře na neinicializované instanci, takže pracuje jen s předanou konfigurací.
-- **Výjimka z `AttachAsync`** — `IRemoteControlCoordinator` ji zaloguje a ukáže uživateli, takže její text má být srozumitelný (obsazený port).
-
-Dokumentace: [plugins/mcp.md](plugins/mcp.md).
-
----
-
-## Dále
-
-- Rozšíření konfigurace o custom validaci → [§ Vlastní validace](#vlastní-validace)
-- Jak se plugin účastní transakcí v hlavní aplikaci → **nikdy** nepřistupuje k `DbContext` / `IUnitOfWork` — plugin je stateless vůči databázi worktrackeru.
-- Jak debugovat plugin z IDE → nastav Avalonia jako startup. Debug build načítá pluginy z repa přímo z `plugins/*/bin/Debug/net10.0` (`appsettings.Development.json`), takže stačí plugin buildnout — nový plugin do toho seznamu přidej (viz [§ Build a nasazení](#3-build-a-nasazení)). Plugin má `.pdb` a breakpointy fungují.
+| Plugin | Čti ho jako ukázku | Nastavení pro uživatele |
+|--------|--------------------|-------------------------|
+| `WorkTracker.Plugin.FileDump` | Nejmenší úplný worklog plugin z [quick startu](#quick-start-minimální-plugin) a jeho testy. Jen pro vývoj, s vydáním se nedodává. | — |
+| `WorkTracker.Plugin.Atlassian` | Dvě třídy pluginů v jedné DLL se společným `JiraClient`. Tempo: `RequiredFields`, přepsaný `UploadWorklogsAsync` s payloadem podle módu, retry jen tam, kde je opakování bezpečné. Jira: `SupportsSearch` a `SearchAsync`. | [atlassian.md](plugins/atlassian.md) |
+| `WorkTracker.Plugin.Office365Calendar` | `ITokenProviderFactory` s přihlášením v systémovém prohlížeči, `IHttpClientFactory`, checkbox v konfiguraci. | [office365-calendar.md](plugins/office365-calendar.md) |
+| `WorkTracker.Plugin.GoranG3` | Redirect URI s cestou, vlastní `DelegatingHandler` (`TokenInjectingHandler`), který do requestů vkládá token ze silent přihlášení, ručně spravovaný `HttpClient`, protokol MCP místo RESTu. | [goran-g3.md](plugins/goran-g3.md) |
+| `WorkTracker.Plugin.Luxafor` | Status indicator s vlastním `ITestablePlugin`. Ovládání hardwaru: zařízení otevírané až při prvním použití, znovuotevření po odpojení, `SemaphoreSlim` kolem stavu zařízení, nepovinná pole s `ValidationPattern`. | [luxafor.md](plugins/luxafor.md) |
+| `WorkTracker.Plugin.StreamDeck` | Remote control plugin: idempotentní `AttachAsync`, server na named pipe. Doplněk pro aplikaci Stream Deck je TypeScript projekt ve [`streamdeck-plugin/`](../streamdeck-plugin/README.md). | [stream-deck.md](plugins/stream-deck.md) |
+| `WorkTracker.Plugin.Mcp` | Remote control plugin s `IConnectionDetailsProvider`. HTTP server na `HttpListener`, protože ASP.NET Core si plugin přinést nemůže; nástroje nabízené podle konfigurace. | [mcp.md](plugins/mcp.md) |
