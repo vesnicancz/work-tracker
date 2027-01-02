@@ -23,10 +23,23 @@ public sealed record AboutInfo(string AppVersion, string Runtime, string Operati
 	public static Uri RepositoryUri { get; } = new(RepositoryUrl);
 
 	/// <summary>
-	/// The copyright of the build, as "© 2026 Petr Musil".
+	/// The author of the build, whom the page names after the copyright as a link to <see cref="AuthorUri"/>.
+	/// </summary>
+	public static string Author { get; } =
+		typeof(AboutInfo).Assembly.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company ?? string.Empty;
+
+	/// <summary>
+	/// The profile of the author, the owner of the repository.
+	/// </summary>
+	public static Uri AuthorUri { get; } = new("https://github.com/vesnicancz");
+
+	/// <summary>
+	/// The copyright of the build up to the <see cref="Author"/>, as "© 2026-2027": up to the year it
+	/// was built in.
 	/// </summary>
 	public static string Copyright { get; } = FormatCopyright(
-		typeof(AboutInfo).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty);
+		typeof(AboutInfo).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty,
+		Author);
 
 	/// <summary>
 	/// The license of WorkTracker, the <c>LICENSE</c> of the repository.
@@ -34,10 +47,19 @@ public sealed record AboutInfo(string AppVersion, string Runtime, string Operati
 	public static string LicenseText => ThirdPartyNotices.Read("WorkTracker-LICENSE.txt").TrimEnd();
 
 	/// <summary>
-	/// The copyright sign in place of the "Copyright (c)" the assembly carries.
+	/// The copyright sign in place of the "Copyright (c)" the assembly carries, and without the
+	/// author at its end, whom the page writes after it as a link.
 	/// </summary>
-	public static string FormatCopyright(string copyright) =>
-		copyright.Replace("Copyright (c)", "©", StringComparison.OrdinalIgnoreCase).Trim();
+	public static string FormatCopyright(string copyright, string author)
+	{
+		var text = copyright.Replace("Copyright (c)", "©", StringComparison.OrdinalIgnoreCase).Trim();
+		if (author.Length > 0 && text.EndsWith(author, StringComparison.Ordinal))
+		{
+			return text[..^author.Length].TrimEnd();
+		}
+
+		return text;
+	}
 
 	/// <summary>
 	/// The repository as the page writes it, without the scheme.

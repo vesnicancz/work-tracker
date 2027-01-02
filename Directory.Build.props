@@ -12,7 +12,8 @@
     <NuGetAuditMode>direct</NuGetAuditMode>
 
     <Authors>Petr Musil</Authors>
-    <Copyright>Copyright (c) 2026 Petr Musil</Copyright>
+    <!-- From the year of the first release to the year of the build -->
+    <Copyright>Copyright (c) 2026-$([System.DateTime]::UtcNow.Year) Petr Musil</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
