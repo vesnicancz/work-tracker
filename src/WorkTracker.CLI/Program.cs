@@ -190,9 +190,9 @@ static async Task<int> HandleStartCommand(CommandHandler handler, string[] args)
 	if (args.Length < 2)
 	{
 		CliConsole.Error.MarkupLine("[red]Error:[/] At least a ticket ID or description is required");
-		CliConsole.Error.MarkupLine(Markup.Escape("Usage: worklog start [ticket-id] [description] [start-time]"));
-		CliConsole.Error.MarkupLine("       worklog start PROJ-123 Working on authentication");
-		CliConsole.Error.MarkupLine("       worklog start \"Working on something\" 09:00");
+		CliConsole.Error.MarkupLine(Markup.Escape("Usage: WorkTracker.CLI start [ticket-id] [description] [start-time]"));
+		CliConsole.Error.MarkupLine("       WorkTracker.CLI start PROJ-123 Working on authentication");
+		CliConsole.Error.MarkupLine("       WorkTracker.CLI start \"Working on something\" 09:00");
 		return 1;
 	}
 
@@ -251,7 +251,7 @@ static async Task<int> HandleEditCommand(CommandHandler handler, string[] args)
 	if (args.Length < 2)
 	{
 		CliConsole.Error.MarkupLine("[red]Error:[/] Entry ID is required");
-		CliConsole.Error.MarkupLine(Markup.Escape("Usage: worklog edit <id> [--ticket=<ticket>] [--start=<time>] [--end=<time>] [--desc=<description>]"));
+		CliConsole.Error.MarkupLine(Markup.Escape("Usage: WorkTracker.CLI edit <id> [--ticket=<ticket>] [--start=<time>] [--end=<time>] [--desc=<description>]"));
 		return 1;
 	}
 
@@ -277,7 +277,7 @@ static async Task<int> HandleDeleteCommand(CommandHandler handler, string[] args
 	if (args.Length < 2)
 	{
 		CliConsole.Error.MarkupLine("[red]Error:[/] Entry ID is required");
-		CliConsole.Error.MarkupLine("Usage: worklog delete <id>");
+		CliConsole.Error.MarkupLine("Usage: WorkTracker.CLI delete <id>");
 		return 1;
 	}
 
@@ -301,7 +301,7 @@ static async Task<int> HandleSendCommand(CommandHandler handler, string[] args, 
 		else
 		{
 			CliConsole.Error.MarkupLine("[red]Error:[/] Invalid date format or unknown parameter");
-			CliConsole.Error.MarkupLine(Markup.Escape("Usage: worklog send [week] [date]"));
+			CliConsole.Error.MarkupLine(Markup.Escape("Usage: WorkTracker.CLI send [week] [date]"));
 		}
 
 		return 1;
@@ -326,28 +326,28 @@ static int ShowHelp()
   [cyan]start[/] [[ticket-id]] [[description]] [[start-time]]
     Start working on a task (with optional Jira ticket code and description)
     Jira code format: PROJECT-123 (automatically detected at the beginning)
-    Example: worklog start PROJ-123
-    Example: worklog start PROJ-123 Working on authentication
-    Example: worklog start PROJ-123 Bug fix 09:00
-    Example: worklog start ""Working on documentation""
-    Example: worklog start ""Working on documentation"" ""2025-10-30 09:00""
+    Example: WorkTracker.CLI start PROJ-123
+    Example: WorkTracker.CLI start PROJ-123 Working on authentication
+    Example: WorkTracker.CLI start PROJ-123 Bug fix 09:00
+    Example: WorkTracker.CLI start ""Working on documentation""
+    Example: WorkTracker.CLI start ""Writing docs"" ""2025-10-30 09:00""
 
   [cyan]stop[/] [[end-time]]
     Stop the active work entry
-    Example: worklog stop
-    Example: worklog stop 17:30
-    Example: worklog stop ""2025-10-30 17:30""
+    Example: WorkTracker.CLI stop
+    Example: WorkTracker.CLI stop 17:30
+    Example: WorkTracker.CLI stop ""2025-10-30 17:30""
 
   [cyan]status[/] [[--json]]
     Show the currently active work entry
-    Example: worklog status
-    Example: worklog status --json
+    Example: WorkTracker.CLI status
+    Example: WorkTracker.CLI status --json
 
   [cyan]list[/] [[date]] [[--json]]
     List work entries for a specific date (default: today)
-    Example: worklog list
-    Example: worklog list 2025-10-30
-    Example: worklog list --json
+    Example: WorkTracker.CLI list
+    Example: WorkTracker.CLI list 2025-10-30
+    Example: WorkTracker.CLI list --json
 
   [cyan]edit[/] <id> [[options]]
     Edit an existing work entry
@@ -356,29 +356,30 @@ static int ShowHelp()
       --start=<time>         Change start time
       --end=<time>           Change end time
       --desc=<description>   Set or update description
-    Example: worklog edit 5 --ticket=PROJ-124 --end=17:30
-    Example: worklog edit 5 --desc=""Updated description""
-    Example: worklog edit 5 --start=""2025-10-30 09:00"" --end=""2025-10-30 17:30""
+    Example: WorkTracker.CLI edit 5 --ticket=PROJ-124 --end=17:30
+    Example: WorkTracker.CLI edit 5 --desc=""Updated description""
+    Example: WorkTracker.CLI edit 5 --start=""2025-10-30 09:00""
+                                    --end=""2025-10-30 17:30""
 
   [cyan]delete[/] <id>
     Delete a work entry
-    Example: worklog delete 5
+    Example: WorkTracker.CLI delete 5
 
   [cyan]providers[/]
     List installed worklog upload plugins and whether they are enabled
-    Example: worklog providers
-    Example: worklog providers --json
+    Example: WorkTracker.CLI providers
+    Example: WorkTracker.CLI providers --json
 
   [cyan]send[/] [[week]] [[date]] [[--yes]] [[--provider=<id>]]
     Send work entries to the enabled worklog plugin (default: today)
     With several plugins enabled, --provider is required
-    Example: worklog send                    Send today's entries
-    Example: worklog send 2025-10-30         Send specific day
-    Example: worklog send week               Send current week
-    Example: worklog send week 2025-10-30    Send week containing date
-    Example: worklog send week --yes         Skip the confirmation prompt
-    Example: worklog send --provider=tempo.worklog
-                                             Send via a specific provider
+    Example: WorkTracker.CLI send                 Send today's entries
+    Example: WorkTracker.CLI send 2025-10-30      Send specific day
+    Example: WorkTracker.CLI send week            Send current week
+    Example: WorkTracker.CLI send week 2025-10-30 Send week containing date
+    Example: WorkTracker.CLI send week --yes      Skip the confirmation
+    Example: WorkTracker.CLI send --provider=tempo.worklog
+                                                  Send via a provider
 
   [cyan]help[/]
     Show this help message
@@ -390,13 +391,13 @@ static int ShowHelp()
                     (list, status, providers); automatic when stdout
                     is piped or redirected
     --yes/-y        Skip the confirmation prompt (send)
-    --provider=<id> Pick a worklog provider (see: worklog providers)
+    --provider=<id> Pick a worklog provider (see: WorkTracker.CLI providers)
 
     Plain columns (missing value is -, durations in whole minutes):
       list, status  id ticket description start end minutes state
       providers     id name enabled|disabled
 
-    Example: worklog list | grep PROJ-123
+    Example: WorkTracker.CLI list | grep PROJ-123
 
     Results go to stdout, errors and warnings to stderr; exit code is 0 on
     success and 1 on failure.
@@ -413,6 +414,6 @@ static int ShowHelp()
 static int ShowUnknownCommand(string command)
 {
 	CliConsole.Error.MarkupLine($"[red]Unknown command:[/] {Markup.Escape(command)}");
-	CliConsole.Error.MarkupLine("Run [cyan]worklog help[/] to see available commands");
+	CliConsole.Error.MarkupLine("Run [cyan]WorkTracker.CLI help[/] to see available commands");
 	return 1;
 }
