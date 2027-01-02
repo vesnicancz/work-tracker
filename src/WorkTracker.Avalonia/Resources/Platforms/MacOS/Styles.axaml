@@ -655,7 +655,7 @@
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
     </Style>
-    <Style Selector="HyperlinkButton.appLicense">
+    <Style Selector="StackPanel.copyrightLine > HyperlinkButton">
         <Setter Property="FontSize" Value="11" />
     </Style>
     <Style Selector="StackPanel.buttonContent">

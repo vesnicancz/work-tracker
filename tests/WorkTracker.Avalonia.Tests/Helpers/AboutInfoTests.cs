@@ -88,13 +88,20 @@ public class AboutInfoTests
 	[Fact]
 	public void Copyright_WritesTheSignInPlaceOfTheWords()
 	{
-		AboutInfo.FormatCopyright("Copyright (c) 2026 Petr Musil").Should().Be("© 2026 Petr Musil");
+		AboutInfo.FormatCopyright("Copyright (c) 2026 Petr Musil", string.Empty).Should().Be("© 2026 Petr Musil");
+	}
+
+	[Fact]
+	public void Copyright_LeavesTheAuthorToTheLink()
+	{
+		AboutInfo.FormatCopyright("Copyright (c) 2026-2027 Petr Musil", "Petr Musil").Should().Be("© 2026-2027");
 	}
 
 	[Fact]
 	public void Copyright_IsTheOneOfTheBuild()
 	{
-		AboutInfo.Copyright.Should().StartWith("© ");
+		AboutInfo.Author.Should().Be("Petr Musil");
+		AboutInfo.Copyright.Should().Be($"© 2026-{DateTime.UtcNow.Year}");
 	}
 
 	[Fact]

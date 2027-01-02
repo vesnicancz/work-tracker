@@ -892,11 +892,14 @@
                                         <StackPanel Classes="versionLine">
                                             <TextBlock Text="{Binding About.VersionText}" />
                                             <TextBlock Classes="systemInfo" Text="{Binding About.SystemText}" />
-                                            <!-- The copyright and the license of WorkTracker, which opens in a dialog -->
+                                            <!-- The copyright, the author as a link to their profile, and the license of
+                                                 WorkTracker, which opens in a dialog -->
                                             <StackPanel Classes="copyrightLine">
                                                 <TextBlock Classes="systemInfo" Text="{x:Static helpers:AboutInfo.Copyright}" />
+                                                <HyperlinkButton Content="{x:Static helpers:AboutInfo.Author}"
+                                                                 NavigateUri="{x:Static helpers:AboutInfo.AuthorUri}" />
                                                 <TextBlock Classes="systemInfo" Text="·" />
-                                                <HyperlinkButton Classes="appLicense" Content="{markup:Localize MitLicense}"
+                                                <HyperlinkButton Content="{markup:Localize MitLicense}"
                                                                  Command="{Binding About.ShowAppLicenseCommand}" />
                                             </StackPanel>
                                         </StackPanel>

@@ -1727,7 +1727,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="FontFeatures" Value="+tnum" />
     </Style>
-    <!-- The copyright and the license after it, a link in the same small type -->
+    <!-- The copyright with the author and the license after it, links in the same small type -->
     <Style Selector="StackPanel.copyrightLine">
         <Setter Property="Orientation" Value="Horizontal" />
         <Setter Property="Spacing" Value="4" />
@@ -1737,7 +1737,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="HyperlinkButton.appLicense">
+    <Style Selector="StackPanel.copyrightLine > HyperlinkButton">
         <Setter Property="Padding" Value="0" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="VerticalAlignment" Value="Center" />

@@ -909,7 +909,7 @@ public class SettingsWindowSmokeTests
 		page.GetVisualDescendants().OfType<HyperlinkButton>()
 			.Where(link => link.IsEffectivelyVisible && link.NavigateUri != null)
 			.Select(link => link.NavigateUri)
-			.Should().Equal(AboutInfo.UserGuideUri, viewModel.About.ReleaseNotesUri, viewModel.About.ReportBugUri, AboutInfo.RepositoryUri);
+			.Should().Equal(AboutInfo.AuthorUri, AboutInfo.UserGuideUri,viewModel.About.ReleaseNotesUri, viewModel.About.ReportBugUri, AboutInfo.RepositoryUri);
 	});
 
 	[Fact]
