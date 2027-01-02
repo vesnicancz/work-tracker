@@ -39,7 +39,7 @@ Spuštění, navázání, přidání a změna záznamu vracejí záznam v `entry
 
 Oblíbené položky a pravidla ticketů jsou stejné seznamy jako v Nastavení. Změna od klienta se projeví hned: v levém panelu hlavního okna, v menu ikony, v rychlém panelu i na otevřené stránce Nastavení, a změněná pravidla platí pro návrhy od příštího načtení. Pravidla nemají id ani pořadí, určuje je porovnání a text.
 
-Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovladačů, viz [Notifikace](../user-guide.md#notifikace).
+Výsledek akcí WorkTracker oznamuje stejně jako u ostatních externích ovladačů, viz [Oznámení](../user-guide.md#oznámení).
 
 ## Konfigurace
 
