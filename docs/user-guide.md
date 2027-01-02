@@ -405,6 +405,8 @@ Hesla a tokeny se **nikdy** neukládají v plaintextu v `settings.json` — jsou
 | macOS | Keychain Access → přihlašovací klíčenka → hledej „worktracker“ |
 | Linux | Seahorse (Hesla a klíče) → hledej „worktracker“ |
 
+Na Linuxu mimo desktopovou relaci je potřeba úložiště nastavit proměnnou `GCM_CREDENTIAL_STORE`.
+
 ### OAuth pluginy (MSAL)
 
 Pluginy, které se přihlašují přes Microsoft Entra ID (**Office 365 Calendar**, **Goran G3**), se přihlašují v prohlížeči:
