@@ -11,7 +11,7 @@
 		"pack": "npm run build && streamdeck pack com.vesnicancz.worktracker.sdPlugin --force --output dist"
 	},
 	"devDependencies": {
-		"@elgato/cli": "1.10.6",
+		"@elgato/cli": "1.10.8",
 		"@rollup/plugin-commonjs": "^29.0.2",
 		"@rollup/plugin-node-resolve": "^16.0.3",
 		"@rollup/plugin-terser": "^1.0.0",
@@ -24,6 +24,6 @@
 		"typescript": "^5.2.2"
 	},
 	"dependencies": {
-		"@elgato/streamdeck": "3.0.7"
+		"@elgato/streamdeck": "3.0.9"
 	}
 }
