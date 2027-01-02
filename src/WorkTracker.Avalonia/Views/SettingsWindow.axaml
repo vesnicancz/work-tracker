@@ -327,8 +327,11 @@
                                                       ItemsSource="{Binding Appearance.AvailableModes}"
                                                       DisplayMemberBinding="{ReflectionBinding DisplayName}"
                                                       AutomationProperties.Name="{markup:Localize AppearanceMode}" />
+                                            <!-- It shows all its items, so it has nothing to scroll to the chosen one: asking for that
+                                                 scrolled the page to this row when the window opened -->
                                             <ListBox Grid.Column="2" Classes="settingControl segmented macOnly"
                                                      SelectionMode="Single,AlwaysSelected"
+                                                     AutoScrollToSelectedItem="False"
                                                      SelectedItem="{Binding Appearance.SelectedMode}"
                                                      ItemsSource="{Binding Appearance.AvailableModes}"
                                                      AutomationProperties.Name="{markup:Localize AppearanceMode}">
@@ -364,6 +367,7 @@
                                             </ComboBox>
                                             <ListBox Grid.Column="2" Classes="settingControl accentDots macOnly"
                                                      SelectionMode="Single,AlwaysSelected"
+                                                     AutoScrollToSelectedItem="False"
                                                      SelectedItem="{Binding Appearance.SelectedAccentColor}"
                                                      ItemsSource="{Binding Appearance.AvailableAccentColors}"
                                                      AutomationProperties.Name="{markup:Localize AccentColor}">
@@ -419,6 +423,8 @@
                     <ScrollViewer IsVisible="{Binding #NavFavorites.IsSelected}"
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Classes="settingsPage">
+
+                            <TextBlock Classes="settingDescription pageNote" Text="{markup:Localize FavoritesNote}" />
 
                             <!-- Windows: the actions above the list; macOS has them in a bar under it -->
                             <Grid Classes="groupHeader first" ColumnDefinitions="*,Auto">
@@ -576,6 +582,8 @@
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Classes="settingsPage">
 
+                            <TextBlock Classes="settingDescription pageNote" Text="{markup:Localize TicketRulesNote}" />
+
                             <!-- Windows: the actions above the list; macOS has them in a bar under it -->
                             <Grid Classes="groupHeader first" ColumnDefinitions="*,Auto">
                                 <TextBlock Classes="sectionLabel" Text="{markup:Localize TicketRulesItems}" VerticalAlignment="Bottom" />
@@ -711,6 +719,8 @@
                     <ScrollViewer IsVisible="{Binding #NavPomodoro.IsSelected}"
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Classes="settingsPage">
+
+                            <TextBlock Classes="settingDescription pageNote" Text="{markup:Localize PomodoroNote}" />
 
                             <Border Classes="formGroup settings">
                                 <StackPanel Classes="formRows settings">

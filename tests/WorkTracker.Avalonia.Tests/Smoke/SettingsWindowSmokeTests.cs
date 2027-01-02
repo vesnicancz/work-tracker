@@ -656,6 +656,29 @@ public class SettingsWindowSmokeTests
 	});
 
 	[Fact]
+	public Task ChoosingInASegmentedControl_LeavesThePageWhereItIsScrolled() => InWindow((window, viewModel) =>
+	{
+		var page = window.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.Content is StackPanel panel && panel.Classes.Contains("settingsPage"));
+		page.Extent.Height.Should().BeGreaterThan(page.Viewport.Height, "the page has to scroll for this to show anything");
+		// The controls of the macOS look, which the running one may hide
+		var choices = page.GetVisualDescendants().OfType<ListBox>().Where(list => list.Classes.Contains("macOnly")).ToList();
+		choices.Should().NotBeEmpty();
+		foreach (var list in choices)
+		{
+			list.IsVisible = true;
+		}
+
+		window.UpdateLayout();
+
+		viewModel.Appearance.SelectedMode = viewModel.Appearance.AvailableModes.First(mode => mode != viewModel.Appearance.SelectedMode);
+		viewModel.Appearance.SelectedAccentColor = viewModel.Appearance.AvailableAccentColors.First(color => color != viewModel.Appearance.SelectedAccentColor);
+		Dispatcher.UIThread.RunJobs();
+		window.UpdateLayout();
+
+		page.Offset.Y.Should().Be(0, "a choice the user did not make with the control, as when the window opens, must not scroll to it");
+	});
+
+	[Fact]
 	public Task SavingATicketRuleAsItIs_KeepsItsRowSelected() => InWindow((window, viewModel, context) =>
 	{
 		context.Orchestrator.SetupGet(o => o.HasSuggestionPlugins).Returns(true);

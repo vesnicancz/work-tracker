@@ -442,6 +442,7 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 
 **Oblíbené** — správa oblíbených položek (viz [Oblíbené položky](#oblíbené-položky)):
 
+- Nahoře je věta o tom, k čemu oblíbené jsou.
 - **Položky** — seznam oblíbených s hvězdou, nebo s ikonou šablony, a s ticketem vpravo (bez ticketu „—“). Prázdný seznam ukáže „Zatím žádné oblíbené položky.“. Na Windows a Linuxu jsou nad seznamem ikony **Posunout nahoru**, **Posunout dolů** a **Odebrat** a tlačítko **Přidat**; na macOS je pod seznamem lišta s **+** a **−** a poznámkou o přetahování.
 - **Pořadí** — řádek přetáhni myší na nové místo; kam dopadne, ukazuje čára. `Esc` během tažení ho zruší a pouhý klik řádek jen vybere. Vybraný řádek posune i `Alt+↑`/`Alt+↓` (na macOS `⌥⌘↑`/`⌥⌘↓`). Stejné pořadí mají oblíbené v hlavním okně, v menu ikony a v rychlém panelu.
 - Přidání, odebrání i změna pořadí se uloží hned. Vybraná nebo přidávaná položka se upravuje ve formuláři pod seznamem (**Upravit · Název**, na macOS **Upravit „Název“**, u nové **Nová oblíbená položka**) s poli **Název**, **Ticket**, **Popis** a přepínačem **Zobrazit jako šablonu** — položka pak místo okamžitého spuštění otevře dialog záznamu s předvyplněnými hodnotami. Kód projektu v poli **Ticket** se při psaní mění na velká písmena. Změny ve formuláři uloží **Uložit**, **Zrušit** je zahodí. Bez výběru formulář není vidět.
@@ -449,12 +450,14 @@ Otevírá se kliknutím na **Nastavení** v levém dolním rohu hlavního okna. 
 
 **Pravidla ticketů** — doplňují ticket návrhům, které ho nemají, typicky schůzkám z kalendáře (viz [Pravidla ticketů](#pravidla-ticketů)). Stránka je vidět, jen když běží aspoň jeden plugin návrhů; objeví se a zmizí hned po zapnutí nebo vypnutí pluginu.
 
-- **Pravidla** — seznam pravidel: způsob porovnání („obsahuje“ nebo „rovná se“), text a vpravo ticket. Prázdný seznam ukáže „Zatím žádná pravidla.“ s vysvětlením, k čemu pravidlo je. Na Windows a Linuxu jsou nad seznamem ikona **Odebrat** a tlačítko **Přidat**; na macOS je pod seznamem lišta s **+** a **−**. Na pořadí nezáleží, proto se řádky nepřesouvají. Pravidlo s porovnáním, které tahle verze nezná (ze souboru nastavení z novější verze), je v seznamu bez označení porovnání, nepoužívá se a jde jen odebrat.
+- Nahoře je krátké vysvětlení, co pravidlo dělá a které platí, když jich odpovídá víc.
+- **Položky** — seznam pravidel: způsob porovnání („obsahuje“ nebo „rovná se“), text a vpravo ticket. Prázdný seznam ukáže „Zatím žádná pravidla.“. Na Windows a Linuxu jsou nad seznamem ikona **Odebrat** a tlačítko **Přidat**; na macOS je pod seznamem lišta s **+** a **−**. Na pořadí nezáleží, proto se řádky nepřesouvají. Pravidlo s porovnáním, které tahle verze nezná (ze souboru nastavení z novější verze), je v seznamu bez označení porovnání, nepoužívá se a jde jen odebrat.
 - Vybrané nebo přidávané pravidlo se upravuje ve formuláři pod seznamem (**Upravit · Text**, na macOS **Upravit „Text“**, u nového **Nové pravidlo**) s výběrem **Název návrhu** (**obsahuje** / **rovná se**) a poli **Text** a **Ticket**. **Uložit** je aktivní, jen když je vyplněný text i ticket; mezery kolem textu se oříznou a projekt ticketu se zapíše velkými písmeny. Pravidlo se stejným způsobem porovnání a stejným textem (bez ohledu na velikost písmen) může být jen jedno: uložené pravidlo to dosavadní nahradí. Uložení i odebrání se uloží hned a návrhy se při příštím otevření načtou znovu, už s novými pravidly.
 - Pravidla může měnit i AI asistent přes [MCP server](plugins/mcp.md), pokud mu to v nastavení pluginu povolíš. Otevřená stránka jeho změnu ukáže hned a rozepsaný formulář nechá, jak je.
 
 **Pomodoro**:
 
+- Nahoře je věta o tom, co Pomodoro dělá.
 - Přepínač **Povolit Pomodoro časovač** zobrazí Pomodoro kartu v hlavním okně. Vypnutím se běžící Pomodoro zastaví; sledovaná práce běží dál.
 - **Intervaly** — čtyři číselná pole se šipkami (aktivní jen se zapnutým Pomodorem): **Délka práce**, **Krátká pauza** a **Dlouhá pauza** v minutách (1–999) a **Pomodor před dlouhou pauzou** (1–99). Hodnota se uloží hned při psaní, číslo mimo rozsah se posune na nejbližší povolené. Pod nimi je náhled jednoho cyklu: pruh s fázemi v poměru jejich délek, legenda **Práce / Krátká pauza / Dlouhá pauza** a celková délka („Jeden cyklus 2 h 10 min“); mění se hned s čísly.
 - **Při změně fáze** — přepínače **Spustit sledování práce s pracovní fází** (když nic neběží, obnoví naposledy sledovanou práci), **Zastavit sledování při pauze** (pauza se nezapočítá do odpracovaného času) a **Oznámení** (výchozí zapnuto) — ohlásí začátek práce a pauzy. Viz [Notifikace](#notifikace).

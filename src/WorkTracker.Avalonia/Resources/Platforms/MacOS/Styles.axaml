@@ -390,6 +390,14 @@
     <Style Selector="StackPanel.settingsPage > TextBlock.sectionLabel, StackPanel.settingsPage > :is(Panel).groupHeader">
         <Setter Property="Margin" Value="12,10,0,0" />
     </Style>
+    <Style Selector="StackPanel.settingsPage > TextBlock.pageNote">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="12,0,12,6" />
+    </Style>
+    <!-- The heading right under that description keeps the same distance from it as a group does -->
+    <Style Selector="StackPanel.settingsPage > :is(Panel).groupHeader.first">
+        <Setter Property="Margin" Value="12,0,0,0" />
+    </Style>
     <Style Selector="StackPanel.settingsPage > :is(Panel).groupHeader > TextBlock.sectionLabel">
         <Setter Property="Margin" Value="0" />
     </Style>

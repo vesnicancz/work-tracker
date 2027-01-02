@@ -662,6 +662,9 @@
   <data name="Pomodoro" xml:space="preserve">
     <value>Pomodoro</value>
   </data>
+  <data name="PomodoroNote" xml:space="preserve">
+    <value>Časovač, který střídá soustředěnou práci s pauzami a dá vědět, když některá skončí. Umí s nimi i spouštět a zastavovat sledování práce.</value>
+  </data>
   <data name="PomodoroEnabled" xml:space="preserve">
     <value>Povolit Pomodoro časovač</value>
   </data>
@@ -1106,6 +1109,15 @@
   <data name="AccentColorDesc" xml:space="preserve">
     <value>Barva tlačítek, přepínačů a výběru</value>
   </data>
+  <data name="FavoritesNote" xml:space="preserve">
+    <value>Práce, kterou děláš často. Spustíš ji jedním kliknutím z hlavního okna nebo z ikony v oznamovací oblasti.</value>
+  </data>
+  <data name="FavoritesNote_MacOS" xml:space="preserve">
+    <value>Práce, kterou děláš často. Spustíš ji jedním kliknutím z hlavního okna nebo z ikony v menu baru.</value>
+  </data>
+  <data name="TicketRulesNote" xml:space="preserve">
+    <value>Pravidlo doplní ticket návrhům, které ho nemají, třeba schůzkám z kalendáře. Když návrhu odpovídá víc pravidel, platí to nejkonkrétnější.</value>
+  </data>
   <data name="FavoritesItems" xml:space="preserve">
     <value>Položky</value>
   </data>
@@ -1393,10 +1405,10 @@
     <value>Pravidla</value>
   </data>
   <data name="TicketRulesItems" xml:space="preserve">
-    <value>Pravidla</value>
+    <value>Položky</value>
   </data>
   <data name="TicketRulesEmpty" xml:space="preserve">
-    <value>Zatím žádná pravidla. Pravidlo doplní ticket návrhům, které ho nemají, třeba schůzkám z kalendáře.</value>
+    <value>Zatím žádná pravidla.</value>
   </data>
   <data name="CreateTicketRule" xml:space="preserve">
     <value>Vytvořit pravidlo ticketu…</value>
